@@ -19,12 +19,14 @@ let holdMode = false;
 let holdSafety = null;
 let dictateMode = false;
 let streamer = null;
+let alerting = false;
+let lastAlertTs = Date.now();
 const speakQueue = [];
 
 function setState(s) { state = s; body.dataset.state = s; body.removeAttribute('data-live'); refreshExpand(); }
 function setStatus(t) { statusEl.textContent = t || ''; }
 function refreshExpand() {
-  body.dataset.expanded = state === 'listening' ? '1' : '0';
+  body.dataset.expanded = (state === 'listening' || alerting) ? '1' : '0';
 }
 
 async function post(method, payloadObj) {
@@ -258,7 +260,33 @@ window.mascot.onDictateToggle(() => {
   else if (!busyRecording) { dictateMode = true; holdMode = false; startListening(); }
 });
 
+async function showAlert(a) {
+  alerting = true;
+  setState('speaking');
+  const msg = a.message.length > 110 ? a.message.slice(0, 110) + '…' : a.message;
+  setStatus(`${a.botName}: ${msg}`);
+  const spoken = cleanForSpeech(`${a.botName} here. ${a.message}`).slice(0, 240);
+  try { const { audio, mimeType } = await post('AiService/TextToSpeech', { text: spoken }); if (audio) await playAudio(audio, mimeType || 'audio/mpeg'); } catch {}
+  await new Promise((r) => setTimeout(r, 2500));
+  alerting = false;
+  setState('idle');
+  setStatus('');
+}
+
+async function pollAlerts() {
+  try {
+    const j = await fetch(`${BASE}/brok/alerts?after=${lastAlertTs}`).then((r) => r.json());
+    const list = j.alerts || [];
+    if (list.length) {
+      lastAlertTs = Math.max(lastAlertTs, ...list.map((a) => a.ts));
+      if (state === 'idle' && !speaking && !busyRecording && !alerting) await showAlert(list[list.length - 1]);
+    }
+  } catch {}
+  setTimeout(pollAlerts, 3000);
+}
+
 setState('idle');
 setStatus('Hold ⌃⌘ or click');
 loadAvatar();
 pollTranscript();
+pollAlerts();

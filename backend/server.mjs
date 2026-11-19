@@ -127,6 +127,7 @@ async function brokRoute(req, res, p, body) {
       const st = id ? await BX.status(id, p.endsWith('/ensureForeverBox')) : null; return json(st ? { agentId: id, ...st } : null); }
     if (p === '/brok/providers') return json((await import('./apiagent.mjs')).PROVIDERS);
     if (p === '/brok/stt-token') return json({ token: await (await import('./elevenlabs.mjs')).realtimeToken().catch(() => '') });
+    if (p === '/brok/alerts') return json({ alerts: (await import('./mcp.mjs')).recentAlerts(new URL(req.url, 'http://x').searchParams.get('after')) });
     if (!isPost) return json({ error: 'POST json only' }, 405);
     if (p === '/brok/models') {
       const key = input.key || (input.provider === C.get().apiProvider ? C.get().apiKey : '');
