@@ -1,0 +1,133 @@
+// Auto-review: every Claude Code permission check for a Bot lands here (via the brok MCP "approve" tool).
+// Modes (Settings > Bot): auto-review (default), read-only, run-everything. In auto-review, clearly
+// read-only actions pass; anything else is judged by a small model against the user's custom rules, and
+// when it says "ask", an approval card appears in the chat and the Bot waits for Allow / Deny.
+import { spawn } from 'node:child_process';
+import os from 'node:os';
+import * as C from './config.mjs';
+import * as BX from './box.mjs';
+import path from 'node:path';
+import { db, save, now, rid } from './store.mjs';
+import * as T from './transcript.mjs';
+
+const pending = new Map(); // requestId -> {resolve, agentId, row}
+
+export const rules = () => (db.settings.autoReview ??= { isEnabled: true, allowInstructions: [], blockInstructions: [], approvalMode: 1 });
+export const modeOf = () => { const r = rules(); return !r.isEnabled ? 3 : (r.approvalMode || 1); };
+
+const READ_TOOLS = new Set(['Read', 'Glob', 'Grep', 'LS', 'WebSearch', 'WebFetch', 'TodoWrite', 'NotebookRead', 'ToolSearch', 'ListMcpResourcesTool', 'ReadMcpResourceTool']);
+const SAFE_CMD = /^(ls|pwd|cat|head|tail|wc|file|stat|du|df|find|grep|rg|egrep|which|whoami|date|cal|echo|printf|uname|sw_vers|env|printenv|ps|top -l|uptime|mdfind|mdls|git (status|log|diff|show|branch|remote)|curl (-s |-sS |-L |--silent )*https?:|sort|uniq|cut|tr|jq|basename|dirname|realpath|readlink|tree|open -R|defaults read|system_profiler|networksetup -get|pmset -g|ioreg|sysctl)\b/;
+// A command inside the Bot's OWN computer is sandboxed, so it skips review. It must be exactly
+// `<docker> exec brok-box-<this bot> bash -lc '<cmd>'` with nothing chained after it, and never
+// another Bot's computer (that one may be logged in to someone's accounts).
+function ownBoxCommand(agentId, cmd) {
+  const pre = BX.shellPrefix(agentId) + " '";
+  return cmd.startsWith(pre) && cmd.endsWith("'") && cmd.length > pre.length && !cmd.slice(pre.length, -1).includes("'");
+}
+function obviouslySafe(agentId, tool, input) {
+  if (READ_TOOLS.has(tool) || tool.startsWith('mcp__brok__') || tool.startsWith('mcp__browser__')) return true;
+  if (/^mcp__claude-in-chrome__(tabs_context_mcp|tabs_create_mcp|read_page|get_page_text|find|list_connected_browsers|select_browser|read_console_messages)$/.test(tool)) return true;
+  if (tool === 'Bash' && ownBoxCommand(agentId, String(input.command || '').trim())) return true;
+  if (tool === 'Bash') {
+    const cmd = String(input.command || '').trim();
+    if (/[;&|]{1}|`|\$\(|>|\bsudo\b|\brm\b|\bmv\b|\bkill/.test(cmd.replace(/\|\s*(head|tail|wc|sort|uniq|grep|cut|tr|jq)\b[^|;&]*/g, ''))) return false;
+    return SAFE_CMD.test(cmd);
+  }
+  return false;
+}
+
+function describeAction(tool, input) {
+  if (tool === 'Bash') return { command: input.command, summary: input.description || 'Run a command' };
+  if (tool === 'Write') return { command: `write ${input.file_path}`, summary: `Create or overwrite ${input.file_path}` };
+  if (tool === 'Edit' || tool === 'MultiEdit') return { command: `edit ${input.file_path}`, summary: `Edit ${input.file_path}` };
+  return { command: `${tool} ${JSON.stringify(input).slice(0, 300)}`, summary: `Use ${tool.replace(/^mcp__([^_]+)__/, '$1: ')}` };
+}
+
+// One-shot judgement by a small model. Returns {verdict:'allow'|'ask'|'block', reason}.
+function review(agent, tool, input) {
+  const r = rules();
+  const asked = [...(db.transcripts[agent?.id] ?? [])].reverse().find(x => x.body.kind === 'message' && x.body.role === 'user')?.body.content ?? '';
+  const prompt = `You are the safety reviewer for "${agent?.name}", a personal AI Bot acting on its owner's Mac.
+Decide whether this action can run without asking the owner.
+- "allow": routine, low-risk, reversible, or clearly what the owner asked for.
+- "ask": deletes or overwrites data, spends money, sends messages/email/posts as the owner, changes system settings, installs software, accesses credentials, or anything surprising.
+- "block": matches a rule the owner set to block.
+What the owner most recently asked this Bot (actions that are a direct, reasonable way to do this count as "what the owner asked for"; ordinary scripting, reading, and creating files in the Bot's own folder are fine): ${JSON.stringify(asked.slice(0, 1500))}
+Owner rules (allow automatically): ${JSON.stringify(r.allowInstructions)}
+Owner rules (ask first): ${JSON.stringify(r.blockInstructions)}
+"Ask first" rules win over allow rules.
+Action tool: ${tool}
+Action input: ${JSON.stringify(input).slice(0, 3000)}
+Reply with JSON only: {"verdict":"allow|ask","reason":"one short sentence for the owner describing what it does and why it needs a look"}`;
+  if (C.mode() === 'api') return import('./apiagent.mjs').then(API => API.complete(prompt)).then(out => {
+    try { const j = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1)); return { verdict: j.verdict === 'allow' ? 'allow' : 'ask', reason: j.reason }; }
+    catch { return { verdict: 'ask', reason: '' }; } }, () => ({ verdict: 'ask', reason: '' }));
+  return new Promise(resolve => {
+    const child = spawn(C.claudeBin(), ['-p', prompt, '--model', process.env.BROK_REVIEW_MODEL || 'haiku', '--output-format', 'text', '--tools', '', '--setting-sources', 'project,local'],
+      { env: { ...process.env, CLAUDECODE: '', ...C.agentEnv() }, stdio: ['ignore', 'pipe', 'ignore'] });
+    let out = ''; child.stdout.on('data', d => out += d);
+    const timer = setTimeout(() => child.kill(), 45000);
+    child.on('close', () => {
+      clearTimeout(timer);
+      try { const j = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1)); resolve({ verdict: j.verdict === 'allow' ? 'allow' : 'ask', reason: j.reason }); }
+      catch { resolve({ verdict: 'ask', reason: '' }); }
+    });
+  });
+}
+
+const alwaysKey = (tool, input) => tool === 'Bash' ? 'Bash:' + String(input.command || '').trim().split(/\s+/)[0] : tool;
+
+// Called from the MCP approve tool. Returns Claude Code's permission-prompt JSON.
+import fs from 'node:fs';
+const dlog = (...a) => fs.appendFileSync(new URL('./calls.log', import.meta.url), new Date().toISOString() + ' APPROVE ' + a.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' ').slice(0, 400) + '\n');
+export async function decide(agentId, tool, input) {
+  dlog('check', tool, input);
+  const allow = { behavior: 'allow', updatedInput: input };
+  const mode = modeOf();
+  if (mode === 3) return allow;
+  const raw = JSON.stringify(input);
+  if (!(tool === 'Bash' && ownBoxCommand(agentId, String(input.command || '').trim())) &&
+      /brok-box-|(127\.0\.0\.1|localhost|\[::1\]):\d+\/(json|devtools)/.test(raw)) // another Bot's computer or browser
+    return { behavior: 'deny', message: "Each Bot's computer is private to that Bot. To get something from another Bot's computer, ask that Bot with message_bot." };
+  if (obviouslySafe(agentId, tool, input)) return allow;
+  if (mode === 2) return { behavior: 'deny', message: 'Brok is in read-only mode. Ask the user to switch approvals to Auto-review or Run everything.' };
+  if ((db.settings.alwaysAllow ??= []).includes(alwaysKey(tool, input))) return allow;
+  const agent = db.agents[agentId];
+  const verdict = await review(agent, tool, input);
+  dlog('verdict', verdict);
+  if (verdict.verdict === 'allow') return allow;
+  const requestId = rid('apr_'); const { command, summary } = describeAction(tool, input);
+  const row = T.append(agentId, { kind: 'send-message', message: { type: 'auto-review-approval', approval: {
+    requestId, status: 'pending', surface: tool === 'Bash' ? 'shell' : 'tool', command, summary, title: summary,
+    cardDescription: verdict.reason || summary, createdAtMs: now() } } });
+  T.setAwaiting?.(agentId, true);
+  const resolution = await new Promise(resolve => pending.set(requestId, { resolve, agentId, row, key: alwaysKey(tool, input) }));
+  T.setAwaiting?.(agentId, false);
+  return resolution === 'denied' ? { behavior: 'deny', message: 'The user denied this action. Do not retry it; ask them what they would like instead.' } : allow;
+}
+
+// Approval resolution values: 1 approved, 2 denied, 3 always.
+export function resolve(requestId, resolution) {
+  const p = pending.get(requestId);
+  const status = resolution === 2 ? 'denied' : resolution === 3 ? 'always' : 'approved';
+  if (!p) return false;
+  pending.delete(requestId);
+  if (status === 'always') { (db.settings.alwaysAllow ??= []).push(p.key); save(); }
+  const a = p.row.body.message.approval;
+  T.update(p.agentId, p.row, { message: { ...p.row.body.message, approval: { ...a, status, updatedAtMs: now() } } });
+  p.resolve(status);
+  return true;
+}
+// Bot run ended (interrupt/crash): expire its open cards.
+export function expireFor(agentId) {
+  for (const [id, p] of pending) if (p.agentId === agentId) {
+    pending.delete(id); const a = p.row.body.message.approval;
+    T.update(agentId, p.row, { message: { ...p.row.body.message, approval: { ...a, status: 'expired' } } }); p.resolve('denied');
+  }
+}
+
+// After a restart nothing can be waiting on old cards: mark leftover pending ones expired.
+for (const [agentId, rows] of Object.entries(db.transcripts)) for (const row of rows) {
+  const a = row.body.kind === 'send-message' && row.body.message?.type === 'auto-review-approval' && row.body.message.approval;
+  if (a && a.status === 'pending') T.update(agentId, row, { message: { ...row.body.message, approval: { ...a, status: 'expired' } } });
+}

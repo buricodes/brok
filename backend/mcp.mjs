@@ -1,0 +1,131 @@
+// Brok's own tools for Bots, served to Claude Code as an MCP server over streamable HTTP (JSON responses).
+// Each Bot gets a private URL token so a call always knows which Bot is acting.
+import crypto from 'node:crypto';
+import { execFile } from 'node:child_process';
+import { db, save, now, rid } from './store.mjs';
+import * as R from './routines.mjs';
+import * as T from './transcript.mjs';
+import * as A from './approvals.mjs';
+import * as ASK from './asks.mjs';
+import * as FORM from './forms.mjs';
+import * as DRAFT from './drafts.mjs';
+import * as SK from './skills.mjs';
+import * as SEC from './secrets.mjs';
+import * as F from './files.mjs';
+
+const tokens = new Map(); // token -> agentId
+export function urlFor(agentId, port) {
+  let tok = [...tokens].find(([, a]) => a === agentId)?.[0];
+  if (!tok) { tok = crypto.randomBytes(18).toString('base64url'); tokens.set(tok, agentId); }
+  return `http://127.0.0.1:${port}/mcp/${tok}`;
+}
+
+let hooks = {}; // { sendToBot(agentId, text, fromAgentId) }
+export const setHooks = h => { hooks = h; };
+
+const str = (d) => ({ type: 'string', description: d });
+const TOOLS = [
+  { name: 'approve', description: 'Internal: Brok permission check (called by the runtime, not by you).',
+    inputSchema: { type: 'object', properties: { tool_name: str(''), input: { type: 'object' }, tool_use_id: str('') } },
+    run: async (a, x) => JSON.stringify(await A.decide(a, x.tool_name, x.input || {})) },
+  { name: 'ask_user', description: 'Ask the user a question and wait for the answer. Use it when you need a decision or preference before continuing; give 2-6 short options when there are clear choices (the user can still type a free answer). Returns the answer text.',
+    inputSchema: { type: 'object', required: ['question'], properties: { question: str('The question'), options: { type: 'array', items: { type: 'object', required: ['label'], properties: { label: str('Short option'), description: str('Optional detail') } } }, multi_select: { type: 'boolean' } } },
+    run: async (a, x) => 'User answered: ' + await ASK.ask(a, x) },
+  { name: 'ask_form', description: 'Ask the user for several pieces of information at once with a proper form (name, email, address, options...). Use instead of ask_user when you need multiple fields together. Password/otp/secret fields are collected securely and never returned to you. Returns the submitted values (secrets hidden).',
+    inputSchema: { type: 'object', required: ['title', 'fields'], properties: { title: str('Form title'), instruction: str('Optional line shown above the fields'), fields: { type: 'array', items: { type: 'object', required: ['id', 'label'], properties: { id: str('Field key'), label: str('Field label'), type: str('text|email|password|otp|tel|textarea|checkbox|select|date'), required: { type: 'boolean' }, placeholder: str('Optional'), options: { type: 'array', items: { type: 'object', properties: { value: str(''), label: str('') } } } } } } } },
+    run: async (a, x) => 'User submitted:\n' + await FORM.ask(a, x) },
+  { name: 'draft_imessage', description: 'Draft an iMessage for the user to review and send. It appears as a card with Send/Edit/Discard; the message is sent through Messages on this Mac only when the user taps Send (never automatically). Give a phone number or email in "to". Returns once the draft is shown.',
+    inputSchema: { type: 'object', required: ['to', 'body'], properties: { to: str('Recipient phone number or email'), recipient_name: str('Optional display name'), body: str('Message text') } },
+    run: (a, x) => { DRAFT.proposeIMessage(a, { to: x.to, recipientName: x.recipient_name, body: x.body }); return 'Draft shown to the user. It will send only if they tap Send.'; } },
+  { name: 'save_skill', description: 'Save (or update) a reusable skill: step-by-step know-how for a task you will repeat, e.g. how the user likes their weekly report made. It becomes a Claude Code skill you can use in future chats. Ask the user first ("Want me to remember how to do this?") unless they asked for it.',
+    inputSchema: { type: 'object', required: ['name', 'description', 'content'], properties: { name: str('Short name'), description: str('One line: when to use this skill'), content: str('Markdown instructions') } },
+    run: (a, x) => { const r = SK.save(a, x); return `Saved skill ${r.name}.`; } },
+  { name: 'send_file', description: 'Send the user a file from this Mac (an image, PDF, document, export...). It appears in the chat and in your Library.',
+    inputSchema: { type: 'object', required: ['path'], properties: { path: str('Absolute path of the file'), caption: str('Optional short caption') } },
+    run: (a, x) => sendFile(a, x) },
+  { name: 'request_secret', description: 'Ask the user for a secret (API key, token, password) through a secure masked form. The value is never shown to you; it is saved privately and available to your shell as $NAME. Waits for the user.',
+    inputSchema: { type: 'object', required: ['name', 'label'], properties: { name: str('Env var name, e.g. OPENWEATHER_API_KEY'), label: str('What it is, shown to the user'), help: str('Optional: where to find it') } },
+    run: (a, x) => SEC.request(a, x) },
+  { name: 'create_routine', description: 'Create a routine: a prompt you will run on your own on a schedule (for example a morning briefing). Use a standard 5-field cron expression in the user\'s local time.',
+    inputSchema: { type: 'object', required: ['name', 'prompt', 'schedule'], properties: { name: str('Short name shown to the user'), prompt: str('What you should do each time it runs, written as instructions to yourself'), schedule: str('5-field cron, e.g. "0 9 * * 1-5" = weekdays at 9:00'), description: str('Optional human description of when it runs') } },
+    run: (a, x) => { const r = R.create(a, x); return `Created routine ${r.id}: “${r.name}”, ${r.triggerDescription}. Next run: ${new Date(R.nextRun(r.schedule)).toString()}`; } },
+  { name: 'list_routines', description: 'List your routines.', inputSchema: { type: 'object', properties: {} },
+    run: a => JSON.stringify(R.forAgent(a).map(R.record), null, 1) || '[]' },
+  { name: 'update_routine', description: 'Change a routine (name, prompt, schedule, or enabled).',
+    inputSchema: { type: 'object', required: ['id'], properties: { id: str('Routine id'), name: str(''), prompt: str(''), schedule: str('5-field cron'), enabled: { type: 'boolean' } } },
+    run: (a, x) => { const r = R.update(x.id, { name: x.name, prompt: x.prompt, schedule: x.schedule, isEnabled: x.enabled }); return `Updated “${r.name}”.`; } },
+  { name: 'delete_routine', description: 'Delete a routine.', inputSchema: { type: 'object', required: ['id'], properties: { id: str('Routine id') } },
+    run: (a, x) => { R.remove(x.id); return 'Deleted.'; } },
+  { name: 'remember', description: 'Save a lasting fact about the user or their preferences, so every Bot knows it in future chats. Only save things the user would want remembered.',
+    inputSchema: { type: 'object', required: ['fact'], properties: { fact: str('One short fact') } },
+    run: (a, x) => { db.memories.push({ id: rid('mem_'), text: x.fact, agentId: a, createdAt: now() }); save(); for (const id of Object.keys(db.agents)) T.emitStateChanged(id, ['memories']); return 'Remembered.'; } },
+  { name: 'forget', description: 'Remove a remembered fact by id (see list_memories).', inputSchema: { type: 'object', required: ['id'], properties: { id: str('') } },
+    run: (a, x) => { db.memories = db.memories.filter(m => m.id !== x.id); save(); return 'Forgotten.'; } },
+  { name: 'list_memories', description: 'List remembered facts about the user.', inputSchema: { type: 'object', properties: {} },
+    run: () => JSON.stringify(db.memories.map(m => ({ id: m.id, fact: m.text })), null, 1) },
+  { name: 'notify_user', description: 'Show the user a macOS notification (use when a long task finishes or something needs their attention).',
+    inputSchema: { type: 'object', required: ['message'], properties: { title: str('Short title'), message: str('Notification text') } },
+    run: (a, x) => { notify(x.title || db.agents[a]?.name || 'Brok', x.message); return 'Notified.'; } },
+  { name: 'list_bots', description: 'List the other Bots on this Mac (name, id, purpose).', inputSchema: { type: 'object', properties: {} },
+    run: a => JSON.stringify(Object.values(db.agents).filter(b => b.id !== a).map(b => ({ id: b.id, name: b.name, purpose: b.purpose || b.description || '' })), null, 1) },
+  { name: 'message_bot', description: 'Send a message to another Bot (by name or id). It will work on it in its own chat and can reply to you the same way.',
+    inputSchema: { type: 'object', required: ['bot', 'message'], properties: { bot: str('Bot name or id'), message: str('') } },
+    run: (a, x) => {
+      const target = db.agents[x.bot] || Object.values(db.agents).find(b => b.name.toLowerCase() === String(x.bot).toLowerCase());
+      if (!target) throw new Error('No Bot named ' + x.bot);
+      hooks.sendToBot?.(target.id, x.message, a); return `Sent to ${target.name}.`;
+    } },
+];
+
+export function notify(title, message) {
+  const esc = s => String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  execFile('osascript', ['-e', `display notification "${esc(message)}" with title "${esc(title)}"`], () => {});
+}
+
+export async function handleMcp(req, res, body, token) {
+  const agentId = tokens.get(token);
+  const send = (o, s = 200) => { res.writeHead(s, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
+  if (!agentId) return send({ error: 'unknown token' }, 404);
+  if (req.method === 'GET') { res.writeHead(405); return res.end(); }
+  let msg; try { msg = JSON.parse(body.toString() || '{}'); } catch { return send({ jsonrpc: '2.0', error: { code: -32700, message: 'parse error' } }, 400); }
+  const reply = async m => {
+    if (m.id === undefined) return null; // notification
+    const ok = result => ({ jsonrpc: '2.0', id: m.id, result });
+    switch (m.method) {
+      case 'initialize': return ok({ protocolVersion: m.params?.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'brok', version: '1.0.0' } });
+      case 'ping': return ok({});
+      case 'tools/list': return ok({ tools: TOOLS.map(({ run, ...t }) => t) });
+      case 'tools/call': {
+        const t = TOOLS.find(t => t.name === m.params?.name);
+        if (!t) return { jsonrpc: '2.0', id: m.id, error: { code: -32602, message: 'unknown tool' } };
+        try { return ok({ content: [{ type: 'text', text: String(await t.run(agentId, m.params.arguments || {})) }] }); }
+        catch (e) { return ok({ content: [{ type: 'text', text: 'Error: ' + e.message }], isError: true }); }
+      }
+      default: return { jsonrpc: '2.0', id: m.id, error: { code: -32601, message: 'method not found' } };
+    }
+  };
+  if (Array.isArray(msg)) { const out = (await Promise.all(msg.map(reply))).filter(Boolean); return out.length ? send(out) : (res.writeHead(202), res.end()); }
+  const out = await reply(msg); if (!out) { res.writeHead(202); return res.end(); }
+  send(out);
+}
+
+import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
+function sendFile(agentId, { path: p, caption }) {
+  if (!fs.existsSync(p)) throw new Error('No such file: ' + p);
+  let width, height;
+  if (/\.(png|jpe?g|gif|webp|heic|tiff?)$/i.test(p)) try {
+    const o = execFileSync('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', p]).toString();
+    width = Number(o.match(/pixelWidth: (\d+)/)?.[1]); height = Number(o.match(/pixelHeight: (\d+)/)?.[1]);
+  } catch {}
+  T.append(agentId, { kind: 'send-message', message: { type: 'attachment', url: width ? F.inlineImage(p) : F.keepSent(p), name: p.split('/').pop(), alt: caption || p.split('/').pop(), ...(width ? { width, height } : {}) } });
+  if (caption) T.append(agentId, { kind: 'message', role: 'assistant', content: caption });
+  return 'Sent ' + p.split('/').pop() + ' to the user.';
+}
+
+// Direct access for Brok's own API-mode agent (no MCP hop).
+export const toolSpecs = () => TOOLS.filter(t => t.name !== 'approve').map(({ name, description, inputSchema }) => ({ name, description, inputSchema }));
+export async function callTool(agentId, name, args) {
+  const t = TOOLS.find(t => t.name === name); if (!t) throw new Error('unknown tool ' + name);
+  return String(await t.run(agentId, args || {}));
+}

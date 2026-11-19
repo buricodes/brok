@@ -1,0 +1,80 @@
+// Attachments: uploads from the composer land in ~/Library/Application Support/Brok/uploads/<agent>/,
+// and their absolute path is the attachment alias (Bots can open them directly). Files are served
+// back to the app over /files/<token> for previews.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { now } from './store.mjs';
+
+export const UPLOADS = process.env.BROK_UPLOADS || path.join(os.homedir(), 'Library/Application Support/Brok/uploads');
+const pending = new Map(); // token -> {file, name, size}
+const served = new Map();  // token -> absolute path
+
+export function begin({ agentId, fileName, sizeBytes }, base) {
+  const token = crypto.randomBytes(16).toString('hex');
+  const dir = path.join(UPLOADS, agentId || 'shared', token.slice(0, 8)); fs.mkdirSync(dir, { recursive: true });
+  const name = path.basename(fileName || 'file').replace(/[\0/]/g, '_');
+  pending.set(token, { file: path.join(dir, name), name, size: Number(sizeBytes) });
+  return { mode: 2, uploadToken: token, limitBytes: BigInt(2 * 1024 ** 3), sessionExpiresAtMs: BigInt(now() + 3600_000),
+    put: { url: `${base}/upload/${token}`, headers: {}, expiresAtMs: BigInt(now() + 3600_000) } };
+}
+export function put(token, body) {
+  const p = pending.get(token); if (!p) return false;
+  fs.writeFileSync(p.file, body); return true;
+}
+const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', pdf: 'application/pdf', txt: 'text/plain', md: 'text/markdown', csv: 'text/csv', json: 'application/json', mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', mp4: 'video/mp4', mov: 'video/quicktime', heic: 'image/heic' };
+export const mime = f => MIME[path.extname(f).slice(1).toLowerCase()] || 'application/octet-stream';
+export function complete(token) {
+  const p = pending.get(token); if (!p || !fs.existsSync(p.file)) return { refusal: 4 };
+  pending.delete(token);
+  return { alias: p.file, fileName: p.name, sizeBytes: BigInt(fs.statSync(p.file).size), contentType: mime(p.file) };
+}
+export function chunk({ agentId, uploadId, fileName, offset, totalSize, data }) {
+  const dir = path.join(UPLOADS, agentId || 'shared', String(uploadId).slice(0, 12)); fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, path.basename(fileName || 'file'));
+  const fd = fs.openSync(file, Number(offset) === 0 ? 'w' : 'r+'); fs.writeSync(fd, data, 0, data.length, Number(offset)); fs.closeSync(fd);
+  return { receivedBytes: BigInt(Number(offset) + data.length), path: file };
+}
+// Resolve paths (absolute files on this Mac) into short-lived URLs the renderer can load.
+export function readUrl(p, base) {
+  const abs = p.startsWith('file://') ? decodeURIComponent(new URL(p).pathname) : p;
+  if (!path.isAbsolute(abs) || !fs.existsSync(abs)) return { path: p, outcome: 2 };
+  const token = crypto.randomBytes(16).toString('hex'); served.set(token, abs);
+  const st = fs.statSync(abs);
+  return { path: p, outcome: 1, url: `${base}/files/${token}/${encodeURIComponent(path.basename(abs))}`, expiresAtMs: BigInt(now() + 3600_000),
+    contentType: mime(abs), sizeBytes: BigInt(st.size), etag: String(st.mtimeMs) };
+}
+// Files a Bot sends are copied into Brok's data folder and served from a stable link, so they keep
+// loading after restarts and are never looked up on the Bot's own computer.
+const SENT = path.join(UPLOADS, 'sent');
+export function keepSent(abs) {
+  const id = crypto.randomBytes(8).toString('hex'), dir = path.join(SENT, id);
+  fs.mkdirSync(dir, { recursive: true }); fs.copyFileSync(abs, path.join(dir, path.basename(abs)));
+  return `http://127.0.0.1:${process.env.BROK_PORT || 8799}/files/sent-${id}/${encodeURIComponent(path.basename(abs))}`;
+}
+// Images a Bot sends go inline as data: URLs: the app shows those directly instead of asking the
+// Bot's computer for the file. Big images are scaled down first (max 2048px, JPEG) to keep chats light.
+export function inlineImage(abs) {
+  let src = abs;
+  if (fs.statSync(abs).size > 1_500_000 || !/\.(png|jpe?g|gif|webp)$/i.test(abs)) {
+    const out = path.join(os.tmpdir(), 'brok-img-' + crypto.randomBytes(6).toString('hex') + '.jpg');
+    try { execFileSync('sips', ['-s', 'format', 'jpeg', '-Z', '2048', abs, '--out', out], { stdio: 'ignore' }); src = out; } catch {}
+  }
+  const url = `data:${mime(src)};base64,${fs.readFileSync(src).toString('base64')}`;
+  if (src !== abs) fs.rmSync(src, { force: true });
+  return url;
+}
+export const servedPath = token => {
+  if (served.has(token)) return served.get(token);
+  const m = /^sent-([0-9a-f]{16})$/.exec(token); if (!m) return null;
+  const dir = path.join(SENT, m[1]); const f = fs.existsSync(dir) && fs.readdirSync(dir)[0];
+  return f ? path.join(dir, f) : null;
+};
+export function readChunk(p, offset, length) {
+  const abs = p.startsWith('file://') ? decodeURIComponent(new URL(p).pathname) : p;
+  const st = fs.statSync(abs); const len = Math.min(length || 1 << 20, st.size - Number(offset));
+  const buf = Buffer.alloc(Math.max(0, len)); const fd = fs.openSync(abs, 'r'); fs.readSync(fd, buf, 0, buf.length, Number(offset)); fs.closeSync(fd);
+  return { data: buf, totalSize: BigInt(st.size) };
+}

@@ -1,0 +1,40 @@
+# dependencies and vendored/third-party code
+node_modules/
+vendor/
+shell/
+
+# build artifacts and packaged apps
+dist/
+build/
+build-mascot/
+
+# machine config, secrets, local data
+dev.env
+*.env
+*.keychain-db
+*-db.json
+brok-db.json
+.secrets.env
+*.p12
+*.pem
+
+# logs
+*.log
+
+# internal notes and reference docs
+NOTES.md
+docs/
+
+# app-build tooling and content templates
+tools/build-app.mjs
+tools/package.mjs
+skill-templates/
+
+# compiled binaries and derived image assets
+mascot/ptt-tap
+mascot/flow-insert
+mascot/brok.png
+
+# os cruft
+.DS_Store
+**/.DS_Store
