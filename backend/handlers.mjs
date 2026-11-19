@@ -147,7 +147,7 @@ MCP.setHooks({
     const fromBot = db.agents[from];
     if (db.agents[from] && db.agents[to]) SUB.track(from, to, text);
     T.append(to, { kind: 'message', role: 'user', content: text, fromAgent: { id: from, name: fromBot?.name ?? 'Bot' }, toAgent: { id: to } });
-    E.sendUserMessage(to, `[Message from your fellow Bot “${fromBot?.name}” (id ${from}). Reply to it with mcp__brok__message_bot if a reply is needed.]\n\n${text}`);
+    E.sendUserMessage(to, `[Task from your fellow Bot “${fromBot?.name}” (id ${from}). Do it, and when you have the result or finish, report back to “${fromBot?.name}” with mcp__brok__message_bot so they can tell the user. Always report back on completion, even a one-line "done".]\n\n${text}`);
   },
 });
 T.onLive((agentId, isRunning) => { if (!isRunning) SUB.clearChild(agentId); });

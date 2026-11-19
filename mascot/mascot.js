@@ -26,7 +26,7 @@ const speakQueue = [];
 function setState(s) { state = s; body.dataset.state = s; body.removeAttribute('data-live'); refreshExpand(); }
 function setStatus(t) { statusEl.textContent = t || ''; }
 function refreshExpand() {
-  body.dataset.expanded = (state === 'listening' || alerting) ? '1' : '0';
+  body.dataset.expanded = (state === 'listening' || state === 'speaking' || alerting) ? '1' : '0';
 }
 
 async function post(method, payloadObj) {
