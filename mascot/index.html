@@ -39,6 +39,8 @@
   @keyframes eq { 0%,100%{ height:5px; opacity:.5 } 50%{ height:20px; opacity:1 } }
   body[data-state="listening"] #bars { display: flex; }
   body[data-state="listening"] #status { display: none; }
+  body[data-state="listening"][data-live="1"] #bars { display: none; }
+  body[data-state="listening"][data-live="1"] #status { display: block; color: #cfd3ff; }
 </style>
 </head>
 <body data-state="idle" data-expanded="0">

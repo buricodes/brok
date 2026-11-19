@@ -27,10 +27,11 @@ const DEFAULT_VOICE = 'JBFqnCBsd6RMkjVDRZzb';
 export async function speak(text, voiceId) {
   const cfg = C.get();
   const voice = /^[A-Za-z0-9]{16,}$/.test(voiceId || '') ? voiceId : (cfg.elevenLabsVoiceId || DEFAULT_VOICE);
-  const speed = Math.min(1.2, Math.max(0.7, cfg.elevenLabsSpeed ?? 1.12));
+  const speed = Math.min(1.2, Math.max(0.7, Number(cfg.elevenLabsSpeed ?? 0.92)));
   const r = await call(`/v1/text-to-speech/${voice}/with-timestamps?output_format=mp3_44100_128`, {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ text, model_id: cfg.elevenLabsTtsModel || 'eleven_multilingual_v2', voice_settings: { speed } }),
+    body: JSON.stringify({ text, model_id: cfg.elevenLabsTtsModel || 'eleven_multilingual_v2',
+      voice_settings: { stability: 0.5, similarity_boost: 0.75, style: 0, use_speaker_boost: true, speed } }),
   });
   const j = await r.json();
   const al = j.alignment ?? j.normalized_alignment;
@@ -40,6 +41,12 @@ export async function speak(text, voiceId) {
     charEndMs = al.character_end_times_seconds.map(s => Math.round(s * 1000));
   }
   return { audio: Buffer.from(j.audio_base64, 'base64'), mimeType: 'audio/mpeg', charStartMs, charEndMs };
+}
+
+export async function realtimeToken() {
+  if (!enabled()) return '';
+  const j = await (await call('/v1/single-use-token/realtime_scribe', { method: 'POST' })).json();
+  return j.token || '';
 }
 
 export async function transcribe(buf, mimeType, language) {

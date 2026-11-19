@@ -18,9 +18,10 @@ let speaking = false;
 let holdMode = false;
 let holdSafety = null;
 let dictateMode = false;
+let streamer = null;
 const speakQueue = [];
 
-function setState(s) { state = s; body.dataset.state = s; refreshExpand(); }
+function setState(s) { state = s; body.dataset.state = s; body.removeAttribute('data-live'); refreshExpand(); }
 function setStatus(t) { statusEl.textContent = t || ''; }
 function refreshExpand() {
   body.dataset.expanded = state === 'listening' ? '1' : '0';
@@ -61,6 +62,12 @@ notch.addEventListener('click', () => {
   else if (!busyRecording) startListening();
 });
 
+function f32ToB64(samples) {
+  const pcm = new Int16Array(samples.length);
+  for (let i = 0; i < samples.length; i++) { const s = Math.max(-1, Math.min(1, samples[i])); pcm[i] = s < 0 ? s * 0x8000 : s * 0x7fff; }
+  return bufToB64(pcm.buffer);
+}
+
 async function startListening() {
   if (busyRecording) return;
   busyRecording = true;
@@ -70,6 +77,57 @@ async function startListening() {
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
   catch { busyRecording = false; setState('idle'); setStatus('Mic blocked in System Settings'); return; }
 
+  const token = await fetch(`${BASE}/brok/stt-token`).then((r) => r.json()).then((j) => j.token).catch(() => '');
+  if (token) streamer = startStream(stream, token);
+  else startBatch(stream);
+}
+
+function startStream(stream, token) {
+  const ctx = new AudioContext({ sampleRate: 16000 });
+  const src = ctx.createMediaStreamSource(stream);
+  const proc = ctx.createScriptProcessor(4096, 1, 1);
+  const committed = [], queued = [];
+  let socket = null, failed = false, settle = null, heard = false, quietSince = 0;
+  const startedAt = Date.now();
+  const url = `wss://api.elevenlabs.io/v1/speech-to-text/realtime?model_id=scribe_v2_realtime&audio_format=pcm_16000&commit_strategy=manual&language_code=en&token=${encodeURIComponent(token)}`;
+  const send = (samples, commit) => {
+    const msg = JSON.stringify({ message_type: 'input_audio_chunk', audio_base_64: f32ToB64(samples), sample_rate: 16000, commit: !!commit });
+    if (socket && socket.readyState === 1) socket.send(msg); else queued.push(msg);
+  };
+  proc.onaudioprocess = (e) => {
+    if (failed) return;
+    const buf = e.inputBuffer.getChannelData(0);
+    send(new Float32Array(buf));
+    if (!holdMode) {
+      let peak = 0; for (let i = 0; i < buf.length; i++) { const a = Math.abs(buf[i]); if (a > peak) peak = a; }
+      const now = Date.now();
+      if (peak > 0.02) { heard = true; quietSince = 0; }
+      else if (heard) { if (!quietSince) quietSince = now; if (now - quietSince > 1400) stopListening(); }
+      if (now - startedAt > 15000) stopListening();
+    }
+  };
+  src.connect(proc); proc.connect(ctx.destination);
+  socket = new WebSocket(url);
+  socket.onopen = () => queued.splice(0).forEach((m) => socket.send(m));
+  socket.onerror = () => { failed = true; settle && settle(); };
+  socket.onmessage = (ev) => {
+    let m; try { m = JSON.parse(ev.data); } catch { failed = true; return settle && settle(); }
+    if (m.error || (m.message_type || '').endsWith('error')) { failed = true; return settle && settle(); }
+    if (m.message_type === 'partial_transcript' && m.text) { body.dataset.live = '1'; setStatus(m.text.length > 64 ? '…' + m.text.slice(-64) : m.text); return; }
+    if (m.message_type === 'committed_transcript') { if (m.text) committed.push(m.text); settle && settle(); }
+  };
+  return {
+    async finish() {
+      proc.onaudioprocess = null;
+      send(new Float32Array(1600), true);
+      await new Promise((res) => { settle = res; setTimeout(res, 2500); });
+      try { proc.disconnect(); src.disconnect(); ctx.close(); stream.getTracks().forEach((t) => t.stop()); socket.close(); } catch {}
+      return failed ? null : committed.join(' ').replace(/\s+/g, ' ').trim();
+    },
+  };
+}
+
+function startBatch(stream) {
   const chunks = [];
   mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
   mediaRecorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
@@ -78,7 +136,10 @@ async function startListening() {
     const blob = new Blob(chunks, { type: 'audio/webm' });
     busyRecording = false;
     if (blob.size < 1200) { setState('idle'); setStatus('Click me or ⌃⌘B'); return; }
-    await transcribeAndSend(blob);
+    setState('thinking'); setStatus(dictateMode ? 'Typing…' : 'Got it…');
+    let said = '';
+    try { const b64 = bufToB64(await blob.arrayBuffer()); const { text } = await post('AiService/TranscribeAudio', { audio: b64, mimeType: 'audio/webm', language: 'en' }); said = (text || '').trim(); } catch {}
+    routeText(said);
   };
   mediaRecorder.start();
   if (holdMode) { clearTimeout(holdSafety); holdSafety = setTimeout(stopListening, 30000); }
@@ -108,24 +169,26 @@ function watchSilence(stream) {
   requestAnimationFrame(tick);
 }
 
-function stopListening() { if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop(); }
+async function stopListening() {
+  if (streamer) {
+    const s = streamer; streamer = null;
+    setState('thinking'); setStatus(dictateMode ? 'Typing…' : 'Got it…');
+    const text = await s.finish();
+    busyRecording = false;
+    routeText((text || '').trim());
+  } else if (mediaRecorder && mediaRecorder.state === 'recording') {
+    mediaRecorder.stop();
+  }
+}
 
-async function transcribeAndSend(blob) {
+function routeText(said) {
   const wasDictation = dictateMode;
   dictateMode = false;
-  setState('thinking');
-  setStatus(wasDictation ? 'Typing…' : 'Got it…');
-  try {
-    const b64 = bufToB64(await blob.arrayBuffer());
-    const { text } = await post('AiService/TranscribeAudio', { audio: b64, mimeType: 'audio/webm', language: 'en' });
-    const said = (text || '').trim();
-    if (!said) { setState('idle'); setStatus('Click me or ⌃⌘B'); return; }
-    if (wasDictation) { window.mascot.insertText(said + ' '); setState('idle'); setStatus(''); return; }
-    setStatus('“' + said + '”');
-    await post('GrokBotService/SendGrokBotUserMessage', { agentId: BROK, text: '[voice] ' + said, messageId: 'm_' + Date.now(), sentAtMs: Date.now() });
-    setState('thinking');
-    setStatus('Thinking…');
-  } catch { setState('idle'); setStatus(wasDictation ? 'Dictation failed' : 'Could not hear that'); }
+  if (!said) { setState('idle'); setStatus('Click me or ⌃⌘B'); return; }
+  if (wasDictation) { window.mascot.insertText(said + ' '); setState('idle'); setStatus(''); return; }
+  setStatus('“' + said + '”');
+  post('GrokBotService/SendGrokBotUserMessage', { agentId: BROK, text: '[voice] ' + said, messageId: 'm_' + Date.now(), sentAtMs: Date.now() }).catch(() => {});
+  setState('thinking'); setStatus('Thinking…');
 }
 
 async function pollTranscript() {

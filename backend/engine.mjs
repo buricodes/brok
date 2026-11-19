@@ -77,10 +77,11 @@ function runTurn(agentId, text, done = []) {
   const agent = db.agents[agentId]; if (!agent) return;
   // hold the slot while the Bot's computer wakes up
   const hold = { child: { kill() {} }, queue: [], done }; running.set(agentId, hold); T.setLive(agentId, true);
-  BX.ensure(agentId).catch(() => null).then(box => {
+  const boxP = db.settings.mainAgentId === agentId ? Promise.resolve(null) : BX.ensure(agentId).catch(() => null);
+  boxP.then(box => {
     running.delete(agentId);
     const merged = hold.queue.length ? [text, ...hold.queue].join('\n\n') : text;
-    if (C.mode() === 'api') return runApiTurn(agentId, agent, merged, hold.done, box);
+    if (C.mode() === 'api' || (db.settings.mainAgentId === agentId && C.apiReady())) return runApiTurn(agentId, agent, merged, hold.done, box);
     startClaude(agentId, agent, merged, hold.done, box);
   });
 }
@@ -93,6 +94,7 @@ function startClaude(agentId, agent, text, done, box) {
       ...(box?.cdp ? { browser: { command: process.execPath, args: [PLAYWRIGHT_MCP, '--cdp-endpoint', `http://127.0.0.1:${box.cdp}`], env: { ELECTRON_RUN_AS_NODE: '1' } } } : {}) } })];
   if (C.get().useChrome) args.push('--chrome');
   if (agent.sessionId) args.push('--resume', agent.sessionId);
+  if (db.settings.mainAgentId === agent.id) args.push('--model', process.env.BROK_MANAGER_MODEL || 'sonnet');
   const bin = C.claudeBin();
   if (!bin) { T.append(agentId, { kind: 'notice', text: 'No agent found. Install Claude Code (or add an Anthropic API key) in Brok setup.' }); for (const f of done) try { f(false); } catch {} return; }
   const child = spawn(bin, args, { cwd, env: { ...process.env, CLAUDECODE: '', MCP_TOOL_TIMEOUT: '86400000', ...C.agentEnv(), ...SEC.load(agentId) }, stdio: ['ignore', 'pipe', 'pipe'] });
