@@ -104,6 +104,7 @@ function failAlert(agentId) {
 }
 
 function runTurn(agentId, text, done = []) {
+  A.setTask(agentId, text);
   const agent = db.agents[agentId]; if (!agent) return;
   // hold the slot while the Bot's computer wakes up
   const hold = { child: { kill() {} }, queue: [], done }; running.set(agentId, hold); T.setLive(agentId, true);

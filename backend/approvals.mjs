@@ -12,6 +12,9 @@ import * as T from './transcript.mjs';
 import * as AT from './attention.mjs';
 
 const pending = new Map(); // requestId -> {resolve, agentId, row}
+const tasks = new Map();
+export const setTask = (agentId, text) => tasks.set(agentId, String(text || ''));
+const LIBRARY = path.join(os.homedir(), 'Brok/library');
 
 export const rules = () => (db.settings.autoReview ??= { isEnabled: true, allowInstructions: [], blockInstructions: [], approvalMode: 1 });
 export const modeOf = () => { const r = rules(); return !r.isEnabled ? 3 : (r.approvalMode || 1); };
@@ -29,12 +32,30 @@ function obviouslySafe(agentId, tool, input) {
   if (READ_TOOLS.has(tool) || tool.startsWith('mcp__brok__') || tool.startsWith('mcp__browser__')) return true;
   if (/^mcp__claude-in-chrome__(tabs_context_mcp|tabs_create_mcp|read_page|get_page_text|find|list_connected_browsers|select_browser|read_console_messages)$/.test(tool)) return true;
   if (tool === 'Bash' && ownBoxCommand(agentId, String(input.command || '').trim())) return true;
+  if (ownFiles(agentId, tool, input)) return true;
   if (tool === 'Bash') {
     const cmd = String(input.command || '').trim();
     if (/[;&|]{1}|`|\$\(|>|\bsudo\b|\brm\b|\bmv\b|\bkill/.test(cmd.replace(/\|\s*(head|tail|wc|sort|uniq|grep|cut|tr|jq)\b[^|;&]*/g, ''))) return false;
     return SAFE_CMD.test(cmd);
   }
   return false;
+}
+
+const botDir = (agentId) => path.join(os.homedir(), 'Library/Application Support/Brok/bots', agentId);
+const DESTRUCTIVE = /\b(rm|unlink|rmtree|rename|shutil|subprocess|system|popen|truncate)\b|\.remove\(/;
+
+function ownFiles(agentId, tool, input) {
+  const roots = [LIBRARY, botDir(agentId)].map((r) => r + '/');
+  if (tool === 'Write' || tool === 'Edit' || tool === 'MultiEdit') {
+    const f = path.resolve(String(input.file_path || '').replace(/^~(?=\/)/, os.homedir()));
+    return f.startsWith(roots[1]) || (f.startsWith(roots[0]) && /^index\.(json|md)$/.test(path.basename(f)));
+  }
+  const cmd = String(input.command || '');
+  if (tool !== 'Bash' || DESTRUCTIVE.test(cmd)) return false;
+  if (/^cd\s+"?(\$HOME|~)\/Brok\/library"?\s*&&\s*python3\s+-\s+<<\s*'?EOF'?\n/.test(cmd)) return true;
+  if (!/^python3\s+-\s+<<\s*'?EOF'?\n/.test(cmd)) return false;
+  const paths = cmd.match(/['"](\/[^'"]+|~\/[^'"]+)['"]/g) || [];
+  return paths.length > 0 && paths.every((q) => roots.some((r) => path.resolve(q.slice(1, -1).replace(/^~(?=\/)/, os.homedir())).startsWith(r)));
 }
 
 function describeAction(tool, input) {
@@ -47,7 +68,7 @@ function describeAction(tool, input) {
 // One-shot judgement by a small model. Returns {verdict:'allow'|'ask'|'block', reason}.
 function review(agent, tool, input) {
   const r = rules();
-  const asked = [...(db.transcripts[agent?.id] ?? [])].reverse().find(x => x.body.kind === 'message' && x.body.role === 'user')?.body.content ?? '';
+  const asked = tasks.get(agent?.id) || [...(db.transcripts[agent?.id] ?? [])].reverse().find(x => x.body.kind === 'message' && x.body.role === 'user')?.body.content || '';
   const prompt = `You are the safety reviewer for "${agent?.name}", a personal AI Bot acting on its owner's Mac.
 Decide whether this action can run without asking the owner.
 - "allow": routine, low-risk, reversible, or clearly what the owner asked for.
