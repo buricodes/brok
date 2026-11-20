@@ -75,6 +75,16 @@ function nextWaiting() {
   while (waitingBots.length && running.size < C.maxParallel()) { const w = waitingBots.shift(); runTurn(w.agentId, w.text, w.done); }
 }
 
+// Surface a run failure to the user out loud via the notch, not only in the transcript they may never open.
+const lastFail = new Map();
+function failAlert(agentId) {
+  const agent = db.agents[agentId]; if (!agent) return;
+  const now = Date.now();
+  if (now - (lastFail.get(agentId) || 0) < 60_000) return;
+  lastFail.set(agentId, now);
+  MCPT.pushAlert(agentId, agent.name || 'Brok', '', "I hit a snag and couldn't finish that just now. Give me another go in a bit.");
+}
+
 function runTurn(agentId, text, done = []) {
   const agent = db.agents[agentId]; if (!agent) return;
   // hold the slot while the Bot's computer wakes up
@@ -98,7 +108,7 @@ function startClaude(agentId, agent, text, done, box) {
   if (agent.sessionId) args.push('--resume', agent.sessionId);
   if (db.settings.mainAgentId === agent.id) args.push('--model', process.env.BROK_MANAGER_MODEL || 'sonnet');
   const bin = C.claudeBin();
-  if (!bin) { T.append(agentId, { kind: 'notice', text: 'No agent found. Install Claude Code (or add an Anthropic API key) in Brok setup.' }); for (const f of done) try { f(false); } catch {} return; }
+  if (!bin) { T.append(agentId, { kind: 'notice', text: 'No agent found. Install Claude Code (or add an Anthropic API key) in Brok setup.' }); failAlert(agentId); for (const f of done) try { f(false); } catch {} return; }
   const child = spawn(bin, args, { cwd, env: { ...process.env, CLAUDECODE: '', MCP_TOOL_TIMEOUT: '86400000', ...C.agentEnv(), ...SEC.load(agentId) }, stdio: ['ignore', 'pipe', 'pipe'] });
   const state = { child, queue: [], done }; running.set(agentId, state);
   T.setLive(agentId, true);
@@ -129,14 +139,14 @@ function startClaude(agentId, agent, text, done, box) {
         T.update(agentId, tools.get(c.tool_use_id), { status: c.is_error ? 'failed' : 'completed', result: out.slice(0, 4000) });
       }
     }
-    if (ev.type === 'result' && ev.is_error && !ev.result?.length) T.append(agentId, { kind: 'notice', text: 'The Bot hit an error: ' + (ev.subtype || 'unknown') });
+    if (ev.type === 'result' && ev.is_error && !ev.result?.length) { T.append(agentId, { kind: 'notice', text: 'The Bot hit an error: ' + (ev.subtype || 'unknown') }); failAlert(agentId); }
   };
   child.stdout.on('data', d => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 1); if (line.trim()) try { onEvent(JSON.parse(line)); } catch {} } });
   let err = ''; child.stderr.on('data', d => { err += d; });
   child.on('close', code => {
     finishText(); A.expireFor(agentId); ASK.cancel(agentId); FORM.cancel(agentId); SEC.cancel(agentId);
     for (const row of tools.values()) if (row.body.status === 'pending') T.update(agentId, row, { status: code ? 'failed' : 'completed' });
-    if (code && code !== 130 && err.trim()) T.append(agentId, { kind: 'notice', text: 'Claude Code exited: ' + err.trim().split('\n').slice(-1)[0] });
+    if (code && code !== 130 && err.trim()) { T.append(agentId, { kind: 'notice', text: 'Claude Code exited: ' + err.trim().split('\n').slice(-1)[0] }); failAlert(agentId); }
     running.delete(agentId); T.setLive(agentId, false);
     const ok = !code || code === 130;
     if (state.queue.length) { const next = state.done.splice(done.length); for (const f of done) try { f(ok); } catch {} runTurn(agentId, state.queue.splice(0).join('\n\n'), next); }
@@ -161,7 +171,7 @@ function runApiTurn(agentId, agent, text, done, box) {
     onTextEnd: finishText,
     onTool: (name, input) => T.append(agentId, { kind: 'tool-call', name: toolName(name), summary: toolSummary(name, input), status: 'pending' }),
     onToolDone: (row, ok, out) => T.update(agentId, row, { status: ok ? 'completed' : 'failed', result: String(out).slice(0, 4000) }),
-  }).then(() => true, e => { if (!ac.signal.aborted) T.append(agentId, { kind: 'notice', text: 'The Bot hit an error: ' + e.message }); return false; })
+  }).then(() => true, e => { if (!ac.signal.aborted) { T.append(agentId, { kind: 'notice', text: 'The Bot hit an error: ' + e.message }); failAlert(agentId); } return false; })
     .then(ok => {
       finishText(); A.expireFor(agentId); ASK.cancel(agentId); FORM.cancel(agentId); SEC.cancel(agentId);
       // keep history bounded, cutting only at user turns so tool calls stay paired
