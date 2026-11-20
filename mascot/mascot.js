@@ -82,13 +82,11 @@ function cleanForSpeech(t) {
 }
 
 let overPanel = false;
-const HOVER_W = 380, HOVER_H = 128;
 document.addEventListener('mousemove', (e) => {
-  const cx = window.innerWidth / 2;
-  const inZone = e.clientX >= cx - HOVER_W / 2 && e.clientX <= cx + HOVER_W / 2 && e.clientY >= 0 && e.clientY <= HOVER_H;
-  if (inZone !== hovering) { hovering = inZone; refreshExpand(); renderPeek(); }
   const r = notch.getBoundingClientRect();
-  const over = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+  const M = 4;
+  const over = e.clientX >= r.left - M && e.clientX <= r.right + M && e.clientY <= r.bottom + M;
+  if (over !== hovering) { hovering = over; refreshExpand(); renderPeek(); }
   if (over !== overPanel) { overPanel = over; window.mascot.setInteractive(over); }
 });
 notch.addEventListener('click', () => {
