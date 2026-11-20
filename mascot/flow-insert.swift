@@ -9,8 +9,17 @@ func log(_ s: String) {
     }
 }
 
-let axOpts = ["AXTrustedCheckOptionPrompt": kCFBooleanTrue!] as CFDictionary
-log("AXtrusted=\(AXIsProcessTrustedWithOptions(axOpts))")
+// Register mode: surface the Accessibility prompt and stay alive long enough for macOS to show the
+// dialog and add this helper to the list, so the user can switch it on. (A process that exits in
+// milliseconds never registers.)
+if CommandLine.arguments.contains("register") {
+    let axOpts = ["AXTrustedCheckOptionPrompt": kCFBooleanTrue!] as CFDictionary
+    log("register, trusted=\(AXIsProcessTrustedWithOptions(axOpts))")
+    Thread.sleep(forTimeInterval: 15)
+    exit(0)
+}
+
+log("AXtrusted=\(AXIsProcessTrusted())")
 
 let data = FileHandle.standardInput.readDataToEndOfFile()
 guard let text = String(data: data, encoding: .utf8), !text.isEmpty else { log("no text"); exit(0) }

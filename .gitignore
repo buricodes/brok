@@ -34,6 +34,8 @@ skill-templates/
 mascot/ptt-tap
 mascot/flow-insert
 mascot/brok.png
+mascot/keytap.node
+mascot/native/keytap/build/
 
 # os cruft
 .DS_Store

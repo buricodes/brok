@@ -1,6 +1,20 @@
-const { app, BrowserWindow, globalShortcut, ipcMain, screen, Tray, Menu, nativeImage, systemPreferences } = require('electron');
+const { app, BrowserWindow, globalShortcut, ipcMain, screen, Tray, Menu, nativeImage, systemPreferences, clipboard } = require('electron');
 const { spawn } = require('node:child_process');
 const path = require('node:path');
+const fs = require('node:fs');
+const os = require('node:os');
+
+const insLog = (m) => { try { fs.appendFileSync(path.join(os.homedir(), 'Brok/flow-insert.log'), new Date().toString() + ' ' + m + '\n'); } catch {} };
+let keytap = null;
+try { keytap = require(path.join(__dirname, 'keytap.node')); } catch (e) { insLog('keytap load failed: ' + e.message); }
+
+// TCC grants Accessibility/Input Monitoring per binary, and attributes anything INSIDE an .app bundle to the
+// bundle itself. So the key-posting helpers must live standalone, outside the bundle, to be granted on their own.
+const HELPER_DIR = path.join(os.homedir(), 'Brok', 'bin');
+const FLOW_INSERT = path.join(HELPER_DIR, 'flow-insert');
+function installHelpers() {
+  try { fs.mkdirSync(HELPER_DIR, { recursive: true }); fs.copyFileSync(path.join(__dirname, 'flow-insert'), FLOW_INSERT); fs.chmodSync(FLOW_INSERT, 0o755); } catch {}
+}
 
 const HOTKEY = process.env.BROK_MASCOT_HOTKEY || 'Control+Command+B';
 const DICTATE_HOTKEY = process.env.BROK_DICTATE_HOTKEY || 'Control+Command+D';
@@ -57,6 +71,10 @@ function setupTray() {
   tray.setToolTip('Brok');
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: `Talk to Brok (${HOTKEY})`, click: () => win?.webContents.send('ptt-toggle') },
+    { label: `Dictate anywhere (${DICTATE_HOTKEY})`, click: () => win?.webContents.send('dictate-toggle') },
+    { type: 'separator' },
+    { label: 'Set up dictation (Accessibility)…', click: setupDictation },
+    { label: 'Set up hold-to-talk (Input Monitoring)…', click: setupHotkeys },
     { type: 'separator' },
     { label: 'Quit Brok mascot', click: () => app.quit() },
   ]));
@@ -88,7 +106,7 @@ function startTap() {
 app.whenReady().then(() => {
   if (isMac) {
     app.dock?.hide();
-    try { systemPreferences.isTrustedAccessibilityClient(true); } catch {}
+    installHelpers();
   }
   createWindow();
   setupTray();
@@ -100,9 +118,30 @@ app.whenReady().then(() => {
 ipcMain.on('interactive', (_e, yes) => { if (win) win.setIgnoreMouseEvents(!yes, { forward: true }); });
 ipcMain.on('insert-text', (_e, text) => {
   if (!isMac || !text) return;
-  const p = spawn(path.join(__dirname, 'flow-insert'), [], { stdio: ['pipe', 'ignore', 'ignore'] });
-  p.stdin.write(String(text)); p.stdin.end();
+  const str = String(text);
+  if (keytap) {
+    insLog('keytap trusted=' + keytap.trusted() + ' len=' + str.length);
+    const prev = clipboard.readText();
+    clipboard.writeText(str);
+    setTimeout(() => {
+      try { keytap.pressCmdV(); } catch (e) { insLog('pressCmdV error: ' + e.message); }
+      setTimeout(() => { if (clipboard.readText() === str) clipboard.writeText(prev); }, 300);
+    }, 20);
+    return;
+  }
+  const p = spawn(FLOW_INSERT, [], { stdio: ['pipe', 'ignore', 'ignore'] });
+  p.on('error', () => {});
+  p.stdin.write(str); p.stdin.end();
 });
+// Dictation posts the paste from inside Brok itself (native keytap), so it runs under the app's own
+// Accessibility grant. Prompt for that grant and open the pane; the user enables "Brok".
+function setupDictation() {
+  try { systemPreferences.isTrustedAccessibilityClient(true); } catch {}
+  setTimeout(() => spawn('open', ['x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility'], { stdio: 'ignore' }).on('error', () => {}), 400);
+}
+function setupHotkeys() {
+  spawn('open', ['x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent'], { stdio: 'ignore' }).on('error', () => {});
+}
 ipcMain.on('open-app', () => { spawn('open', ['-a', 'Brok Bot'], { stdio: 'ignore' }).on('error', () => {}); });
 ipcMain.on('quit', () => app.quit());
 

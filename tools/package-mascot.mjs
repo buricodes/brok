@@ -7,7 +7,7 @@ const stage = path.join(root, 'build-mascot');
 fs.rmSync(stage, { recursive: true, force: true });
 fs.mkdirSync(stage, { recursive: true });
 
-for (const f of ['main.cjs', 'preload.cjs', 'index.html', 'mascot.js', 'brok.png', 'ptt-tap', 'flow-insert']) {
+for (const f of ['main.cjs', 'preload.cjs', 'index.html', 'mascot.js', 'brok.png', 'ptt-tap', 'flow-insert', 'keytap.node']) {
   fs.copyFileSync(path.join(root, 'mascot', f), path.join(stage, f));
 }
 fs.chmodSync(path.join(stage, 'ptt-tap'), 0o755);
@@ -33,15 +33,19 @@ fs.rmSync(appPath, { recursive: true, force: true });
 const { execSync } = await import('node:child_process');
 const kc = path.join(root, 'build/brok-signing.keychain-db');
 const IDENT = 'Brok Local Signing';
-function sign(target) {
-  execSync(`codesign --force --keychain "${kc}" --sign "${IDENT}" "${target}"`, { stdio: 'inherit' });
+function sign(target, deep = false) {
+  execSync(`codesign --force ${deep ? '--deep ' : ''}--keychain "${kc}" --sign "${IDENT}" "${target}"`, { stdio: 'inherit' });
 }
 if (fs.existsSync(kc)) {
   execSync(`security unlock-keychain -p brokpass "${kc}"`, { stdio: 'inherit' });
   const res = path.join(final, 'Contents/Resources/app');
-  for (const b of ['ptt-tap', 'flow-insert']) sign(path.join(res, b));
-  sign(final);
-  console.log('packaged + stable-signed', final);
+  for (const b of ['ptt-tap', 'flow-insert', 'keytap.node']) sign(path.join(res, b));
+  // Deep-sign so the nested Electron frameworks and helper apps are validly signed too. Without this the
+  // bundle fails deep validation, so TCC cannot validate the running process and Accessibility grants never
+  // take effect (the toggle shows on but AXIsProcessTrusted stays false). The verify below gates bad builds.
+  sign(final, true);
+  execSync(`codesign --verify --deep --strict --verbose=2 "${final}"`, { stdio: 'inherit' });
+  console.log('packaged + deep-signed (verified)', final);
 } else {
   execSync(`codesign --force --deep --sign - "${final}"`, { stdio: 'inherit' });
   console.log('packaged (adhoc, no stable keychain)', final);
