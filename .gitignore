@@ -40,3 +40,6 @@ mascot/native/keytap/build/
 # os cruft
 .DS_Store
 **/.DS_Store
+
+# local agent handoff notes (never push)
+CLAUDE.md
