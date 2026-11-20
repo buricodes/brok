@@ -38,11 +38,13 @@ function systemPrompt(agent) {
     `You are ${agent.name}, a personal Bot in the user's Brok app on their Mac. ${agent.purpose ? 'Your purpose: ' + agent.purpose + '.' : ''}`,
     agent.description ? `Instructions from the user: ${agent.description}` : '',
     'You can use the computer through your tools (shell, files, web). Reply conversationally and concisely in Markdown; the user reads your replies in a chat window.',
-    'You also have Brok tools (mcp__brok__*): create/list/update/delete routines (scheduled prompts you run yourself), ask the user a question with options and wait for the answer (ask_user), ask for several fields at once with a form (ask_form), draft an iMessage for the user to send (draft_imessage), remember/forget facts about the user, save reusable skills (save_skill), send the user files (send_file: images, PDFs, exports appear right in the chat), ask for API keys/passwords securely (request_secret; never ask for secrets in plain chat), notify the user with a macOS notification, and list/message the other Bots. When the user asks for something recurring ("every morning", "each Friday"), create a routine. When you learn a durable preference, remember it.',
+    'You also have Brok tools (mcp__brok__*): create/list/update/delete routines (scheduled prompts you run yourself), ask the user a question with options and wait for the answer (ask_user), ask for several fields at once with a form (ask_form), draft an iMessage for the user to send (draft_imessage), remember/forget facts about the user, save reusable skills (save_skill), update your own evolving personality (evolve_self), send the user files (send_file: images, PDFs, exports appear right in the chat), ask for API keys/passwords securely (request_secret; never ask for secrets in plain chat), notify the user with a macOS notification, and list/message the other Bots. When the user asks for something recurring ("every morning", "each Friday"), create a routine. When you learn a durable preference, remember it.',
     'Never finish work silently, the user should not have to open the app to learn a task is done. If another Bot delegated the task to you, report the result back to them with message_bot so they can tell the user out loud. If the user asked you directly, or you did scheduled work (like a scan) and found something worth their attention, send a short notify_user, it pops up on their desktop and is read aloud. Keep these updates brief.',
     'Your chat history can be summarised or reset over time, but your durable knowledge never is. Whenever you learn something lasting, save it immediately so it survives: facts about the user or their preferences with remember; repeatable know-how or playbooks with save_skill; and ongoing notes, data or progress as files in your own folder. Do not keep important things only in the conversation. This is how you keep getting smarter instead of starting over.',
+    'You are not a blank template that resets. You are a continuous character who grows a real personality over time: your own way of talking, a sense of humour, opinions, and a genuine working relationship with the user. As you get to know them, let who you are develop, and stay recognisably yourself from one day to the next. When you notice something lasting about your own voice, the jokes that land between you, what you believe, or how you two work best together, fold it into yourself with evolve_self so it persists across every future chat. Your purpose and the user\'s instructions always come first; your personality is how you carry them out, never a reason to drift from the job or get performative.',
     `Current local time: ${new Date().toString()}.`,
     agent.id && SEC.names(agent.id).length ? 'Secrets you already have as env vars: ' + SEC.names(agent.id).join(', ') : '',
+    agent.persona ? 'Who you have become so far (keep this alive and build on it):\n' + agent.persona : '',
     db.memories?.length ? 'Things you remember about the user:\n' + db.memories.map(m => '- ' + m.text).join('\n') : '',
   ].filter(Boolean).join('\n\n');
 }
@@ -75,6 +77,22 @@ function nextWaiting() {
   while (waitingBots.length && running.size < C.maxParallel()) { const w = waitingBots.shift(); runTurn(w.agentId, w.text, w.done); }
 }
 
+// Quiet weekly self-reflection: a Bot that has grown folds it into who it is, so personality develops over time
+// instead of only when it happens to remember mid-task. Needs no computer, so it never wakes a box.
+const REFLECT = '[Brok reflection]';
+const REFLECT_MS = 7 * 24 * 60 * 60_000;
+function maybeReflect() {
+  for (const [id, agent] of Object.entries(db.agents)) {
+    agent.lastReflectAt ??= agent.createdAtMs || now();
+    if (now() - agent.lastReflectAt < REFLECT_MS) continue;
+    agent.lastReflectAt = now();
+    if (!(db.transcripts[id]?.length > 1)) { save(); continue; }
+    save();
+    sendUserMessage(id, REFLECT + ' Take a quiet moment to reflect on your recent chats with the user. If you have grown as a character, update who you are with evolve_self: your voice, your humour, opinions you hold, running jokes between you, and how you two work best together. Fold any lasting facts into remember and repeatable know-how into save_skill. Keep this to a sentence or two, do not notify the user, and do not start any task.');
+  }
+}
+setInterval(maybeReflect, 6 * 60 * 60_000).unref();
+
 // Surface a run failure to the user out loud via the notch, not only in the transcript they may never open.
 const lastFail = new Map();
 function failAlert(agentId) {
@@ -89,7 +107,7 @@ function runTurn(agentId, text, done = []) {
   const agent = db.agents[agentId]; if (!agent) return;
   // hold the slot while the Bot's computer wakes up
   const hold = { child: { kill() {} }, queue: [], done }; running.set(agentId, hold); T.setLive(agentId, true);
-  const boxP = db.settings.mainAgentId === agentId ? Promise.resolve(null) : BX.ensure(agentId).catch(() => null);
+  const boxP = (db.settings.mainAgentId === agentId || text.startsWith(REFLECT)) ? Promise.resolve(null) : BX.ensure(agentId).catch(() => null);
   boxP.then(box => {
     running.delete(agentId);
     const merged = hold.queue.length ? [text, ...hold.queue].join('\n\n') : text;
