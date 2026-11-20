@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <style>
-  :root { color-scheme: dark; }
+  :root { color-scheme: dark; --amp: 0; }
   html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; font-family: -apple-system, system-ui, sans-serif; -webkit-user-select: none; user-select: none; color: #f2f2f4; }
   #notch {
     position: absolute; top: 0; left: 50%; transform: translateX(-50%);
@@ -27,7 +27,8 @@
   #av { flex: 0 0 auto; width: 42px; height: 42px; border-radius: 50%; position: relative;
         display: flex; align-items: center; justify-content: center;
         background: radial-gradient(115% 115% at 35% 28%, #f06aa8 0%, #e63f8f 46%, #cf2e78 100%);
-        box-shadow: 0 2px 11px rgba(206,46,120,0.5); animation: blob 6s ease-in-out infinite; }
+        box-shadow: 0 2px 11px rgba(206,46,120,0.5); animation: blob 6s ease-in-out infinite;
+        transform: scale(calc(1 + var(--amp,0) * 0.17)); transition: transform .07s linear; }
   @keyframes blob { 0%,100%{ border-radius: 50% 50% 50% 50% } 50%{ border-radius: 47% 53% 52% 48% } }
   .eyes { display: flex; gap: 6px; margin-top: -2px; animation: look 7s ease-in-out infinite; }
   .eye { width: 6px; height: 11px; border-radius: 50%; background: #151515; transform: rotate(-11deg); animation: blink 5.4s infinite; }
@@ -37,7 +38,7 @@
   #av.img::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background-size: cover; background-position: center; background-image: inherit; }
   #av.img .eyes { display: none; }
   body[data-state="speaking"] .eye { animation-duration: 2.6s; }
-  body[data-state="listening"] #av, body[data-state="speaking"] #av { box-shadow: 0 0 0 2px rgba(255,180,220,0.5), 0 2px 14px rgba(230,60,140,0.7); }
+  body[data-state="listening"] #av, body[data-state="speaking"] #av { box-shadow: 0 0 0 calc(2px + var(--amp,0) * 7px) rgba(255,150,205, calc(.22 + var(--amp,0) * .5)), 0 2px 16px rgba(230,60,140,0.7); }
 
   #body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 1px; }
   #title { font-size: 12px; font-weight: 600; letter-spacing: .2px; }

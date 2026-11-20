@@ -26,10 +26,12 @@ let lastAlertMsg = '';
 let pendingItems = [];
 let curItem = null;
 let attnUntil = 0;
+let peekIdx = 0;
+let pendingAnswer = null;
 const seenPending = new Set();
 const speakQueue = [];
 
-function setState(s) { state = s; body.dataset.state = s; body.removeAttribute('data-live'); refreshExpand(); renderPeek(); }
+function setState(s) { state = s; body.dataset.state = s; body.removeAttribute('data-live'); if (s !== 'listening' && s !== 'speaking') setAmp(0); refreshExpand(); renderPeek(); }
 function setStatus(t) { statusEl.textContent = t || ''; }
 function refreshExpand() {
   const peeking = hovering || Date.now() < attnUntil;
@@ -40,16 +42,18 @@ function renderPeek() {
   if (state === 'listening' || state === 'speaking' || alerting) return;
   const peeking = hovering || Date.now() < attnUntil;
   if (!peeking) { body.dataset.mode = ''; curItem = null; titleEl.textContent = titleDefault; return; }
-  const item = pendingItems[0] || null;
+  const n = pendingItems.length;
+  const item = n ? pendingItems[peekIdx % n] : null;
   curItem = item;
+  const tag = n > 1 ? ` (${(peekIdx % n) + 1}/${n})` : '';
   if (item && item.kind === 'approval') {
     body.dataset.mode = 'approval';
-    titleEl.textContent = `${item.botName} needs your OK`;
+    titleEl.textContent = `${item.botName} needs your OK${tag}`;
     setStatus(item.summary || 'Approve this action?');
   } else if (item) {
     body.dataset.mode = 'prompt';
     const what = item.kind === 'secret' ? 'needs a secret' : item.kind === 'form' ? 'needs some details' : 'has a question';
-    titleEl.textContent = `${item.botName} ${what}`;
+    titleEl.textContent = `${item.botName} ${what}${tag}`;
     setStatus(item.summary || '');
   } else {
     body.dataset.mode = '';
@@ -94,13 +98,12 @@ notch.addEventListener('click', () => {
   else if (!busyRecording) startListening();
 });
 
-async function resolveApproval(resolution) {
-  const item = curItem;
+async function resolveApproval(resolution, item = curItem) {
   if (!item || item.kind !== 'approval') return;
   try { await fetch(`${BASE}/brok/approve`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ requestId: item.requestId, resolution }) }); } catch {}
   pendingItems = pendingItems.filter((p) => p.id !== item.id);
   seenPending.delete(item.id);
-  attnUntil = 0;
+  attnUntil = 0; peekIdx = 0;
   refreshExpand(); renderPeek();
   refreshPending();
 }
@@ -117,6 +120,8 @@ function f32ToB64(samples) {
 async function startListening() {
   if (busyRecording) return;
   busyRecording = true;
+  const cand = curItem && curItem.kind === 'approval' ? curItem : pendingItems.find((p) => p.kind === 'approval');
+  pendingAnswer = !dictateMode && cand ? cand : null;
   setState('listening');
   setStatus(dictateMode ? 'Dictating…' : 'Listening…');
   let stream;
@@ -144,8 +149,9 @@ function startStream(stream, token) {
     if (failed) return;
     const buf = e.inputBuffer.getChannelData(0);
     send(new Float32Array(buf));
+    let peak = 0; for (let i = 0; i < buf.length; i++) { const a = Math.abs(buf[i]); if (a > peak) peak = a; }
+    setAmp(Math.min(1, peak * 3.2));
     if (!holdMode) {
-      let peak = 0; for (let i = 0; i < buf.length; i++) { const a = Math.abs(buf[i]); if (a > peak) peak = a; }
       const now = Date.now();
       if (peak > 0.02) { heard = true; quietSince = 0; }
       else if (heard) { if (!quietSince) quietSince = now; if (now - quietSince > 1400) stopListening(); }
@@ -229,12 +235,27 @@ async function stopListening() {
 
 function routeText(said) {
   const wasDictation = dictateMode;
+  const answerFor = pendingAnswer; pendingAnswer = null;
   dictateMode = false;
   if (!said) { setState('idle'); setStatus('Click me or ⌃⌘B'); return; }
   if (wasDictation) { window.mascot.insertText(said + ' '); setState('idle'); setStatus(''); return; }
+  if (answerFor) {
+    const yes = /\b(yes|yeah|yep|yup|sure|go ahead|allow|approve|approved|do it|okay|ok|fine|confirm|please do|sounds good|affirmative)\b/i.test(said);
+    const no = /\b(no|nope|nah|don'?t|do not|deny|denied|stop|cancel|never|reject|hold on)\b/i.test(said);
+    if (yes || no) return answerApproval(answerFor, yes ? 1 : 2, said);
+  }
   setStatus('“' + said + '”');
   post('GrokBotService/SendGrokBotUserMessage', { agentId: BROK, text: '[voice] ' + said, messageId: 'm_' + Date.now(), sentAtMs: Date.now() }).catch(() => {});
   setState('thinking'); setStatus('Thinking…');
+}
+
+async function answerApproval(item, resolution, said) {
+  setStatus('“' + said + '”');
+  await resolveApproval(resolution, item);
+  const line = resolution === 1 ? 'Done, allowed.' : 'Okay, denied.';
+  alerting = true; setState('speaking'); setStatus(line);
+  try { const { audio, mimeType } = await post('AiService/TextToSpeech', { text: line }); if (audio) await playAudio(audio, mimeType || 'audio/mpeg'); } catch {}
+  alerting = false; setState('idle'); setStatus('');
 }
 
 async function pollTranscript() {
@@ -272,11 +293,29 @@ async function drainSpeak() {
   setStatus('Click me or ⌃⌘B');
 }
 
+let viz = null;
+function ensureViz() {
+  if (!viz) { const ctx = new AudioContext(); const analyser = ctx.createAnalyser(); analyser.fftSize = 256; viz = { ctx, analyser, data: new Uint8Array(analyser.frequencyBinCount) }; }
+  return viz;
+}
+function setAmp(v) { document.documentElement.style.setProperty('--amp', (v || 0).toFixed(3)); }
 function playAudio(b64, mime) {
   return new Promise((resolve) => {
     const a = new Audio(`data:${mime};base64,${b64}`);
-    a.onended = resolve; a.onerror = resolve;
-    a.play().catch(resolve);
+    let raf = 0, node = null, finished = false;
+    const done = () => { if (finished) return; finished = true; cancelAnimationFrame(raf); setAmp(0); try { node && node.disconnect(); } catch {} resolve(); };
+    a.onended = done; a.onerror = done;
+    try {
+      const v = ensureViz();
+      if (v.ctx.state !== 'running') v.ctx.resume().catch(() => {});
+      if (v.ctx.state === 'running') {
+        node = v.ctx.createMediaElementSource(a);
+        node.connect(v.analyser); v.analyser.connect(v.ctx.destination);
+        const tick = () => { v.analyser.getByteFrequencyData(v.data); let s = 0; for (let i = 0; i < v.data.length; i++) s += v.data[i]; setAmp(Math.min(1, (s / v.data.length) / 85)); raf = requestAnimationFrame(tick); };
+        tick();
+      }
+    } catch {}
+    a.play().catch(done);
   });
 }
 
@@ -351,9 +390,13 @@ async function refreshPending() {
     for (const it of list) if (!seenPending.has(it.id)) { seenPending.add(it.id); maybePop(it); }
     for (const id of [...seenPending]) if (!list.find((p) => p.id === id)) seenPending.delete(id);
   } catch {}
+  if (peekIdx >= pendingItems.length) peekIdx = 0;
   refreshExpand(); renderPeek();
 }
 function pendingLoop() { refreshPending().finally(() => setTimeout(pendingLoop, 2500)); }
+setInterval(() => {
+  if (pendingItems.length > 1 && body.dataset.expanded === '1' && state !== 'listening' && state !== 'speaking' && !alerting) { peekIdx++; renderPeek(); }
+}, 3500);
 
 setState('idle');
 setStatus('Hold ⌃⌘ or click');
