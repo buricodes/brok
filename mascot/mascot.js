@@ -63,7 +63,7 @@ function renderPeek() {
   const item = n ? pendingItems[peekIdx % n] : null;
   curItem = item;
   const tag = n > 1 ? ` (${(peekIdx % n) + 1}/${n})` : '';
-  if (item && decisive(item)) {
+  if (decisive(item)) {
     const mem = item.kind === 'memory';
     body.dataset.mode = 'approval';
     allowBtn.textContent = mem ? 'Keep' : 'Allow';
@@ -184,7 +184,7 @@ async function startListening() {
   if (busyRecording) return;
   busyRecording = true;
   if (dictateMode) { liveReset(); spec = null; }
-  const cand = decisive(curItem) ? curItem : pendingItems.find(decisive);
+  const cand = decisive(curItem) ? curItem : pendingItems.find((p) => p.kind === 'approval');
   pendingAnswer = !dictateMode && cand ? cand : null;
   setState('listening');
   setStatus(commandMode ? 'Say what to do…' : dictateMode ? 'Dictating…' : 'Listening…');

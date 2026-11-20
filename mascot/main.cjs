@@ -1,4 +1,6 @@
-const { app, BrowserWindow, globalShortcut, ipcMain, screen, Tray, Menu, nativeImage, systemPreferences, clipboard } = require('electron');
+const { app, BrowserWindow, globalShortcut, ipcMain, screen, Tray, Menu, nativeImage, systemPreferences, clipboard, desktopCapturer } = require('electron');
+const http = require('node:http');
+const crypto = require('node:crypto');
 const { spawn, execFile } = require('node:child_process');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -155,6 +157,39 @@ async function copySelection() {
   return got === mark ? '' : got;
 }
 
+const SCREEN_TOKEN = crypto.randomBytes(24).toString('base64url');
+const openScreenSettings = () => spawn('open', ['x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture'], { stdio: 'ignore' }).on('error', () => {});
+
+async function grabScreen() {
+  const d = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+  const scale = Math.min(1, 2000 / (d.size.width * d.scaleFactor));
+  const size = { width: Math.round(d.size.width * d.scaleFactor * scale), height: Math.round(d.size.height * d.scaleFactor * scale) };
+  const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: size });
+  const src = sources.find((x) => x.display_id === String(d.id)) || sources[0];
+  return src && !src.thumbnail.isEmpty() ? src.thumbnail.toJPEG(82) : null;
+}
+
+function startScreenServer() {
+  const server = http.createServer(async (req, res) => {
+    if (req.url !== '/screen' || req.headers.authorization !== `Bearer ${SCREEN_TOKEN}`) { res.writeHead(404); return res.end(); }
+    if (systemPreferences.getMediaAccessStatus('screen') !== 'granted') {
+      try { await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 1, height: 1 } }); } catch {}
+      openScreenSettings();
+      res.writeHead(403); return res.end();
+    }
+    try {
+      const jpg = await grabScreen();
+      if (!jpg) { res.writeHead(500); return res.end(); }
+      res.writeHead(200, { 'content-type': 'image/jpeg' }); res.end(jpg);
+    } catch (e) { insLog('screen capture failed: ' + e.message); res.writeHead(500); res.end(); }
+  });
+  server.on('error', (e) => insLog('screen server: ' + e.message));
+  server.listen(8798, '127.0.0.1', () => {
+    const f = path.join(os.homedir(), 'Library/Application Support/Brok/mascot.token');
+    try { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, SCREEN_TOKEN, { mode: 0o600 }); } catch {}
+  });
+}
+
 function setupTray() {
   const img = nativeImage.createFromPath(path.join(__dirname, 'brok.png')).resize({ width: 18, height: 18 });
   tray = new Tray(img);
@@ -168,6 +203,7 @@ function setupTray() {
     { label: 'Edit words and snippets…', click: openDictionary },
     { type: 'separator' },
     { label: 'Set up dictation (Accessibility)…', click: setupDictation },
+    { label: 'Let Brok see your screen…', click: openScreenSettings },
     { type: 'separator' },
     { label: 'Quit Brok mascot', click: () => app.quit() },
   ]));
@@ -227,6 +263,7 @@ app.whenReady().then(() => {
   createWindow();
   setupTray();
   startChordWatch();
+  startScreenServer();
 });
 
 ipcMain.on('interactive', (_e, yes) => { if (win) win.setIgnoreMouseEvents(!yes, { forward: true }); });

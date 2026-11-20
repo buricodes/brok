@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import * as C from './config.mjs';
+import * as V from './vision.mjs';
 
 export const PROVIDERS = {
   openai: { name: 'OpenAI', base: 'https://api.openai.com/v1' },
@@ -71,7 +72,12 @@ export async function turn(userText, h) {
   const c = C.get(), p = prov(c);
   if (!c.apiModel || (!c.apiKey && !p.noKey)) throw new Error('Pick a provider, paste a key and choose a model in Brok setup.');
   const tools = [...BUILTIN, ...h.brokTools.map(t => ({ ...t, name: 'brok_' + t.name, brok: true }))];
-  h.history.push({ role: 'user', content: userText });
+  const pics = V.attachedImages(userText);
+  h.history.push({ role: 'user', content: pics.length ? [{ type: 'text', text: userText }, ...pics.map(p.anthropic ? V.anthropicImage : V.openaiImage)] : userText });
+  try { return await loop(p, c, h, tools); } finally { V.stripImages(h.history); }
+}
+
+async function loop(p, c, h, tools) {
   for (let step = 0; step < 60 && !h.signal.aborted; step++) {
     const { text, calls } = p.anthropic ? await stepAnthropic(p, c, h, tools) : await stepOpenAI(p, c, h, tools);
     if (!calls.length) return text;
@@ -83,9 +89,11 @@ export async function turn(userText, h) {
         if (!t.brok) { const d = await h.approve(call.name, call.args); if (d.behavior !== 'allow') throw new Error(d.message || 'Denied'); }
         out = t.brok ? await h.callBrok(call.name.slice(5), call.args) : String(await t.run(call.args, h));
       } catch (e) { ok = false; out = 'Error: ' + e.message; }
-      h.onToolDone(handle, ok, out);
-      h.history.push(p.anthropic ? { role: 'user', content: [{ type: 'tool_result', tool_use_id: call.id, content: out.slice(0, 30000), is_error: !ok }] }
-        : { role: 'tool', tool_call_id: call.id, content: out.slice(0, 30000) });
+      const { text: said, files } = V.splitImages(out);
+      h.onToolDone(handle, ok, said || out);
+      const body = (said || 'Done.').slice(0, 30000);
+      h.history.push(p.anthropic ? { role: 'user', content: [{ type: 'tool_result', tool_use_id: call.id, content: files.length ? [{ type: 'text', text: body }, ...files.map(V.anthropicImage)] : body, is_error: !ok }] }
+        : { role: 'tool', tool_call_id: call.id, content: body + (files.length ? '\n(Images are not supported for this provider.)' : '') });
     }
   }
 }

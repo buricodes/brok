@@ -22,7 +22,7 @@ export function resolve(id, keep) {
   const m = db.memories.find((x) => x.id === id && x.status === 'proposed');
   if (!m) return false;
   if (keep) { delete m.status; m.createdAt = now(); }
-  else { db.memories = db.memories.filter((x) => x !== m); db.memoryRejects.push(m.text); }
+  else { db.memories = db.memories.filter((x) => x !== m); (db.memoryRejects ??= []).push(m.text); }
   save();
   refresh();
   return true;

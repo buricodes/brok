@@ -1,6 +1,5 @@
 // Brok engine: each Bot turn is a headless Claude Code run, resumed per Bot so it remembers the conversation.
 // Claude stream-json is mapped onto transcript entries (assistant messages stream in place, tools as tool-call rows).
-import * as MEM from './memory.mjs';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -15,6 +14,7 @@ import * as MCPT from './mcp.mjs';
 import { urlFor } from './mcp.mjs';
 import { PORT } from './server.mjs';
 import * as A from './approvals.mjs';
+import * as MEM from './memory.mjs';
 import * as ASK from './asks.mjs';
 import * as FORM from './forms.mjs';
 import * as SEC from './secrets.mjs';
