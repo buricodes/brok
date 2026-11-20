@@ -44,6 +44,9 @@ const TOOLS = [
   { name: 'send_file', description: 'Send the user a file from this Mac (an image, PDF, document, export...). It appears in the chat and in your Library.',
     inputSchema: { type: 'object', required: ['path'], properties: { path: str('Absolute path of the file'), caption: str('Optional short caption') } },
     run: (a, x) => sendFile(a, x) },
+  { name: 'generate_image', description: 'Create an image from a text description and post it to the user in the chat. Use whenever they ask you to generate, create, draw, imagine, design or make a picture, image, logo, art or illustration. Write a rich, detailed prompt (subject, style, lighting, mood). Square 1024 by default; pass width/height for other shapes.',
+    inputSchema: { type: 'object', required: ['prompt'], properties: { prompt: str('Detailed description of the image to create'), width: { type: 'number' }, height: { type: 'number' } } },
+    run: (a, x) => generateImage(a, x) },
   { name: 'request_secret', description: 'Ask the user for a secret (API key, token, password) through a secure masked form. The value is never shown to you; it is saved privately and available to your shell as $NAME. Waits for the user.',
     inputSchema: { type: 'object', required: ['name', 'label'], properties: { name: str('Env var name, e.g. OPENWEATHER_API_KEY'), label: str('What it is, shown to the user'), help: str('Optional: where to find it') } },
     run: (a, x) => SEC.request(a, x) },
@@ -117,7 +120,28 @@ export async function handleMcp(req, res, body, token) {
 }
 
 import fs from 'node:fs';
+import os from 'node:os';
+import npath from 'node:path';
 import { execFileSync } from 'node:child_process';
+
+// Generate an image from a prompt (free, keyless Flux via Pollinations) and post it into the chat.
+async function generateImage(agentId, { prompt, width, height }) {
+  const w = Math.min(1536, Math.max(256, Math.round(Number(width) || 1024)));
+  const h = Math.min(1536, Math.max(256, Math.round(Number(height) || 1024)));
+  const seed = Math.floor(Math.random() * 1e9);
+  const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(String(prompt || '').slice(0, 900))}?width=${w}&height=${h}&nologo=true&model=flux&seed=${seed}`;
+  const res = await fetch(url, { headers: { accept: 'image/*' } });
+  if (!res.ok) throw new Error('image service returned ' + res.status);
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (buf.length < 1200) throw new Error('image generation failed (empty result)');
+  const ext = (res.headers.get('content-type') || '').includes('png') ? 'png' : 'jpg';
+  const dir = npath.join(os.homedir(), 'Brok', 'generated');
+  fs.mkdirSync(dir, { recursive: true });
+  const file = npath.join(dir, 'img_' + Date.now() + '.' + ext);
+  fs.writeFileSync(file, buf);
+  return sendFile(agentId, { path: file, caption: '' });
+}
+
 function sendFile(agentId, { path: p, caption }) {
   if (!fs.existsSync(p)) throw new Error('No such file: ' + p);
   let width, height;
