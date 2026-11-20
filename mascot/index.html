@@ -38,7 +38,7 @@
   #av.img::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background-size: cover; background-position: center; background-image: inherit; }
   #av.img .eyes { display: none; }
   body[data-state="speaking"] .eye { animation-duration: 2.6s; }
-  body[data-state="listening"] #av, body[data-state="speaking"] #av { box-shadow: 0 0 0 calc(2px + var(--amp,0) * 7px) rgba(255,150,205, calc(.22 + var(--amp,0) * .5)), 0 2px 16px rgba(230,60,140,0.7); }
+  body[data-state="listening"] #av, body[data-state="speaking"] #av { box-shadow: 0 0 calc(13px + var(--amp,0) * 32px) calc(1px + var(--amp,0) * 4px) rgba(255,120,190, calc(.20 + var(--amp,0) * .4)), 0 2px 16px rgba(230,60,140,0.5); }
 
   #body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 1px; }
   #title { font-size: 12px; font-weight: 600; letter-spacing: .2px; }
@@ -69,7 +69,7 @@
       <div id="av"><span class="eyes"><i class="eye"></i><i class="eye"></i></span></div>
       <div id="body">
         <div id="title">Brok</div>
-        <div id="status">Tap ⌃⌘B to talk</div>
+        <div id="status">Click to talk · hold ⌃⌘ to dictate</div>
         <div id="bars"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
         <div id="actions">
           <button id="allow">Allow</button>

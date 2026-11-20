@@ -70,11 +70,10 @@ function setupTray() {
   tray = new Tray(img);
   tray.setToolTip('Brok');
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: `Talk to Brok (${HOTKEY})`, click: () => win?.webContents.send('ptt-toggle') },
-    { label: `Dictate anywhere (${DICTATE_HOTKEY})`, click: () => win?.webContents.send('dictate-toggle') },
+    { label: 'Talk to Brok  (click the notch)', click: () => win?.webContents.send('ptt-toggle') },
+    { label: 'Dictate  (hold ⌃⌘)', enabled: false },
     { type: 'separator' },
     { label: 'Set up dictation (Accessibility)…', click: setupDictation },
-    { label: 'Set up hold-to-talk (Input Monitoring)…', click: setupHotkeys },
     { type: 'separator' },
     { label: 'Quit Brok mascot', click: () => app.quit() },
   ]));
@@ -103,6 +102,19 @@ function startTap() {
   tap.on('exit', (c) => { console.error('[ptt] tap exited ' + c); tap = null; });
 }
 
+// Hold Control+Command to dictate: poll the live modifier state in-process (a state query, no Input Monitoring
+// needed). Press and hold ⌃⌘ to start, release to insert. Talking to Brok is a click on the notch.
+let chordActive = false;
+function startChordWatch() {
+  if (!keytap || !keytap.flags) return;
+  setInterval(() => {
+    let f = 0; try { f = keytap.flags(); } catch { return; }
+    const held = (f & 0x40000) && (f & 0x100000); // kCGEventFlagMaskControl & kCGEventFlagMaskCommand
+    if (held && !chordActive) { chordActive = true; win?.webContents.send('dictate-start'); }
+    else if (!held && chordActive) { chordActive = false; win?.webContents.send('dictate-stop'); }
+  }, 60);
+}
+
 app.whenReady().then(() => {
   if (isMac) {
     app.dock?.hide();
@@ -110,9 +122,7 @@ app.whenReady().then(() => {
   }
   createWindow();
   setupTray();
-  startTap();
-  globalShortcut.register(HOTKEY, () => win?.webContents.send('ptt-toggle'));
-  globalShortcut.register(DICTATE_HOTKEY, () => win?.webContents.send('dictate-toggle'));
+  startChordWatch();
 });
 
 ipcMain.on('interactive', (_e, yes) => { if (win) win.setIgnoreMouseEvents(!yes, { forward: true }); });
@@ -133,14 +143,16 @@ ipcMain.on('insert-text', (_e, text) => {
   p.on('error', () => {});
   p.stdin.write(str); p.stdin.end();
 });
+// Live dictation: delete back then type the new tail, so streamed transcript self-corrects in place.
+ipcMain.on('live-type', (_e, { back, text }) => {
+  if (!isMac || !keytap) return;
+  try { if (back > 0) keytap.backspace(back); if (text) keytap.typeText(String(text)); } catch {}
+});
 // Dictation posts the paste from inside Brok itself (native keytap), so it runs under the app's own
 // Accessibility grant. Prompt for that grant and open the pane; the user enables "Brok".
 function setupDictation() {
   try { systemPreferences.isTrustedAccessibilityClient(true); } catch {}
   setTimeout(() => spawn('open', ['x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility'], { stdio: 'ignore' }).on('error', () => {}), 400);
-}
-function setupHotkeys() {
-  spawn('open', ['x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent'], { stdio: 'ignore' }).on('error', () => {});
 }
 ipcMain.on('open-app', () => { spawn('open', ['-a', 'Brok Bot'], { stdio: 'ignore' }).on('error', () => {}); });
 ipcMain.on('quit', () => app.quit());

@@ -58,7 +58,7 @@ function renderPeek() {
   } else {
     body.dataset.mode = '';
     titleEl.textContent = titleDefault;
-    setStatus(lastAlertMsg || 'All good. Tap ⌃⌘B or click to talk.');
+    setStatus(lastAlertMsg || 'All good. Click to talk, hold ⌃⌘ to dictate.');
   }
 }
 
@@ -115,9 +115,27 @@ function f32ToB64(samples) {
   return bufToB64(pcm.buffer);
 }
 
+// Live dictation: stream the transcript into the focused app and let it self-correct in place. We keep
+// what we have already typed and, on each update, backspace only the changed tail and type the new one.
+let liveTyped = '', liveTarget = null, liveTimer = null, usedLive = false;
+function liveReset() { liveTyped = ''; liveTarget = null; usedLive = false; if (liveTimer) { clearTimeout(liveTimer); liveTimer = null; } }
+function cleanDictation(t) { return String(t || '').replace(/\s+/g, ' ').replace(/\s+([,.!?;:])/g, '$1').trimStart(); }
+function liveInsert(target) { usedLive = true; liveTarget = cleanDictation(target); if (!liveTimer) liveTimer = setTimeout(liveFlush, 80); }
+function liveFlush() {
+  liveTimer = null;
+  if (liveTarget === null) return;
+  const target = liveTarget; liveTarget = null;
+  if (target === liveTyped) return;
+  let p = 0; const max = Math.min(liveTyped.length, target.length);
+  while (p < max && liveTyped[p] === target[p]) p++;
+  window.mascot.liveType(liveTyped.length - p, target.slice(p));
+  liveTyped = target;
+}
+
 async function startListening() {
   if (busyRecording) return;
   busyRecording = true;
+  if (dictateMode) liveReset();
   const cand = curItem && curItem.kind === 'approval' ? curItem : pendingItems.find((p) => p.kind === 'approval');
   pendingAnswer = !dictateMode && cand ? cand : null;
   setState('listening');
@@ -163,8 +181,8 @@ function startStream(stream, token) {
   socket.onmessage = (ev) => {
     let m; try { m = JSON.parse(ev.data); } catch { failed = true; return settle && settle(); }
     if (m.error || (m.message_type || '').endsWith('error')) { failed = true; return settle && settle(); }
-    if (m.message_type === 'partial_transcript' && m.text) { body.dataset.live = '1'; setStatus(m.text.length > 64 ? '…' + m.text.slice(-64) : m.text); return; }
-    if (m.message_type === 'committed_transcript') { if (m.text) committed.push(m.text); settle && settle(); }
+    if (m.message_type === 'partial_transcript' && m.text) { body.dataset.live = '1'; setStatus(m.text.length > 64 ? '…' + m.text.slice(-64) : m.text); if (dictateMode) liveInsert(committed.join(' ') + (committed.length ? ' ' : '') + m.text); return; }
+    if (m.message_type === 'committed_transcript') { if (m.text) committed.push(m.text); if (dictateMode) liveInsert(committed.join(' ')); settle && settle(); }
   };
   return {
     async finish() {
@@ -185,7 +203,7 @@ function startBatch(stream) {
     stream.getTracks().forEach((t) => t.stop());
     const blob = new Blob(chunks, { type: 'audio/webm' });
     busyRecording = false;
-    if (blob.size < 1200) { setState('idle'); setStatus('Click me or ⌃⌘B'); return; }
+    if (blob.size < 1200) { setState('idle'); setStatus('Click to talk'); return; }
     setState('thinking'); setStatus(dictateMode ? 'Typing…' : 'Got it…');
     let said = '';
     try { const b64 = bufToB64(await blob.arrayBuffer()); const { text } = await post('AiService/TranscribeAudio', { audio: b64, mimeType: 'audio/webm', language: 'en' }); said = (text || '').trim(); } catch {}
@@ -235,8 +253,14 @@ function routeText(said) {
   const wasDictation = dictateMode;
   const answerFor = pendingAnswer; pendingAnswer = null;
   dictateMode = false;
-  if (!said) { setState('idle'); setStatus('Click me or ⌃⌘B'); return; }
-  if (wasDictation) { window.mascot.insertText(said + ' '); setState('idle'); setStatus(''); return; }
+  if (wasDictation) {
+    if (usedLive) { liveFlush(); if (liveTyped) window.mascot.liveType(0, ' '); }
+    else if (said) { window.mascot.insertText(said + ' '); }
+    liveReset();
+    setState('idle'); setStatus('');
+    return;
+  }
+  if (!said) { setState('idle'); setStatus('Click to talk'); return; }
   if (answerFor) {
     const yes = /\b(yes|yeah|yep|yup|sure|go ahead|allow|approve|approved|do it|okay|ok|fine|confirm|please do|sounds good|affirmative)\b/i.test(said);
     const no = /\b(no|nope|nah|don'?t|do not|deny|denied|stop|cancel|never|reject|hold on)\b/i.test(said);
@@ -288,7 +312,7 @@ async function drainSpeak() {
   }
   speaking = false;
   setState('idle');
-  setStatus('Click me or ⌃⌘B');
+  setStatus('Click to talk');
 }
 
 let viz = null;
@@ -397,7 +421,7 @@ setInterval(() => {
 }, 3500);
 
 setState('idle');
-setStatus('Hold ⌃⌘ or click');
+setStatus('Click to talk · hold ⌃⌘ to dictate');
 loadAvatar();
 pollTranscript();
 pollAlerts();
