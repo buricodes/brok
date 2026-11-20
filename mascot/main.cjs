@@ -30,12 +30,29 @@ function targetDisplay() {
   return screen.getPrimaryDisplay();
 }
 
-function createWindow() {
+function computeBounds() {
   const d = targetDisplay();
   const b = d.bounds, wa = d.workArea;
-  const bounds = isMac
+  return isMac
     ? { x: b.x, y: b.y, width: b.width, height: b.height }
     : { x: Math.round(wa.x + (wa.width - 470) / 2), y: wa.y, width: 470, height: 150 };
+}
+
+// Lid open/close and monitor changes move or resize the target display, so re-pin the window to it.
+// Without this the notch stays stranded on the display it was created for and stops responding to hover.
+let repositionTimer = null;
+function reposition() {
+  clearTimeout(repositionTimer);
+  repositionTimer = setTimeout(() => {
+    if (!win || win.isDestroyed()) return;
+    win.setBounds(computeBounds());
+    win.setAlwaysOnTop(true, 'screen-saver');
+    win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  }, 250);
+}
+
+function createWindow() {
+  const bounds = computeBounds();
   win = new BrowserWindow({
     x: bounds.x,
     y: bounds.y,
@@ -58,10 +75,13 @@ function createWindow() {
   win.setIgnoreMouseEvents(true, { forward: true });
   win.loadFile(path.join(__dirname, 'index.html'));
   if (isMac) {
-    const force = () => win && win.setBounds(bounds);
+    const force = () => win && win.setBounds(computeBounds());
     win.once('ready-to-show', force);
     win.webContents.once('did-finish-load', force);
     setTimeout(force, 400);
+    screen.on('display-metrics-changed', reposition);
+    screen.on('display-added', reposition);
+    screen.on('display-removed', reposition);
   }
 }
 
