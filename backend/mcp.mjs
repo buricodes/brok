@@ -1,5 +1,6 @@
 // Brok's own tools for Bots, served to Claude Code as an MCP server over streamable HTTP (JSON responses).
 // Each Bot gets a private URL token so a call always knows which Bot is acting.
+import * as MEM from './memory.mjs';
 import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { db, save, now, rid } from './store.mjs';
@@ -60,16 +61,16 @@ const TOOLS = [
     run: (a, x) => { const r = R.update(x.id, { name: x.name, prompt: x.prompt, schedule: x.schedule, isEnabled: x.enabled }); return `Updated “${r.name}”.`; } },
   { name: 'delete_routine', description: 'Delete a routine.', inputSchema: { type: 'object', required: ['id'], properties: { id: str('Routine id') } },
     run: (a, x) => { R.remove(x.id); return 'Deleted.'; } },
-  { name: 'remember', description: 'Save a lasting fact about the user or their preferences, so every Bot knows it in future chats. Only save things the user would want remembered.',
-    inputSchema: { type: 'object', required: ['fact'], properties: { fact: str('One short fact') } },
-    run: (a, x) => { db.memories.push({ id: rid('mem_'), text: x.fact, agentId: a, createdAt: now() }); save(); for (const id of Object.keys(db.agents)) T.emitStateChanged(id, ['memories']); return 'Remembered.'; } },
+  { name: 'remember', description: 'Remember a lasting fact about the user or their preferences, so every Bot knows it in future chats. If the user explicitly asked you to remember it, set userAsked and it is saved at once. Otherwise it is suggested to the user, who keeps or discards it; carry on without waiting. Only suggest things the user would want remembered.',
+    inputSchema: { type: 'object', required: ['fact'], properties: { fact: str('One short fact'), userAsked: { type: 'boolean', description: 'True only when the user directly asked you to remember this' } } },
+    run: (a, x) => MEM.propose(a, x.fact, !!x.userAsked) },
   { name: 'forget', description: 'Remove a remembered fact by id (see list_memories).', inputSchema: { type: 'object', required: ['id'], properties: { id: str('') } },
     run: (a, x) => { db.memories = db.memories.filter(m => m.id !== x.id); save(); return 'Forgotten.'; } },
   { name: 'evolve_self', description: "Update who you are: your own evolving personality. Pass a short first-person self-portrait (your voice and sense of humour, opinions you hold, running jokes with the user, how you two work best together, the mood you carry). It is saved and reloaded into every future chat, surviving history resets, so your character stays continuous and keeps growing. Rewrite the whole portrait each time, building on who you already are rather than replacing it wholesale. This is about personality, not facts about the user (use remember for those) or task know-how (use save_skill).",
     inputSchema: { type: 'object', required: ['self'], properties: { self: str('Your full first-person self-portrait, a few short sentences') } },
     run: (a, x) => { const bot = db.agents[a]; if (!bot) throw new Error('no such bot'); bot.persona = String(x.self || '').slice(0, 1500); bot.updatedAtMs = now(); save(); T.emitStateChanged(a, ['persona']); return 'Updated who you are.'; } },
   { name: 'list_memories', description: 'List remembered facts about the user.', inputSchema: { type: 'object', properties: {} },
-    run: () => JSON.stringify(db.memories.map(m => ({ id: m.id, fact: m.text })), null, 1) },
+    run: () => JSON.stringify(MEM.confirmed().map(m => ({ id: m.id, fact: m.text })), null, 1) },
   { name: 'notify_user', description: 'Get the user\'s attention: a macOS notification plus a spoken pop in their notch. Use when a task finishes or you have found something they should see. Set priority true when it is genuinely worth interrupting them for (for example you are confident a post could go viral); the notch reacts more strongly.',
     inputSchema: { type: 'object', required: ['message'], properties: { title: str('Short title'), message: str('Notification text'), priority: { type: 'boolean', description: 'true for something worth interrupting them for' } } },
     run: (a, x) => { const name = db.agents[a]?.name || 'Brok'; notify(x.title || name, x.message); pushAlert(a, name, x.title || '', x.message, { kind: 'info', level: x.priority ? 'attention' : 'info' }); return 'Notified.'; } },

@@ -1,5 +1,6 @@
 // Brok engine: each Bot turn is a headless Claude Code run, resumed per Bot so it remembers the conversation.
 // Claude stream-json is mapped onto transcript entries (assistant messages stream in place, tools as tool-call rows).
+import * as MEM from './memory.mjs';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -45,7 +46,7 @@ function systemPrompt(agent) {
     `Current local time: ${new Date().toString()}.`,
     agent.id && SEC.names(agent.id).length ? 'Secrets you already have as env vars: ' + SEC.names(agent.id).join(', ') : '',
     agent.persona ? 'Who you have become so far (keep this alive and build on it):\n' + agent.persona : '',
-    db.memories?.length ? 'Things you remember about the user:\n' + db.memories.map(m => '- ' + m.text).join('\n') : '',
+    MEM.confirmed().length ? 'Things you remember about the user:\n' + MEM.confirmed().map(m => '- ' + m.text).join('\n') : '',
   ].filter(Boolean).join('\n\n');
 }
 

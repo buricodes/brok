@@ -30,6 +30,8 @@ let peekIdx = 0;
 let pendingAnswer = null;
 const seenPending = new Set();
 const speakQueue = [];
+const decisive = (item) => item && (item.kind === 'approval' || item.kind === 'memory');
+const allowBtn = document.getElementById('allow'), denyBtn = document.getElementById('deny');
 
 function setState(s) { state = s; body.dataset.state = s; body.removeAttribute('data-live'); if (s !== 'listening' && s !== 'speaking') setAmp(0); refreshExpand(); renderPeek(); }
 let shownWords = [];
@@ -61,9 +63,12 @@ function renderPeek() {
   const item = n ? pendingItems[peekIdx % n] : null;
   curItem = item;
   const tag = n > 1 ? ` (${(peekIdx % n) + 1}/${n})` : '';
-  if (item && item.kind === 'approval') {
+  if (item && decisive(item)) {
+    const mem = item.kind === 'memory';
     body.dataset.mode = 'approval';
-    titleEl.textContent = `${item.botName} needs your OK${tag}`;
+    allowBtn.textContent = mem ? 'Keep' : 'Allow';
+    denyBtn.textContent = mem ? 'Discard' : 'Deny';
+    titleEl.textContent = mem ? `${item.botName} wants to remember${tag}` : `${item.botName} needs your OK${tag}`;
     setStatus(item.summary || 'Approve this action?');
   } else if (item) {
     body.dataset.mode = 'prompt';
@@ -112,16 +117,17 @@ notch.addEventListener('click', () => {
 });
 
 async function resolveApproval(resolution, item = curItem) {
-  if (!item || item.kind !== 'approval') return;
-  try { await fetch(`${BASE}/brok/approve`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ requestId: item.requestId, resolution }) }); } catch {}
+  if (!decisive(item)) return;
+  const [route, payload] = item.kind === 'memory' ? ['memory', { id: item.id, keep: resolution === 1 }] : ['approve', { requestId: item.requestId, resolution }];
+  try { await fetch(`${BASE}/brok/${route}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) }); } catch {}
   pendingItems = pendingItems.filter((p) => p.id !== item.id);
   seenPending.delete(item.id);
   attnUntil = 0; peekIdx = 0;
   refreshExpand(); renderPeek();
   refreshPending();
 }
-document.getElementById('allow').addEventListener('click', (e) => { e.stopPropagation(); resolveApproval(1); });
-document.getElementById('deny').addEventListener('click', (e) => { e.stopPropagation(); resolveApproval(2); });
+allowBtn.addEventListener('click', (e) => { e.stopPropagation(); resolveApproval(1); });
+denyBtn.addEventListener('click', (e) => { e.stopPropagation(); resolveApproval(2); });
 document.getElementById('open').addEventListener('click', (e) => { e.stopPropagation(); window.mascot.openApp(); attnUntil = 0; refreshExpand(); renderPeek(); });
 
 function f32ToB64(samples) {
@@ -178,7 +184,7 @@ async function startListening() {
   if (busyRecording) return;
   busyRecording = true;
   if (dictateMode) { liveReset(); spec = null; }
-  const cand = curItem && curItem.kind === 'approval' ? curItem : pendingItems.find((p) => p.kind === 'approval');
+  const cand = decisive(curItem) ? curItem : pendingItems.find(decisive);
   pendingAnswer = !dictateMode && cand ? cand : null;
   setState('listening');
   setStatus(commandMode ? 'Say what to do…' : dictateMode ? 'Dictating…' : 'Listening…');
@@ -340,7 +346,8 @@ function routeText(said) {
 async function answerApproval(item, resolution, said) {
   setStatus('“' + said + '”');
   await resolveApproval(resolution, item);
-  const line = resolution === 1 ? 'Done, allowed.' : 'Okay, denied.';
+  const mem = item.kind === 'memory';
+  const line = resolution === 1 ? (mem ? 'Got it, I will remember that.' : 'Done, allowed.') : (mem ? 'Okay, I will not keep that.' : 'Okay, denied.');
   alerting = true; setState('speaking'); setStatus(line);
   try { const { audio, mimeType } = await post('AiService/TextToSpeech', { text: line }); if (audio) await playAudio(audio, mimeType || 'audio/mpeg'); } catch {}
   alerting = false; setState('idle'); setStatus('');
@@ -462,6 +469,7 @@ async function maybePop(item) {
   if (state !== 'idle' || speaking || busyRecording || alerting) return;
   attnUntil = Date.now() + 9000;
   refreshExpand(); renderPeek();
+  if (item.kind === 'memory') { setTimeout(() => { refreshExpand(); renderPeek(); }, 9000); return; }
   const line = item.kind === 'approval' ? `wants your OK to ${item.summary}`
     : item.kind === 'secret' ? `needs a secret. ${item.summary}`
     : item.kind === 'form' ? `needs some details. ${item.summary}`

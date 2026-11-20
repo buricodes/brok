@@ -1,3 +1,4 @@
+import * as MEM from './memory.mjs';
 import { handle, pb, USER } from './server.mjs';
 import { db, save, now, rid } from './store.mjs';
 import * as AR from './approvals.mjs';
@@ -216,7 +217,7 @@ H('ListGrokBotAgentSkills', req => ({ skills: SK.list(req.agentId).map(s => ({ i
 H('AddGrokBotAgentSkill', req => ({ skill: SK.save(req.agentId, req) }));
 H('UpdateGrokBotAgentSkill', req => ({ skill: SK.save(req.agentId, req) }));
 H('RemoveGrokBotAgentSkill', req => { SK.remove(req.agentId, req.name); return {}; });
-H('ListGrokBotUserBotMemories', () => ({ memories: db.memories.map(m => ({ factId: m.id, text: m.text, learnedAtMs: BigInt(m.createdAt) })) }));
+H('ListGrokBotUserBotMemories', () => ({ memories: MEM.confirmed().map(m => ({ factId: m.id, text: m.text, learnedAtMs: BigInt(m.createdAt) })) }));
 
 // ---- search ------------------------------------------------------------------------------------------
 H('SearchGrokBotTranscripts', req => {

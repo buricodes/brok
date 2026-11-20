@@ -128,10 +128,11 @@ async function brokRoute(req, res, p, body) {
     if (p === '/brok/providers') return json((await import('./apiagent.mjs')).PROVIDERS);
     if (p === '/brok/stt-token') return json({ token: await (await import('./elevenlabs.mjs')).realtimeToken().catch(() => '') });
     if (p === '/brok/alerts') return json({ alerts: (await import('./mcp.mjs')).recentAlerts(new URL(req.url, 'http://x').searchParams.get('after')) });
-    if (p === '/brok/pending') return json({ pending: (await import('./attention.mjs')).listPending() });
+    if (p === '/brok/pending') return json({ pending: [...(await import('./attention.mjs')).listPending(), ...(await import('./memory.mjs')).pendingItems()] });
     if (!isPost) return json({ error: 'POST json only' }, 405);
     if (p === '/brok/command') return json(await (await import('./polish.mjs')).command(input).catch(() => ({ text: null })));
     if (p === '/brok/polish') return json(await (await import('./polish.mjs')).polish(input).catch(() => ({ text: null })));
+    if (p === '/brok/memory') return json({ ok: (await import('./memory.mjs')).resolve(input.id, !!input.keep) });
     if (p === '/brok/approve') return json({ ok: (await import('./approvals.mjs')).resolve(input.requestId, Number(input.resolution) || 1) });
     if (p === '/brok/models') {
       const key = input.key || (input.provider === C.get().apiProvider ? C.get().apiKey : '');
