@@ -18,8 +18,8 @@ export const PROVIDERS = {
   ollama: { name: 'Ollama (local)', base: 'http://127.0.0.1:11434/v1', noKey: true },
   custom: { name: 'Custom (OpenAI-compatible)', base: '' },
 };
-const prov = (c = C.get()) => ({ ...PROVIDERS[c.apiProvider || 'openai'], base: (c.apiProvider === 'custom' ? c.apiBaseUrl : PROVIDERS[c.apiProvider || 'openai']?.base) || c.apiBaseUrl });
-const hdrs = (p, key) => p.anthropic ? { 'x-api-key': key, 'anthropic-version': '2023-06-01' } : (key ? { authorization: `Bearer ${key}` } : {});
+export const prov = (c = C.get()) => ({ ...PROVIDERS[c.apiProvider || 'openai'], base: (c.apiProvider === 'custom' ? c.apiBaseUrl : PROVIDERS[c.apiProvider || 'openai']?.base) || c.apiBaseUrl });
+export const hdrs = (p, key) => p.anthropic ? { 'x-api-key': key, 'anthropic-version': '2023-06-01' } : (key ? { authorization: `Bearer ${key}` } : {});
 
 export async function listModels({ provider, key, baseUrl }) {
   const p = { ...PROVIDERS[provider], ...(provider === 'custom' ? { base: baseUrl } : {}) };

@@ -32,7 +32,22 @@ const seenPending = new Set();
 const speakQueue = [];
 
 function setState(s) { state = s; body.dataset.state = s; body.removeAttribute('data-live'); if (s !== 'listening' && s !== 'speaking') setAmp(0); refreshExpand(); renderPeek(); }
-function setStatus(t) { statusEl.textContent = t || ''; }
+let shownWords = [];
+function setStatus(t) { statusEl.textContent = t || ''; shownWords = []; }
+function setLiveStatus(text) {
+  const words = String(text).trim().split(/\s+/).filter(Boolean);
+  let same = 0;
+  while (same < words.length && same < shownWords.length && words[same] === shownWords[same]) same++;
+  const from = Math.max(0, words.length - 12);
+  statusEl.textContent = '';
+  for (let i = from; i < words.length; i++) {
+    const span = document.createElement('span');
+    span.textContent = words[i] + ' ';
+    if (i >= same) span.className = 'w-new';
+    statusEl.appendChild(span);
+  }
+  shownWords = words;
+}
 function refreshExpand() {
   const peeking = hovering || Date.now() < attnUntil;
   body.dataset.expanded = (state === 'listening' || state === 'speaking' || alerting || peeking) ? '1' : '0';
@@ -117,10 +132,26 @@ function f32ToB64(samples) {
 
 // Live dictation: stream the transcript into the focused app and let it self-correct in place. We keep
 // what we have already typed and, on each update, backspace only the changed tail and type the new one.
-let liveTyped = '', liveTarget = null, liveTimer = null, usedLive = false;
+let liveTyped = '', liveTarget = null, liveTimer = null, usedLive = false, commandMode = false, lead = '';
+const normWords = (t) => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}\s']/gu, ' ').replace(/\s+/g, ' ').trim();
+let spec = null, specTimer = null;
+function speculate(text) {
+  clearTimeout(specTimer);
+  specTimer = setTimeout(() => {
+    const t = cleanDictation(text).trim();
+    if (!t || t.split(/\s+/).length <= 3 || (spec && spec.key === normWords(t))) return;
+    spec = { key: normWords(t), p: window.mascot.polish(t).catch(() => null) };
+  }, 350);
+}
+function polishFor(raw) {
+  clearTimeout(specTimer);
+  const s = spec; spec = null;
+  if (s && s.key === normWords(raw)) return s.p;
+  return window.mascot.polish(raw).catch(() => null);
+}
 function liveReset() { liveTyped = ''; liveTarget = null; usedLive = false; if (liveTimer) { clearTimeout(liveTimer); liveTimer = null; } }
 function cleanDictation(t) { return String(t || '').replace(/\s+/g, ' ').replace(/\s+([,.!?;:])/g, '$1').trimStart(); }
-function liveInsert(target) { usedLive = true; liveTarget = cleanDictation(target); if (!liveTimer) liveTimer = setTimeout(liveFlush, 80); }
+function liveInsert(target) { usedLive = true; liveTarget = lead + cleanDictation(target); if (!liveTimer) liveTimer = setTimeout(liveFlush, 30); }
 function liveFlush() {
   liveTimer = null;
   if (liveTarget === null) return;
@@ -132,19 +163,31 @@ function liveFlush() {
   liveTyped = target;
 }
 
+let spareToken = null;
+function fetchToken() { return fetch(`${BASE}/brok/stt-token`).then((r) => r.json()).then((j) => j.token || '').catch(() => ''); }
+function primeToken() { spareToken = { at: Date.now(), p: fetchToken() }; }
+function takeToken() {
+  const t = spareToken && Date.now() - spareToken.at < 8 * 60000 ? spareToken.p : fetchToken();
+  primeToken();
+  return t;
+}
+primeToken();
+setInterval(primeToken, 8 * 60000);
+
 async function startListening() {
   if (busyRecording) return;
   busyRecording = true;
-  if (dictateMode) liveReset();
+  if (dictateMode) { liveReset(); spec = null; }
   const cand = curItem && curItem.kind === 'approval' ? curItem : pendingItems.find((p) => p.kind === 'approval');
   pendingAnswer = !dictateMode && cand ? cand : null;
   setState('listening');
-  setStatus(dictateMode ? 'Dictating…' : 'Listening…');
+  setStatus(commandMode ? 'Say what to do…' : dictateMode ? 'Dictating…' : 'Listening…');
+  const tokenP = takeToken();
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
   catch { busyRecording = false; setState('idle'); setStatus('Mic blocked in System Settings'); return; }
 
-  const token = await fetch(`${BASE}/brok/stt-token`).then((r) => r.json()).then((j) => j.token).catch(() => '');
+  const token = await tokenP;
   if (token) streamer = startStream(stream, token);
   else startBatch(stream);
 }
@@ -152,7 +195,7 @@ async function startListening() {
 function startStream(stream, token) {
   const ctx = new AudioContext({ sampleRate: 16000 });
   const src = ctx.createMediaStreamSource(stream);
-  const proc = ctx.createScriptProcessor(4096, 1, 1);
+  const proc = ctx.createScriptProcessor(1024, 1, 1);
   const committed = [], queued = [];
   let socket = null, failed = false, settle = null, heard = false, quietSince = 0;
   const startedAt = Date.now();
@@ -181,8 +224,8 @@ function startStream(stream, token) {
   socket.onmessage = (ev) => {
     let m; try { m = JSON.parse(ev.data); } catch { failed = true; return settle && settle(); }
     if (m.error || (m.message_type || '').endsWith('error')) { failed = true; return settle && settle(); }
-    if (m.message_type === 'partial_transcript' && m.text) { body.dataset.live = '1'; setStatus(m.text.length > 64 ? '…' + m.text.slice(-64) : m.text); if (dictateMode) liveInsert(committed.join(' ') + (committed.length ? ' ' : '') + m.text); return; }
-    if (m.message_type === 'committed_transcript') { if (m.text) committed.push(m.text); if (dictateMode) liveInsert(committed.join(' ')); settle && settle(); }
+    if (m.message_type === 'partial_transcript' && m.text) { body.dataset.live = '1'; setLiveStatus(committed.concat(m.text).join(' ')); if (dictateMode && !commandMode) { const all = committed.join(' ') + (committed.length ? ' ' : '') + m.text; liveInsert(all); speculate(all); } return; }
+    if (m.message_type === 'committed_transcript') { if (m.text) committed.push(m.text); if (dictateMode && !commandMode) liveInsert(committed.join(' ')); settle && settle(); }
   };
   return {
     async finish() {
@@ -249,17 +292,40 @@ async function stopListening() {
   }
 }
 
+async function finishDictation(said) {
+  const live = usedLive;
+  if (live) liveFlush();
+  const typed = liveTyped, pre = lead;
+  const raw = live ? typed.slice(pre.length) : cleanDictation(said).trim();
+  liveReset();
+  if (!raw.trim()) { setState('idle'); setStatus(''); return; }
+  setState('thinking'); body.dataset.polish = '1'; setStatus('Polishing');
+  const polished = await polishFor(raw);
+  body.removeAttribute('data-polish');
+  const final = (polished ? polished.trim() : raw) + ' ';
+  if (live) window.mascot.replaceTyped(typed, pre + final); else window.mascot.insertText(pre + final);
+  if (polished && polished.trim() !== raw.trim()) { body.dataset.done = '1'; setStatus('Polished ✓'); await new Promise((r) => setTimeout(r, 700)); body.removeAttribute('data-done'); }
+  setState('idle'); setStatus('');
+}
+
+async function finishCommand(said) {
+  if (!said) { setState('idle'); setStatus(''); return; }
+  setState('thinking'); body.dataset.polish = '1'; setStatus('Working on it');
+  const out = await window.mascot.command(said).catch(() => null);
+  body.removeAttribute('data-polish');
+  if (out) body.dataset.done = '1';
+  setStatus(out ? 'Done ✓' : 'Could not do that');
+  await new Promise((r) => setTimeout(r, out ? 700 : 1600));
+  body.removeAttribute('data-done');
+  setState('idle'); setStatus('');
+}
+
 function routeText(said) {
-  const wasDictation = dictateMode;
+  const wasDictation = dictateMode, wasCommand = commandMode;
+  commandMode = false;
   const answerFor = pendingAnswer; pendingAnswer = null;
   dictateMode = false;
-  if (wasDictation) {
-    if (usedLive) { liveFlush(); if (liveTyped) window.mascot.liveType(0, ' '); }
-    else if (said) { window.mascot.insertText(said + ' '); }
-    liveReset();
-    setState('idle'); setStatus('');
-    return;
-  }
+  if (wasDictation) return wasCommand ? finishCommand(said) : finishDictation(said);
   if (!said) { setState('idle'); setStatus('Click to talk'); return; }
   if (answerFor) {
     const yes = /\b(yes|yeah|yep|yup|sure|go ahead|allow|approve|approved|do it|okay|ok|fine|confirm|please do|sounds good|affirmative)\b/i.test(said);
@@ -357,12 +423,13 @@ window.mascot.onPttToggle(() => {
 });
 window.mascot.onPttStart(() => { if (!speaking && !busyRecording) { holdMode = true; startListening(); } });
 window.mascot.onPttStop(() => { clearTimeout(holdSafety); if (state === 'listening') stopListening(); });
-window.mascot.onDictateStart(() => { if (!speaking && !busyRecording) { dictateMode = true; holdMode = true; startListening(); } });
+window.mascot.onDictateStart((o) => { if (!speaking && !busyRecording) { dictateMode = true; commandMode = false; lead = o.lead || ''; holdMode = true; startListening(); } });
+window.mascot.onCommandStart(() => { if (!speaking && !busyRecording) { dictateMode = true; commandMode = true; lead = ''; holdMode = true; startListening(); } });
 window.mascot.onDictateStop(() => { clearTimeout(holdSafety); if (state === 'listening') stopListening(); });
 window.mascot.onDictateToggle(() => {
   if (speaking) return;
   if (state === 'listening') stopListening();
-  else if (!busyRecording) { dictateMode = true; holdMode = false; startListening(); }
+  else if (!busyRecording) { dictateMode = true; commandMode = false; lead = ''; holdMode = false; startListening(); }
 });
 
 async function showAlert(a) {

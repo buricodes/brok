@@ -1,5 +1,5 @@
 const { app, BrowserWindow, globalShortcut, ipcMain, screen, Tray, Menu, nativeImage, systemPreferences, clipboard } = require('electron');
-const { spawn } = require('node:child_process');
+const { spawn, execFile } = require('node:child_process');
 const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -65,6 +65,76 @@ function createWindow() {
   }
 }
 
+const BASE = 'http://127.0.0.1:8799';
+const PREFS = path.join(app.getPath('userData'), 'prefs.json');
+const prefs = { polish: true, styles: { messages: 'casual', email: 'formal', other: 'formal' } };
+const DICT_FILE = path.join(os.homedir(), 'Library/Application Support/Brok/dictation.json');
+try { Object.assign(prefs, JSON.parse(fs.readFileSync(PREFS, 'utf8'))); } catch {}
+const savePrefs = () => { try { fs.writeFileSync(PREFS, JSON.stringify(prefs)); } catch {} };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+let ctx = { app: '' };
+function captureContext() {
+  ctx = { app: '' };
+  try { Object.assign(ctx, keytap.focusContext() || {}); } catch {}
+  execFile('/usr/bin/lsappinfo', ['front'], (e, asn) => {
+    if (e || !asn.trim()) return;
+    execFile('/usr/bin/lsappinfo', ['info', '-only', 'name', asn.trim()], (e2, out) => {
+      const m = !e2 && /="([^"]*)"/.exec(out || '');
+      ctx.app = m ? m[1] : '';
+    });
+  });
+}
+
+function openDictionary() {
+  if (!fs.existsSync(DICT_FILE)) {
+    fs.mkdirSync(path.dirname(DICT_FILE), { recursive: true });
+    fs.writeFileSync(DICT_FILE, JSON.stringify({ words: ['Brok', 'Scout', 'Sage', 'Pilot'], snippets: { 'my sign off': 'Best regards' } }, null, 2));
+  }
+  spawn('open', ['-t', DICT_FILE], { stdio: 'ignore' }).on('error', () => {});
+}
+
+function styleMenu(kind, label) {
+  return { label, submenu: ['formal', 'casual', 'very casual'].map((v) => ({
+    label: v[0].toUpperCase() + v.slice(1), type: 'radio', checked: prefs.styles[kind] === v,
+    click: () => { prefs.styles[kind] = v; savePrefs(); },
+  })) };
+}
+
+function pasteText(str) {
+  const prev = clipboard.readText();
+  clipboard.writeText(str);
+  setTimeout(() => {
+    try { keytap.pressCmdV(); } catch (e) { insLog('pressCmdV error: ' + e.message); }
+    setTimeout(() => { if (clipboard.readText() === str) clipboard.writeText(prev); }, 300);
+  }, 20);
+}
+
+async function typeFlowing(str) {
+  const chunks = str.match(/\S+\s*|\s+/g) || [];
+  for (let i = 0; i < chunks.length; i++) { try { keytap.typeText(chunks[i]); } catch {} await wait(Math.max(9, 30 - i * 3)); }
+}
+
+async function backend(route, payload, ms) {
+  const t0 = Date.now();
+  try {
+    const r = await fetch(BASE + route, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload), signal: AbortSignal.timeout(ms) });
+    const j = await r.json();
+    insLog(route + ' app=' + ctx.app + ' ms=' + (Date.now() - t0) + ' ' + (j.text ? 'ok' : 'none'));
+    return j.text || null;
+  } catch { insLog(route + ' failed ms=' + (Date.now() - t0)); return null; }
+}
+
+async function copySelection() {
+  const prev = clipboard.readText(), mark = '\u2063brok' + Date.now();
+  clipboard.writeText(mark);
+  try { keytap.pressCmdC(); } catch {}
+  await wait(180);
+  const got = clipboard.readText();
+  clipboard.writeText(prev);
+  return got === mark ? '' : got;
+}
+
 function setupTray() {
   const img = nativeImage.createFromPath(path.join(__dirname, 'brok.png')).resize({ width: 18, height: 18 });
   tray = new Tray(img);
@@ -72,6 +142,10 @@ function setupTray() {
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Talk to Brok  (click the notch)', click: () => win?.webContents.send('ptt-toggle') },
     { label: 'Dictate  (hold ⌃⌘)', enabled: false },
+    { label: 'Command mode  (hold ⌃⌥)', enabled: false },
+    { label: 'Polish dictation with AI', type: 'checkbox', checked: prefs.polish, click: (i) => { prefs.polish = i.checked; savePrefs(); } },
+    { label: 'Writing style', submenu: [styleMenu('messages', 'Messages and chat'), styleMenu('email', 'Email'), styleMenu('other', 'Everything else')] },
+    { label: 'Edit words and snippets…', click: openDictionary },
     { type: 'separator' },
     { label: 'Set up dictation (Accessibility)…', click: setupDictation },
     { type: 'separator' },
@@ -102,16 +176,26 @@ function startTap() {
   tap.on('exit', (c) => { console.error('[ptt] tap exited ' + c); tap = null; });
 }
 
-// Hold Control+Command to dictate: poll the live modifier state in-process (a state query, no Input Monitoring
-// needed). Press and hold ⌃⌘ to start, release to insert. Talking to Brok is a click on the notch.
-let chordActive = false;
+// Hold ⌃⌘ to dictate, hold ⌃⌥ for command mode. Physical key state is polled in-process (no Input Monitoring),
+// so our own synthetic keystrokes never read as the chord being released.
+let chordMode = null;
 function startChordWatch() {
-  if (!keytap || !keytap.flags) return;
+  if (!keytap || !keytap.mods) return;
   setInterval(() => {
-    let f = 0; try { f = keytap.flags(); } catch { return; }
-    const held = (f & 0x40000) && (f & 0x100000); // kCGEventFlagMaskControl & kCGEventFlagMaskCommand
-    if (held && !chordActive) { chordActive = true; win?.webContents.send('dictate-start'); }
-    else if (!held && chordActive) { chordActive = false; win?.webContents.send('dictate-stop'); }
+    let m = 0; try { m = keytap.mods(); } catch { return; }
+    const ctrl = m & 1, cmd = m & 2, opt = m & 4;
+    if (!chordMode) {
+      const mode = ctrl && cmd && !opt ? 'dictate' : ctrl && opt && !cmd ? 'command' : null;
+      if (!mode) return;
+      chordMode = mode;
+      captureContext();
+      insLog('chord down ' + mode);
+      win?.webContents.send(mode === 'dictate' ? 'dictate-start' : 'command-start', { lead: /\S$/.test(ctx.before || '') ? ' ' : '' });
+    } else if (!(chordMode === 'dictate' ? ctrl && cmd : ctrl && opt)) {
+      chordMode = null;
+      insLog('chord up');
+      win?.webContents.send('dictate-stop');
+    }
   }, 60);
 }
 
@@ -126,22 +210,36 @@ app.whenReady().then(() => {
 });
 
 ipcMain.on('interactive', (_e, yes) => { if (win) win.setIgnoreMouseEvents(!yes, { forward: true }); });
+
 ipcMain.on('insert-text', (_e, text) => {
   if (!isMac || !text) return;
   const str = String(text);
   if (keytap) {
     insLog('keytap trusted=' + keytap.trusted() + ' len=' + str.length);
-    const prev = clipboard.readText();
-    clipboard.writeText(str);
-    setTimeout(() => {
-      try { keytap.pressCmdV(); } catch (e) { insLog('pressCmdV error: ' + e.message); }
-      setTimeout(() => { if (clipboard.readText() === str) clipboard.writeText(prev); }, 300);
-    }, 20);
+    if (str.includes('\n')) pasteText(str); else typeFlowing(str);
     return;
   }
   const p = spawn(FLOW_INSERT, [], { stdio: ['pipe', 'ignore', 'ignore'] });
   p.on('error', () => {});
   p.stdin.write(str); p.stdin.end();
+});
+ipcMain.on('replace-typed', async (_e, { from, to }) => {
+  if (!isMac || !keytap) return;
+  let p = 0; const max = Math.min(from.length, to.length);
+  while (p < max && from[p] === to[p]) p++;
+  const tail = to.slice(p);
+  insLog('replace back=' + (from.length - p) + ' add=' + tail.length);
+  try { if (from.length > p) keytap.backspace(from.length - p); } catch {}
+  if (tail.includes('\n')) pasteText(tail); else await typeFlowing(tail);
+});
+ipcMain.handle('polish', (_e, text) => text ? backend('/brok/polish', { text, app: ctx.app, title: ctx.title, before: ctx.before, styles: prefs.styles, ai: prefs.polish }, 4000) : null);
+
+ipcMain.handle('command', async (_e, instruction) => {
+  if (!instruction || !keytap) return null;
+  const selected = ctx.selected || await copySelection();
+  const out = await backend('/brok/command', { instruction, selected, app: ctx.app, title: ctx.title, before: ctx.before }, 20000);
+  if (out) pasteText(out);
+  return out;
 });
 // Live dictation: delete back then type the new tail, so streamed transcript self-corrects in place.
 ipcMain.on('live-type', (_e, { back, text }) => {

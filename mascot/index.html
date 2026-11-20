@@ -53,6 +53,12 @@
   body[data-state="listening"][data-live="1"] #bars { display: none; }
   body[data-state="listening"][data-live="1"] #status { display: block; color: #cfd3ff; }
 
+  #status .w-new { display: inline-block; white-space: pre; animation: wordIn .32s cubic-bezier(.2,.7,.3,1) both; }
+  @keyframes wordIn { from { opacity: 0; filter: blur(4px); transform: translateY(3px); } to { opacity: 1; filter: blur(0); transform: none; } }
+  body[data-polish="1"] #status { background: linear-gradient(90deg, #8a8fb0 0%, #ffffff 45%, #f3a6d6 55%, #8a8fb0 100%); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 1.1s linear infinite; }
+  @keyframes shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+  body[data-done="1"] #status { color: #9fe3b5; animation: wordIn .3s ease both; }
+
   #actions { display: none; gap: 7px; margin-top: 6px; }
   body[data-mode="approval"] #actions, body[data-mode="prompt"] #actions { display: flex; }
   body[data-mode="approval"] #open, body[data-mode="prompt"] #allow, body[data-mode="prompt"] #deny { display: none; }
