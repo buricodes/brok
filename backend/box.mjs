@@ -20,6 +20,22 @@ let avail = { at: 0, ok: false };
 // Docker Desktop's image store sometimes can't inspect a short name it lists, so ask `image ls`.
 async function hasImage(timeout) { const r = await docker(['image', 'ls', '-q', IMAGE], timeout); return r.ok && r.out.length > 0; }
 
+async function dockerUp(timeout = 5000) { const r = await docker(['info', '--format', '{{.ServerVersion}}'], timeout); return r.ok && r.out.length > 0; }
+let dockerStart = null;
+// Start Docker Desktop if its daemon is down (e.g. after a reboot), so Bots can wake their computers unattended.
+async function ensureDocker() {
+  if (C.get().boxes === false) return false;
+  if (await dockerUp(5000)) return true;
+  if (!dockerStart) {
+    dockerStart = (async () => {
+      execFile('/usr/bin/open', ['-ga', 'Docker'], () => {});
+      for (let i = 0; i < 45; i++) { await new Promise(r => setTimeout(r, 2000)); if (await dockerUp(4000)) { avail = { at: 0, ok: false }; return true; } }
+      return false;
+    })().finally(() => { dockerStart = null; });
+  }
+  return dockerStart;
+}
+
 export async function available() {
   // (cache reset by setup changes via available.reset)
   if (C.get().boxes === false) return false;
@@ -37,6 +53,7 @@ async function running(n) { const r = await docker(['inspect', '-f', '{{.State.R
 
 // Start (or reuse) the Bot's computer. Returns {novnc, cdp} or null.
 export async function ensure(agentId) {
+  await ensureDocker();
   if (!(await available())) return null;
   const n = name(agentId); lastUse.set(agentId, Date.now());
   const st = await running(n);
@@ -58,6 +75,7 @@ const vncUrl = p => `http://127.0.0.1:${p}/vnc.html?autoconnect=1&resize=scale&r
 
 // Sandbox status shape: {state, vncUrl}. null => works on this device.
 export async function status(agentId, wake) {
+  if (wake) await ensureDocker();
   if (!(await available())) return null;
   const n = name(agentId);
   let st = await running(n);
