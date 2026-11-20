@@ -80,7 +80,6 @@ function nextWaiting() {
 // Quiet weekly self-reflection: a Bot that has grown folds it into who it is, so personality develops over time
 // instead of only when it happens to remember mid-task. Needs no computer, so it never wakes a box.
 const REFLECT = '[Brok reflection]';
-const ROUTINE = '[Brok routine ';
 const REFLECT_MS = 7 * 24 * 60 * 60_000;
 function maybeReflect() {
   for (const [id, agent] of Object.entries(db.agents)) {
@@ -126,9 +125,7 @@ function startClaude(agentId, agent, text, done, box) {
       ...(box?.cdp ? { browser: { command: process.execPath, args: [PLAYWRIGHT_MCP, '--cdp-endpoint', `http://127.0.0.1:${box.cdp}`], env: { ELECTRON_RUN_AS_NODE: '1' } } } : {}) } })];
   if (C.get().useChrome) args.push('--chrome');
   if (agent.sessionId) args.push('--resume', agent.sessionId);
-  const model = db.settings.mainAgentId === agent.id ? process.env.BROK_MANAGER_MODEL || 'sonnet'
-    : text.startsWith(ROUTINE) ? db.settings.routineModel || 'sonnet' : null;
-  if (model) args.push('--model', model);
+  if (db.settings.mainAgentId === agent.id) args.push('--model', process.env.BROK_MANAGER_MODEL || 'sonnet');
   const bin = C.claudeBin();
   if (!bin) { T.append(agentId, { kind: 'notice', text: 'No agent found. Install Claude Code (or add an Anthropic API key) in Brok setup.' }); failAlert(agentId); for (const f of done) try { f(false); } catch {} return; }
   const child = spawn(bin, args, { cwd, env: { ...process.env, CLAUDECODE: '', MCP_TOOL_TIMEOUT: '86400000', ...C.agentEnv(), ...SEC.load(agentId) }, stdio: ['ignore', 'pipe', 'pipe'] });
