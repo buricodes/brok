@@ -8,6 +8,7 @@ const titleEl = document.getElementById('title');
 const statusEl = document.getElementById('status');
 const avatar = document.getElementById('av');
 
+const titleDefault = titleEl.textContent;
 let state = 'idle';
 let hovering = false;
 let lastSeq = 0;
@@ -21,12 +22,40 @@ let dictateMode = false;
 let streamer = null;
 let alerting = false;
 let lastAlertTs = Date.now();
+let lastAlertMsg = '';
+let pendingItems = [];
+let curItem = null;
+let attnUntil = 0;
+const seenPending = new Set();
 const speakQueue = [];
 
-function setState(s) { state = s; body.dataset.state = s; body.removeAttribute('data-live'); refreshExpand(); }
+function setState(s) { state = s; body.dataset.state = s; body.removeAttribute('data-live'); refreshExpand(); renderPeek(); }
 function setStatus(t) { statusEl.textContent = t || ''; }
 function refreshExpand() {
-  body.dataset.expanded = (state === 'listening' || state === 'speaking' || alerting) ? '1' : '0';
+  const peeking = hovering || Date.now() < attnUntil;
+  body.dataset.expanded = (state === 'listening' || state === 'speaking' || alerting || peeking) ? '1' : '0';
+  body.dataset.pending = pendingItems.length ? '1' : '0';
+}
+function renderPeek() {
+  if (state === 'listening' || state === 'speaking' || alerting) return;
+  const peeking = hovering || Date.now() < attnUntil;
+  if (!peeking) { body.dataset.mode = ''; curItem = null; titleEl.textContent = titleDefault; return; }
+  const item = pendingItems[0] || null;
+  curItem = item;
+  if (item && item.kind === 'approval') {
+    body.dataset.mode = 'approval';
+    titleEl.textContent = `${item.botName} needs your OK`;
+    setStatus(item.summary || 'Approve this action?');
+  } else if (item) {
+    body.dataset.mode = 'prompt';
+    const what = item.kind === 'secret' ? 'needs a secret' : item.kind === 'form' ? 'needs some details' : 'has a question';
+    titleEl.textContent = `${item.botName} ${what}`;
+    setStatus(item.summary || '');
+  } else {
+    body.dataset.mode = '';
+    titleEl.textContent = titleDefault;
+    setStatus(lastAlertMsg || 'All good. Tap ⌃⌘B or click to talk.');
+  }
 }
 
 async function post(method, payloadObj) {
@@ -49,13 +78,14 @@ function cleanForSpeech(t) {
 }
 
 let overPanel = false;
+const HOVER_W = 380, HOVER_H = 128;
 document.addEventListener('mousemove', (e) => {
+  const cx = window.innerWidth / 2;
+  const inZone = e.clientX >= cx - HOVER_W / 2 && e.clientX <= cx + HOVER_W / 2 && e.clientY >= 0 && e.clientY <= HOVER_H;
+  if (inZone !== hovering) { hovering = inZone; refreshExpand(); renderPeek(); }
   const r = notch.getBoundingClientRect();
-  const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
-  if (inside !== overPanel) {
-    overPanel = inside;
-    window.mascot.setInteractive(inside);
-  }
+  const over = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+  if (over !== overPanel) { overPanel = over; window.mascot.setInteractive(over); }
 });
 notch.addEventListener('click', () => {
   if (speaking) return;
@@ -63,6 +93,20 @@ notch.addEventListener('click', () => {
   if (state === 'listening') stopListening();
   else if (!busyRecording) startListening();
 });
+
+async function resolveApproval(resolution) {
+  const item = curItem;
+  if (!item || item.kind !== 'approval') return;
+  try { await fetch(`${BASE}/brok/approve`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ requestId: item.requestId, resolution }) }); } catch {}
+  pendingItems = pendingItems.filter((p) => p.id !== item.id);
+  seenPending.delete(item.id);
+  attnUntil = 0;
+  refreshExpand(); renderPeek();
+  refreshPending();
+}
+document.getElementById('allow').addEventListener('click', (e) => { e.stopPropagation(); resolveApproval(1); });
+document.getElementById('deny').addEventListener('click', (e) => { e.stopPropagation(); resolveApproval(2); });
+document.getElementById('open').addEventListener('click', (e) => { e.stopPropagation(); window.mascot.openApp(); attnUntil = 0; refreshExpand(); renderPeek(); });
 
 function f32ToB64(samples) {
   const pcm = new Int16Array(samples.length);
@@ -262,6 +306,7 @@ window.mascot.onDictateToggle(() => {
 
 async function showAlert(a) {
   alerting = true;
+  lastAlertMsg = `${a.botName}: ${a.message}`;
   setState('speaking');
   const msg = a.message.length > 110 ? a.message.slice(0, 110) + '…' : a.message;
   setStatus(`${a.botName}: ${msg}`);
@@ -285,8 +330,34 @@ async function pollAlerts() {
   setTimeout(pollAlerts, 3000);
 }
 
+async function maybePop(item) {
+  if (state !== 'idle' || speaking || busyRecording || alerting) return;
+  attnUntil = Date.now() + 9000;
+  refreshExpand(); renderPeek();
+  const line = item.kind === 'approval' ? `wants your OK to ${item.summary}`
+    : item.kind === 'secret' ? `needs a secret. ${item.summary}`
+    : item.kind === 'form' ? `needs some details. ${item.summary}`
+    : `has a question. ${item.summary}`;
+  const spoken = cleanForSpeech(`${item.botName} ${line}`).slice(0, 220);
+  try { const { audio, mimeType } = await post('AiService/TextToSpeech', { text: spoken }); if (audio) await playAudio(audio, mimeType || 'audio/mpeg'); } catch {}
+  setTimeout(() => { refreshExpand(); renderPeek(); }, 9000);
+}
+
+async function refreshPending() {
+  try {
+    const j = await fetch(`${BASE}/brok/pending`).then((r) => r.json());
+    const list = j.pending || [];
+    pendingItems = list;
+    for (const it of list) if (!seenPending.has(it.id)) { seenPending.add(it.id); maybePop(it); }
+    for (const id of [...seenPending]) if (!list.find((p) => p.id === id)) seenPending.delete(id);
+  } catch {}
+  refreshExpand(); renderPeek();
+}
+function pendingLoop() { refreshPending().finally(() => setTimeout(pendingLoop, 2500)); }
+
 setState('idle');
 setStatus('Hold ⌃⌘ or click');
 loadAvatar();
 pollTranscript();
 pollAlerts();
+pendingLoop();

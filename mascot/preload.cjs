@@ -9,5 +9,6 @@ contextBridge.exposeInMainWorld('mascot', {
   onDictateToggle: (fn) => ipcRenderer.on('dictate-toggle', fn),
   insertText: (text) => ipcRenderer.send('insert-text', text),
   setInteractive: (yes) => ipcRenderer.send('interactive', yes),
+  openApp: () => ipcRenderer.send('open-app'),
   quit: () => ipcRenderer.send('quit'),
 });

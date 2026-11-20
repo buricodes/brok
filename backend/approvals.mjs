@@ -9,6 +9,7 @@ import * as BX from './box.mjs';
 import path from 'node:path';
 import { db, save, now, rid } from './store.mjs';
 import * as T from './transcript.mjs';
+import * as AT from './attention.mjs';
 
 const pending = new Map(); // requestId -> {resolve, agentId, row}
 
@@ -101,6 +102,8 @@ export async function decide(agentId, tool, input) {
     requestId, status: 'pending', surface: tool === 'Bash' ? 'shell' : 'tool', command, summary, title: summary,
     cardDescription: verdict.reason || summary, createdAtMs: now() } } });
   T.setAwaiting?.(agentId, true);
+  const nm = agent?.name || 'Brok';
+  AT.addPending({ id: requestId, botId: agentId, botName: nm, kind: 'approval', requestId, summary: verdict.reason || summary });
   const resolution = await new Promise(resolve => pending.set(requestId, { resolve, agentId, row, key: alwaysKey(tool, input) }));
   T.setAwaiting?.(agentId, false);
   return resolution === 'denied' ? { behavior: 'deny', message: 'The user denied this action. Do not retry it; ask them what they would like instead.' } : allow;
@@ -111,7 +114,7 @@ export function resolve(requestId, resolution) {
   const p = pending.get(requestId);
   const status = resolution === 2 ? 'denied' : resolution === 3 ? 'always' : 'approved';
   if (!p) return false;
-  pending.delete(requestId);
+  pending.delete(requestId); AT.removePending(requestId);
   if (status === 'always') { (db.settings.alwaysAllow ??= []).push(p.key); save(); }
   const a = p.row.body.message.approval;
   T.update(p.agentId, p.row, { message: { ...p.row.body.message, approval: { ...a, status, updatedAtMs: now() } } });
@@ -121,7 +124,7 @@ export function resolve(requestId, resolution) {
 // Bot run ended (interrupt/crash): expire its open cards.
 export function expireFor(agentId) {
   for (const [id, p] of pending) if (p.agentId === agentId) {
-    pending.delete(id); const a = p.row.body.message.approval;
+    pending.delete(id); AT.removePending(id); const a = p.row.body.message.approval;
     T.update(agentId, p.row, { message: { ...p.row.body.message, approval: { ...a, status: 'expired' } } }); p.resolve('denied');
   }
 }

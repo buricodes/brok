@@ -12,6 +12,7 @@ import * as DRAFT from './drafts.mjs';
 import * as SK from './skills.mjs';
 import * as SEC from './secrets.mjs';
 import * as F from './files.mjs';
+import * as AT from './attention.mjs';
 
 const tokens = new Map(); // token -> agentId
 export function urlFor(agentId, port) {
@@ -66,9 +67,9 @@ const TOOLS = [
     run: (a, x) => { const bot = db.agents[a]; if (!bot) throw new Error('no such bot'); bot.persona = String(x.self || '').slice(0, 1500); bot.updatedAtMs = now(); save(); T.emitStateChanged(a, ['persona']); return 'Updated who you are.'; } },
   { name: 'list_memories', description: 'List remembered facts about the user.', inputSchema: { type: 'object', properties: {} },
     run: () => JSON.stringify(db.memories.map(m => ({ id: m.id, fact: m.text })), null, 1) },
-  { name: 'notify_user', description: 'Show the user a macOS notification (use when a long task finishes or something needs their attention).',
-    inputSchema: { type: 'object', required: ['message'], properties: { title: str('Short title'), message: str('Notification text') } },
-    run: (a, x) => { const name = db.agents[a]?.name || 'Brok'; notify(x.title || name, x.message); pushAlert(a, name, x.title || '', x.message); return 'Notified.'; } },
+  { name: 'notify_user', description: 'Get the user\'s attention: a macOS notification plus a spoken pop in their notch. Use when a task finishes or you have found something they should see. Set priority true when it is genuinely worth interrupting them for (for example you are confident a post could go viral); the notch reacts more strongly.',
+    inputSchema: { type: 'object', required: ['message'], properties: { title: str('Short title'), message: str('Notification text'), priority: { type: 'boolean', description: 'true for something worth interrupting them for' } } },
+    run: (a, x) => { const name = db.agents[a]?.name || 'Brok'; notify(x.title || name, x.message); pushAlert(a, name, x.title || '', x.message, { kind: 'info', level: x.priority ? 'attention' : 'info' }); return 'Notified.'; } },
   { name: 'list_bots', description: 'List the other Bots on this Mac (name, id, purpose).', inputSchema: { type: 'object', properties: {} },
     run: a => JSON.stringify(Object.values(db.agents).filter(b => b.id !== a).map(b => ({ id: b.id, name: b.name, purpose: b.purpose || b.description || '' })), null, 1) },
   { name: 'message_bot', description: 'Send a message to another Bot (by name or id). It will work on it in its own chat and can reply to you the same way.',
@@ -80,15 +81,8 @@ const TOOLS = [
     } },
 ];
 
-const alerts = [];
-export function pushAlert(botId, botName, title, message) {
-  alerts.push({ id: rid('al_'), botId, botName, title: String(title || ''), message: String(message || ''), ts: Date.now() });
-  while (alerts.length > 50) alerts.shift();
-}
-export function recentAlerts(afterTs) {
-  const after = Number(afterTs) || 0;
-  return alerts.filter(a => a.ts > after);
-}
+export const pushAlert = (botId, botName, title, message, extra) => AT.pushAlert({ botId, botName, title: String(title || ''), message: String(message || ''), ...(extra || {}) });
+export const recentAlerts = AT.recentAlerts;
 
 export function notify(title, message) {
   const esc = s => String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"');

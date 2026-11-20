@@ -128,7 +128,9 @@ async function brokRoute(req, res, p, body) {
     if (p === '/brok/providers') return json((await import('./apiagent.mjs')).PROVIDERS);
     if (p === '/brok/stt-token') return json({ token: await (await import('./elevenlabs.mjs')).realtimeToken().catch(() => '') });
     if (p === '/brok/alerts') return json({ alerts: (await import('./mcp.mjs')).recentAlerts(new URL(req.url, 'http://x').searchParams.get('after')) });
+    if (p === '/brok/pending') return json({ pending: (await import('./attention.mjs')).listPending() });
     if (!isPost) return json({ error: 'POST json only' }, 405);
+    if (p === '/brok/approve') return json({ ok: (await import('./approvals.mjs')).resolve(input.requestId, Number(input.resolution) || 1) });
     if (p === '/brok/models') {
       const key = input.key || (input.provider === C.get().apiProvider ? C.get().apiKey : '');
       return json({ models: await (await import('./apiagent.mjs')).listModels({ provider: input.provider, key, baseUrl: input.baseUrl || C.get().apiBaseUrl }) });

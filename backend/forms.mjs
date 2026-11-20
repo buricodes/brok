@@ -1,5 +1,6 @@
-import { rid } from './store.mjs';
+import { db, rid } from './store.mjs';
 import * as T from './transcript.mjs';
+import * as AT from './attention.mjs';
 
 const FIELD_TYPES = new Set(['text', 'email', 'password', 'otp', 'tel', 'textarea', 'checkbox', 'select', 'date']);
 const waiting = new Map();
@@ -27,9 +28,11 @@ export function ask(agentId, { title, instruction, fields = [] }) {
     fields: (Array.isArray(fields) ? fields : []).map(normalizeField),
   };
   const row = T.append(agentId, { id: rid('form_'), kind: 'send-message', message: { type: 'user-form', formRequest } });
+  const nm = db.agents[agentId]?.name || 'Brok';
+  AT.addPending({ id: row.entryId, botId: agentId, botName: nm, kind: 'form', summary: formRequest.title });
   return new Promise(resolve => waiting.set(agentId, {
     entryId: row.entryId, row, fields: formRequest.fields,
-    resolve: value => { waiting.delete(agentId); resolve(value); },
+    resolve: value => { waiting.delete(agentId); AT.removePending(row.entryId); resolve(value); },
   }));
 }
 

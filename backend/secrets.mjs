@@ -3,8 +3,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { WORK } from './skills.mjs';
-import { rid } from './store.mjs';
+import { db, rid } from './store.mjs';
 import * as T from './transcript.mjs';
+import * as AT from './attention.mjs';
 
 const file = agentId => path.join(WORK, agentId, '.secrets.env');
 const waiting = new Map(); // entryId -> {agentId, name, resolve, row}
@@ -24,15 +25,17 @@ export function request(agentId, { name, label, help }) {
   if (!validName(name)) throw new Error('Secret name must look like MY_API_KEY');
   const row = T.append(agentId, { id: rid('sec_'), kind: 'send-message', message: { type: 'secret-request',
     secretRequest: { label: label || name, ...(help ? { description: help } : {}), target: { kind: 'bot-secret', name, varName: name } } } });
+  const nm = db.agents[agentId]?.name || 'Brok';
+  AT.addPending({ id: row.entryId, botId: agentId, botName: nm, kind: 'secret', summary: label || name });
   return new Promise(resolve => waiting.set(row.entryId, { agentId, name, row, resolve }));
 }
 export function submit(entryId, value) {
   const w = waiting.get(entryId); if (!w) return false;
-  waiting.delete(entryId); store(w.agentId, w.name, value);
+  waiting.delete(entryId); AT.removePending(entryId); store(w.agentId, w.name, value);
   T.update(w.agentId, w.row, { secretProvided: true });
   w.resolve('The user provided ' + w.name + '. It is saved privately; use it as $' + w.name +
     ' (in this turn run `set -a; . ./.secrets.env; set +a` first). Never print it.');
   return true;
 }
-export function cancel(agentId) { for (const [id, w] of waiting) if (w.agentId === agentId) { waiting.delete(id); w.resolve('The user did not provide the secret.'); } }
+export function cancel(agentId) { for (const [id, w] of waiting) if (w.agentId === agentId) { waiting.delete(id); AT.removePending(id); w.resolve('The user did not provide the secret.'); } }
 export const names = agentId => Object.keys(load(agentId));

@@ -103,6 +103,7 @@ ipcMain.on('insert-text', (_e, text) => {
   const p = spawn(path.join(__dirname, 'flow-insert'), [], { stdio: ['pipe', 'ignore', 'ignore'] });
   p.stdin.write(String(text)); p.stdin.end();
 });
+ipcMain.on('open-app', () => { spawn('open', ['-a', 'Brok Bot'], { stdio: 'ignore' }).on('error', () => {}); });
 ipcMain.on('quit', () => app.quit());
 
 app.on('will-quit', () => { globalShortcut.unregisterAll(); tap?.kill(); });
