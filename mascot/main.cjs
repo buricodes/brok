@@ -50,7 +50,14 @@ function reposition() {
     win.setBounds(computeBounds());
     win.setAlwaysOnTop(true, 'screen-saver');
     win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+    setTimeout(syncTopOffset, 300);
   }, 250);
+}
+
+function syncTopOffset() {
+  if (!win || win.isDestroyed()) return;
+  const offset = Math.max(0, targetDisplay().bounds.y - win.getBounds().y);
+  win.webContents.send('top-offset', offset);
 }
 
 function createWindow() {
@@ -77,7 +84,7 @@ function createWindow() {
   win.setIgnoreMouseEvents(true, { forward: true });
   win.loadFile(path.join(__dirname, 'index.html'));
   if (isMac) {
-    const force = () => win && win.setBounds(computeBounds());
+    const force = () => { if (!win) return; win.setBounds(computeBounds()); setTimeout(syncTopOffset, 300); };
     win.once('ready-to-show', force);
     win.webContents.once('did-finish-load', force);
     setTimeout(force, 400);
@@ -266,6 +273,7 @@ app.whenReady().then(() => {
   startScreenServer();
 });
 
+ipcMain.on('log', (_e, m) => insLog('voice ' + m));
 ipcMain.on('interactive', (_e, yes) => { if (win) win.setIgnoreMouseEvents(!yes, { forward: true }); });
 
 ipcMain.on('insert-text', (_e, text) => {

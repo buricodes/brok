@@ -12,6 +12,10 @@ const titleDefault = titleEl.textContent;
 let state = 'idle';
 let hovering = false;
 let lastSeq = 0;
+let convo = false, followUp = false, discardNext = false, awaitingReply = false, gotReply = false, replyStreaming = false;
+let curAudio = null, barge = null, bargedIn = false, replyTimer = null, muted = false;
+const spokenUpTo = new Map();
+const EXIT_PHRASE = /^(that'?s all|that is all|that'?s it|bye|goodbye|bye bye|stop|i'?m done|we'?re done|nothing else|no thanks|thanks,? that'?s (all|it))[.!? ]*$/i;
 let busyRecording = false;
 let mediaRecorder = null;
 let audioCtx = null;
@@ -110,11 +114,56 @@ document.addEventListener('mousemove', (e) => {
   if (over !== overPanel) { overPanel = over; window.mascot.setInteractive(over); }
 });
 notch.addEventListener('click', () => {
-  if (speaking) return;
   holdMode = false;
+  if (convo) return endConvo(true);
+  if (speaking) return;
   if (state === 'listening') stopListening();
-  else if (!busyRecording) startListening();
+  else if (!busyRecording) { convo = true; followUp = false; startListening(); }
 });
+
+function endConvo(cut) {
+  convo = false; followUp = false; awaitingReply = false; gotReply = false;
+  clearTimeout(replyTimer);
+  if (!cut) return;
+  muted = true;
+  speakQueue.length = 0;
+  stopAudio();
+  if (state === 'listening') { discardNext = true; stopListening(); }
+  else if (!speaking) { setState('idle'); setStatus('Click to talk'); }
+}
+
+function maybeListenAgain() {
+  if (!convo || !awaitingReply || !gotReply || speaking || busyRecording || replyStreaming || speakQueue.length || state === 'listening') return;
+  awaitingReply = false; gotReply = false; clearTimeout(replyTimer);
+  followUp = true;
+  startListening();
+}
+
+function stopAudio() { if (curAudio) { try { curAudio.pause(); } catch {} curAudio.onended && curAudio.onended(); } }
+
+async function startBargeWatch() {
+  const token = {}; barge = token;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } });
+    if (barge !== token) { stream.getTracks().forEach((t) => t.stop()); return; }
+    const ctx = new AudioContext(), an = ctx.createAnalyser();
+    an.fftSize = 1024;
+    ctx.createMediaStreamSource(stream).connect(an);
+    const data = new Float32Array(an.fftSize);
+    let loudSince = 0, base = 0.02;
+    const warmUntil = Date.now() + 500;
+    const timer = setInterval(() => {
+      an.getFloatTimeDomainData(data);
+      let peak = 0; for (let i = 0; i < data.length; i++) { const a = Math.abs(data[i]); if (a > peak) peak = a; }
+      const now = Date.now(), limit = Math.max(0.03, base * 3);
+      if (now < warmUntil) { base = Math.max(base, base * 0.7 + peak * 0.3); return; }
+      if (peak > limit) { loudSince = loudSince || now; if (now - loudSince > 250) { window.mascot.log('barge in'); bargedIn = true; stopAudio(); } }
+      else { loudSince = 0; base = base * 0.9 + peak * 0.1; }
+    }, 40);
+    token.stop = () => { clearInterval(timer); stream.getTracks().forEach((t) => t.stop()); ctx.close().catch(() => {}); };
+  } catch {}
+}
+function stopBargeWatch() { const b = barge; barge = null; if (b && b.stop) b.stop(); }
 
 async function resolveApproval(resolution, item = curItem) {
   if (!decisive(item)) return;
@@ -220,6 +269,7 @@ function startStream(stream, token) {
       const now = Date.now();
       if (peak > 0.02) { heard = true; quietSince = 0; }
       else if (heard) { if (!quietSince) quietSince = now; if (now - quietSince > 1400) stopListening(); }
+      if (!heard && followUp && now - startedAt > 7000) { discardNext = true; endConvo(false); stopListening(); }
       if (now - startedAt > 15000) stopListening();
     }
   };
@@ -280,6 +330,7 @@ function watchSilence(stream) {
     const now = Date.now();
     if (peak > 10) { heard = true; quietSince = 0; }
     else if (heard) { if (!quietSince) quietSince = now; if (now - quietSince > 1400) return stopListening(); }
+    if (!heard && followUp && now - startedAt > 7000) { discardNext = true; endConvo(false); return stopListening(); }
     if (now - startedAt > 15000) return stopListening();
     requestAnimationFrame(tick);
   };
@@ -332,7 +383,13 @@ function routeText(said) {
   const answerFor = pendingAnswer; pendingAnswer = null;
   dictateMode = false;
   if (wasDictation) return wasCommand ? finishCommand(said) : finishDictation(said);
-  if (!said) { setState('idle'); setStatus('Click to talk'); return; }
+  followUp = false;
+  if (discardNext || !said || (convo && EXIT_PHRASE.test(said))) {
+    discardNext = false;
+    endConvo(false);
+    setState('idle'); setStatus('Click to talk');
+    return;
+  }
   if (answerFor) {
     const yes = /\b(yes|yeah|yep|yup|sure|go ahead|allow|approve|approved|do it|okay|ok|fine|confirm|please do|sounds good|affirmative)\b/i.test(said);
     const no = /\b(no|nope|nah|don'?t|do not|deny|denied|stop|cancel|never|reject|hold on)\b/i.test(said);
@@ -340,6 +397,7 @@ function routeText(said) {
   }
   setStatus('“' + said + '”');
   post('GrokBotService/SendGrokBotUserMessage', { agentId: BROK, text: '[voice] ' + said, messageId: 'm_' + Date.now(), sentAtMs: Date.now() }).catch(() => {});
+  if (convo) { awaitingReply = true; gotReply = false; clearTimeout(replyTimer); replyTimer = setTimeout(() => { if (awaitingReply) endConvo(false); }, 45000); }
   setState('thinking'); setStatus('Thinking…');
 }
 
@@ -353,39 +411,70 @@ async function answerApproval(item, resolution, said) {
   alerting = false; setState('idle'); setStatus('');
 }
 
+function sentenceEnd(text, from) {
+  let end = from;
+  const re = /[.!?…]["')\]]?\s/g;
+  re.lastIndex = from;
+  for (let m = re.exec(text); m; m = re.exec(text)) end = m.index + m[0].length;
+  return end - from >= 20 ? end : from;
+}
+
 async function pollTranscript() {
   try {
     const j = await post('GrokBotService/ListGrokBotTranscriptEntries', { agentId: BROK, limit: 12 });
     const rows = (j.entries || []).map((e) => { try { return JSON.parse(atob(e.body)); } catch { return null; } }).filter(Boolean);
     rows.sort((a, b) => (a.seq || 0) - (b.seq || 0));
     if (!lastSeq && rows.length) lastSeq = rows[rows.length - 1].seq || 0;
+    let streaming = false;
     for (const r of rows) {
-      if ((r.seq || 0) <= lastSeq) continue;
-      lastSeq = r.seq;
-      if (r.kind === 'message' && r.role === 'assistant' && r.content && r.content.trim()) enqueueSpeak(r.content);
+      if ((r.seq || 0) <= lastSeq || r.kind !== 'message' || r.role !== 'assistant') continue;
+      const text = r.content || '', done = spokenUpTo.get(r.id) || 0;
+      if (r.isStreaming) streaming = true;
+      if (muted) { spokenUpTo.set(r.id, text.length); continue; }
+      const end = r.isStreaming ? sentenceEnd(text, done) : text.length;
+      if (end > done && text.slice(done, end).trim()) { enqueueSpeak(text.slice(done, end)); if (awaitingReply) gotReply = true; }
+      spokenUpTo.set(r.id, Math.max(done, end));
     }
+    replyStreaming = streaming;
+    if (!streaming) muted = false;
+    if (!speaking && !busyRecording && speakQueue.length) drainSpeak();
+    const open = rows.find((r) => r.isStreaming && (r.seq || 0) > lastSeq);
+    lastSeq = open ? Math.max(lastSeq, (open.seq || 1) - 1) : Math.max(lastSeq, rows.length ? rows[rows.length - 1].seq || 0 : 0);
+    if (spokenUpTo.size > 60) for (const k of [...spokenUpTo.keys()].slice(0, 30)) spokenUpTo.delete(k);
+    maybeListenAgain();
   } catch {}
-  setTimeout(pollTranscript, 1200);
+  setTimeout(pollTranscript, convo || speaking || state === 'thinking' ? 300 : 1200);
 }
 
-function enqueueSpeak(text) { speakQueue.push(text); if (!speaking) drainSpeak(); }
+function enqueueSpeak(text) {
+  const spoken = cleanForSpeech(text);
+  if (!spoken) return;
+  speakQueue.push({ spoken, audio: post('AiService/TextToSpeech', { text: spoken }).catch(() => ({})) });
+  if (!speaking && !busyRecording) drainSpeak();
+}
 
 async function drainSpeak() {
   if (speaking) return;
   speaking = true;
-  while (speakQueue.length) {
-    const spoken = cleanForSpeech(speakQueue.shift());
-    if (!spoken) continue;
+  bargedIn = false;
+  if (convo) startBargeWatch();
+  while (speakQueue.length && !bargedIn) {
+    const item = speakQueue.shift();
     setState('speaking');
-    setStatus(spoken.length > 150 ? spoken.slice(0, 150) + '…' : spoken);
-    try {
-      const { audio, mimeType } = await post('AiService/TextToSpeech', { text: spoken });
-      if (audio) await playAudio(audio, mimeType || 'audio/mpeg');
-    } catch {}
+    setStatus(item.spoken.length > 150 ? item.spoken.slice(0, 150) + '…' : item.spoken);
+    const { audio, mimeType } = await item.audio;
+    if (audio && !bargedIn) await playAudio(audio, mimeType || 'audio/mpeg');
   }
   speaking = false;
+  stopBargeWatch();
+  if (bargedIn && convo) {
+    bargedIn = false; muted = true; speakQueue.length = 0; awaitingReply = false; gotReply = false;
+    followUp = false;
+    return startListening();
+  }
   setState('idle');
   setStatus('Click to talk');
+  maybeListenAgain();
 }
 
 let viz = null;
@@ -397,8 +486,9 @@ function setAmp(v) { document.documentElement.style.setProperty('--amp', (v || 0
 function playAudio(b64, mime) {
   return new Promise((resolve) => {
     const a = new Audio(`data:${mime};base64,${b64}`);
+    curAudio = a;
     let raf = 0, node = null, finished = false;
-    const done = () => { if (finished) return; finished = true; cancelAnimationFrame(raf); setAmp(0); try { node && node.disconnect(); } catch {} resolve(); };
+    const done = () => { if (finished) return; finished = true; if (curAudio === a) curAudio = null; cancelAnimationFrame(raf); setAmp(0); try { node && node.disconnect(); } catch {} resolve(); };
     a.onended = done; a.onerror = done;
     try {
       const v = ensureViz();
@@ -501,3 +591,4 @@ loadAvatar();
 pollTranscript();
 pollAlerts();
 pendingLoop();
+window.mascot.onTopOffset((px) => document.documentElement.style.setProperty('--top-offset', `${px}px`));

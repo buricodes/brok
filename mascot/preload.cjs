@@ -1,6 +1,8 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('mascot', {
+  log: (m) => ipcRenderer.send('log', String(m).slice(0, 300)),
+  onTopOffset: (fn) => ipcRenderer.on('top-offset', (_e, px) => fn(px)),
   onPttToggle: (fn) => ipcRenderer.on('ptt-toggle', fn),
   onPttStart: (fn) => ipcRenderer.on('ptt-start', fn),
   onPttStop: (fn) => ipcRenderer.on('ptt-stop', fn),
