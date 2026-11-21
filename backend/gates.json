@@ -42,5 +42,12 @@
   "grok_bot_team_bot_details_panel",
   "sand_simplified_right_pane"
  ],
- "configs": {}
+ "configs": {
+  "sand_tasks_config": {
+   "enabled": true,
+   "page_enabled": true,
+   "peek_enabled": true,
+   "composer_enabled": true
+  }
+ }
 }

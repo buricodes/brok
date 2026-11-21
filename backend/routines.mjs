@@ -7,7 +7,7 @@ const require = createRequire(import.meta.url);
 const cronParser = require('cron-parser');
 const cronstrue = require('cronstrue');
 
-const changed = agentId => T.emitStateChanged(agentId, ['automations', 'routines']);
+const changed = agentId => T.emitStateChanged(agentId, ['automations', 'routines', 'agentTasks']);
 const list = agentId => Object.values(db.routines).filter(r => r.agentId === agentId);
 export function nextRun(schedule, tz) {
   try { return cronParser.parseExpression(schedule, tz ? { tz } : {}).next().getTime(); } catch { return undefined; }

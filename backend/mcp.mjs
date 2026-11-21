@@ -5,6 +5,7 @@ import { execFile } from 'node:child_process';
 import { db, save, now, rid } from './store.mjs';
 import * as MEM from './memory.mjs';
 import * as V from './vision.mjs';
+import * as TK from './tasks.mjs';
 import * as R from './routines.mjs';
 import * as T from './transcript.mjs';
 import * as A from './approvals.mjs';
@@ -46,6 +47,11 @@ const TOOLS = [
   { name: 'send_file', description: 'Send the user a file from this Mac (an image, PDF, document, export...). It appears in the chat and in your Library.',
     inputSchema: { type: 'object', required: ['path'], properties: { path: str('Absolute path of the file'), caption: str('Optional short caption') } },
     run: (a, x) => sendFile(a, x) },
+  { name: 'task', description: "Track a piece of work on the user's Tasks page so they can see what you are doing. Create a task (name, short description) when you start something that takes more than a moment, spans several steps, or will run over time. Update it by id with a short note when there is progress worth seeing, and set status done when finished. Do not create tasks for quick answers.",
+    inputSchema: { type: 'object', properties: { id: str('Existing task id, to update it'), name: str('Short task name'), description: str('One or two lines on what it is'), status: { type: 'string', enum: ['open', 'done'] }, note: str('Short progress update the user will see') } },
+    run: (a, x) => { const t = TK.upsert(a, x); return `Task ${t.id} "${t.name}" is ${t.status}.`; } },
+  { name: 'list_tasks', description: 'List your open tasks (ids, names, descriptions).', inputSchema: { type: 'object', properties: {} },
+    run: (a) => TK.summary(a) },
   { name: 'see_screen', description: "Take a screenshot of the user's screen and look at it. Use only when the user asks you to look at, read, check or help with something on their screen (for example: what's this error, look at my screen, what do you think of this page). Never use it on your own initiative.",
     inputSchema: { type: 'object', properties: {} },
     run: async () => `Screenshot of the user's screen, taken just now:\n${V.imageMarker(await V.captureScreen())}` },

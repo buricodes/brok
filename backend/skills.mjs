@@ -25,10 +25,10 @@ export function save(agentId, { name, description, content }) {
   if (fs.existsSync(file)) { const hist = path.join(d, '.history'); fs.mkdirSync(hist, { recursive: true }); fs.copyFileSync(file, path.join(hist, Date.now() + '.md')); }
   const desc = String(description || '').replace(/\n/g, ' ');
   fs.writeFileSync(file, `---\nname: ${s}\ndescription: ${desc}\n---\n\n${content}\n`);
-  T.emitStateChanged(agentId, ['skills', 'bot-skills']);
+  T.emitStateChanged(agentId, ['skills', 'botSkills']);
   return { name: s, description: desc, content, sourcePath: file };
 }
 export function remove(agentId, name) {
   fs.rmSync(path.join(dir(agentId), slug(name)), { recursive: true, force: true });
-  T.emitStateChanged(agentId, ['skills', 'bot-skills']);
+  T.emitStateChanged(agentId, ['skills', 'botSkills']);
 }

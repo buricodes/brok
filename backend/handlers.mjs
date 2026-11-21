@@ -2,6 +2,7 @@ import { handle, pb, USER } from './server.mjs';
 import { db, save, now, rid } from './store.mjs';
 import * as AR from './approvals.mjs';
 import * as MEM from './memory.mjs';
+import * as TK from './tasks.mjs';
 import * as ASK from './asks.mjs';
 import * as FORM from './forms.mjs';
 import * as DRAFT from './drafts.mjs';
@@ -114,7 +115,9 @@ H('SendGrokBotUserMessage', req => {
   T.append(req.agentId, { id: req.messageId || rid('m_'), clientNonce: req.messageId || undefined, kind: 'message', role: 'user', content: req.text, timestampMs: Number(req.sentAtMs) || now(),
     ...(req.attachmentPaths?.length ? { attachments: req.attachmentPaths.map((p, i) => ({ path: p, name: req.attachmentNames[i] })) } : {}) });
   const text = req.text + (req.attachmentPaths?.length ? '\n\nAttached files: ' + req.attachmentPaths.join(', ') : '');
-  if (!ASK.answer(req.agentId, text)) E.sendUserMessage(req.agentId, text);
+  const onTasksPage = req.sendPage === 1 || !!req.taskId;
+  if (onTasksPage) E.sendUserMessage(req.agentId, TK.fromMessage(req.agentId, text, req.taskId));
+  else if (!ASK.answer(req.agentId, text)) E.sendUserMessage(req.agentId, text);
   return { dispatched: true, delivery: 2, mode: 3, workflowId: rid('wf_') };
 });
 H('GetGrokBotSendStatus', () => ({}));
@@ -217,6 +220,10 @@ H('ListGrokBotAgentSkills', req => ({ skills: SK.list(req.agentId).map(s => ({ i
 H('AddGrokBotAgentSkill', req => ({ skill: SK.save(req.agentId, req) }));
 H('UpdateGrokBotAgentSkill', req => ({ skill: SK.save(req.agentId, req) }));
 H('RemoveGrokBotAgentSkill', req => { SK.remove(req.agentId, req.name); return {}; });
+H('ListGrokBotAgentTasks', req => TK.wireList(req.agentId, req.includeRecentlyDone !== false));
+H('MarkGrokBotAgentTaskDone', req => ({ tasks: TK.markDone(req.agentId, req.taskId) }));
+H('MarkGrokBotAgentTaskRead', req => ({ tasks: TK.markRead(req.agentId, req.taskId) }));
+H('SetGrokBotAgentTaskPinned', req => ({ tasks: TK.setPinned(req.agentId, req.taskId, !!req.pinned) }));
 H('ListGrokBotUserBotMemories', () => ({ memories: MEM.confirmed().map(m => ({ factId: m.id, text: m.text, learnedAtMs: BigInt(m.createdAt) })) }));
 
 // ---- search ------------------------------------------------------------------------------------------
