@@ -1,4 +1,4 @@
-const { app, BrowserWindow, globalShortcut, ipcMain, screen, Tray, Menu, nativeImage, systemPreferences, clipboard, desktopCapturer } = require('electron');
+const { app, BrowserWindow, globalShortcut, ipcMain, screen, Tray, Menu, nativeImage, systemPreferences, clipboard, desktopCapturer, powerMonitor } = require('electron');
 const http = require('node:http');
 const crypto = require('node:crypto');
 const IM = require('./imessage.cjs');
@@ -312,6 +312,9 @@ app.whenReady().then(() => {
   setupTray();
   startChordWatch();
   startScreenServer();
+  const wake = () => fetch(BASE + '/brok/wake', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).catch(() => {});
+  for (const ev of ['unlock-screen', 'resume', 'user-did-become-active']) powerMonitor.on(ev, () => setTimeout(wake, 4000));
+  setTimeout(wake, 8000);
 });
 
 ipcMain.on('log', (_e, m) => insLog('voice ' + m));

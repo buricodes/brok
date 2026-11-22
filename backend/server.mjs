@@ -132,6 +132,7 @@ async function brokRoute(req, res, p, body) {
     if (!isPost) return json({ error: 'POST json only' }, 405);
     if (p === '/brok/command') return json(await (await import('./polish.mjs')).command(input).catch(() => ({ text: null })));
     if (p === '/brok/polish') return json(await (await import('./polish.mjs')).polish(input).catch(() => ({ text: null })));
+    if (p === '/brok/wake') return json({ started: (await import('./routines.mjs')).wake() });
     if (p === '/brok/memory') return json({ ok: (await import('./memory.mjs')).resolve(input.id, !!input.keep) });
     if (p === '/brok/approve') return json({ ok: (await import('./approvals.mjs')).resolve(input.requestId, Number(input.resolution) || 1) });
     if (p === '/brok/models') {
