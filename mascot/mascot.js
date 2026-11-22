@@ -12,6 +12,7 @@ const titleDefault = titleEl.textContent;
 let state = 'idle';
 let hovering = false;
 let lastSeq = 0;
+const SPEECH_PEAK = 0.012, END_SILENCE_MS = 2000, MAX_TURN_MS = 120_000;
 let convo = false, followUp = false, discardNext = false, awaitingReply = false, gotReply = false, replyStreaming = false;
 let curAudio = null, barge = null, bargedIn = false, replyTimer = null, muted = false;
 const spokenUpTo = new Map();
@@ -252,7 +253,7 @@ function startStream(stream, token) {
   const src = ctx.createMediaStreamSource(stream);
   const proc = ctx.createScriptProcessor(1024, 1, 1);
   const committed = [], queued = [];
-  let socket = null, failed = false, settle = null, heard = false, quietSince = 0;
+  let socket = null, failed = false, settle = null, heard = false, lastVoiceAt = 0, lastWordsAt = 0, lastPartial = "";
   const startedAt = Date.now();
   const url = `wss://api.elevenlabs.io/v1/speech-to-text/realtime?model_id=scribe_v2_realtime&audio_format=pcm_16000&commit_strategy=manual&language_code=en&token=${encodeURIComponent(token)}`;
   const send = (samples, commit) => {
@@ -267,10 +268,10 @@ function startStream(stream, token) {
     setAmp(Math.min(1, peak * 3.2));
     if (!holdMode) {
       const now = Date.now();
-      if (peak > 0.02) { heard = true; quietSince = 0; }
-      else if (heard) { if (!quietSince) quietSince = now; if (now - quietSince > 1400) stopListening(); }
+      if (peak > SPEECH_PEAK) { heard = true; lastVoiceAt = now; }
+      else if (heard && now - Math.max(lastVoiceAt, lastWordsAt) > END_SILENCE_MS) stopListening();
       if (!heard && followUp && now - startedAt > 7000) { discardNext = true; endConvo(false); stopListening(); }
-      if (now - startedAt > 15000) stopListening();
+      if (now - startedAt > MAX_TURN_MS) stopListening();
     }
   };
   src.connect(proc); proc.connect(ctx.destination);
@@ -280,7 +281,7 @@ function startStream(stream, token) {
   socket.onmessage = (ev) => {
     let m; try { m = JSON.parse(ev.data); } catch { failed = true; return settle && settle(); }
     if (m.error || (m.message_type || '').endsWith('error')) { failed = true; return settle && settle(); }
-    if (m.message_type === 'partial_transcript' && m.text) { body.dataset.live = '1'; setLiveStatus(committed.concat(m.text).join(' ')); if (dictateMode && !commandMode) { const all = committed.join(' ') + (committed.length ? ' ' : '') + m.text; liveInsert(all); speculate(all); } return; }
+    if (m.message_type === 'partial_transcript' && m.text) { if (m.text !== lastPartial) { lastPartial = m.text; lastWordsAt = Date.now(); heard = true; } body.dataset.live = '1'; setLiveStatus(committed.concat(m.text).join(' ')); if (dictateMode && !commandMode) { const all = committed.join(' ') + (committed.length ? ' ' : '') + m.text; liveInsert(all); speculate(all); } return; }
     if (m.message_type === 'committed_transcript') { if (m.text) committed.push(m.text); if (dictateMode && !commandMode) liveInsert(committed.join(' ')); settle && settle(); }
   };
   return {
@@ -309,7 +310,7 @@ function startBatch(stream) {
     routeText(said);
   };
   mediaRecorder.start();
-  if (holdMode) { clearTimeout(holdSafety); holdSafety = setTimeout(stopListening, 30000); }
+  if (holdMode) { clearTimeout(holdSafety); holdSafety = setTimeout(stopListening, 180_000); }
   else watchSilence(stream);
 }
 
@@ -328,10 +329,10 @@ function watchSilence(stream) {
     let peak = 0;
     for (let i = 0; i < data.length; i++) peak = Math.max(peak, Math.abs(data[i] - 128));
     const now = Date.now();
-    if (peak > 10) { heard = true; quietSince = 0; }
-    else if (heard) { if (!quietSince) quietSince = now; if (now - quietSince > 1400) return stopListening(); }
+    if (peak > 8) { heard = true; quietSince = 0; }
+    else if (heard) { if (!quietSince) quietSince = now; if (now - quietSince > END_SILENCE_MS) return stopListening(); }
     if (!heard && followUp && now - startedAt > 7000) { discardNext = true; endConvo(false); return stopListening(); }
-    if (now - startedAt > 15000) return stopListening();
+    if (now - startedAt > MAX_TURN_MS) return stopListening();
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
