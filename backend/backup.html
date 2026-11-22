@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Backup</title>
+<style>
+@font-face { font-family: XVF; src: url(/brok/font.woff2) format('woff2'); font-weight: 100 900; }
+:root { --text:#f5f5f5; --dim:#f5f5f5a8; --faint:#f5f5f566; --blue:#1884fc; --line:#ffffff14; --ok:#00ba69; --bad:#ff6463; }
+* { box-sizing: border-box; } html,body { margin:0; background:#121212; color:var(--text); font:14px/20px XVF,-apple-system,system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+main { padding:28px 32px; } h1 { font-size:17px; font-weight:500; margin:0 0 20px; } .label { font-size:12px; color:var(--dim); margin:22px 0 2px; } .label:first-of-type { margin-top:0; }
+p { margin:0 0 10px; color:var(--dim); } small { color:var(--faint); }
+.card { background:#1f1f1f; border-radius:14px; padding:12px 14px; margin-top:8px; }
+.row { display:flex; gap:8px; align-items:center; } .row + .row { margin-top:8px; }
+input, textarea { width:100%; background:#ffffff0a; border:.5px solid var(--line); color:var(--text); border-radius:10px; padding:8px 10px; font:inherit; outline:none; } input:focus, textarea:focus { border-color:var(--blue); }
+textarea { min-height:110px; resize:vertical; }
+button { border:0; border-radius:999px; padding:7px 14px; font:inherit; font-weight:500; cursor:pointer; background:#ffffff14; color:var(--text); white-space:nowrap; } button.primary { background:var(--text); color:#121212; } button:disabled { opacity:.4; cursor:default; }
+.item { display:flex; align-items:center; gap:10px; padding:8px 0; border-top:.5px solid var(--line); } .item:first-child { border-top:0; } .item div { flex:1; }
+.ok { color:var(--ok); } .bad { color:var(--bad); } code { background:#ffffff0f; padding:6px 8px; border-radius:8px; display:block; color:var(--dim); font-size:12px; line-height:17px; white-space:pre-wrap; }
+</style></head>
+<body><main>
+<h1>Backup</h1>
+
+<p class="label">Automatic</p>
+<div class="card"><p id="autoDesc" style="margin:0 0 8px">Brok saves a backup of everything once a day and keeps the last 7, in Brok/Backups.</p>
+  <div id="list"><small>Loading…</small></div>
+  <div class="row" style="margin-top:8px"><button id="now">Back up now</button><small id="nowMsg"></small></div>
+</div>
+
+<p class="label">Backup file</p>
+<div class="card"><p>One encrypted file with your Bots, their personalities and chats, memories, routines, tasks, settings and library. Use it to move Brok to another Mac or keep a copy somewhere safe. Claude sign-ins are not included, so sign in again after restoring.</p>
+  <div class="row"><input id="pass" type="password" placeholder="Password for the file, at least 8 characters" autocomplete="new-password"><button id="export" class="primary">Save backup</button></div>
+  <div class="row"><button id="restore">Restore from a file…</button><small id="fileMsg"></small></div>
+</div>
+
+<p class="label">Move in</p>
+<div class="card"><p>Bring what ChatGPT or Claude already knows about you. Ask it this, then paste its answer below:</p>
+  <code id="prompt">List every fact you know about me from our past conversations and your memory: my work, projects, preferences, habits, people in my life, and how I like answers. One short fact per line, as a bullet list, no commentary.</code>
+  <div class="row" style="margin-top:8px"><button id="copy">Copy question</button></div>
+  <div class="row" style="margin-top:10px"><textarea id="mem" placeholder="Paste the answer here"></textarea></div>
+  <div class="row"><button id="import" class="primary">Add to memories</button><small id="memMsg"></small></div>
+</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const j = (url, body) => fetch(url, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}).then(async r => { const t = await r.json(); if (!r.ok || t.error) throw new Error(t.error || r.status); return t; });
+const say = (id, t, c = '') => { $(id).textContent = t; $(id).className = c; };
+const size = b => b > 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
+const when = ms => new Date(ms).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+async function load() {
+  const r = await j('/brok/backups');
+  const auto = r.backups.filter(b => b.auto);
+  $('list').innerHTML = auto.length ? auto.map(b => `<div class="item"><div>${when(b.at)}<br><small>${size(b.bytes)}</small></div><button data-r="${b.name}">Restore</button></div>`).join('') : '<small>No automatic backups yet. The first one runs shortly.</small>';
+  document.querySelectorAll('[data-r]').forEach(b => b.onclick = async () => {
+    if (!confirm('Restore this backup? Brok saves the current state first, then restarts with the backup.')) return;
+    b.disabled = true; say('nowMsg', 'Restoring…');
+    try { await j('/brok/backup/restore-auto', { name: b.dataset.r }); say('nowMsg', 'Restored. Brok is restarting.', 'ok'); } catch (e) { say('nowMsg', e.message, 'bad'); b.disabled = false; } });
+}
+$('now').onclick = async () => { $('now').disabled = true; say('nowMsg', 'Backing up…');
+  try { const r = await j('/brok/backup/now', {}); say('nowMsg', `Done, ${size(r.bytes)}.`, 'ok'); load(); } catch (e) { say('nowMsg', e.message, 'bad'); } $('now').disabled = false; };
+$('export').onclick = async () => { $('export').disabled = true; say('fileMsg', 'Saving…');
+  try { const r = await j('/brok/backup/export', { pass: $('pass').value }); say('fileMsg', `Saved to Downloads: ${r.name} (${size(r.bytes)}). Keep the password safe, it cannot be recovered.`, 'ok'); } catch (e) { say('fileMsg', e.message, 'bad'); } $('export').disabled = false; };
+$('restore').onclick = async () => {
+  if (!$('pass').value) return say('fileMsg', 'Type the backup file\'s password above first.', 'bad');
+  if (!confirm('Restore from a backup file? Brok saves the current state first, then restarts with the backup.')) return;
+  say('fileMsg', 'Choose the file…');
+  try { const r = await j('/brok/backup/restore-file', { pass: $('pass').value }); say('fileMsg', r.cancelled ? '' : 'Restored. Brok is restarting.', 'ok'); } catch (e) { say('fileMsg', e.message, 'bad'); } };
+$('copy').onclick = () => { navigator.clipboard.writeText($('prompt').textContent).then(() => say('memMsg', 'Copied.', 'ok'), () => say('memMsg', 'Select the text and copy it.', '')); };
+$('import').onclick = async () => {
+  try { const r = await j('/brok/backup/import-memories', { text: $('mem').value }); say('memMsg', `Added ${r.added} ${r.added === 1 ? 'memory' : 'memories'}${r.skipped ? `, ${r.skipped} already known` : ''}.`, 'ok'); if (r.added) $('mem').value = ''; } catch (e) { say('memMsg', e.message, 'bad'); } };
+load().catch(e => say('nowMsg', e.message, 'bad'));
+</script></body></html>

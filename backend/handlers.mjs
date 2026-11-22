@@ -146,6 +146,7 @@ H('RunGrokBotAgentAutomationNow', req => { R.runNow(req.automationId); return {}
 H('RerunGrokBotAgentAutomationFromCard', req => { R.runNow(req.automationId); return {}; });
 
 R.startScheduler(E.runFresh, E.noteRoutine);
+BK.startAuto();
 const SHAPES = ['pebble', 'cloud', 'teardrop'], COLORS = ['blue', 'green', 'orange', 'red', 'purple', 'pink'];
 MCP.setHooks({
   createBot: ({ name, purpose, instructions, color, shape }) => {
@@ -281,4 +282,5 @@ handle('AiService/TextToSpeech', async req => { const t0 = now(); const r = awai
 import * as SEC from './secrets.mjs';
 import * as U from './usage.mjs';
 import * as HO from './handoff.mjs';
+import * as BK from './backup.mjs';
 H('SubmitGrokBotSecret', req => ({ accepted: SEC.submit(req.entryId, req.value) }));

@@ -9,8 +9,10 @@ fs.mkdirSync(path.dirname(FILE), { recursive: true });
 const empty = () => ({ agents: {}, settings: {}, transcripts: {}, routines: {}, skills: {}, memories: [], tasks: {}, kv: {} });
 export const db = fs.existsSync(FILE) ? { ...empty(), ...JSON.parse(fs.readFileSync(FILE, 'utf8')) } : empty();
 
-let timer = null;
+let timer = null, frozen = false;
+export const freeze = () => { frozen = true; clearTimeout(timer); };
 export function save() {
+  if (frozen) return;
   clearTimeout(timer);
   timer = setTimeout(() => { const tmp = FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(db)); fs.renameSync(tmp, FILE); }, 50);
 }

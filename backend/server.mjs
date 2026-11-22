@@ -9,6 +9,10 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { execFile } from 'node:child_process';
+
+const pickBackupFile = () => new Promise(res => execFile('/usr/bin/osascript', ['-e', 'POSIX path of (choose file with prompt "Choose a Brok backup to restore" of type {"brokbackup", "public.data"})'],
+  { timeout: 300_000 }, (e, out) => res(e ? null : String(out).trim() || null)));
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -130,6 +134,8 @@ async function brokRoute(req, res, p, body) {
     if (p === '/brok/bots') { const { db } = await import('./store.mjs');
       return json({ main: db.settings.mainAgentId, bots: Object.values(db.agents).map(a => ({ id: a.id, name: a.name, purpose: a.purpose || '', color: a.avatarColor || '', model: a.model || '', access: a.access || '' })) }); }
     if (p === '/brok/bots-page') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return res.end(fs.readFileSync(new URL('./bots.html', import.meta.url))); }
+    if (p === '/brok/backups') { const B = await import('./backup.mjs'); const { db } = await import('./store.mjs'); return json({ backups: B.list().map(({ path: _, ...b }) => b), last: db.lastAutoBackup || 0 }); }
+    if (p === '/brok/backup-page') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return res.end(fs.readFileSync(new URL('./backup.html', import.meta.url))); }
     if (p === '/brok/accounts-usage') return json(await (await import('./accounts.mjs')).usage());
     if (p === '/brok/providers') return json((await import('./apiagent.mjs')).PROVIDERS);
     if (p === '/brok/stt-token') return json({ token: await (await import('./elevenlabs.mjs')).realtimeToken().catch(() => '') });
@@ -138,6 +144,13 @@ async function brokRoute(req, res, p, body) {
     if (!isPost) return json({ error: 'POST json only' }, 405);
     if (p === '/brok/command') return json(await (await import('./polish.mjs')).command(input).catch(() => ({ text: null })));
     if (p === '/brok/polish') return json(await (await import('./polish.mjs')).polish(input).catch(() => ({ text: null })));
+    if (p.startsWith('/brok/backup/')) { const B = await import('./backup.mjs'); const op = p.slice(13);
+      if (op === 'export') { const r = await B.exportTo(input.pass); execFile('/usr/bin/open', ['-R', r.file]); return json({ name: path.basename(r.file), bytes: r.bytes }); }
+      if (op === 'now') { const r = await B.autoBackup(); return json({ name: path.basename(r.file), bytes: r.bytes }); }
+      if (op === 'restore-auto') return json(await B.restore({ file: input.name, auto: true }));
+      if (op === 'restore-file') { const f = await pickBackupFile(); if (!f) return json({ cancelled: true }); return json(await B.restore({ file: f, pass: input.pass })); }
+      if (op === 'import-memories') { const { db } = await import('./store.mjs'); return json(B.importMemories(input.text, db.settings.mainAgentId)); }
+      return json({ error: 'unknown' }, 404); }
     if (p === '/brok/bots/set') { const { db, save } = await import('./store.mjs'); const E = await import('./engine.mjs'); const a = db.agents[input.id];
       if (!a) return json({ error: 'No such bot' }, 404);
       if (input.model !== undefined) { if (input.model && !E.MODELS.includes(input.model)) return json({ error: 'Unknown model' }, 400); a.model = input.model || undefined; }
