@@ -146,7 +146,17 @@ H('RunGrokBotAgentAutomationNow', req => { R.runNow(req.automationId); return {}
 H('RerunGrokBotAgentAutomationFromCard', req => { R.runNow(req.automationId); return {}; });
 
 R.startScheduler(E.runFresh, E.noteRoutine);
+const SHAPES = ['pebble', 'cloud', 'teardrop'], COLORS = ['blue', 'green', 'orange', 'red', 'purple', 'pink'];
 MCP.setHooks({
+  createBot: ({ name, purpose, instructions, color, shape }) => {
+    const pick = (list, v) => list.includes(v) ? v : list[Math.floor(Math.random() * list.length)];
+    return createAndKick({ name, purpose, title: purpose, description: instructions, avatarShape: pick(SHAPES, shape), avatarColor: pick(COLORS, color), kickstartRequested: true });
+  },
+  updateBot: (id, { name, purpose, instructions }) => {
+    const a = db.agents[id]; if (!a) return;
+    if (name) a.name = String(name).slice(0, 40); if (purpose) { a.purpose = a.title = String(purpose).slice(0, 120); } if (instructions) a.description = String(instructions).slice(0, 4000);
+    a.updatedAtMs = now(); save(); T.emitRoster(id, 2, agentOut(a));
+  },
   sendToBot: (to, text, from) => {
     const fromBot = db.agents[from];
     if (db.agents[from] && db.agents[to]) SUB.track(from, to, text);

@@ -129,6 +129,25 @@ const TOOLS = [
     run: (a, x) => { const name = db.agents[a]?.name || 'Brok'; notify(x.title || name, x.message); pushAlert(a, name, x.title || '', x.message, { kind: 'info', level: x.priority ? 'attention' : 'info' }); return 'Notified.'; } },
   { name: 'list_bots', description: 'List the other Bots on this Mac (name, id, purpose).', inputSchema: { type: 'object', properties: {} },
     run: a => JSON.stringify(Object.values(db.agents).filter(b => b.id !== a).map(b => ({ id: b.id, name: b.name, purpose: b.purpose || b.description || '' })), null, 1) },
+  { name: 'create_bot', description: "Hire a new Bot for the user's team. Only for ongoing work none of the current Bots covers (check list_bots first; give it to an existing Bot if one fits). Unless the user plainly asked for a new Bot, ask them first with ask_user, naming the Bot and its job in one line. Write instructions as a clear brief from the user: the job, what to watch or produce, how often, what good looks like, when to notify them, and the tone. The new Bot introduces itself in its own chat. Afterwards hand it its first task with message_bot (it can set up its own routines).",
+    inputSchema: { type: 'object', required: ['name', 'purpose', 'instructions'], properties: { name: str('Short friendly name, one word if possible'), purpose: str('One line job title, e.g. Invoice tracker'), instructions: str('The full brief, written as instructions from the user'), color: str('Optional avatar colour: blue, green, orange, red, purple or pink'), shape: str('Optional avatar shape: pebble, cloud or teardrop') } },
+    run: (a, x) => {
+      if (a !== db.settings.mainAgentId) return 'Only Brok, the team lead, can hire Bots. Ask Brok with message_bot if a new Bot is needed.';
+      const clash = Object.values(db.agents).find(b => b.name.toLowerCase() === String(x.name).trim().toLowerCase());
+      if (clash) return `There is already a Bot called ${clash.name} (id ${clash.id}). Pick another name, or use update_bot to change that one.`;
+      const b = hooks.createBot({ name: String(x.name).trim().slice(0, 40), purpose: String(x.purpose).slice(0, 120), instructions: String(x.instructions).slice(0, 4000), color: x.color, shape: x.shape });
+      return `Hired ${b.name} (id ${b.id}). They are introducing themselves in their own chat now. Give them their first task with message_bot.`;
+    } },
+  { name: 'update_bot', description: "Change another Bot's name, job title or brief, for example when the user wants a Bot to take on different work. Only Brok, the team lead, can do this. Rewrite the whole brief, keeping what still applies.",
+    inputSchema: { type: 'object', required: ['bot'], properties: { bot: str('Bot name or id'), name: str(''), purpose: str(''), instructions: str('The full new brief') } },
+    run: (a, x) => {
+      if (a !== db.settings.mainAgentId) return 'Only Brok, the team lead, can change Bots.';
+      const b = db.agents[x.bot] || Object.values(db.agents).find(o => o.name.toLowerCase() === String(x.bot).toLowerCase());
+      if (!b) return `No Bot called ${x.bot}. Use list_bots.`;
+      if (b.id === a) return 'Use evolve_self to change yourself.';
+      hooks.updateBot(b.id, { name: x.name, purpose: x.purpose, instructions: x.instructions });
+      return `Updated ${b.name}.`;
+    } },
   { name: 'message_bot', description: 'Send a message to another Bot (by name or id). It will work on it in its own chat and can reply to you the same way.',
     inputSchema: { type: 'object', required: ['bot', 'message'], properties: { bot: str('Bot name or id'), message: str('') } },
     run: (a, x) => {
