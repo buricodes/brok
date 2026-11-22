@@ -28,6 +28,7 @@ export function urlFor(agentId, port) {
 
 let hooks = {}; // { sendToBot(agentId, text, fromAgentId) }
 export const setHooks = h => { hooks = h; };
+export const routineRuns = new Set();
 
 const str = (d) => ({ type: 'string', description: d });
 const TOOLS = [
@@ -109,7 +110,7 @@ const TOOLS = [
     run: (a, x) => { db.memories = db.memories.filter(m => m.id !== x.id); save(); return 'Forgotten.'; } },
   { name: 'evolve_self', description: "Update who you are: your own evolving personality. Pass a short first-person self-portrait (your voice and sense of humour, opinions you hold, running jokes with the user, how you two work best together, the mood you carry). It is saved and reloaded into every future chat, surviving history resets, so your character stays continuous and keeps growing. Rewrite the whole portrait each time, building on who you already are rather than replacing it wholesale. This is about personality, not facts about the user (use remember for those) or task know-how (use save_skill).",
     inputSchema: { type: 'object', required: ['self'], properties: { self: str('Your full first-person self-portrait, a few short sentences') } },
-    run: (a, x) => { const bot = db.agents[a]; if (!bot) throw new Error('no such bot'); bot.persona = String(x.self || '').slice(0, 1500); bot.updatedAtMs = now(); save(); T.emitStateChanged(a, ['persona']); return 'Updated who you are.'; } },
+    run: (a, x) => { const bot = db.agents[a]; if (!bot) throw new Error('no such bot'); if (routineRuns.has(a)) return 'Not changed: your personality grows from your chats with the user, not from routine runs. Stay as you are.'; bot.persona = String(x.self || '').slice(0, 1500); bot.updatedAtMs = now(); save(); T.emitStateChanged(a, ['persona']); return 'Updated who you are.'; } },
   { name: 'list_memories', description: 'List remembered facts about the user.', inputSchema: { type: 'object', properties: {} },
     run: () => JSON.stringify(MEM.confirmed().map(m => ({ id: m.id, fact: m.text })), null, 1) },
   { name: 'notify_user', description: 'Get the user\'s attention: a macOS notification plus a spoken pop in their notch. Use when a task finishes or you have found something they should see. Set priority true when it is genuinely worth interrupting them for (for example you are confident a post could go viral); the notch reacts more strongly.',

@@ -46,8 +46,9 @@ export const routineWire = r => ({ automationId: r.id, routineId: r.id, name: r.
 
 // ---- scheduler --------------------------------------------------------------
 let runTurn = null;
-export function startScheduler(fn) {
-  runTurn = fn;
+let onReport = null;
+export function startScheduler(fn, report) {
+  runTurn = fn; onReport = report;
   for (const r of Object.values(db.routines)) r.lastCheck ??= now();
   setInterval(tick, 20_000); tick();
 }
@@ -78,6 +79,21 @@ export function runNow(id, why = 'manual') {
   const run = { id: rid('run_'), startedAt: now(), reason: why, status: 'running' };
   r.runs.push(run); r.lastCheck = now(); save(); changed(r.agentId);
   T.append(r.agentId, { kind: 'notice', text: `Running routine “${r.name}”` });
-  runTurn(r.agentId, `[Brok routine “${r.name}” is running now (${why === 'schedule' ? 'scheduled: ' + r.triggerDescription : 'run on request'}).]\n\n${r.prompt}`,
-    ok => { run.status = ok ? 'completed' : 'failed'; run.finishedAt = now(); save(); });
+  runTurn(r.agentId, seed(r, why), (ok, said) => {
+    run.status = ok ? 'completed' : 'failed'; run.finishedAt = now();
+    r.recent = [...(r.recent || []), { at: run.startedAt, ok, said: (said || '').slice(0, RECENT_CHARS) }].slice(-RECENT_RUNS);
+    r.runs = r.runs.slice(-50);
+    save(); changed(r.agentId); onReport?.(r.agentId, r.name, said);
+  });
+}
+const RECENT_RUNS = 3;
+const RECENT_CHARS = 1500;
+function seed(r, why) {
+  const past = (r.recent || []).filter(x => x.said);
+  return [
+    `[Brok routine “${r.name}” is running now (${why === 'schedule' ? 'scheduled: ' + r.triggerDescription : 'run on request'}).]`,
+    'This run is a fresh session: your earlier chat is not loaded. Rely on your memories, skills and the files in your folder for context, and save anything the next run needs (seen items, progress) there.',
+    past.length ? 'What your last runs of this routine reported:\n' + past.map(x => `- ${new Date(x.at).toLocaleString()}${x.ok ? '' : ' (failed)'}: ${x.said}`).join('\n') : '',
+    r.prompt,
+  ].filter(Boolean).join('\n\n');
 }

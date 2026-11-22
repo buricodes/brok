@@ -133,6 +133,8 @@ async function stepAnthropic(p, c, h, tools) {
   if (!res.ok) throw new Error(`Anthropic ${res.status}: ${(await res.text()).slice(0, 300)}`);
   let text = ''; const blocks = [];
   for await (const ev of sse(res)) {
+    if (ev.type === 'message_start') h.onUsage?.(ev.message?.model || c.apiModel, ev.message?.usage || {});
+    if (ev.type === 'message_delta' && ev.usage) h.onUsage?.(c.apiModel, { output_tokens: ev.usage.output_tokens || 0 });
     if (ev.type === 'content_block_start') blocks[ev.index] = { ...ev.content_block, json: '' };
     if (ev.type === 'content_block_delta' && ev.delta.type === 'text_delta') { text += ev.delta.text; blocks[ev.index].text = (blocks[ev.index].text || '') + ev.delta.text; h.onText(ev.delta.text); }
     if (ev.type === 'content_block_delta' && ev.delta.type === 'input_json_delta') blocks[ev.index].json += ev.delta.partial_json;

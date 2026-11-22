@@ -48,6 +48,11 @@
    "page_enabled": true,
    "peek_enabled": true,
    "composer_enabled": true
+  },
+  "sand_usage_breakdown": {
+   "enabled": true,
+   "enabled_v2": true,
+   "include_credits": false
   }
  }
 }

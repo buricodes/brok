@@ -145,7 +145,7 @@ H('DeleteGrokBotAgentAutomation', req => { R.remove(req.automationId); return { 
 H('RunGrokBotAgentAutomationNow', req => { R.runNow(req.automationId); return {}; });
 H('RerunGrokBotAgentAutomationFromCard', req => { R.runNow(req.automationId); return {}; });
 
-R.startScheduler((agentId, prompt, onDone) => E.sendUserMessage(agentId, prompt, onDone));
+R.startScheduler(E.runFresh, E.noteRoutine);
 MCP.setHooks({
   sendToBot: (to, text, from) => {
     const fromBot = db.agents[from];
@@ -172,6 +172,7 @@ H('GetGrokBotUserProfile', () => ({ profile: {} }));
 D('GetSandAccessStatus', () => ({ state: 1, blockReason: 1, canSkipOnboarding: true, billingBrand: 2 }));
 D('GetSandUsageStatus', () => ({ usagePercent: 0, hasAvailableUsage: true, hasNonZeroIncludedLimit: true, grokPlanLabel: 'Brok Local', billingBrand: 2 }));
 D('GetCurrentPeriodUsage', () => ({ enabled: false }));
+D('GetGrokBotUsageBreakdown', () => ({ breakdown: { case: 'billedCents', value: U.breakdown().billedCents } }));
 D('GetUserPrivacyMode', () => ({ privacyMode: 2, accountPrivacyMode: 2 }));
 D('GetHardLimit', () => ({}));
 D('GetSandTrialClaimStatus', () => ({}));
@@ -267,4 +268,5 @@ handle('AiService/TextToSpeech', async req => { const t0 = now(); const r = awai
 
 // ---- secrets -------------------------------------------------------------------------------------------
 import * as SEC from './secrets.mjs';
+import * as U from './usage.mjs';
 H('SubmitGrokBotSecret', req => ({ accepted: SEC.submit(req.entryId, req.value) }));

@@ -1,4 +1,4 @@
-// Brok engine: each Bot turn is a headless Claude Code run, resumed per Bot so it remembers the conversation.
+// Brok engine: each Bot turn is a headless Claude Code run, resumed per Bot so it remembers the conversation (routine runs start fresh).
 // Claude stream-json is mapped onto transcript entries (assistant messages stream in place, tools as tool-call rows).
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
@@ -18,11 +18,12 @@ import * as MEM from './memory.mjs';
 import * as ASK from './asks.mjs';
 import * as FORM from './forms.mjs';
 import * as SEC from './secrets.mjs';
+import * as U from './usage.mjs';
 
 import { WORK } from './skills.mjs';
 // Bundled browser tool, run with Brok's own Node (the background service has no node/npx on PATH).
 const PLAYWRIGHT_MCP = fileURLToPath(new URL('./node_modules/@playwright/mcp/cli.js', import.meta.url));
-const running = new Map(); // agentId -> {child, queue}
+const running = new Map(); // agentId -> {child, queue, done, later}
 
 const CHROME_PROMPT = `You can also drive the user's own Google Chrome (their real, logged-in browser) with the claude-in-chrome tools. ` +
   `Use it only when the user asks you to use their Chrome, or when a task needs a site they are logged in to there and your own computer isn't logged in. ` +
@@ -65,17 +66,43 @@ export function kickstart(agentId) {
 }
 
 // Parallelism: each Bot runs one turn at a time; across Bots at most C.maxParallel() run at once (Brok setup).
-const waitingBots = []; // [{agentId, text, done}]
+const waitingBots = []; // [{agentId, text, done, fresh}]
 export function sendUserMessage(agentId, text, onDone) {
   const r = running.get(agentId);
-  if (r) { r.queue.push(text); if (onDone) r.done.push(onDone); return; }
-  const w = waitingBots.find(x => x.agentId === agentId);
+  if (r) { r.queue.push(text); if (onDone) r.later.push(onDone); return; }
+  const w = waitingBots.find(x => x.agentId === agentId && !x.fresh);
   if (w) { w.text += '\n\n' + text; if (onDone) w.done.push(onDone); return; }
-  if (running.size >= C.maxParallel()) { waitingBots.push({ agentId, text, done: onDone ? [onDone] : [] }); T.setLive(agentId, true); return; }
+  if (running.size >= C.maxParallel() || waitingBots.some(x => x.agentId === agentId)) { waitingBots.push({ agentId, text, done: onDone ? [onDone] : [] }); T.setLive(agentId, true); return; }
   runTurn(agentId, text, onDone ? [onDone] : []);
 }
+
+export function runFresh(agentId, text, onDone) {
+  if (running.has(agentId) || running.size >= C.maxParallel()) { waitingBots.push({ agentId, text, done: onDone ? [onDone] : [], fresh: true }); T.setLive(agentId, true); return; }
+  runTurn(agentId, text, onDone ? [onDone] : [], true);
+}
 function nextWaiting() {
-  while (waitingBots.length && running.size < C.maxParallel()) { const w = waitingBots.shift(); runTurn(w.agentId, w.text, w.done); }
+  while (running.size < C.maxParallel()) {
+    const i = waitingBots.findIndex(w => !running.has(w.agentId)); if (i < 0) return;
+    const [w] = waitingBots.splice(i, 1); runTurn(w.agentId, w.text, w.done, w.fresh);
+  }
+}
+function finish(agentId, state, ok, said) {
+  running.delete(agentId); T.setLive(agentId, false); MCPT.routineRuns.delete(agentId);
+  for (const f of state.done) try { f(ok, said); } catch {}
+  if (state.queue.length) runTurn(agentId, state.queue.join('\n\n'), state.later);
+  else nextWaiting();
+}
+const NOTES_MAX = 5;
+export function noteRoutine(agentId, name, said) {
+  const agent = db.agents[agentId]; if (!agent || !said) return;
+  (agent.routineNotes ??= []).push({ name, at: now(), said: said.slice(0, 1200) });
+  agent.routineNotes = agent.routineNotes.slice(-NOTES_MAX); save();
+}
+function withRoutineNotes(agent, text) {
+  const notes = agent.routineNotes; if (!notes?.length) return text;
+  delete agent.routineNotes; save();
+  return '[Brok system] While you were away, your routines ran in their own sessions and reported this in your chat:\n' +
+    notes.map(n => `- “${n.name}” (${new Date(n.at).toLocaleString()}): ${n.said}`).join('\n') + '\n\n' + text;
 }
 
 // Quiet weekly self-reflection: a Bot that has grown folds it into who it is, so personality develops over time
@@ -94,6 +121,10 @@ function maybeReflect() {
 }
 setInterval(maybeReflect, 6 * 60 * 60_000).unref();
 
+U.backfill();
+U.onSpike((agentId, name, today, avg) => MCPT.pushAlert(agentId, name || 'Brok', '',
+  `Heads up, I've used about $${today.toFixed(2)} of compute today${avg ? `, roughly ${Math.round(today / avg)} times my usual` : ''}. Check Settings, Usage if that looks off.`));
+
 // Surface a run failure to the user out loud via the notch, not only in the transcript they may never open.
 const lastFail = new Map();
 function failAlert(agentId) {
@@ -104,41 +135,46 @@ function failAlert(agentId) {
   MCPT.pushAlert(agentId, agent.name || 'Brok', '', "I hit a snag and couldn't finish that just now. Give me another go in a bit.");
 }
 
-function runTurn(agentId, text, done = []) {
+function runTurn(agentId, text, done = [], fresh = false) {
   A.setTask(agentId, text);
-  const agent = db.agents[agentId]; if (!agent) return;
+  const agent = db.agents[agentId]; if (!agent) { for (const f of done) try { f(false); } catch {} return nextWaiting(); }
   // hold the slot while the Bot's computer wakes up
-  const hold = { child: { kill() {} }, queue: [], done }; running.set(agentId, hold); T.setLive(agentId, true);
+  const hold = { child: { kill() {} }, queue: [], done, later: [] }; running.set(agentId, hold); T.setLive(agentId, true);
+  if (fresh) MCPT.routineRuns.add(agentId);
   const boxP = (db.settings.mainAgentId === agentId || text.startsWith(REFLECT)) ? Promise.resolve(null) : BX.ensure(agentId).catch(() => null);
   boxP.then(box => {
     running.delete(agentId);
-    const merged = hold.queue.length ? [text, ...hold.queue].join('\n\n') : text;
-    if (C.mode() === 'api' || (db.settings.mainAgentId === agentId && C.apiReady())) return runApiTurn(agentId, agent, merged, hold.done, box);
-    startClaude(agentId, agent, merged, hold.done, box);
+    const state = fresh ? { queue: hold.queue, done, later: hold.later }
+      : { queue: [], done: [...done, ...hold.later], later: [] };
+    const merged = fresh ? text : withRoutineNotes(agent, [text, ...hold.queue].join('\n\n'));
+    if (C.mode() === 'api' || (db.settings.mainAgentId === agentId && C.apiReady())) return runApiTurn(agentId, agent, merged, state, box, fresh);
+    startClaude(agentId, agent, merged, state, box, fresh);
   });
 }
 
-function startClaude(agentId, agent, text, done, box) {
+function startClaude(agentId, agent, text, state, box, fresh) {
   const cwd = path.join(WORK, agentId); fs.mkdirSync(cwd, { recursive: true });
   const args = ['-p', text, '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
     '--append-system-prompt', systemPrompt(agent) + (box?.cdp ? '\n\n' + boxPrompt(agentId) : '') + (C.get().useChrome ? '\n\n' + CHROME_PROMPT : ''), '--permission-mode', 'manual', '--permission-prompt-tool', 'mcp__brok__approve', '--allowedTools', 'mcp__brok',
     '--mcp-config', JSON.stringify({ mcpServers: { brok: { type: 'http', url: urlFor(agentId, PORT) },
       ...(box?.cdp ? { browser: { command: process.execPath, args: [PLAYWRIGHT_MCP, '--cdp-endpoint', `http://127.0.0.1:${box.cdp}`], env: { ELECTRON_RUN_AS_NODE: '1' } } } : {}) } })];
   if (C.get().useChrome) args.push('--chrome');
-  if (agent.sessionId) args.push('--resume', agent.sessionId);
+  if (agent.sessionId && !fresh) args.push('--resume', agent.sessionId);
   if (db.settings.mainAgentId === agent.id) args.push('--model', process.env.BROK_MANAGER_MODEL || 'sonnet');
   const bin = C.claudeBin();
-  if (!bin) { T.append(agentId, { kind: 'notice', text: 'No agent found. Install Claude Code (or add an Anthropic API key) in Brok setup.' }); failAlert(agentId); for (const f of done) try { f(false); } catch {} return; }
+  if (!bin) { T.append(agentId, { kind: 'notice', text: 'No agent found. Install Claude Code (or add an Anthropic API key) in Brok setup.' }); failAlert(agentId); running.set(agentId, state); return finish(agentId, state, false); }
   const child = spawn(bin, args, { cwd, env: { ...process.env, CLAUDECODE: '', MCP_TOOL_TIMEOUT: '86400000', ...C.agentEnv(), ...SEC.load(agentId) }, stdio: ['ignore', 'pipe', 'pipe'] });
-  const state = { child, queue: [], done }; running.set(agentId, state);
+  state.child = child; running.set(agentId, state);
   T.setLive(agentId, true);
 
   let cur = null;            // streaming assistant message row
+  let said = '', result = null;
+  const started = now(), source = U.sourceOf(text, fresh);
   const tools = new Map();   // tool_use id -> row
   let buf = '';
-  const finishText = () => { if (cur) { T.update(agentId, cur, { isStreaming: false }); cur = null; } };
+  const finishText = () => { if (cur) { if (cur.body.content.trim()) said = cur.body.content.trim(); T.update(agentId, cur, { isStreaming: false }); cur = null; } };
   const onEvent = ev => {
-    if (ev.type === 'system' && ev.subtype === 'init' && ev.session_id) { agent.sessionId = ev.session_id; save(); }
+    if (ev.type === 'system' && ev.subtype === 'init' && ev.session_id && !fresh) { agent.sessionId = ev.session_id; save(); }
     if (ev.type === 'stream_event') {
       const e = ev.event;
       if (e.type === 'content_block_delta' && e.delta?.type === 'text_delta') {
@@ -159,6 +195,7 @@ function startClaude(agentId, agent, text, done, box) {
         T.update(agentId, tools.get(c.tool_use_id), { status: c.is_error ? 'failed' : 'completed', result: out.slice(0, 4000) });
       }
     }
+    if (ev.type === 'result') result = ev;
     if (ev.type === 'result' && ev.is_error && !ev.result?.length) { T.append(agentId, { kind: 'notice', text: 'The Bot hit an error: ' + (ev.subtype || 'unknown') }); failAlert(agentId); }
   };
   child.stdout.on('data', d => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 1); if (line.trim()) try { onEvent(JSON.parse(line)); } catch {} } });
@@ -167,23 +204,26 @@ function startClaude(agentId, agent, text, done, box) {
     finishText(); A.expireFor(agentId); ASK.cancel(agentId); FORM.cancel(agentId); SEC.cancel(agentId);
     for (const row of tools.values()) if (row.body.status === 'pending') T.update(agentId, row, { status: code ? 'failed' : 'completed' });
     if (code && code !== 130 && err.trim()) { T.append(agentId, { kind: 'notice', text: 'Claude Code exited: ' + err.trim().split('\n').slice(-1)[0] }); failAlert(agentId); }
-    running.delete(agentId); T.setLive(agentId, false);
     const ok = !code || code === 130;
-    if (state.queue.length) { const next = state.done.splice(done.length); for (const f of done) try { f(ok); } catch {} runTurn(agentId, state.queue.splice(0).join('\n\n'), next); }
-    else { for (const f of state.done) try { f(ok); } catch {} nextWaiting(); }
+    if (result) { const u = result.usage || {}; U.record({ agentId, source, costUsd: result.total_cost_usd || 0, input: u.input_tokens || 0, cacheRead: u.cache_read_input_tokens || 0, cacheWrite: u.cache_creation_input_tokens || 0, output: u.output_tokens || 0, ms: now() - started, ok }); }
+    finish(agentId, state, ok, said);
   });
 }
 
 // ---- API-key mode turn ------------------------------------------------------------------------------------------
-function runApiTurn(agentId, agent, text, done, box) {
+function runApiTurn(agentId, agent, text, state, box, fresh) {
   const cwd = path.join(WORK, agentId); fs.mkdirSync(cwd, { recursive: true });
   const ac = new AbortController();
-  const state = { child: { kill: () => ac.abort() }, queue: [], done }; running.set(agentId, state);
+  state.child = { kill: () => ac.abort() }; running.set(agentId, state);
   T.setLive(agentId, true);
-  const history = (db.apiHistory ??= {})[agentId] ??= [];
+  const history = fresh ? [] : (db.apiHistory ??= {})[agentId] ??= [];
   let cur = null;
-  const finishText = () => { if (cur) { T.update(agentId, cur, { isStreaming: false }); cur = null; } };
+  let said = '';
+  const finishText = () => { if (cur) { if (cur.body.content.trim()) said = cur.body.content.trim(); T.update(agentId, cur, { isStreaming: false }); cur = null; } };
+  const use = { agentId, source: U.sourceOf(text, fresh), costUsd: 0, input: 0, cacheRead: 0, cacheWrite: 0, output: 0 }, started = now();
+  const onUsage = (model, u) => { use.costUsd += U.priceUsd(model, u); use.input += u.input_tokens || 0; use.cacheRead += u.cache_read_input_tokens || 0; use.cacheWrite += u.cache_creation_input_tokens || 0; use.output += u.output_tokens || 0; };
   API.turn(text, {
+    onUsage,
     system: systemPrompt(agent).replace('mcp__brok__*', 'brok_*') + (box?.cdp ? '\n\nYou have your own Linux computer the user can watch; run commands in it with Bash: ' + BX.shellPrefix(agentId) + " '<command>'" : ''), history, cwd, env: { ...SEC.load(agentId) }, signal: ac.signal,
     brokTools: MCPT.toolSpecs(), callBrok: (name, args) => MCPT.callTool(agentId, name, args),
     approve: (tool, input) => A.decide(agentId, tool, input),
@@ -197,8 +237,7 @@ function runApiTurn(agentId, agent, text, done, box) {
       // keep history bounded, cutting only at user turns so tool calls stay paired
       while (history.length > 80) { const i = history.findIndex((m, k) => k > 0 && m.role === 'user' && typeof m.content === 'string'); if (i <= 0) break; history.splice(0, i); }
       save();
-      running.delete(agentId); T.setLive(agentId, false);
-      if (state.queue.length) { const next = state.done.splice(done.length); for (const f of done) try { f(ok); } catch {} runTurn(agentId, state.queue.splice(0).join('\n\n'), next); }
-      else { for (const f of state.done) try { f(ok); } catch {} nextWaiting(); }
+      if (use.input || use.output) U.record({ ...use, ms: now() - started, ok });
+      finish(agentId, state, ok, said);
     });
 }
