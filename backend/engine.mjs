@@ -25,6 +25,8 @@ import { WORK } from './skills.mjs';
 // Bundled browser tool, run with Brok's own Node (the background service has no node/npx on PATH).
 const PLAYWRIGHT_MCP = fileURLToPath(new URL('./node_modules/@playwright/mcp/cli.js', import.meta.url));
 const running = new Map();
+export const MODELS = ['opus', 'sonnet', 'haiku'];
+export const ACCESS = ['ask', 'auto', 'full'];
 
 const CHROME_PROMPT = `You can also drive the user's own Google Chrome (their real, logged-in browser) with the claude-in-chrome tools. ` +
   `Use it only when the user asks you to use their Chrome, or when a task needs a site they are logged in to there and your own computer isn't logged in. ` +
@@ -173,6 +175,7 @@ function startClaude(agentId, agent, text, state, box, fresh) {
   if (C.get().useChrome) args.push('--chrome');
   if (agent.sessionId && !fresh) args.push('--resume', agent.sessionId);
   if (db.settings.mainAgentId === agent.id) args.push('--model', process.env.BROK_MANAGER_MODEL || 'sonnet');
+  else if (MODELS.includes(agent.model)) args.push('--model', agent.model);
   const bin = C.claudeBin();
   if (!bin) { T.append(agentId, { kind: 'notice', text: 'No agent found. Install Claude Code (or add an Anthropic API key) in Brok setup.' }); failAlert(agentId); running.set(agentId, state); return finish(agentId, state, false); }
   const child = spawn(bin, args, { cwd, env: { ...process.env, CLAUDECODE: '', MCP_TOOL_TIMEOUT: '86400000', ...C.agentEnv(), ...SEC.load(agentId) }, stdio: ['ignore', 'pipe', 'pipe'] });

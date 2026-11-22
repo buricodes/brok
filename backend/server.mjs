@@ -127,6 +127,9 @@ async function brokRoute(req, res, p, body) {
       const st = id ? await BX.status(id, p.endsWith('/ensureForeverBox')) : null; const ho = st && (await import('./handoff.mjs')).current(id);
       return json(st ? { agentId: id, ...st, ...(ho ? { handoff: ho } : {}) } : null); }
     if (p === '/brok/accounts') return json(await (await import('./accounts.mjs')).list());
+    if (p === '/brok/bots') { const { db } = await import('./store.mjs');
+      return json({ main: db.settings.mainAgentId, bots: Object.values(db.agents).map(a => ({ id: a.id, name: a.name, purpose: a.purpose || '', color: a.avatarColor || '', model: a.model || '', access: a.access || '' })) }); }
+    if (p === '/brok/bots-page') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return res.end(fs.readFileSync(new URL('./bots.html', import.meta.url))); }
     if (p === '/brok/accounts-usage') return json(await (await import('./accounts.mjs')).usage());
     if (p === '/brok/providers') return json((await import('./apiagent.mjs')).PROVIDERS);
     if (p === '/brok/stt-token') return json({ token: await (await import('./elevenlabs.mjs')).realtimeToken().catch(() => '') });
@@ -135,6 +138,11 @@ async function brokRoute(req, res, p, body) {
     if (!isPost) return json({ error: 'POST json only' }, 405);
     if (p === '/brok/command') return json(await (await import('./polish.mjs')).command(input).catch(() => ({ text: null })));
     if (p === '/brok/polish') return json(await (await import('./polish.mjs')).polish(input).catch(() => ({ text: null })));
+    if (p === '/brok/bots/set') { const { db, save } = await import('./store.mjs'); const E = await import('./engine.mjs'); const a = db.agents[input.id];
+      if (!a) return json({ error: 'No such bot' }, 404);
+      if (input.model !== undefined) { if (input.model && !E.MODELS.includes(input.model)) return json({ error: 'Unknown model' }, 400); a.model = input.model || undefined; }
+      if (input.access !== undefined) { if (input.access && !E.ACCESS.includes(input.access)) return json({ error: 'Unknown access' }, 400); a.access = input.access || undefined; }
+      a.updatedAtMs = Date.now(); save(); return json({ ok: true }); }
     if (p.startsWith('/brok/accounts/')) { const AC = await import('./accounts.mjs'); const op = p.slice(15);
       if (op === 'add') return json({ id: AC.add() });
       if (op === 'cancel') { AC.cancelSignIn(input.id); return json({ ok: true }); }

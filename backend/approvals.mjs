@@ -106,17 +106,18 @@ const dlog = (...a) => fs.appendFileSync(new URL('./calls.log', import.meta.url)
 export async function decide(agentId, tool, input) {
   dlog('check', tool, input);
   const allow = { behavior: 'allow', updatedInput: input };
-  const mode = modeOf();
-  if (mode === 3) return allow;
+  const access = db.agents[agentId]?.access;
+  const mode = access === 'full' ? 3 : access === 'ask' || access === 'auto' ? 1 : modeOf();
   const raw = JSON.stringify(input);
   if (!(tool === 'Bash' && ownBoxCommand(agentId, String(input.command || '').trim())) &&
-      /brok-box-|(127\.0\.0\.1|localhost|\[::1\]):\d+\/(json|devtools)/.test(raw)) // another Bot's computer or browser
+      /brok-box-|(127\.0\.0\.1|localhost|\[::1\]):\d+\/(json|devtools)/.test(raw))
     return { behavior: 'deny', message: "Each Bot's computer is private to that Bot. To get something from another Bot's computer, ask that Bot with message_bot." };
+  if (mode === 3) return allow;
   if (obviouslySafe(agentId, tool, input)) return allow;
   if (mode === 2) return { behavior: 'deny', message: 'Brok is in read-only mode. Ask the user to switch approvals to Auto-review or Run everything.' };
   if ((db.settings.alwaysAllow ??= []).includes(alwaysKey(tool, input))) return allow;
   const agent = db.agents[agentId];
-  const verdict = await review(agent, tool, input);
+  const verdict = access === 'ask' ? { verdict: 'ask', reason: '' } : await review(agent, tool, input);
   dlog('verdict', verdict);
   if (verdict.verdict === 'allow') return allow;
   const requestId = rid('apr_'); const { command, summary } = describeAction(tool, input);
