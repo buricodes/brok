@@ -11,7 +11,7 @@ label { display:block; color:var(--dim); font-size:12px; margin:10px 0 4px; } in
 input:focus,select:focus { border-color:var(--blue); } button { border:0; border-radius:999px; padding:7px 14px; font:inherit; font-weight:500; cursor:pointer; background:#ffffff14; color:var(--text); white-space:nowrap; }
 button.primary { background:var(--text); color:#121212; } button:disabled { opacity:.4; cursor:default; } .pill { display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; background:#ffffff10; color:var(--dim); }
 .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); } .seg { display:flex; background:#ffffff0a; border-radius:999px; padding:3px; gap:3px; } .seg button { flex:1; background:transparent; } .seg button.on { background:#ffffff1f; }
-.acct { display:flex; gap:10px; align-items:center; padding:10px 12px; border:.5px solid var(--line); border-radius:12px; margin-top:8px; } .acct.cur { border-color:var(--blue); } .acct b { font-weight:600; } .hidden { display:none; }
+.bar { height:4px; border-radius:2px; background:#ffffff14; overflow:hidden; margin:3px 0 2px; } .bar > i { display:block; height:100%; background:var(--blue); } .bar > i.hot { background:var(--warn); } .bar > i.full { background:var(--bad); } .acct { display:flex; gap:10px; align-items:center; padding:10px 12px; border:.5px solid var(--line); border-radius:12px; margin-top:8px; } .acct.cur { border-color:var(--blue); } .acct b { font-weight:600; } .hidden { display:none; }
 html.embed, html.embed body { background:#121212; } html.embed main { padding:28px 32px; max-width:none; } html.embed .full { display:none; } html.embed h1 { font-size:17px; font-weight:500; margin-bottom:20px; }
 html.embed section { background:transparent; border:0; padding:0; border-radius:0; } html.embed section h2 { font-size:12px; font-weight:425; color:var(--dim); margin:0 0 2px; }
 html.embed .acct { background:#1f1f1f; border:0; border-radius:14px; } html.embed .acct.cur { box-shadow:inset 0 0 0 1px var(--blue); } html.embed footer { margin-top:20px; } footer { display:flex; justify-content:flex-end; gap:8px; margin-top:16px; } small { color:var(--faint); }
@@ -79,23 +79,33 @@ document.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => setPlan(
 const amsg = (t, c = '') => { $('amsg').textContent = t; $('amsg').className = c; };
 function acctRow(a) {
   const s = a.status || {};
-  const title = a.kind === 'legacy' ? 'Set up earlier, outside Brok' : a.label || s.email || (a.kind === 'default' ? "This Mac's Claude Code login" : 'Claude account');
-  const sub = a.kind === 'legacy' ? 'Switch to an account added here to manage it in Brok.'
-    : [a.kind === 'default' ? "This Mac's Claude Code login" : null, s.org, s.plan && s.plan[0].toUpperCase() + s.plan.slice(1)].filter(Boolean).join(' · ') || '';
-  const state = a.limit ? `<span class="bad">Out of usage</span>` : a.kind === 'legacy' ? '' : s.loggedIn ? '<span class="ok">Signed in</span>' : '<span class="warn">Not signed in</span>';
+  const title = a.label || s.email || (a.kind === 'default' ? "This Mac's Claude Code login" : a.kind === 'legacy' ? 'Older login outside Brok' : 'Claude account');
+  const sub = [a.kind === 'default' ? "This Mac's Claude Code login" : a.kind === 'legacy' ? 'Older folder outside Brok' : null, s.org, s.plan && s.plan[0].toUpperCase() + s.plan.slice(1)].filter(Boolean).join(' · ');
+  const state = a.limit ? `<span class="bad">Out of usage</span>` : s.loggedIn ? '<span class="ok">Signed in</span>' : '<span class="warn">Not signed in</span>';
   const use = a.current ? '<span class="pill" style="background:#1884fc33;color:var(--text)">In use</span>'
     : s.loggedIn ? `<button data-use="${a.id}">Use</button>` : '';
   const del = a.kind === 'brok' && !a.current ? `<button data-del="${a.id}" title="Sign out and remove">Remove</button>` : '';
-  return `<div class="acct${a.current ? ' cur' : ''}"><div style="flex:1;min-width:0"><b>${esc(title)}</b><br><small>${esc(sub)}</small><br><small>${state}${state ? ' · ' : ''}$${a.usdToday.toFixed(2)} today${a.limit ? ' · ' + esc(a.limit.message) : ''}</small></div>${use}${del}</div>`;
+  const meters = (a.plan || []).map(u => `<div style="margin-top:6px"><small style="display:flex;justify-content:space-between;gap:8px"><span>${esc(u.label)}</span><span>${u.percent}% used${u.resets ? ' · resets ' + esc(u.resets) : ''}</span></small><div class="bar"><i class="${u.percent >= 90 ? 'full' : u.percent >= 70 ? 'hot' : ''}" style="width:${Math.min(100, u.percent)}%"></i></div></div>`).join('') || (a.plan ? '<div style="margin-top:6px"><small>No session or weekly limits reported. This account is billed by its organisation.</small></div>' : '');
+  return `<div class="acct${a.current ? ' cur' : ''}"><div style="flex:1;min-width:0"><b>${esc(title)}</b><br><small>${esc(sub)}</small><br><small>${state}${state ? ' · ' : ''}$${a.usdToday.toFixed(2)} by Bots today${a.limit ? ' · ' + esc(a.limit.message) : ''}</small>${meters}</div><div style="display:flex;gap:6px;align-self:flex-start">${use}${del}</div></div>`;
 }
+let planCache = {};
 async function loadAccts() {
+  if (!$('accts').innerHTML) $('accts').innerHTML = '<p style="margin-top:10px"><small>Loading accounts…</small></p>';
   const r = await j('/brok/accounts');
-  $('accts').innerHTML = r.accounts.map(acctRow).join('');
+  const draw = () => {
+    const cur = r.accounts.find(a => a.current), cs = cur?.status || {};
+    const twin = cur?.kind === 'legacy' && cs.email && r.accounts.find(a => a.kind === 'brok' && a.status?.email === cs.email);
+    const head = cur ? `<div class="acct" style="background:transparent;padding:4px 0 0;border:0;box-shadow:none"><div style="flex:1"><small>Your Bots are using</small><br><b>${esc(cs.email || 'an account outside Brok')}</b>${cs.org ? ' <small>· ' + esc(cs.org) + '</small>' : ''}${twin ? '<br><small>This is the older copy of this login. Press Use on the same account below to move it into Brok.</small>' : ''}</div></div>` : '';
+    $('accts').innerHTML = head + r.accounts.map(a => acctRow({ ...a, plan: planCache[a.id] })).join(''); wire(); };
+  draw();
+  j('/brok/accounts-usage').then(u => { planCache = u; draw(); }).catch(() => {});
+  return r;
+}
+function wire() {
   document.querySelectorAll('[data-use]').forEach(b => b.onclick = async () => { b.disabled = true; amsg('Switching…');
     try { const x = await j('/brok/accounts/select', { id: b.dataset.use }); amsg(`Switched. Bots keep their chats (${x.copied} copied).`, 'ok'); loadAccts(); } catch (e) { amsg(e.message, 'bad'); b.disabled = false; } });
   document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if (!confirm('Sign this account out of Brok and remove it?')) return;
     try { await j('/brok/accounts/remove', { id: b.dataset.del }); amsg('Removed.', 'ok'); loadAccts(); } catch (e) { amsg(e.message, 'bad'); } });
-  return r;
 }
 $('addAcct').onclick = async () => {
   try { const { id } = await j('/brok/accounts/add', {}); $('addAcct').disabled = true; amsg('Finish signing in in your browser…');

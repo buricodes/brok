@@ -12,7 +12,7 @@ fs.mkdirSync(ROOT, { recursive: true });
 
 const env = dir => { const e = { ...process.env, CLAUDECODE: '' }; if (dir) e.CLAUDE_CONFIG_DIR = dir; else delete e.CLAUDE_CONFIG_DIR; return e; };
 const own = () => fs.readdirSync(ROOT, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name);
-const dirOf = id => id === 'default' ? null : path.join(ROOT, id);
+const dirOf = id => id === 'default' ? null : id === 'legacy' ? C.get().claudeConfigDir || null : path.join(ROOT, id);
 export const currentId = () => {
   const d = C.get().claudeConfigDir; if (!d) return 'default';
   return d.startsWith(ROOT + path.sep) ? path.basename(d) : 'legacy';
@@ -29,6 +29,18 @@ function authStatus(id) {
   }));
 }
 
+const usageCache = new Map();
+function planUsage(id) {
+  const hit = usageCache.get(id); if (hit && now() - hit.at < 120_000) return Promise.resolve(hit.v);
+  const bin = C.claudeBin(); if (!bin) return Promise.resolve(null);
+  return new Promise(res => execFile(bin, ['-p', '/usage', '--output-format', 'json', '--no-session-persistence'], { env: env(dirOf(id)), cwd: os.tmpdir(), timeout: 30_000 }, (e, out) => {
+    let text = ''; try { text = JSON.parse(out).result || ''; } catch {}
+    const v = text.split('\n').map(l => l.match(/^(.+?):\s*(\d+)% used(?:\s*·\s*resets\s*(.+))?$/)).filter(Boolean)
+      .map(m => ({ label: m[1].replace(/^Current /, '').replace(/^\w/, c => c.toUpperCase()), percent: +m[2], resets: (m[3] || '').replace(/\s*\([^)]*\)\s*$/, '') }));
+    usageCache.set(id, { at: now(), v }); res(v);
+  }));
+}
+
 function todayUsd(id) {
   const from = new Date(); from.setHours(0, 0, 0, 0);
   return (db.usage ?? []).filter(r => r.at >= +from && (r.account || 'default') === id).reduce((a, r) => a + r.costUsd, 0);
@@ -40,8 +52,7 @@ export async function list() {
   const rows = await Promise.all(ids.map(async id => {
     const label = (db.accountLabels ?? {})[id] || null;
     const base = { id, current: id === cur, label, usdToday: +todayUsd(id).toFixed(2), limit: (db.accountLimits ?? {})[id] || null };
-    if (id === 'legacy') return { ...base, kind: 'legacy', status: null };
-    return { ...base, kind: id === 'default' ? 'default' : 'brok', status: await authStatus(id) };
+    return { ...base, kind: id === 'default' ? 'default' : id === 'legacy' ? 'legacy' : 'brok', status: await authStatus(id) };
   }));
   return { accounts: rows, mode: C.mode(), plan: C.get().subscriptionKind || 'local', signingIn: [...signing.keys()] };
 }
@@ -58,6 +69,11 @@ export function add() {
     if (!(await authStatus(id)).loggedIn) fs.rmSync(dir, { recursive: true, force: true });
   });
   return id;
+}
+export async function usage() {
+  const ids = ['default', ...own(), ...(currentId() === 'legacy' ? ['legacy'] : [])];
+  const out = await Promise.all(ids.map(async id => [id, (await authStatus(id)).loggedIn ? await planUsage(id) : null]));
+  return Object.fromEntries(out);
 }
 export function cancelSignIn(id) { signing.get(id)?.kill(); }
 
