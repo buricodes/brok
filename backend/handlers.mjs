@@ -72,6 +72,10 @@ H('UpdateGrokBotAgent', req => {
 });
 H('DeleteGrokBotAgent', req => { delete db.agents[req.id]; if (db.settings.mainAgentId === req.id) delete db.settings.mainAgentId; save(); return {}; });
 H('ListDeletedGrokBotAgentIds', () => ({}));
+H('CreateGrokBotRoom', req => { const r = ROOMS.create(req, createAgent); T.emitRoster(r.id, 1, agentOut(r)); return { agent: agentOut(r) }; });
+H('SetGrokBotRoomMembers', req => { const r = ROOMS.setMembers(req.agentId, req.memberAgentIds); if (r) T.emitRoster(r.id, 5, agentOut(r)); return r ? { agent: agentOut(r) } : {}; });
+H('AddGrokBotRoomPeople', req => ({ agent: db.agents[req.agentId] ? agentOut(db.agents[req.agentId]) : undefined }));
+H('RemoveGrokBotRoomPeople', req => ({ agent: db.agents[req.agentId] ? agentOut(db.agents[req.agentId]) : undefined }));
 
 // ---- transcripts / chat -----------------------------------------------------
 import * as T from './transcript.mjs';
@@ -117,6 +121,7 @@ H('SendGrokBotUserMessage', req => {
   const text = req.text + (req.attachmentPaths?.length ? '\n\nAttached files: ' + req.attachmentPaths.join(', ') : '');
   const onTasksPage = req.sendPage === 1 || !!req.taskId;
   if (onTasksPage) E.sendUserMessage(req.agentId, TK.fromMessage(req.agentId, text, req.taskId));
+  else if (ROOMS.isRoom(req.agentId)) ROOMS.onUserMessage(req.agentId, text);
   else if (!ASK.answer(req.agentId, text)) E.sendUserMessage(req.agentId, text);
   return { dispatched: true, delivery: 2, mode: 3, workflowId: rid('wf_') };
 });
@@ -146,6 +151,7 @@ H('RunGrokBotAgentAutomationNow', req => { R.runNow(req.automationId); return {}
 H('RerunGrokBotAgentAutomationFromCard', req => { R.runNow(req.automationId); return {}; });
 
 R.startScheduler(E.runFresh, E.noteRoutine);
+ROOMS.wire(E.runFresh);
 BK.startAuto();
 const SHAPES = ['pebble', 'cloud', 'teardrop'], COLORS = ['blue', 'green', 'orange', 'red', 'purple', 'pink'];
 MCP.setHooks({
@@ -283,4 +289,5 @@ import * as SEC from './secrets.mjs';
 import * as U from './usage.mjs';
 import * as HO from './handoff.mjs';
 import * as BK from './backup.mjs';
+import * as ROOMS from './rooms.mjs';
 H('SubmitGrokBotSecret', req => ({ accepted: SEC.submit(req.entryId, req.value) }));

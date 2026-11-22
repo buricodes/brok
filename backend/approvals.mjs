@@ -112,6 +112,8 @@ export async function decide(agentId, tool, input) {
   if (!(tool === 'Bash' && ownBoxCommand(agentId, String(input.command || '').trim())) &&
       /brok-box-|(127\.0\.0\.1|localhost|\[::1\]):\d+\/(json|devtools)/.test(raw))
     return { behavior: 'deny', message: "Each Bot's computer is private to that Bot. To get something from another Bot's computer, ask that Bot with message_bot." };
+  if (/browser_(evaluate|run_code)/.test(tool) && /passw|type\s*=\s*["']?password|\[type=["']?password|autocomplete\s*=\s*["']?current-password|credential/i.test(raw))
+    return { behavior: 'deny', message: 'Scripts may not read password fields or saved credentials. Check whether a login worked from the page text or URL instead.' };
   if (mode === 3) return allow;
   if (obviouslySafe(agentId, tool, input)) return allow;
   if (mode === 2) return { behavior: 'deny', message: 'Brok is in read-only mode. Ask the user to switch approvals to Auto-review or Run everything.' };

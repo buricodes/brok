@@ -18,6 +18,7 @@
 
   #idle-dot { position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%); width: 4px; height: 4px; border-radius: 50%; background: rgba(120,120,160,.6); transition: opacity .2s, background .2s; }
   body[data-expanded="1"] #idle-dot { opacity: 0; }
+  body[data-unread="1"] #idle-dot { background: #1884fc; width: 6px; height: 6px; }
   body[data-pending="1"] #idle-dot { background: #ffb020; width: 6px; height: 6px; animation: dotpulse 1.6s ease-in-out infinite; }
   @keyframes dotpulse { 0%,100%{ opacity: .55; box-shadow: 0 0 0 0 rgba(255,176,32,.0) } 50%{ opacity: 1; box-shadow: 0 0 7px 1px rgba(255,176,32,.5) } }
   body[data-pending="1"]:not([data-expanded="1"]) #notch { box-shadow: 0 4px 16px rgba(0,0,0,.4), 0 0 0 1px rgba(255,176,32,.35); }

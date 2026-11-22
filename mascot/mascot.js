@@ -21,6 +21,7 @@ let busyRecording = false;
 let mediaRecorder = null;
 let audioCtx = null;
 let speaking = false;
+let unreadCount = 0;
 let holdMode = false;
 let holdSafety = null;
 let dictateMode = false;
@@ -83,7 +84,7 @@ function renderPeek() {
   } else {
     body.dataset.mode = '';
     titleEl.textContent = titleDefault;
-    setStatus(lastAlertMsg || 'All good. Click to talk, hold ⌃⌘ to dictate.');
+    setStatus(unreadCount ? `${unreadCount} new in your inbox. Click and ask “what did I miss?”` : lastAlertMsg || 'All good. Click to talk, hold ⌃⌘ to dictate.');
   }
 }
 
@@ -548,6 +549,7 @@ async function pollAlerts() {
   try {
     const j = await fetch(`${BASE}/brok/alerts?after=${lastAlertTs}`).then((r) => r.json());
     const list = j.alerts || [];
+    unreadCount = Number(j.unread) || 0; body.dataset.unread = unreadCount ? '1' : '0';
     if (list.length) {
       lastAlertTs = Math.max(lastAlertTs, ...list.map((a) => a.ts));
       if (state === 'idle' && !speaking && !busyRecording && !alerting) await showAlert(list[list.length - 1]);

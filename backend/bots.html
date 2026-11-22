@@ -14,18 +14,19 @@ select { background:#ffffff0a; border:.5px solid var(--line); color:var(--text);
 </style></head>
 <body><main>
 <h1>Bots</h1>
-<p class="label">Model and access</p>
+<p class="label">Model, access and notifications</p>
 <p>Pick how clever each Bot is and how much it can do before asking you. A lighter model uses less of your account. Changes apply from the Bot's next turn.</p>
 <div id="list"><small>Loading…</small></div>
 <small id="msg"></small>
-<p style="margin-top:18px"><small>Ask first: asks before anything beyond reading. Smart: asks only for risky or surprising actions. Full access: never asks. Brok, the team lead, always uses the model chosen under Accounts.</small></p>
+<p style="margin-top:18px"><small>Default model is Opus; default access follows Permissions. Ask first: asks before anything beyond reading. Smart: asks only for risky or surprising actions. Full access: never asks. Notifications: Important only speaks up for questions, errors and priority finds; Muted keeps everything in the Inbox only. Brok, the team lead, always uses the model chosen under Accounts.</small></p>
 </main>
 <script>
 const COLORS = { blue: '#1884fc', green: '#00ba69', orange: '#ff8a00', red: '#ff4d4f', purple: '#8b5cf6', pink: '#ec4899' };
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const opt = (v, cur, label) => `<option value="${v}"${v === cur ? ' selected' : ''}>${label}</option>`;
 let FACES = {}, last = null;
-window.setFaces = f => { FACES = f || {}; if (last) draw(last); };
+try { FACES = JSON.parse(localStorage.getItem('brokFaces') || '{}'); } catch {}
+window.setFaces = f => { FACES = f || {}; try { localStorage.setItem('brokFaces', JSON.stringify(FACES)); } catch {} if (last) draw(last); };
 const msg = (t, c = '') => { const m = document.getElementById('msg'); m.textContent = t; m.className = c; };
 async function load() {
   last = await (await fetch('/brok/bots')).json(); draw(last);
@@ -33,12 +34,13 @@ async function load() {
 function draw(r) {
   const rows = r.bots.map(b => {
     const main = b.id === r.main;
-    const model = main ? '<select disabled><option>Set in Accounts</option></select>'
-      : `<select data-id="${b.id}" data-k="model">${opt('', b.model, 'Default (Opus)')}${opt('opus', b.model, 'Opus')}${opt('sonnet', b.model, 'Sonnet')}${opt('haiku', b.model, 'Haiku')}</select>`;
-    const access = `<select data-id="${b.id}" data-k="access">${opt('', b.access, 'Same as Permissions')}${opt('ask', b.access, 'Ask first')}${opt('auto', b.access, 'Smart')}${opt('full', b.access, 'Full access')}</select>`;
+    const model = main ? '<select disabled><option>In Accounts</option></select>'
+      : `<select data-id="${b.id}" data-k="model">${opt('', b.model, 'Default')}${opt('opus', b.model, 'Opus')}${opt('sonnet', b.model, 'Sonnet')}${opt('haiku', b.model, 'Haiku')}</select>`;
+    const notif = `<select data-id="${b.id}" data-k="notify">${opt('all', b.notify, 'All')}${opt('important', b.notify, 'Important only')}${opt('mute', b.notify, 'Muted')}</select>`;
+    const access = `<select data-id="${b.id}" data-k="access">${opt('', b.access, 'Default')}${opt('ask', b.access, 'Ask first')}${opt('auto', b.access, 'Smart')}${opt('full', b.access, 'Full access')}</select>`;
     const face = FACES[b.id] ? `<span class="face">${FACES[b.id]}</span>` : COLORS[b.color] ? `<div class="dot" style="background:${COLORS[b.color]}"></div>` : '<div class="dot" style="background:#ffffff14"></div>';
     return `<div class="bot">${face}<div class="who"><b>${esc(b.name)}</b>${main ? ' <small style="display:inline">team lead</small>' : ''}<small>${esc(b.purpose)}</small></div>
-      <label class="pick"><span>Model</span>${model}</label><label class="pick"><span>Access</span>${access}</label></div>`;
+      <label class="pick"><span>Model</span>${model}</label><label class="pick"><span>Access</span>${access}</label><label class="pick"><span>Notifications</span>${notif}</label></div>`;
   });
   document.getElementById('list').innerHTML = rows.join('');
   document.querySelectorAll('select[data-id]').forEach(s => s.onchange = async () => {

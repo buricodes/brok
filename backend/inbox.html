@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Inbox</title>
+<style>
+@font-face { font-family: XVF; src: url(/brok/font.woff2) format('woff2'); font-weight: 100 900; }
+:root { --text:#f5f5f5; --dim:#f5f5f5a8; --faint:#f5f5f566; --blue:#1884fc; --line:#ffffff14; --ok:#00ba69; --bad:#ff6463; --warn:#e28600; }
+* { box-sizing: border-box; } html,body { margin:0; background:#121212; color:var(--text); font:14px/20px XVF,-apple-system,system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+main { padding:28px 32px; } header { display:flex; align-items:center; justify-content:space-between; margin:0 0 16px; } h1 { font-size:17px; font-weight:500; margin:0; }
+.label { font-size:12px; color:var(--dim); margin:20px 0 2px; display:flex; justify-content:space-between; align-items:center; } .label button { padding:2px 8px; font-size:12px; }
+small { color:var(--faint); } p { margin:0; color:var(--dim); }
+.card { background:#1f1f1f; border-radius:14px; padding:2px 14px; margin-top:8px; }
+.item { padding:10px 0; border-top:.5px solid var(--line); display:flex; gap:10px; } .item:first-child { border-top:0; }
+.item .t { flex:1; min-width:0; } .item b { font-weight:600; } .item .msg { color:var(--dim); margin-top:2px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; white-space:pre-wrap; }
+.unread { width:7px; height:7px; border-radius:50%; background:var(--blue); margin-top:7px; flex:none; } .spacer { width:7px; flex:none; }
+.pill { display:inline-block; padding:0 7px; border-radius:999px; font-size:11px; background:#ffffff14; color:var(--dim); margin-left:6px; } .pill.ok { background:#00ba6926; color:var(--ok); } .pill.att { background:#e2860026; color:var(--warn); }
+.empty { padding:12px 0; }
+button { border:0; border-radius:999px; padding:6px 12px; font:inherit; font-weight:500; cursor:pointer; background:#ffffff14; color:var(--text); }
+</style></head>
+<body><main>
+<header><h1>Inbox</h1><button id="readAll">Mark all read</button></header>
+<div id="root"><small>Loading…</small></div>
+<p style="margin-top:18px"><small>Choose how loudly each Bot reaches you on the Bots page. Muted Bots still land here.</small></p>
+</main>
+<script>
+const SECTIONS = [['needs', 'Needs you'], ['heads', 'Heads up'], ['errors', 'Errors'], ['done', 'Done']];
+const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const ago = ms => { const s = (Date.now() - ms) / 1000; return s < 60 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
+const post = (u, b) => fetch(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b || {}) });
+const KIND = { approval: 'Approval', question: 'Question', form: 'Form', secret: 'Secret', memory: 'Remember this?' };
+async function load() {
+  const r = await (await fetch('/brok/inbox')).json();
+  const html = SECTIONS.map(([key, title]) => {
+    let rows;
+    if (key === 'needs') rows = r.needs.map(n => `<div class="item"><div class="unread"></div><div class="t"><b>${esc(n.botName)}</b><span class="pill att">${esc(KIND[n.kind] || 'Waiting')}</span> <small>${ago(n.ts)}</small><div class="msg">${esc(n.summary)}</div></div></div>`);
+    else rows = r.items.filter(i => i.section === key).map(i => `<div class="item">${i.read ? '<div class="spacer"></div>' : '<div class="unread"></div>'}<div class="t"><b>${esc(i.botName)}</b>${i.title ? ' · ' + esc(i.title) : ''}${i.count > 1 ? `<span class="pill">×${i.count}</span>` : ''}${i.level === 'attention' ? '<span class="pill att">Important</span>' : ''}${i.recoveredAt ? '<span class="pill ok">Recovered</span>' : ''} <small>${ago(i.at)}</small><div class="msg">${esc(i.message)}</div></div></div>`);
+    const clear = key !== 'needs' && rows.length ? `<button data-clear="${key}">Clear</button>` : '';
+    return `<div class="label"><span>${title}${rows.length ? ' · ' + rows.length : ''}</span>${clear}</div><div class="card">${rows.join('') || `<div class="empty"><small>${key === 'needs' ? 'Nothing is waiting on you.' : 'Nothing here.'}</small></div>`}</div>`;
+  }).join('');
+  document.getElementById('root').innerHTML = html;
+  document.querySelectorAll('[data-clear]').forEach(b => b.onclick = async () => { await post('/brok/inbox/clear', { section: b.dataset.clear }); load(); });
+}
+document.getElementById('readAll').onclick = async () => { await post('/brok/inbox/read'); load(); };
+load(); setInterval(load, 5000);
+</script></body></html>

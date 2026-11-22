@@ -20,6 +20,7 @@ import * as F from './files.mjs';
 import * as AT from './attention.mjs';
 import * as BX from './box.mjs';
 import * as HO from './handoff.mjs';
+import * as IN from './inbox.mjs';
 
 const tokens = new Map(); // token -> agentId
 export function urlFor(agentId, port) {
@@ -86,7 +87,7 @@ const TOOLS = [
   { name: 'draft_email', description: "Write an email draft for the user. Direct accounts: saved to the account's Drafts folder (visible in their mail app everywhere). Apple Mail accounts: opens a compose window. Never sends; the user sends it themselves. To reply, pass reply_to with the email id and it threads correctly.",
     inputSchema: { type: 'object', required: ['body'], properties: { reply_to: str('Optional: id of the email being answered'), account: str('Address to write from (needed for a new email when several are connected)'), to: str('Recipient(s); defaults to the sender when replying'), cc: str('Optional'), subject: str('Optional when replying'), body: str('Plain text body') } },
     run: (a, x) => EM.draft(x) },
-  { name: 'request_takeover', description: "Hand your computer to the user for a step only a human can do: logging in, a captcha, a 2FA or verification code, a payment confirmation, or a cookie or consent wall you cannot get past. Leave the browser on the exact page first. Pass one short instruction of what they should do (for example: Log in to X with your account). Waits until they press Done, then returns; take a fresh look at the page before continuing. Never ask for passwords in chat instead.",
+  { name: 'request_takeover', description: "Hand your computer to the user for a step only a human can do: logging in, a captcha, a 2FA or verification code, a payment confirmation, or a cookie or consent wall you cannot get past. Leave the browser on the exact page first. Pass one short instruction of what they should do (for example: Log in to X with your account, and click Save if the browser offers to save the password). Waits until they press Done, then returns; take a fresh look at the page before continuing. Never ask for passwords in chat instead.",
     inputSchema: { type: 'object', required: ['instruction'], properties: { instruction: str('One short sentence telling the user what to do on your computer') } },
     run: async (a, x) => {
       if (!(await BX.status(a))?.vncUrl) return 'Your computer is not running, so the user cannot take over. Ask them with ask_user instead.';
@@ -126,7 +127,25 @@ const TOOLS = [
     run: () => JSON.stringify(MEM.confirmed().map(m => ({ id: m.id, fact: m.text })), null, 1) },
   { name: 'notify_user', description: 'Get the user\'s attention: a macOS notification plus a spoken pop in their notch. Use when a task finishes or you have found something they should see. Set priority true when it is genuinely worth interrupting them for (for example you are confident a post could go viral); the notch reacts more strongly.',
     inputSchema: { type: 'object', required: ['message'], properties: { title: str('Short title'), message: str('Notification text'), priority: { type: 'boolean', description: 'true for something worth interrupting them for' } } },
-    run: (a, x) => { const name = db.agents[a]?.name || 'Brok'; notify(x.title || name, x.message); pushAlert(a, name, x.title || '', x.message, { kind: 'info', level: x.priority ? 'attention' : 'info' }); return 'Notified.'; } },
+    run: (a, x) => {
+      const name = db.agents[a]?.name || 'Brok', level = x.priority ? 'attention' : 'info';
+      IN.add({ botId: a, section: 'heads', title: x.title || '', message: x.message, level, key: routineRuns.has(a) ? `routine-notify:${a}:${x.title || ''}` : null });
+      if (!IN.audible(a, { level, section: 'heads' })) return 'Saved to the user\'s inbox (notifications from you are muted or set to important only).';
+      notify(x.title || name, x.message); pushAlert(a, name, x.title || '', x.message, { kind: 'info', level }); return 'Notified.'; } },
+  { name: 'read_inbox', description: "Read the user's Brok inbox: what the Bots reported while they were away (heads up, errors, finished routines), plus anything waiting on them. Use when they ask what they missed, what happened, or for a catch up. Summarise briefly by importance: needs them first, then important finds, then errors that did not recover, then a one line roll up of routine results. Marks the items read unless told otherwise.",
+    inputSchema: { type: 'object', properties: { include_read: { type: 'boolean', description: 'Also include items already read' }, keep_unread: { type: 'boolean', description: 'Do not mark them read' } } },
+    run: (a, x) => {
+      const all = IN.list().filter(i => x.include_read || !i.read).slice(0, 60);
+      const needs = AT.listPending();
+      if (!all.length && !needs.length) return 'Nothing new in the inbox.';
+      const when = t => new Date(t).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+      const line = i => `- ${i.botName}${i.title ? ', ' + i.title : ''}${i.count > 1 ? ` (x${i.count})` : ''}${i.level === 'attention' ? ' [important]' : ''}${i.recoveredAt ? ' [recovered]' : ''}, ${when(i.at)}: ${String(i.message).replace(/\s+/g, ' ').slice(0, 300)}`;
+      const part = (t, rows) => rows.length ? `## ${t}\n${rows.join('\n')}` : '';
+      const out = [part('Waiting on the user', needs.map(n => `- ${n.botName} (${n.kind}): ${n.summary}`)),
+        ...[['heads', 'Heads up'], ['errors', 'Errors'], ['done', 'Done']].map(([k, t]) => part(t, all.filter(i => i.section === k).map(line)))].filter(Boolean).join('\n\n');
+      if (!x.keep_unread) IN.markRead();
+      return out;
+    } },
   { name: 'list_bots', description: 'List the other Bots on this Mac (name, id, purpose).', inputSchema: { type: 'object', properties: {} },
     run: a => JSON.stringify(Object.values(db.agents).filter(b => b.id !== a).map(b => ({ id: b.id, name: b.name, purpose: b.purpose || b.description || '' })), null, 1) },
   { name: 'create_bot', description: "Hire a new Bot for the user's team. Only for ongoing work none of the current Bots covers (check list_bots first; give it to an existing Bot if one fits). Unless the user plainly asked for a new Bot, ask them first with ask_user, naming the Bot and its job in one line. Write instructions as a clear brief from the user: the job, what to watch or produce, how often, what good looks like, when to notify them, and the tone. The new Bot introduces itself in its own chat. Afterwards hand it its first task with message_bot (it can set up its own routines).",

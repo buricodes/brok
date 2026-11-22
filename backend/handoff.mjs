@@ -12,7 +12,7 @@ export function request(agentId, instruction) {
   const requestId = rid('ho_');
   const row = T.append(agentId, { id: rid('box_'), kind: 'send-message', boxRequestId: requestId, boxInstruction: instruction, message: { type: 'text', content: instruction } });
   const name = db.agents[agentId]?.name || 'Brok';
-  AT.pushAlert({ botId: agentId, botName: name, title: 'Your turn on my computer', message: `I need a hand on my computer: ${instruction} Open my chat, press Open computer, and press Done when you're finished.` });
+  AT.pushAlert({ botId: agentId, botName: name, title: 'Your turn on my computer', message: `I need a hand on my computer: ${instruction} Open my chat, press Open computer, and press Done when you're finished. If the browser offers to save a password, click Save so I can log in by myself next time.` });
   return new Promise(resolve => {
     const timer = setTimeout(() => finish('timeout'), WAIT_MS);
     const finish = how => {

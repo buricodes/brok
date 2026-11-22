@@ -20,6 +20,7 @@ import * as SEC from './secrets.mjs';
 import * as U from './usage.mjs';
 import * as HO from './handoff.mjs';
 import * as AC from './accounts.mjs';
+import * as IN from './inbox.mjs';
 
 import { WORK } from './skills.mjs';
 // Bundled browser tool, run with Brok's own Node (the background service has no node/npx on PATH).
@@ -36,7 +37,7 @@ function boxPrompt(agentId) {
   return `You also have your own computer: a Linux desktop with Chromium that the user can watch live in your Computer tab. ` +
     `Use your browser tools (mcp__browser__*) for anything on the web that needs a real browser (logging in, clicking, forms, reading dynamic pages). ` +
     `For a shell inside your computer run: ${BX.shellPrefix(agentId)} '<command>'. Your Mac tools (shell, files) still work on the user's Mac. ` +
-    'If a site needs a human (login, captcha, 2FA code, payment confirmation), leave the browser on that page and call request_takeover; the user does it on your screen and hands it back.';
+    'Your browser remembers sessions and saved passwords. On a login page, first check whether the browser filled in the account (or offers it when you click the field) and just sign in. If it did not, or a site needs a human (captcha, 2FA code, payment confirmation), leave the browser on that page and call request_takeover; the user does it on your screen and hands it back. When they log in for you, ask them to click Save if the browser offers to save the password.';
 }
 
 function systemPrompt(agent) {
@@ -81,18 +82,19 @@ export function sendUserMessage(agentId, text, onDone) {
   runTurn(agentId, text, onDone ? [onDone] : []);
 }
 
-export function runFresh(agentId, text, onDone) {
-  if (running.has(agentId) || running.size >= C.maxParallel()) { waitingBots.push({ agentId, text, done: onDone ? [onDone] : [], fresh: true }); T.setLive(agentId, true); return; }
-  runTurn(agentId, text, onDone ? [onDone] : [], true);
+export function runFresh(agentId, text, onDone, tid) {
+  if (running.has(agentId) || running.size >= C.maxParallel()) { waitingBots.push({ agentId, text, done: onDone ? [onDone] : [], fresh: true, tid }); T.setLive(agentId, true); return; }
+  runTurn(agentId, text, onDone ? [onDone] : [], true, tid);
 }
 function nextWaiting() {
   while (running.size < C.maxParallel()) {
     const i = waitingBots.findIndex(w => !running.has(w.agentId)); if (i < 0) return;
-    const [w] = waitingBots.splice(i, 1); runTurn(w.agentId, w.text, w.done, w.fresh);
+    const [w] = waitingBots.splice(i, 1); runTurn(w.agentId, w.text, w.done, w.fresh, w.tid);
   }
 }
 function finish(agentId, state, ok, said) {
   running.delete(agentId); T.setLive(agentId, false); MCPT.routineRuns.delete(agentId);
+  if (ok) IN.recovered(agentId);
   for (const f of state.done) try { f(ok, said); } catch {}
   if (state.queue.length) runTurn(agentId, state.queue.join('\n\n'), state.later);
   else nextWaiting();
@@ -127,7 +129,7 @@ function maybeReflect() {
 setInterval(maybeReflect, 6 * 60 * 60_000).unref();
 
 U.backfill();
-U.onSpike((agentId, name, today, avg) => MCPT.pushAlert(agentId, name || 'Brok', '',
+U.onSpike((agentId, name, today, avg) => IN.add({ botId: agentId, section: 'heads', title: 'High usage today', message: `About $${today.toFixed(2)} of compute today.`, key: `spike:${agentId}` }) && IN.audible(agentId, { section: 'heads' }) && MCPT.pushAlert(agentId, name || 'Brok', '',
   `Heads up, I've used about $${today.toFixed(2)} of compute today${avg ? `, roughly ${Math.round(today / avg)} times my usual` : ''}. Check Settings, Usage if that looks off.`));
 
 // Surface a run failure to the user out loud via the notch, not only in the transcript they may never open.
@@ -137,19 +139,21 @@ function failAlert(agentId) {
   const now = Date.now();
   if (now - (lastFail.get(agentId) || 0) < 60_000) return;
   lastFail.set(agentId, now);
-  MCPT.pushAlert(agentId, agent.name || 'Brok', '', "I hit a snag and couldn't finish that just now. Give me another go in a bit.");
+  IN.add({ botId: agentId, section: 'errors', title: 'Run failed', message: "I hit a snag and couldn't finish that.", key: `fail:${agentId}` });
+  if (IN.audible(agentId, { section: 'errors' })) MCPT.pushAlert(agentId, agent.name || 'Brok', '', "I hit a snag and couldn't finish that just now. Give me another go in a bit.");
 }
 
 let lastLimitAlert = 0;
 function limitAlert(agentId) {
   const lim = (db.accountLimits ?? {})[AC.currentId()]; if (!lim) return;
   T.append(agentId, { kind: 'notice', text: `Out of Claude usage on this account: ${lim.message} Switch account in Brok setup to keep going.` });
+  IN.add({ botId: agentId, section: 'errors', title: 'Out of Claude usage', message: lim.message, key: `limit:${AC.currentId()}` });
   if (now() - lastLimitAlert < 30 * 60_000) return;
   lastLimitAlert = now();
   MCPT.pushAlert(agentId, db.agents[agentId]?.name || 'Brok', '', 'My Claude account is out of usage for now, so I had to stop. You can switch account in Brok setup.');
 }
 
-function runTurn(agentId, text, done = [], fresh = false) {
+function runTurn(agentId, text, done = [], fresh = false, tid = null) {
   A.setTask(agentId, text);
   const agent = db.agents[agentId]; if (!agent) { for (const f of done) try { f(false); } catch {} return nextWaiting(); }
   // hold the slot while the Bot's computer wakes up
@@ -158,7 +162,7 @@ function runTurn(agentId, text, done = [], fresh = false) {
   const boxP = (db.settings.mainAgentId === agentId || text.startsWith(REFLECT)) ? Promise.resolve(null) : BX.ensure(agentId).catch(() => null);
   boxP.then(box => {
     running.delete(agentId);
-    const state = fresh ? { queue: hold.queue, done, later: hold.later }
+    const state = fresh ? { queue: hold.queue, done, later: hold.later, tid }
       : { queue: [], done: [...done, ...hold.later], later: [] };
     const merged = fresh ? text : withRoutineNotes(agent, [text, ...hold.queue].join('\n\n'));
     if (C.mode() === 'api' || (db.settings.mainAgentId === agentId && C.apiReady())) return runApiTurn(agentId, agent, merged, state, box, fresh);
@@ -167,6 +171,7 @@ function runTurn(agentId, text, done = [], fresh = false) {
 }
 
 function startClaude(agentId, agent, text, state, box, fresh) {
+  const tx = state.tid || agentId;
   const cwd = path.join(WORK, agentId); fs.mkdirSync(cwd, { recursive: true });
   const args = ['-p', text, '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
     '--append-system-prompt', systemPrompt(agent) + (box?.cdp ? '\n\n' + boxPrompt(agentId) : '') + (C.get().useChrome ? '\n\n' + CHROME_PROMPT : ''), '--permission-mode', 'manual', '--permission-prompt-tool', 'mcp__brok__approve', '--allowedTools', 'mcp__brok',
@@ -177,7 +182,7 @@ function startClaude(agentId, agent, text, state, box, fresh) {
   if (db.settings.mainAgentId === agent.id) args.push('--model', process.env.BROK_MANAGER_MODEL || 'sonnet');
   else if (MODELS.includes(agent.model)) args.push('--model', agent.model);
   const bin = C.claudeBin();
-  if (!bin) { T.append(agentId, { kind: 'notice', text: 'No agent found. Install Claude Code (or add an Anthropic API key) in Brok setup.' }); failAlert(agentId); running.set(agentId, state); return finish(agentId, state, false); }
+  if (!bin) { T.append(tx, { kind: 'notice', text: 'No agent found. Install Claude Code (or add an Anthropic API key) in Brok setup.' }); failAlert(agentId); running.set(agentId, state); return finish(agentId, state, false); }
   const child = spawn(bin, args, { cwd, env: { ...process.env, CLAUDECODE: '', MCP_TOOL_TIMEOUT: '86400000', ...C.agentEnv(), ...SEC.load(agentId) }, stdio: ['ignore', 'pipe', 'pipe'] });
   state.child = child; running.set(agentId, state);
   T.setLive(agentId, true);
@@ -187,39 +192,39 @@ function startClaude(agentId, agent, text, state, box, fresh) {
   const started = now(), source = U.sourceOf(text, fresh);
   const tools = new Map();   // tool_use id -> row
   let buf = '';
-  const finishText = () => { if (cur) { if (cur.body.content.trim()) said = cur.body.content.trim(); T.update(agentId, cur, { isStreaming: false }); cur = null; } };
+  const finishText = () => { if (cur) { if (cur.body.content.trim()) said = cur.body.content.trim(); T.update(tx, cur, { isStreaming: false }); cur = null; } };
   const onEvent = ev => {
     if (ev.type === 'system' && ev.subtype === 'init' && ev.session_id && !fresh) { agent.sessionId = ev.session_id; save(); }
     if (ev.type === 'stream_event') {
       const e = ev.event;
       if (e.type === 'content_block_delta' && e.delta?.type === 'text_delta') {
-        if (!cur) cur = T.append(agentId, { kind: 'message', role: 'assistant', content: '', isStreaming: true });
-        T.update(agentId, cur, { content: cur.body.content + e.delta.text });
+        if (!cur) cur = T.append(tx, { kind: 'message', role: 'assistant', content: '', isStreaming: true });
+        T.update(tx, cur, { content: cur.body.content + e.delta.text });
       }
       if (e.type === 'content_block_stop') finishText();
     }
     if (ev.type === 'assistant') {
       for (const c of ev.message?.content ?? []) if (c.type === 'tool_use' && !tools.has(c.id)) {
         finishText();
-        tools.set(c.id, T.append(agentId, { kind: 'tool-call', name: toolName(c.name), summary: toolSummary(c.name, c.input), toolCallId: c.id, status: 'pending' }));
+        tools.set(c.id, T.append(tx, { kind: 'tool-call', name: toolName(c.name), summary: toolSummary(c.name, c.input), toolCallId: c.id, status: 'pending' }));
       }
     }
     if (ev.type === 'user') {
       for (const c of ev.message?.content ?? []) if (c.type === 'tool_result' && tools.has(c.tool_use_id)) {
         const out = Array.isArray(c.content) ? c.content.map(x => x.text ?? '').join('') : String(c.content ?? '');
-        T.update(agentId, tools.get(c.tool_use_id), { status: c.is_error ? 'failed' : 'completed', result: out.slice(0, 4000) });
+        T.update(tx, tools.get(c.tool_use_id), { status: c.is_error ? 'failed' : 'completed', result: out.slice(0, 4000) });
       }
     }
     if (ev.type === 'system' && ev.subtype === 'init' && ev.model) model = ev.model;
     if (ev.type === 'result') result = ev;
-    if (ev.type === 'result' && ev.is_error && !ev.result?.length) { T.append(agentId, { kind: 'notice', text: 'The Bot hit an error: ' + (ev.subtype || 'unknown') }); failAlert(agentId); }
+    if (ev.type === 'result' && ev.is_error && !ev.result?.length) { T.append(tx, { kind: 'notice', text: 'The Bot hit an error: ' + (ev.subtype || 'unknown') }); failAlert(agentId); }
   };
   child.stdout.on('data', d => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 1); if (line.trim()) try { onEvent(JSON.parse(line)); } catch {} } });
   let err = ''; child.stderr.on('data', d => { err += d; });
   child.on('close', code => {
     finishText(); A.expireFor(agentId); ASK.cancel(agentId); FORM.cancel(agentId); SEC.cancel(agentId); HO.cancel(agentId);
-    for (const row of tools.values()) if (row.body.status === 'pending') T.update(agentId, row, { status: code ? 'failed' : 'completed' });
-    if (code && code !== 130 && err.trim()) { T.append(agentId, { kind: 'notice', text: 'Claude Code exited: ' + err.trim().split('\n').slice(-1)[0] }); failAlert(agentId); }
+    for (const row of tools.values()) if (row.body.status === 'pending') T.update(tx, row, { status: code ? 'failed' : 'completed' });
+    if (code && code !== 130 && err.trim()) { T.append(tx, { kind: 'notice', text: 'Claude Code exited: ' + err.trim().split('\n').slice(-1)[0] }); failAlert(agentId); }
     const ok = !code || code === 130;
     if (result && AC.noteResult(result.result, ok && !result.is_error)) limitAlert(agentId);
     if (result) { const u = result.usage || {}; U.record({ agentId, source, account: AC.currentId(), costUsd: fresh ? result.total_cost_usd || 0 : U.priceUsd(model, u), input: u.input_tokens || 0, cacheRead: u.cache_read_input_tokens || 0, cacheWrite: u.cache_creation_input_tokens || 0, output: u.output_tokens || 0, ms: now() - started, ok }); }
@@ -229,6 +234,7 @@ function startClaude(agentId, agent, text, state, box, fresh) {
 
 // ---- API-key mode turn ------------------------------------------------------------------------------------------
 function runApiTurn(agentId, agent, text, state, box, fresh) {
+  const tx = state.tid || agentId;
   const cwd = path.join(WORK, agentId); fs.mkdirSync(cwd, { recursive: true });
   const ac = new AbortController();
   state.child = { kill: () => ac.abort() }; running.set(agentId, state);
@@ -236,7 +242,7 @@ function runApiTurn(agentId, agent, text, state, box, fresh) {
   const history = fresh ? [] : (db.apiHistory ??= {})[agentId] ??= [];
   let cur = null;
   let said = '';
-  const finishText = () => { if (cur) { if (cur.body.content.trim()) said = cur.body.content.trim(); T.update(agentId, cur, { isStreaming: false }); cur = null; } };
+  const finishText = () => { if (cur) { if (cur.body.content.trim()) said = cur.body.content.trim(); T.update(tx, cur, { isStreaming: false }); cur = null; } };
   const use = { agentId, source: U.sourceOf(text, fresh), costUsd: 0, input: 0, cacheRead: 0, cacheWrite: 0, output: 0 }, started = now();
   const onUsage = (model, u) => { use.costUsd += U.priceUsd(model, u); use.input += u.input_tokens || 0; use.cacheRead += u.cache_read_input_tokens || 0; use.cacheWrite += u.cache_creation_input_tokens || 0; use.output += u.output_tokens || 0; };
   API.turn(text, {
@@ -244,11 +250,11 @@ function runApiTurn(agentId, agent, text, state, box, fresh) {
     system: systemPrompt(agent).replace('mcp__brok__*', 'brok_*') + (box?.cdp ? '\n\nYou have your own Linux computer the user can watch; run commands in it with Bash: ' + BX.shellPrefix(agentId) + " '<command>'" : ''), history, cwd, env: { ...SEC.load(agentId) }, signal: ac.signal,
     brokTools: MCPT.toolSpecs(), callBrok: (name, args) => MCPT.callTool(agentId, name, args),
     approve: (tool, input) => A.decide(agentId, tool, input),
-    onText: d => { if (!cur) cur = T.append(agentId, { kind: 'message', role: 'assistant', content: '', isStreaming: true }); T.update(agentId, cur, { content: cur.body.content + d }); },
+    onText: d => { if (!cur) cur = T.append(tx, { kind: 'message', role: 'assistant', content: '', isStreaming: true }); T.update(tx, cur, { content: cur.body.content + d }); },
     onTextEnd: finishText,
-    onTool: (name, input) => T.append(agentId, { kind: 'tool-call', name: toolName(name), summary: toolSummary(name, input), status: 'pending' }),
-    onToolDone: (row, ok, out) => T.update(agentId, row, { status: ok ? 'completed' : 'failed', result: String(out).slice(0, 4000) }),
-  }).then(() => true, e => { if (!ac.signal.aborted) { T.append(agentId, { kind: 'notice', text: 'The Bot hit an error: ' + e.message }); failAlert(agentId); } return false; })
+    onTool: (name, input) => T.append(tx, { kind: 'tool-call', name: toolName(name), summary: toolSummary(name, input), status: 'pending' }),
+    onToolDone: (row, ok, out) => T.update(tx, row, { status: ok ? 'completed' : 'failed', result: String(out).slice(0, 4000) }),
+  }).then(() => true, e => { if (!ac.signal.aborted) { T.append(tx, { kind: 'notice', text: 'The Bot hit an error: ' + e.message }); failAlert(agentId); } return false; })
     .then(ok => {
       finishText(); A.expireFor(agentId); ASK.cancel(agentId); FORM.cancel(agentId); SEC.cancel(agentId); HO.cancel(agentId);
       // keep history bounded, cutting only at user turns so tool calls stay paired

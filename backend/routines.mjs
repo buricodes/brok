@@ -4,6 +4,7 @@ import { db, save, now, rid } from './store.mjs';
 import * as T from './transcript.mjs';
 import * as EM from './email.mjs';
 import * as AC from './accounts.mjs';
+import * as IN from './inbox.mjs';
 
 const require = createRequire(import.meta.url);
 const cronParser = require('cron-parser');
@@ -117,6 +118,7 @@ export function runNow(id, why = 'manual', extra = '') {
     run.status = ok ? 'completed' : 'failed'; run.finishedAt = now();
     r.recent = [...(r.recent || []), { at: run.startedAt, ok, said: (said || '').slice(0, RECENT_CHARS) }].slice(-RECENT_RUNS);
     r.runs = r.runs.slice(-50);
+    if (ok) IN.add({ botId: r.agentId, section: 'done', title: r.name, message: String(said || 'Finished.').split('\n').find(l => l.trim()) || 'Finished.', key: `routine:${r.id}` });
     save(); changed(r.agentId); onReport?.(r.agentId, r.name, said);
   });
 }
