@@ -1,4 +1,3 @@
-// Brok engine: each Bot turn is a headless Claude Code run, resumed per Bot so it remembers the conversation (routine runs start fresh).
 // Claude stream-json is mapped onto transcript entries (assistant messages stream in place, tools as tool-call rows).
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
@@ -25,7 +24,7 @@ import * as AC from './accounts.mjs';
 import { WORK } from './skills.mjs';
 // Bundled browser tool, run with Brok's own Node (the background service has no node/npx on PATH).
 const PLAYWRIGHT_MCP = fileURLToPath(new URL('./node_modules/@playwright/mcp/cli.js', import.meta.url));
-const running = new Map(); // agentId -> {child, queue, done, later}
+const running = new Map();
 
 const CHROME_PROMPT = `You can also drive the user's own Google Chrome (their real, logged-in browser) with the claude-in-chrome tools. ` +
   `Use it only when the user asks you to use their Chrome, or when a task needs a site they are logged in to there and your own computer isn't logged in. ` +
@@ -69,7 +68,7 @@ export function kickstart(agentId) {
 }
 
 // Parallelism: each Bot runs one turn at a time; across Bots at most C.maxParallel() run at once (Brok setup).
-const waitingBots = []; // [{agentId, text, done, fresh}]
+const waitingBots = [];
 export function sendUserMessage(agentId, text, onDone) {
   const r = running.get(agentId);
   if (r) { r.queue.push(text); if (onDone) r.later.push(onDone); return; }
