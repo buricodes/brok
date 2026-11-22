@@ -20,6 +20,7 @@ import * as FORM from './forms.mjs';
 import * as SEC from './secrets.mjs';
 import * as U from './usage.mjs';
 import * as HO from './handoff.mjs';
+import * as AC from './accounts.mjs';
 
 import { WORK } from './skills.mjs';
 // Bundled browser tool, run with Brok's own Node (the background service has no node/npx on PATH).
@@ -137,6 +138,15 @@ function failAlert(agentId) {
   MCPT.pushAlert(agentId, agent.name || 'Brok', '', "I hit a snag and couldn't finish that just now. Give me another go in a bit.");
 }
 
+let lastLimitAlert = 0;
+function limitAlert(agentId) {
+  const lim = (db.accountLimits ?? {})[AC.currentId()]; if (!lim) return;
+  T.append(agentId, { kind: 'notice', text: `Out of Claude usage on this account: ${lim.message} Switch account in Brok setup to keep going.` });
+  if (now() - lastLimitAlert < 30 * 60_000) return;
+  lastLimitAlert = now();
+  MCPT.pushAlert(agentId, db.agents[agentId]?.name || 'Brok', '', 'My Claude account is out of usage for now, so I had to stop. You can switch account in Brok setup.');
+}
+
 function runTurn(agentId, text, done = [], fresh = false) {
   A.setTask(agentId, text);
   const agent = db.agents[agentId]; if (!agent) { for (const f of done) try { f(false); } catch {} return nextWaiting(); }
@@ -208,7 +218,8 @@ function startClaude(agentId, agent, text, state, box, fresh) {
     for (const row of tools.values()) if (row.body.status === 'pending') T.update(agentId, row, { status: code ? 'failed' : 'completed' });
     if (code && code !== 130 && err.trim()) { T.append(agentId, { kind: 'notice', text: 'Claude Code exited: ' + err.trim().split('\n').slice(-1)[0] }); failAlert(agentId); }
     const ok = !code || code === 130;
-    if (result) { const u = result.usage || {}; U.record({ agentId, source, costUsd: fresh ? result.total_cost_usd || 0 : U.priceUsd(model, u), input: u.input_tokens || 0, cacheRead: u.cache_read_input_tokens || 0, cacheWrite: u.cache_creation_input_tokens || 0, output: u.output_tokens || 0, ms: now() - started, ok }); }
+    if (result && AC.noteResult(result.result, ok && !result.is_error)) limitAlert(agentId);
+    if (result) { const u = result.usage || {}; U.record({ agentId, source, account: AC.currentId(), costUsd: fresh ? result.total_cost_usd || 0 : U.priceUsd(model, u), input: u.input_tokens || 0, cacheRead: u.cache_read_input_tokens || 0, cacheWrite: u.cache_creation_input_tokens || 0, output: u.output_tokens || 0, ms: now() - started, ok }); }
     finish(agentId, state, ok, said);
   });
 }
@@ -240,7 +251,7 @@ function runApiTurn(agentId, agent, text, state, box, fresh) {
       // keep history bounded, cutting only at user turns so tool calls stay paired
       while (history.length > 80) { const i = history.findIndex((m, k) => k > 0 && m.role === 'user' && typeof m.content === 'string'); if (i <= 0) break; history.splice(0, i); }
       save();
-      if (use.input || use.output) U.record({ ...use, ms: now() - started, ok });
+      if (use.input || use.output) U.record({ ...use, account: 'api', ms: now() - started, ok });
       finish(agentId, state, ok, said);
     });
 }

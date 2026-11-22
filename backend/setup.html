@@ -11,20 +11,33 @@ label { display:block; color:var(--dim); font-size:12px; margin:10px 0 4px; } in
 input:focus,select:focus { border-color:var(--blue); } button { border:0; border-radius:999px; padding:7px 14px; font:inherit; font-weight:500; cursor:pointer; background:#ffffff14; color:var(--text); white-space:nowrap; }
 button.primary { background:var(--text); color:#121212; } button:disabled { opacity:.4; cursor:default; } .pill { display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; background:#ffffff10; color:var(--dim); }
 .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); } .seg { display:flex; background:#ffffff0a; border-radius:999px; padding:3px; gap:3px; } .seg button { flex:1; background:transparent; } .seg button.on { background:#ffffff1f; }
-.hidden { display:none; } footer { display:flex; justify-content:flex-end; gap:8px; margin-top:16px; } small { color:var(--faint); }
+.acct { display:flex; gap:10px; align-items:center; padding:10px 12px; border:.5px solid var(--line); border-radius:12px; margin-top:8px; } .acct.cur { border-color:var(--blue); } .acct b { font-weight:600; } .hidden { display:none; }
+html.embed, html.embed body { background:#1a1a1a; } html.embed main { padding:28px 32px; max-width:none; } html.embed .full { display:none; } html.embed h1 { font-size:17px; margin-bottom:16px; }
+html.embed section { background:#ffffff08; } footer { display:flex; justify-content:flex-end; gap:8px; margin-top:16px; } small { color:var(--faint); }
 </style></head>
 <body><main>
-<h1>Set up Brok</h1><p class="sub">Brok runs your Bots on this Mac with the AI you already have. Three quick checks.</p>
+<h1 id="title">Set up Brok</h1><p class="sub full">Brok runs your Bots on this Mac with the AI you already have. Three quick checks.</p>
 
-<section id="machine"><h2>This Mac</h2><p id="mdesc">Checking…</p>
+<section id="machine" class="full"><h2>This Mac</h2><p id="mdesc">Checking…</p>
   <label>Bots working at the same time</label>
   <div class="row"><input id="par" type="range" min="1" max="12" style="flex:1"><span id="parv" class="pill">1</span></div>
   <p id="mwarn" class="warn hidden" style="margin-top:10px"></p>
 </section>
 
-<section id="agent"><h2>Brain</h2><p>What thinks for your Bots.</p>
-  <div class="seg"><button data-mode="claude">Claude Code</button><button data-mode="api">API key</button></div>
-  <div id="claudeBox"><p id="cdesc" style="margin-top:10px"></p></div>
+<section id="agent"><h2>Brain</h2><p>What thinks for your Bots, and which account pays for it.</p>
+  <div class="seg"><button data-mode="claude">Subscription</button><button data-mode="api">API key</button></div>
+  <div id="claudeBox">
+    <p id="cdesc" style="margin-top:10px"></p>
+    <div class="seg" style="margin-top:4px"><button data-plan="local">Local</button><button data-plan="paid">Paid</button></div>
+    <div id="localBox">
+      <p style="margin-top:10px">Claude accounts signed in on this Mac through Brok. Your Bots run on the one marked In use. Switching keeps their chats.</p>
+      <div id="accts"></div>
+      <div class="row"><button id="addAcct">Add a Claude account</button><small id="amsg"></small></div>
+    </div>
+    <div id="paidBox" class="hidden">
+      <div class="acct"><div style="flex:1"><b>Brok Paid</b> <span class="pill">coming soon</span><br><small>Run your Bots on Brok's own plan, no Claude account needed.</small></div><button disabled>Choose</button></div>
+    </div>
+  </div>
   <div id="apiBox" class="hidden">
     <label>Provider</label><select id="prov"></select>
     <div id="baseBox" class="hidden"><label>Base URL (OpenAI-compatible)</label><input id="base" placeholder="https://…/v1"></div>
@@ -35,29 +48,60 @@ button.primary { background:var(--text); color:#121212; } button:disabled { opac
   </div>
 </section>
 
-<section id="boxsec"><h2>Bot computers <span class="pill">optional</span></h2><p>Like Grok's cloud computers, but on this Mac: each Bot gets its own Linux desktop with a browser (Docker), and you can watch it work in the Computer tab.</p>
+<section id="boxsec" class="full"><h2>Bot computers <span class="pill">optional</span></h2><p>Like Grok's cloud computers, but on this Mac: each Bot gets its own Linux desktop with a browser (Docker), and you can watch it work in the Computer tab.</p>
   <p id="bdesc"></p>
   <div class="row"><div class="seg" style="flex:1"><button data-box="on">On</button><button data-box="off">Off</button></div><button id="bbuild" class="hidden">Set up computers</button></div>
   <label style="display:flex;gap:8px;align-items:center;margin-top:14px;color:var(--text);font-size:14px"><input id="chrome" type="checkbox" style="width:auto"> Also let Bots use my Chrome</label>
   <p style="margin:2px 0 0"><small>Through the Claude extension, for sites you're logged in to. Bots open their own tabs and ask before doing anything risky.</small></p>
 </section>
 
-<section id="voice"><h2>Voice <span class="pill">optional</span></h2><p>Dictation and read-aloud through ElevenLabs. Without a key, voice is just off.</p>
+<section id="voice" class="full"><h2>Voice <span class="pill">optional</span></h2><p>Dictation and read-aloud through ElevenLabs. Without a key, voice is just off.</p>
   <label>ElevenLabs API key</label><input id="el" type="password" placeholder="xi-…" autocomplete="off">
   <div class="row"><button id="elcheck">Check key</button><small id="elmsg"></small></div>
   <div id="vbox" class="hidden"><label>Voice</label><select id="voice"></select></div>
 </section>
 
-<footer><small id="msg" style="margin-right:auto;align-self:center"></small><button id="save" class="primary">Save and start</button></footer>
+<footer><small id="msg" style="margin-right:auto;align-self:center"></small><button id="save" class="primary">Save</button></footer>
 </main>
 <script>
 const $ = id => document.getElementById(id);
+if (new URLSearchParams(location.search).get('view') === 'accounts') { document.documentElement.classList.add('embed'); $('title').textContent = 'Accounts'; }
 let st, mode = 'claude', boxes = true;
 function setBox(v) { boxes = v; document.querySelectorAll('[data-box]').forEach(b => b.classList.toggle('on', (b.dataset.box === 'on') === v)); }
 document.querySelectorAll('[data-box]').forEach(b => b.onclick = () => setBox(b.dataset.box === 'on'));
 const j = (url, body) => fetch(url, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}).then(async r => { const t = await r.json(); if (!r.ok) throw new Error(t.error || r.status); return t; });
 function setMode(m) { mode = m; document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m)); $('claudeBox').classList.toggle('hidden', m !== 'claude'); $('apiBox').classList.toggle('hidden', m !== 'api'); }
 document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function setPlan(p) { document.querySelectorAll('[data-plan]').forEach(b => b.classList.toggle('on', b.dataset.plan === p)); $('localBox').classList.toggle('hidden', p !== 'local'); $('paidBox').classList.toggle('hidden', p !== 'paid'); }
+document.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => setPlan(b.dataset.plan));
+const amsg = (t, c = '') => { $('amsg').textContent = t; $('amsg').className = c; };
+function acctRow(a) {
+  const s = a.status || {};
+  const title = a.kind === 'legacy' ? 'Set up earlier, outside Brok' : a.label || s.email || (a.kind === 'default' ? "This Mac's Claude Code login" : 'Claude account');
+  const sub = a.kind === 'legacy' ? 'Switch to an account added here to manage it in Brok.'
+    : [a.kind === 'default' ? "This Mac's Claude Code login" : null, s.org, s.plan && s.plan[0].toUpperCase() + s.plan.slice(1)].filter(Boolean).join(' · ') || '';
+  const state = a.limit ? `<span class="bad">Out of usage</span>` : a.kind === 'legacy' ? '' : s.loggedIn ? '<span class="ok">Signed in</span>' : '<span class="warn">Not signed in</span>';
+  const use = a.current ? '<span class="pill" style="background:#1884fc33;color:var(--text)">In use</span>'
+    : s.loggedIn ? `<button data-use="${a.id}">Use</button>` : '';
+  const del = a.kind === 'brok' && !a.current ? `<button data-del="${a.id}" title="Sign out and remove">Remove</button>` : '';
+  return `<div class="acct${a.current ? ' cur' : ''}"><div style="flex:1;min-width:0"><b>${esc(title)}</b><br><small>${esc(sub)}</small><br><small>${state}${state ? ' · ' : ''}$${a.usdToday.toFixed(2)} today${a.limit ? ' · ' + esc(a.limit.message) : ''}</small></div>${use}${del}</div>`;
+}
+async function loadAccts() {
+  const r = await j('/brok/accounts');
+  $('accts').innerHTML = r.accounts.map(acctRow).join('');
+  document.querySelectorAll('[data-use]').forEach(b => b.onclick = async () => { b.disabled = true; amsg('Switching…');
+    try { const x = await j('/brok/accounts/select', { id: b.dataset.use }); amsg(`Switched. Bots keep their chats (${x.copied} copied).`, 'ok'); loadAccts(); } catch (e) { amsg(e.message, 'bad'); b.disabled = false; } });
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if (!confirm('Sign this account out of Brok and remove it?')) return;
+    try { await j('/brok/accounts/remove', { id: b.dataset.del }); amsg('Removed.', 'ok'); loadAccts(); } catch (e) { amsg(e.message, 'bad'); } });
+  return r;
+}
+$('addAcct').onclick = async () => {
+  try { const { id } = await j('/brok/accounts/add', {}); $('addAcct').disabled = true; amsg('Finish signing in in your browser…');
+    const t = setInterval(async () => { const r = await loadAccts(); if (r.signingIn.includes(id)) return;
+      clearInterval(t); $('addAcct').disabled = false; const a = r.accounts.find(x => x.id === id);
+      amsg(a ? `Added ${a.status?.email || 'account'}. Press Use to run your Bots on it.` : 'Sign-in was not finished.', a ? 'ok' : 'warn'); }, 3000); }
+  catch (e) { amsg(e.message, 'bad'); } };
 $('par').oninput = () => { $('parv').textContent = $('par').value; const m = st.machine; $('mwarn').classList.toggle('hidden', !(m.weak || +$('par').value > m.suggestedParallel));
   $('mwarn').textContent = m.weak ? `Heads up: this Mac is on the lighter side (${m.memGB} GB RAM, ${m.cores} cores). Bots running in parallel can cook it. Keep it low.` : `More than ${m.suggestedParallel} at once may make this Mac hot and slow. Your call.`; };
 $('prov').onchange = () => $('baseBox').classList.toggle('hidden', $('prov').value !== 'custom');
@@ -76,7 +120,7 @@ $('save').onclick = async () => {
   if ($('el').value) Object.assign(body, { elevenLabsKey: $('el').value, elevenLabsVoiceId: $('voice').value || undefined });
   try { const r = await j('/brok/config', body);
     if (!r.agentReady) { $('msg').textContent = mode === 'api' ? 'Pick a provider, paste a key and choose a model.' : 'Claude Code is not installed yet.'; $('msg').className = 'bad'; return; }
-    $('msg').textContent = 'Saved. You can close this window.'; $('msg').className = 'ok'; setTimeout(() => window.close(), 700); }
+    $('msg').textContent = document.documentElement.classList.contains('embed') ? 'Saved.' : 'Saved. You can close this window.'; $('msg').className = 'ok'; if (!document.documentElement.classList.contains('embed')) setTimeout(() => window.close(), 700); }
   catch (e) { $('msg').textContent = e.message; $('msg').className = 'bad'; } };
 (async () => {
   st = await j('/brok/status'); const m = st.machine;
@@ -88,9 +132,9 @@ $('save').onclick = async () => {
   if (st.api.hasKey) $('key').placeholder = 'Saved (paste to replace)';
   if (st.voice.elevenlabs) $('el').placeholder = 'Saved (paste to replace)';
   const found = Object.entries(st.agents).filter(([, v]) => v).map(([k]) => k);
-  $('cdesc').innerHTML = st.agents.claude ? `<span class="ok">Found Claude Code</span> at <code>${st.agents.claude}</code>. Bots use your existing Claude login, connectors and plugins.`
+  $('cdesc').innerHTML = st.agents.claude ? `<span class="ok">Found Claude Code</span> at <code>${st.agents.claude}</code>. Bots use a Claude subscription through it, with your connectors and plugins.`
     : `<span class="bad">Claude Code isn't installed.</span> Install it (<code>curl -fsSL https://claude.ai/install.sh | bash</code>) and reopen setup, or switch to <b>API key</b>.` + (found.length ? ` Also found: ${found.join(', ')}.` : '');
-  setMode(st.mode);
+  setMode(st.mode); setPlan('local'); if (st.agents.claude) loadAccts();
   const bx = st.box; setBox(bx.enabled); $('chrome').checked = !!st.useChrome;
   const bdesc = () => { const b = st.box;
     $('bdesc').innerHTML = !b.dockerRunning ? '<span class="warn">Docker isn\'t running.</span> Install/open Docker Desktop to give Bots their own computers. Without it, Bots work on this Mac.'

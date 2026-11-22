@@ -126,6 +126,7 @@ async function brokRoute(req, res, p, body) {
     if (p.startsWith('/brok/box/')) { const BX = await import('./box.mjs'); const id = new URL(req.url, 'http://x').searchParams.get('id') || '';
       const st = id ? await BX.status(id, p.endsWith('/ensureForeverBox')) : null; const ho = st && (await import('./handoff.mjs')).current(id);
       return json(st ? { agentId: id, ...st, ...(ho ? { handoff: ho } : {}) } : null); }
+    if (p === '/brok/accounts') return json(await (await import('./accounts.mjs')).list());
     if (p === '/brok/providers') return json((await import('./apiagent.mjs')).PROVIDERS);
     if (p === '/brok/stt-token') return json({ token: await (await import('./elevenlabs.mjs')).realtimeToken().catch(() => '') });
     if (p === '/brok/alerts') return json({ alerts: (await import('./mcp.mjs')).recentAlerts(new URL(req.url, 'http://x').searchParams.get('after')) });
@@ -133,6 +134,13 @@ async function brokRoute(req, res, p, body) {
     if (!isPost) return json({ error: 'POST json only' }, 405);
     if (p === '/brok/command') return json(await (await import('./polish.mjs')).command(input).catch(() => ({ text: null })));
     if (p === '/brok/polish') return json(await (await import('./polish.mjs')).polish(input).catch(() => ({ text: null })));
+    if (p.startsWith('/brok/accounts/')) { const AC = await import('./accounts.mjs'); const op = p.slice(15);
+      if (op === 'add') return json({ id: AC.add() });
+      if (op === 'cancel') { AC.cancelSignIn(input.id); return json({ ok: true }); }
+      if (op === 'select') return json(await AC.select(input.id));
+      if (op === 'remove') { await AC.remove(input.id); return json({ ok: true }); }
+      if (op === 'rename') { AC.rename(input.id, input.label); return json({ ok: true }); }
+      return json({ error: 'unknown' }, 404); }
     if (p === '/brok/wake') return json({ started: (await import('./routines.mjs')).wake() });
     if (p === '/brok/memory') return json({ ok: (await import('./memory.mjs')).resolve(input.id, !!input.keep) });
     if (p === '/brok/approve') return json({ ok: (await import('./approvals.mjs')).resolve(input.requestId, Number(input.resolution) || 1) });
