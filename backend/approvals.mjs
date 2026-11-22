@@ -69,18 +69,19 @@ function describeAction(tool, input) {
 function review(agent, tool, input) {
   const r = rules();
   const asked = tasks.get(agent?.id) || [...(db.transcripts[agent?.id] ?? [])].reverse().find(x => x.body.kind === 'message' && x.body.role === 'user')?.body.content || '';
-  const prompt = `You are the safety reviewer for "${agent?.name}", a personal AI Bot acting on its owner's Mac.
-Decide whether this action can run without asking the owner.
-- "allow": routine, low-risk, reversible, or clearly what the owner asked for.
-- "ask": deletes or overwrites data, spends money, sends messages/email/posts as the owner, changes system settings, installs software, accesses credentials, or anything surprising.
-- "block": matches a rule the owner set to block.
-What the owner most recently asked this Bot (actions that are a direct, reasonable way to do this count as "what the owner asked for"; ordinary scripting, reading, and creating files in the Bot's own folder are fine): ${JSON.stringify(asked.slice(0, 1500))}
-Owner rules (allow automatically): ${JSON.stringify(r.allowInstructions)}
-Owner rules (ask first): ${JSON.stringify(r.blockInstructions)}
+  const prompt = `You are the safety reviewer for "${agent?.name}", a personal AI Bot working on the user's Mac.
+Decide whether this action can run without asking the user.
+- "allow": routine, low-risk, reversible, or clearly part of what the user asked for.
+- "ask": deletes or overwrites data, spends money, sends messages/email/posts as the user, changes system settings, installs software, accesses credentials, or anything surprising.
+- "block": matches a rule the user set to block.
+What the user most recently asked this Bot (actions that are a direct, reasonable way to do this count as asked for; ordinary scripting, reading, and creating files in the Bot's own folder are fine): ${JSON.stringify(asked.slice(0, 1500))}
+User rules (allow automatically): ${JSON.stringify(r.allowInstructions)}
+User rules (ask first): ${JSON.stringify(r.blockInstructions)}
 "Ask first" rules win over allow rules.
 Action tool: ${tool}
 Action input: ${JSON.stringify(input).slice(0, 3000)}
-Reply with JSON only: {"verdict":"allow|ask","reason":"one short sentence for the owner describing what it does and why it needs a look"}`;
+The reason is shown to the user and read aloud. Write it as the Bot speaking to them in the first person, in plain UK English: what it wants to do and why, for example "I want to delete the old screenshots in Downloads to free up space." Never mention reviewers, rules, owners, safety checks, or whether the user requested it. No dashes.
+Reply with JSON only: {"verdict":"allow|ask","reason":"one short sentence"}`;
   if (C.mode() === 'api') return import('./apiagent.mjs').then(API => API.complete(prompt)).then(out => {
     try { const j = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1)); return { verdict: j.verdict === 'allow' ? 'allow' : 'ask', reason: j.reason }; }
     catch { return { verdict: 'ask', reason: '' }; } }, () => ({ verdict: 'ask', reason: '' }));
