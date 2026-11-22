@@ -2,6 +2,8 @@
 import { createRequire } from 'node:module';
 import { db, save, now, rid } from './store.mjs';
 import * as T from './transcript.mjs';
+import * as EM from './email.mjs';
+import * as AC from './accounts.mjs';
 
 const require = createRequire(import.meta.url);
 const cronParser = require('cron-parser');
@@ -11,17 +13,26 @@ const changed = agentId => T.emitStateChanged(agentId, ['automations', 'routines
 const list = agentId => Object.values(db.routines).filter(r => r.agentId === agentId);
 export const MORNING = '@morning';
 const MORNING_FROM_HOUR = 4;
-const valid = (s) => s === MORNING || nextRun(s) !== undefined;
+const ONCE = /^@once\s+(\d{4}-\d{2}-\d{2}[T ]\d{1,2}:\d{2})$/;
+const EMAIL = /^@email(?:\s+(\S+@\S+))?$/;
+const onceAt = s => { const m = String(s).match(ONCE); if (!m) return undefined; const t = new Date(m[1].replace(' ', 'T')).getTime(); return Number.isFinite(t) ? t : undefined; };
+const special = s => s === MORNING || ONCE.test(s) || EMAIL.test(s);
+const valid = (s) => s === MORNING || EMAIL.test(s) || onceAt(s) !== undefined || nextRun(s) !== undefined;
 export function nextRun(schedule, tz) {
-  if (schedule === MORNING) return undefined;
+  if (ONCE.test(schedule)) { const t = onceAt(schedule); return t > Date.now() ? t : undefined; }
+  if (special(schedule)) return undefined;
   try { return cronParser.parseExpression(schedule, tz ? { tz } : {}).next().getTime(); } catch { return undefined; }
 }
-export const describe = s => { if (s === MORNING) return 'When you first open your Mac each morning'; try { return cronstrue.toString(s); } catch { return s; } };
+export const describe = s => {
+  if (s === MORNING) return 'When you first open your Mac each morning';
+  if (ONCE.test(s)) return 'Once, ' + new Date(onceAt(s)).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const em = s.match(EMAIL); if (em) return em[1] ? `When new email arrives at ${em[1]}` : 'When new email arrives';
+  try { return cronstrue.toString(s); } catch { return s; } };
 
 export function create(agentId, { name, prompt, schedule, description }) {
   if (!valid(schedule)) throw new Error(`Invalid schedule: ${schedule}`);
   const r = { id: rid('rt_'), agentId, name, prompt, schedule, triggerDescription: description || describe(schedule),
-    isEnabled: true, createdAt: now(), runs: [] };
+    isEnabled: true, createdAt: now(), runs: [], ...(EMAIL.test(schedule) ? { lastMailAt: now() } : {}) };
   db.routines[r.id] = r; save(); changed(agentId); return r;
 }
 export function update(id, patch) {
@@ -29,13 +40,15 @@ export function update(id, patch) {
   if (patch.schedule && !valid(patch.schedule)) throw new Error(`Invalid schedule: ${patch.schedule}`);
   Object.assign(r, Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined)));
   if (patch.schedule && !patch.description) r.triggerDescription = describe(r.schedule);
+  if (patch.schedule && EMAIL.test(patch.schedule)) r.lastMailAt = now();
+  if (patch.schedule && ONCE.test(patch.schedule)) delete r.onceDone;
   save(); changed(r.agentId); return r;
 }
 export function remove(id) { const a = db.routines[id]?.agentId; delete db.routines[id]; save(); if (a) changed(a); }
 export const forAgent = list;
 
 export function record(r) {
-  return { id: r.id, name: r.name, prompt: r.prompt, trigger: r.schedule === MORNING ? { type: 'manual' } : { type: 'cron', schedule: r.schedule }, schedule: r.schedule,
+  return { id: r.id, name: r.name, prompt: r.prompt, trigger: special(r.schedule) ? { type: 'manual' } : { type: 'cron', schedule: r.schedule }, schedule: r.schedule,
     triggerDescription: r.triggerDescription, isEnabled: r.isEnabled, createdAt: r.createdAt, filePath: '',
     runs: r.runs.slice(-20), ...(r.isEnabled ? { nextRunAt: nextRun(r.schedule) } : {}), agentId: r.agentId };
 }
@@ -51,11 +64,29 @@ export function startScheduler(fn, report) {
   runTurn = fn; onReport = report;
   for (const r of Object.values(db.routines)) r.lastCheck ??= now();
   setInterval(tick, 20_000); tick();
+  setInterval(mailTick, MAIL_POLL_MS); setTimeout(mailTick, 30_000);
+}
+const MAIL_POLL_MS = 5 * 60_000;
+let mailBusy = false;
+async function mailTick() {
+  if (mailBusy || outOfUsage()) return; mailBusy = true;
+  try {
+    for (const r of Object.values(db.routines)) {
+      const m = r.isEnabled && db.agents[r.agentId] && r.schedule.match(EMAIL); if (!m) continue;
+      const since = r.lastMailAt ?? now();
+      const fresh = await EM.newSince({ account: m[1], since });
+      if (!fresh.length) continue;
+      r.lastMailAt = Math.max(...fresh.map(x => +new Date(x.at)));
+      const list = fresh.slice(-15).map(x => `- [${x.id}] ${x.account}, from ${x.from}: ${x.subject}${x.snippet ? `\n  ${x.snippet}` : ''}`).join('\n');
+      runNow(r.id, 'email', `New email (${fresh.length}):\n${list}`);
+    }
+  } finally { mailBusy = false; save(); }
 }
 function tick() {
   const t = now();
   for (const r of Object.values(db.routines)) {
-    if (!r.isEnabled || !db.agents[r.agentId] || r.schedule === MORNING) continue;
+    if (!r.isEnabled || !db.agents[r.agentId] || r.schedule === MORNING || EMAIL.test(r.schedule)) continue;
+    if (ONCE.test(r.schedule)) { const at = onceAt(r.schedule); if (!r.onceDone && at <= t) { r.onceDone = true; r.isEnabled = false; runNow(r.id, 'schedule'); changed(r.agentId); } continue; }
     let due;
     try { due = cronParser.parseExpression(r.schedule, { currentDate: new Date(r.lastCheck ?? t) }).next().getTime(); } catch { continue; }
     if (due <= t) { r.lastCheck = t; runNow(r.id, 'schedule'); }
@@ -74,12 +105,15 @@ export function wake() {
   save();
   return n;
 }
-export function runNow(id, why = 'manual') {
+const LIMIT_WAIT_MS = 60 * 60_000;
+const outOfUsage = () => { const l = (db.accountLimits ?? {})[AC.currentId()]; return !!l && now() - l.at < LIMIT_WAIT_MS; };
+export function runNow(id, why = 'manual', extra = '') {
   const r = db.routines[id]; if (!r || !runTurn) return;
+  if (why !== 'manual' && outOfUsage()) { r.lastCheck = now(); save(); return; }
   const run = { id: rid('run_'), startedAt: now(), reason: why, status: 'running' };
   r.runs.push(run); r.lastCheck = now(); save(); changed(r.agentId);
   T.append(r.agentId, { kind: 'notice', text: `Running routine “${r.name}”` });
-  runTurn(r.agentId, seed(r, why), (ok, said) => {
+  runTurn(r.agentId, seed(r, why, extra), (ok, said) => {
     run.status = ok ? 'completed' : 'failed'; run.finishedAt = now();
     r.recent = [...(r.recent || []), { at: run.startedAt, ok, said: (said || '').slice(0, RECENT_CHARS) }].slice(-RECENT_RUNS);
     r.runs = r.runs.slice(-50);
@@ -88,10 +122,11 @@ export function runNow(id, why = 'manual') {
 }
 const RECENT_RUNS = 3;
 const RECENT_CHARS = 1500;
-function seed(r, why) {
+function seed(r, why, extra) {
   const past = (r.recent || []).filter(x => x.said);
   return [
-    `[Brok routine “${r.name}” is running now (${why === 'schedule' ? 'scheduled: ' + r.triggerDescription : 'run on request'}).]`,
+    `[Brok routine “${r.name}” is running now (${why === 'schedule' ? 'scheduled: ' + r.triggerDescription : why === 'email' ? 'triggered by new email' : 'run on request'}).]`,
+    extra,
     'This run is a fresh session: your earlier chat is not loaded. Rely on your memories, skills and the files in your folder for context, and save anything the next run needs (seen items, progress) there.',
     past.length ? 'What your last runs of this routine reported:\n' + past.map(x => `- ${new Date(x.at).toLocaleString()}${x.ok ? '' : ' (failed)'}: ${x.said}`).join('\n') : '',
     r.prompt,

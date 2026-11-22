@@ -246,6 +246,16 @@ async function recentMail(acct, { hours, unreadOnly, limit }) {
   return (await r.json()).filter((m) => !unreadOnly || m.unread).map((m) => ({ ...m, id: `${acct.address}:m${m.id}` }));
 }
 
+export async function newSince({ account, since }) {
+  let accts; try { accts = pick(account); } catch { return []; }
+  const hours = Math.min(48, Math.max(1, Math.ceil((Date.now() - since) / 3600_000) + 1));
+  const lists = await Promise.all(accts.map(async (acct) => {
+    try { return (await (acct.route === 'mail' ? recentMail(acct, { hours, unreadOnly: true, limit: 20 }) : recentImap(acct, { hours, unreadOnly: true, limit: 20 })))
+      .filter((m) => +new Date(m.at) > since).map((m) => ({ ...m, account: acct.address })); } catch { return []; }
+  }));
+  return lists.flat().sort((a, b) => new Date(a.at) - new Date(b.at));
+}
+
 export async function read({ account, hours, unread_only: unreadOnly, limit }) {
   const opts = { hours: Math.min(720, Math.max(1, Number(hours) || 24)), unreadOnly: !!unreadOnly, limit: Math.min(100, Math.max(1, Number(limit) || 40)) };
   const parts = await Promise.all(pick(account).map(async (acct) => {
