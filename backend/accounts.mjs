@@ -66,7 +66,9 @@ export function add() {
   signing.set(id, child);
   child.on('close', async () => {
     clearTimeout(timer); signing.delete(id); statusCache.delete(id);
-    if (!(await authStatus(id)).loggedIn) fs.rmSync(dir, { recursive: true, force: true });
+    const st = await authStatus(id);
+    const dup = st.loggedIn && st.email && (await Promise.all(own().filter(o => o !== id).map(async o => (await authStatus(o)).email))).includes(st.email);
+    if (!st.loggedIn || dup) fs.rmSync(dir, { recursive: true, force: true });
   });
   return id;
 }
