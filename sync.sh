@@ -4,13 +4,15 @@ root="$(cd "$(dirname "$0")" && pwd)"
 app="$HOME/Applications/Brok Bot.app/Contents/Resources/backend"
 if [[ ! -d "$app" ]]; then echo "installed app backend not found at: $app" >&2; exit 1; fi
 changed=0
+deps=0
 for f in "$root"/backend/*.mjs "$root"/backend/*.json "$root"/backend/*.html; do
   [[ -e "$f" ]] || continue
   b="$(basename "$f")"
   case "$b" in schema.mjs|probe.mjs) continue;; esac
-  if [[ ! -f "$app/$b" ]] || ! cmp -s "$f" "$app/$b"; then cp "$f" "$app/$b"; echo "synced $b"; changed=$((changed+1)); fi
+  if [[ ! -f "$app/$b" ]] || ! cmp -s "$f" "$app/$b"; then cp "$f" "$app/$b"; echo "synced $b"; changed=$((changed+1)); case "$b" in package*.json) deps=1;; esac; fi
 done
 echo "synced $changed file(s) into installed app"
+if (( deps )); then (cd "$app" && npm install --omit=dev --no-audit --no-fund --silent) && echo "installed backend dependencies"; fi
 launchctl kickstart -k "gui/$(id -u)/local.brok.backend" >/dev/null 2>&1 || true
 sleep 2
 code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8799/brok/status || echo 000)

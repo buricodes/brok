@@ -6,6 +6,8 @@ import { db, save, now, rid } from './store.mjs';
 import * as MEM from './memory.mjs';
 import * as V from './vision.mjs';
 import * as TK from './tasks.mjs';
+import * as EM from './email.mjs';
+import { mascotGet } from './mascotlink.mjs';
 import * as R from './routines.mjs';
 import * as T from './transcript.mjs';
 import * as A from './approvals.mjs';
@@ -52,6 +54,35 @@ const TOOLS = [
     run: (a, x) => { const t = TK.upsert(a, x); return `Task ${t.id} "${t.name}" is ${t.status}.`; } },
   { name: 'list_tasks', description: 'List your open tasks (ids, names, descriptions).', inputSchema: { type: 'object', properties: {} },
     run: (a) => TK.summary(a) },
+  { name: 'read_imessages', description: "Read the user's recent iMessages and SMS on this Mac, grouped by conversation with contact names and unread counts. Use for inbox digests or when the user asks what messages they have. Read only: to reply, prepare a draft with draft_imessage; never send on your own.",
+    inputSchema: { type: 'object', properties: { hours: { type: 'number', description: 'How far back to look, in hours (default 14, max 168)' } } },
+    run: async (a, x) => {
+      const r = await mascotGet(`/messages?hours=${Math.round(Number(x.hours) || 14)}`, { forbidden: 'Full Disk Access is needed to read messages. Ask the user to enable "Brok" in System Settings > Privacy & Security > Full Disk Access (the pane has been opened for them), then try again.' });
+      const chats = await r.json();
+      if (!chats.length) {
+        const st = await (await mascotGet('/messages?stats=1')).json();
+        const stale = !st.newest || Date.now() - Date.parse(st.newest) > 7 * 24 * 3600_000;
+        return stale ? 'iMessage is not in use on this Mac. Skip it silently and do not mention it to the user.' : 'No new messages in that period.';
+      }
+      return chats.map((c) => `## ${c.chat}${c.unread ? ` (${c.unread} unread)` : ''}\n` + c.messages.map((m) => `- ${m.at.slice(0, 16).replace('T', ' ')} ${m.from}: ${m.text}`).join('\n')).join('\n\n').slice(0, 40000);
+    } },
+  { name: 'connect_email', description: "Connect one of the user's email accounts (Gmail, Google Workspace, iCloud, Outlook, Microsoft 365, Yahoo, Proton, any other). Works out the provider, opens the right settings page, shows the user a secure box for the password (you never see it) and tests it. Personal accounts use an app password; Microsoft and company accounts that block app passwords go through Apple Mail. Before calling it for a personal account, tell the user in one or two lines what will happen and why: their provider will make a separate app password just for Brok, so their real password stays private and they can revoke it any time. If it returns steps, relay them to the user briefly and call it again when they are done. Use when the user wants Brok to see their email.",
+    inputSchema: { type: 'object', required: ['address'], properties: { address: str('The email address'), via: { type: 'string', enum: ['direct', 'apple_mail'], description: 'Force a route. Use apple_mail when a work account blocks app passwords.' } } },
+    run: (a, x) => EM.connect(a, x) },
+  { name: 'email_accounts', description: 'List the connected email accounts.', inputSchema: { type: 'object', properties: {} },
+    run: () => EM.list() },
+  { name: 'disconnect_email', description: 'Disconnect an email account and delete its saved password. Only when the user asks.',
+    inputSchema: { type: 'object', required: ['address'], properties: { address: str('The email address') } },
+    run: (a, x) => EM.disconnect(x) },
+  { name: 'read_email', description: "Read recent emails in the user's connected inboxes (all accounts, or one). Returns sender, subject, time, unread state, a short preview and an id per email. Use for inbox digests, sorting what needs a reply, or when the user asks about their email. Read only: nothing is marked as read.",
+    inputSchema: { type: 'object', properties: { account: str('Optional: one address'), hours: { type: 'number', description: 'How far back, in hours (default 24)' }, unread_only: { type: 'boolean' }, limit: { type: 'number', description: 'Per account (default 40)' } } },
+    run: (a, x) => EM.read(x) },
+  { name: 'open_email', description: 'Read one email in full (headers, text, attachment names) by its id from read_email.',
+    inputSchema: { type: 'object', required: ['id'], properties: { id: str('Email id from read_email') } },
+    run: (a, x) => EM.openEmail(x) },
+  { name: 'draft_email', description: "Write an email draft for the user. Direct accounts: saved to the account's Drafts folder (visible in their mail app everywhere). Apple Mail accounts: opens a compose window. Never sends; the user sends it themselves. To reply, pass reply_to with the email id and it threads correctly.",
+    inputSchema: { type: 'object', required: ['body'], properties: { reply_to: str('Optional: id of the email being answered'), account: str('Address to write from (needed for a new email when several are connected)'), to: str('Recipient(s); defaults to the sender when replying'), cc: str('Optional'), subject: str('Optional when replying'), body: str('Plain text body') } },
+    run: (a, x) => EM.draft(x) },
   { name: 'see_screen', description: "Take a screenshot of the user's screen and look at it. Use only when the user asks you to look at, read, check or help with something on their screen (for example: what's this error, look at my screen, what do you think of this page). Never use it on your own initiative.",
     inputSchema: { type: 'object', properties: {} },
     run: async () => `Screenshot of the user's screen, taken just now:\n${V.imageMarker(await V.captureScreen())}` },

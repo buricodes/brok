@@ -20,7 +20,7 @@ function normalizeField(field, index) {
   return out;
 }
 
-export function ask(agentId, { title, instruction, fields = [] }) {
+export function ask(agentId, { title, instruction, fields = [] }, { onValues } = {}) {
   waiting.get(agentId)?.resolve('(form superseded by a new one)');
   const formRequest = {
     title: String(title || 'Details'),
@@ -31,7 +31,7 @@ export function ask(agentId, { title, instruction, fields = [] }) {
   const nm = db.agents[agentId]?.name || 'Brok';
   AT.addPending({ id: row.entryId, botId: agentId, botName: nm, kind: 'form', summary: formRequest.title });
   return new Promise(resolve => waiting.set(agentId, {
-    entryId: row.entryId, row, fields: formRequest.fields,
+    entryId: row.entryId, row, fields: formRequest.fields, onValues,
     resolve: value => { waiting.delete(agentId); AT.removePending(row.entryId); resolve(value); },
   }));
 }
@@ -47,6 +47,7 @@ export function submit(agentId, entryId, values = {}) {
     return f.secret ? { id: f.id, filled: true } : { id: f.id, submittedValue: String(raw) };
   });
   T.update(agentId, w.row, { formResolution: 'submitted', formFieldOutcomes: outcomes });
+  w.onValues?.(values);
   const summary = w.fields
     .filter(f => !f.secret && values[f.id] != null && values[f.id] !== '')
     .map(f => `${f.label}: ${values[f.id]}`).join('\n');

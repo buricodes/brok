@@ -2,12 +2,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { mascotGet } from './mascotlink.mjs';
 
 const MARK = /\[\[image:([^\]]+)\]\]/g;
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp|heic|tiff?|bmp)$/i;
 const SCREENS = path.join(os.homedir(), 'Brok/screens');
-const TOKEN_FILE = path.join(os.homedir(), 'Library/Application Support/Brok/mascot.token');
-const MASCOT = 'http://127.0.0.1:8798';
 
 export const imageMarker = (file) => `[[image:${file}]]`;
 
@@ -45,13 +44,7 @@ function prune() {
 }
 
 export async function captureScreen() {
-  let token = '';
-  try { token = fs.readFileSync(TOKEN_FILE, 'utf8').trim(); } catch {}
-  if (!token) throw new Error('The Brok notch app is not running, so the screen cannot be captured.');
-  const r = await fetch(`${MASCOT}/screen`, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10000) })
-    .catch(() => { throw new Error('The Brok notch app is not running, so the screen cannot be captured.'); });
-  if (r.status === 403) throw new Error('Screen Recording permission is needed. Ask the user to enable "Brok" in System Settings > Privacy & Security > Screen & System Audio Recording (the pane has been opened for them), then try again.');
-  if (!r.ok) throw new Error(`Screen capture failed (${r.status}).`);
+  const r = await mascotGet('/screen', { forbidden: 'Screen Recording permission is needed. Ask the user to enable "Brok" in System Settings > Privacy & Security > Screen & System Audio Recording (the pane has been opened for them), then try again.' });
   fs.mkdirSync(SCREENS, { recursive: true });
   const file = path.join(SCREENS, `screen-${new Date().toISOString().replace(/[:.]/g, '-')}.jpg`);
   fs.writeFileSync(file, Buffer.from(await r.arrayBuffer()));

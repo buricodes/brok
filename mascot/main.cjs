@@ -1,6 +1,8 @@
 const { app, BrowserWindow, globalShortcut, ipcMain, screen, Tray, Menu, nativeImage, systemPreferences, clipboard, desktopCapturer } = require('electron');
 const http = require('node:http');
 const crypto = require('node:crypto');
+const IM = require('./imessage.cjs');
+const AM = require('./applemail.cjs');
 const { spawn, execFile } = require('node:child_process');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -165,6 +167,7 @@ async function copySelection() {
 }
 
 const SCREEN_TOKEN = crypto.randomBytes(24).toString('base64url');
+const openDiskSettings = () => spawn('open', ['x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles'], { stdio: 'ignore' }).on('error', () => {});
 const openScreenSettings = () => spawn('open', ['x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture'], { stdio: 'ignore' }).on('error', () => {});
 
 async function grabScreen() {
@@ -176,9 +179,46 @@ async function grabScreen() {
   return src && !src.thumbnail.isEmpty() ? src.thumbnail.toJPEG(82) : null;
 }
 
+function serveMessages(url, res) {
+  if (!IM.canRead()) { openDiskSettings(); res.writeHead(403); return res.end(); }
+  try {
+    const hours = Math.min(168, Math.max(1, Number(url.searchParams.get('hours')) || 14));
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify(url.searchParams.has('stats') ? IM.stats() : IM.recent(hours)));
+  } catch (e) { insLog('messages failed: ' + e.message); res.writeHead(500); res.end(); }
+}
+
+const readBody = (req) => new Promise((resolve) => { let b = ''; req.on('data', (c) => { b += c; }); req.on('end', () => { try { resolve(JSON.parse(b || '{}')); } catch { resolve({}); } }); });
+
+async function serveMail(url, req, res) {
+  const json = (o, code = 200) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
+  try {
+    if (url.pathname === '/mail/draft' && req.method === 'POST') {
+      const err = await AM.draft(await readBody(req));
+      if (err) { insLog('mail draft failed: ' + err); res.writeHead(/not allowed|-1743/i.test(err) ? 403 : 500); return res.end(); }
+      return json({ ok: true });
+    }
+    const state = AM.access();
+    if (state === 'denied') { openDiskSettings(); res.writeHead(403); return res.end(); }
+    if (state === 'none') return json(url.searchParams.has('stats') ? { accounts: [] } : []);
+    if (url.pathname === '/mail/message') {
+      const raw = AM.message(Number(url.searchParams.get('id')));
+      if (!raw) { res.writeHead(404); return res.end(); }
+      res.writeHead(200, { 'content-type': 'message/rfc822' }); return res.end(raw);
+    }
+    if (url.searchParams.has('stats')) return json({ accounts: AM.accounts() });
+    const hours = Math.min(720, Math.max(1, Number(url.searchParams.get('hours')) || 24));
+    return json(AM.recent({ account: url.searchParams.get('account') || '', hours, limit: Math.min(100, Number(url.searchParams.get('limit')) || 40) }));
+  } catch (e) { insLog('mail failed: ' + e.message); res.writeHead(500); res.end(); }
+}
+
 function startScreenServer() {
   const server = http.createServer(async (req, res) => {
-    if (req.url !== '/screen' || req.headers.authorization !== `Bearer ${SCREEN_TOKEN}`) { res.writeHead(404); return res.end(); }
+    const url = new URL(req.url, 'http://x');
+    if (req.headers.authorization !== `Bearer ${SCREEN_TOKEN}`) { res.writeHead(404); return res.end(); }
+    if (url.pathname === '/messages') return serveMessages(url, res);
+    if (url.pathname.startsWith('/mail')) return serveMail(url, req, res);
+    if (url.pathname !== '/screen') { res.writeHead(404); return res.end(); }
     if (systemPreferences.getMediaAccessStatus('screen') !== 'granted') {
       try { await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 1, height: 1 } }); } catch {}
       openScreenSettings();
@@ -211,6 +251,7 @@ function setupTray() {
     { type: 'separator' },
     { label: 'Set up dictation (Accessibility)…', click: setupDictation },
     { label: 'Let Brok see your screen…', click: openScreenSettings },
+    { label: 'Let Brok read your messages…', click: openDiskSettings },
     { type: 'separator' },
     { label: 'Quit Brok mascot', click: () => app.quit() },
   ]));
