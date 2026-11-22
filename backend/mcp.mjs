@@ -18,6 +18,8 @@ import * as SK from './skills.mjs';
 import * as SEC from './secrets.mjs';
 import * as F from './files.mjs';
 import * as AT from './attention.mjs';
+import * as BX from './box.mjs';
+import * as HO from './handoff.mjs';
 
 const tokens = new Map(); // token -> agentId
 export function urlFor(agentId, port) {
@@ -84,6 +86,15 @@ const TOOLS = [
   { name: 'draft_email', description: "Write an email draft for the user. Direct accounts: saved to the account's Drafts folder (visible in their mail app everywhere). Apple Mail accounts: opens a compose window. Never sends; the user sends it themselves. To reply, pass reply_to with the email id and it threads correctly.",
     inputSchema: { type: 'object', required: ['body'], properties: { reply_to: str('Optional: id of the email being answered'), account: str('Address to write from (needed for a new email when several are connected)'), to: str('Recipient(s); defaults to the sender when replying'), cc: str('Optional'), subject: str('Optional when replying'), body: str('Plain text body') } },
     run: (a, x) => EM.draft(x) },
+  { name: 'request_takeover', description: "Hand your computer to the user for a step only a human can do: logging in, a captcha, a 2FA or verification code, a payment confirmation, or a cookie or consent wall you cannot get past. Leave the browser on the exact page first. Pass one short instruction of what they should do (for example: Log in to X with your account). Waits until they press Done, then returns; take a fresh look at the page before continuing. Never ask for passwords in chat instead.",
+    inputSchema: { type: 'object', required: ['instruction'], properties: { instruction: str('One short sentence telling the user what to do on your computer') } },
+    run: async (a, x) => {
+      if (!(await BX.status(a))?.vncUrl) return 'Your computer is not running, so the user cannot take over. Ask them with ask_user instead.';
+      const how = await HO.request(a, String(x.instruction || 'Please finish this step on my computer.').slice(0, 300));
+      return how === 'handed_back' ? 'The user finished and handed your computer back. Look at the page again before you continue.'
+        : how === 'dismissed' ? 'The user dismissed the request without taking over. Do not ask again for this step; tell them what is blocked and stop.'
+        : 'The user did not take over in time. Tell them briefly what is blocked and stop.';
+    } },
   { name: 'see_screen', description: "Take a screenshot of the user's screen and look at it. Use only when the user asks you to look at, read, check or help with something on their screen (for example: what's this error, look at my screen, what do you think of this page). Never use it on your own initiative.",
     inputSchema: { type: 'object', properties: {} },
     run: async () => `Screenshot of the user's screen, taken just now:\n${V.imageMarker(await V.captureScreen())}` },

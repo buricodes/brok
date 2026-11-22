@@ -77,7 +77,7 @@ H('ListDeletedGrokBotAgentIds', () => ({}));
 import * as T from './transcript.mjs';
 import * as E from './engine.mjs';
 
-const liveState = id => ({ agentId: id, isRunning: T.isLive(id), updatedAtMs: BigInt(now()), staleAfterMs: 120000n });
+const liveState = id => { const ho = HO.current(id); return { agentId: id, isRunning: T.isLive(id), updatedAtMs: BigInt(now()), staleAfterMs: 120000n, ...(ho ? { boxHandoffRequestId: ho.requestId, boxHandoffInstruction: ho.instruction } : {}) }; };
 H('ListGrokBotTranscriptEntries', req => ({
   entries: T.list(req.agentId, Number(req.beforeSeq || 0), req.limit).reverse().map(T.toWire), generation: T.GENERATION, updatedSeqLocked: true }));
 
@@ -172,6 +172,7 @@ H('GetGrokBotUserProfile', () => ({ profile: {} }));
 D('GetSandAccessStatus', () => ({ state: 1, blockReason: 1, canSkipOnboarding: true, billingBrand: 2 }));
 D('GetSandUsageStatus', () => ({ usagePercent: 0, hasAvailableUsage: true, hasNonZeroIncludedLimit: true, grokPlanLabel: 'Brok Local', billingBrand: 2 }));
 D('GetCurrentPeriodUsage', () => ({ enabled: false }));
+H('EndGrokBotBoxHandoff', req => ({ dispatched: HO.end(req.agentId, req.requestId, req.trigger) }));
 D('GetGrokBotUsageBreakdown', () => ({ breakdown: { case: 'billedCents', value: U.breakdown().billedCents } }));
 D('GetUserPrivacyMode', () => ({ privacyMode: 2, accountPrivacyMode: 2 }));
 D('GetHardLimit', () => ({}));
@@ -269,4 +270,5 @@ handle('AiService/TextToSpeech', async req => { const t0 = now(); const r = awai
 // ---- secrets -------------------------------------------------------------------------------------------
 import * as SEC from './secrets.mjs';
 import * as U from './usage.mjs';
+import * as HO from './handoff.mjs';
 H('SubmitGrokBotSecret', req => ({ accepted: SEC.submit(req.entryId, req.value) }));

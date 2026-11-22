@@ -38,7 +38,8 @@ export function agents() {
 }
 export const claudeBin = () => process.env.BROK_CLAUDE || agents().claude;
 // Env for agent processes: subscription login by default, API key if the user gave one.
-export const agentEnv = () => ({});
+export const agentEnv = () => (cfg.claudeConfigDir ? { CLAUDE_CONFIG_DIR: cfg.claudeConfigDir } : {});
+export const claudeHome = () => cfg.claudeConfigDir || path.join(os.homedir(), '.claude');
 
 // 'claude' (Claude Code) or 'api' (any provider key + model). Explicit choice wins; else Claude Code if installed.
 export const apiReady = () => !!cfg.apiModel && (!!cfg.apiKey || cfg.apiProvider === 'ollama');

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { db, save, now } from './store.mjs';
+import * as C from './config.mjs';
 
 const PRICES = [
   [/fable-5-2|mythos-5-2/, 8, 40, 0.2],
@@ -74,7 +75,7 @@ function checkSpike(agentId) {
 
 export function backfill() {
   if (db.usageBackfilled) return 0;
-  const root = path.join(os.homedir(), '.claude/projects');
+  const root = path.join(C.claudeHome(), 'projects');
   let n = 0;
   for (const agentId of Object.keys(db.agents)) {
     const dir = path.join(root, path.join(os.homedir(), 'Library/Application Support/Brok/bots', agentId).replace(/[^a-zA-Z0-9]/g, '-'));

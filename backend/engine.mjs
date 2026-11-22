@@ -19,6 +19,7 @@ import * as ASK from './asks.mjs';
 import * as FORM from './forms.mjs';
 import * as SEC from './secrets.mjs';
 import * as U from './usage.mjs';
+import * as HO from './handoff.mjs';
 
 import { WORK } from './skills.mjs';
 // Bundled browser tool, run with Brok's own Node (the background service has no node/npx on PATH).
@@ -32,7 +33,8 @@ const CHROME_PROMPT = `You can also drive the user's own Google Chrome (their re
 function boxPrompt(agentId) {
   return `You also have your own computer: a Linux desktop with Chromium that the user can watch live in your Computer tab. ` +
     `Use your browser tools (mcp__browser__*) for anything on the web that needs a real browser (logging in, clicking, forms, reading dynamic pages). ` +
-    `For a shell inside your computer run: ${BX.shellPrefix(agentId)} '<command>'. Your Mac tools (shell, files) still work on the user's Mac.`;
+    `For a shell inside your computer run: ${BX.shellPrefix(agentId)} '<command>'. Your Mac tools (shell, files) still work on the user's Mac. ` +
+    'If a site needs a human (login, captcha, 2FA code, payment confirmation), leave the browser on that page and call request_takeover; the user does it on your screen and hands it back.';
 }
 
 function systemPrompt(agent) {
@@ -168,7 +170,7 @@ function startClaude(agentId, agent, text, state, box, fresh) {
   T.setLive(agentId, true);
 
   let cur = null;            // streaming assistant message row
-  let said = '', result = null;
+  let said = '', result = null, model = '';
   const started = now(), source = U.sourceOf(text, fresh);
   const tools = new Map();   // tool_use id -> row
   let buf = '';
@@ -195,17 +197,18 @@ function startClaude(agentId, agent, text, state, box, fresh) {
         T.update(agentId, tools.get(c.tool_use_id), { status: c.is_error ? 'failed' : 'completed', result: out.slice(0, 4000) });
       }
     }
+    if (ev.type === 'system' && ev.subtype === 'init' && ev.model) model = ev.model;
     if (ev.type === 'result') result = ev;
     if (ev.type === 'result' && ev.is_error && !ev.result?.length) { T.append(agentId, { kind: 'notice', text: 'The Bot hit an error: ' + (ev.subtype || 'unknown') }); failAlert(agentId); }
   };
   child.stdout.on('data', d => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 1); if (line.trim()) try { onEvent(JSON.parse(line)); } catch {} } });
   let err = ''; child.stderr.on('data', d => { err += d; });
   child.on('close', code => {
-    finishText(); A.expireFor(agentId); ASK.cancel(agentId); FORM.cancel(agentId); SEC.cancel(agentId);
+    finishText(); A.expireFor(agentId); ASK.cancel(agentId); FORM.cancel(agentId); SEC.cancel(agentId); HO.cancel(agentId);
     for (const row of tools.values()) if (row.body.status === 'pending') T.update(agentId, row, { status: code ? 'failed' : 'completed' });
     if (code && code !== 130 && err.trim()) { T.append(agentId, { kind: 'notice', text: 'Claude Code exited: ' + err.trim().split('\n').slice(-1)[0] }); failAlert(agentId); }
     const ok = !code || code === 130;
-    if (result) { const u = result.usage || {}; U.record({ agentId, source, costUsd: result.total_cost_usd || 0, input: u.input_tokens || 0, cacheRead: u.cache_read_input_tokens || 0, cacheWrite: u.cache_creation_input_tokens || 0, output: u.output_tokens || 0, ms: now() - started, ok }); }
+    if (result) { const u = result.usage || {}; U.record({ agentId, source, costUsd: fresh ? result.total_cost_usd || 0 : U.priceUsd(model, u), input: u.input_tokens || 0, cacheRead: u.cache_read_input_tokens || 0, cacheWrite: u.cache_creation_input_tokens || 0, output: u.output_tokens || 0, ms: now() - started, ok }); }
     finish(agentId, state, ok, said);
   });
 }
@@ -233,7 +236,7 @@ function runApiTurn(agentId, agent, text, state, box, fresh) {
     onToolDone: (row, ok, out) => T.update(agentId, row, { status: ok ? 'completed' : 'failed', result: String(out).slice(0, 4000) }),
   }).then(() => true, e => { if (!ac.signal.aborted) { T.append(agentId, { kind: 'notice', text: 'The Bot hit an error: ' + e.message }); failAlert(agentId); } return false; })
     .then(ok => {
-      finishText(); A.expireFor(agentId); ASK.cancel(agentId); FORM.cancel(agentId); SEC.cancel(agentId);
+      finishText(); A.expireFor(agentId); ASK.cancel(agentId); FORM.cancel(agentId); SEC.cancel(agentId); HO.cancel(agentId);
       // keep history bounded, cutting only at user turns so tool calls stay paired
       while (history.length > 80) { const i = history.findIndex((m, k) => k > 0 && m.role === 'user' && typeof m.content === 'string'); if (i <= 0) break; history.splice(0, i); }
       save();

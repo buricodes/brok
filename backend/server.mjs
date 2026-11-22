@@ -124,7 +124,8 @@ async function brokRoute(req, res, p, body) {
     if (p === '/brok/font.woff2') { const f = path.join(path.dirname(PROTO), '../renderer/assets/X-VF-C7NyO54W.woff2'); res.writeHead(fs.existsSync(f) ? 200 : 404, { 'content-type': 'font/woff2' }); return fs.existsSync(f) ? fs.createReadStream(f).pipe(res) : res.end(); }
     if (p.startsWith('/brok/box/')) log(new Date().toISOString(), 'BOX', req.url);
     if (p.startsWith('/brok/box/')) { const BX = await import('./box.mjs'); const id = new URL(req.url, 'http://x').searchParams.get('id') || '';
-      const st = id ? await BX.status(id, p.endsWith('/ensureForeverBox')) : null; return json(st ? { agentId: id, ...st } : null); }
+      const st = id ? await BX.status(id, p.endsWith('/ensureForeverBox')) : null; const ho = st && (await import('./handoff.mjs')).current(id);
+      return json(st ? { agentId: id, ...st, ...(ho ? { handoff: ho } : {}) } : null); }
     if (p === '/brok/providers') return json((await import('./apiagent.mjs')).PROVIDERS);
     if (p === '/brok/stt-token') return json({ token: await (await import('./elevenlabs.mjs')).realtimeToken().catch(() => '') });
     if (p === '/brok/alerts') return json({ alerts: (await import('./mcp.mjs')).recentAlerts(new URL(req.url, 'http://x').searchParams.get('after')) });
