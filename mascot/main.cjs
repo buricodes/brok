@@ -3,6 +3,7 @@ const http = require('node:http');
 const crypto = require('node:crypto');
 const IM = require('./imessage.cjs');
 const AM = require('./applemail.cjs');
+const AN = require('./applenotes.cjs');
 const { spawn, execFile } = require('node:child_process');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -11,6 +12,8 @@ const os = require('node:os');
 const insLog = (m) => { try { fs.appendFileSync(path.join(os.homedir(), 'Brok/flow-insert.log'), new Date().toString() + ' ' + m + '\n'); } catch {} };
 let keytap = null;
 try { keytap = require(path.join(__dirname, 'keytap.node')); } catch (e) { insLog('keytap load failed: ' + e.message); }
+let brokkit = null;
+try { brokkit = require(path.join(__dirname, 'brokkit.node')); } catch (e) { insLog('brokkit load failed: ' + e.message); }
 
 // TCC grants Accessibility/Input Monitoring per binary, and attributes anything INSIDE an .app bundle to the
 // bundle itself. So the key-posting helpers must live standalone, outside the bundle, to be granted on their own.
@@ -212,12 +215,43 @@ async function serveMail(url, req, res) {
   } catch (e) { insLog('mail failed: ' + e.message); res.writeHead(500); res.end(); }
 }
 
+const PIM_KIND = { events: 'calendar', addEvent: 'calendar', reminders: 'reminders', addReminder: 'reminders', completeReminder: 'reminders', contacts: 'contacts' };
+const PIM_PANE = { calendar: 'Privacy_Calendars', reminders: 'Privacy_Reminders', contacts: 'Privacy_Contacts', notes: 'Privacy_Automation' };
+const kit = (op, args = {}) => JSON.parse(brokkit.call(op, JSON.stringify(args)));
+const openPane = (kind) => spawn('/usr/bin/open', [`x-apple.systempreferences:com.apple.preference.security?${PIM_PANE[kind]}`], { detached: true, stdio: 'ignore' }).unref();
+async function pimAccess(kind) {
+  let st = kit('access', { kind }).status;
+  if (st === 'notDetermined') {
+    kit('request', { kind });
+    for (let i = 0; i < 120 && st === 'notDetermined'; i++) { await new Promise((r) => setTimeout(r, 500)); st = kit('access', { kind }).status; }
+  }
+  return st;
+}
+async function servePim(req, res) {
+  const json = (o, code = 200) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
+  try {
+    const { op, args = {} } = await readBody(req);
+    if (op === 'notes') {
+      const r = await AN.notes(args);
+      if (r && r.denied) { openPane('notes'); return json({ denied: 'notes' }, 403); }
+      return json(r);
+    }
+    const kind = op === 'calendars' ? (args.kind === 'reminders' ? 'reminders' : 'calendar') : PIM_KIND[op];
+    if (!kind) return json({ error: 'Unknown operation.' }, 400);
+    if (!brokkit) return json({ error: 'The calendar helper is missing from the notch app.' }, 500);
+    const st = await pimAccess(kind);
+    if (st !== 'granted') { openPane(kind); return json({ denied: kind, status: st }, 403); }
+    return json(kit(op, args));
+  } catch (e) { insLog('pim failed: ' + e.message); json({ error: e.message }, 500); }
+}
+
 function startScreenServer() {
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x');
     if (req.headers.authorization !== `Bearer ${SCREEN_TOKEN}`) { res.writeHead(404); return res.end(); }
     if (url.pathname === '/messages') return serveMessages(url, res);
     if (url.pathname.startsWith('/mail')) return serveMail(url, req, res);
+    if (url.pathname === '/pim' && req.method === 'POST') return servePim(req, res);
     if (url.pathname !== '/screen') { res.writeHead(404); return res.end(); }
     if (systemPreferences.getMediaAccessStatus('screen') !== 'granted') {
       try { await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 1, height: 1 } }); } catch {}

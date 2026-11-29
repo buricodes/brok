@@ -22,6 +22,7 @@ import * as BR from './brain.mjs';
 import * as BX from './box.mjs';
 import * as HO from './handoff.mjs';
 import * as IN from './inbox.mjs';
+import * as PIM from './pim.mjs';
 
 const tokens = new Map(); // token -> agentId
 export function urlFor(agentId, port) {
@@ -176,6 +177,7 @@ const TOOLS = [
       hooks.sendToBot?.(target.id, x.message, a); BR.pulse(a, target.id); return `Sent to ${target.name}.`;
     } },
 ];
+TOOLS.push(...PIM.TOOLS);
 
 export const pushAlert = (botId, botName, title, message, extra) => AT.pushAlert({ botId, botName, title: String(title || ''), message: String(message || ''), ...(extra || {}) });
 export const recentAlerts = AT.recentAlerts;

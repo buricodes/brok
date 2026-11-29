@@ -1,0 +1,262 @@
+#import <Foundation/Foundation.h>
+#import <EventKit/EventKit.h>
+#import <Contacts/Contacts.h>
+#include <node_api.h>
+
+static EKEventStore *gStore = nil;
+static BOOL gStoreReady = NO;
+
+static BOOL granted(EKEntityType t) {
+  NSInteger s = [EKEventStore authorizationStatusForEntityType:t];
+  return s == 3;
+}
+
+static EKEventStore *store() {
+  BOOL ready = granted(EKEntityTypeEvent) || granted(EKEntityTypeReminder);
+  if (!gStore || (ready && !gStoreReady)) { gStore = [EKEventStore new]; gStoreReady = ready; }
+  return gStore;
+}
+
+static NSString *statusName(NSInteger s, BOOL contacts) {
+  switch (s) {
+    case 0: return @"notDetermined";
+    case 1: return @"restricted";
+    case 2: return @"denied";
+    case 3: return @"granted";
+    case 4: return contacts ? @"granted" : @"writeOnly";
+    default: return @"unknown";
+  }
+}
+
+static NSNumber *ms(NSDate *d) { return d ? @((long long)(d.timeIntervalSince1970 * 1000)) : (NSNumber *)[NSNull null]; }
+static NSDate *dateOf(id v) { return [v isKindOfClass:[NSNumber class]] ? [NSDate dateWithTimeIntervalSince1970:[v doubleValue] / 1000.0] : nil; }
+static NSString *str(id v) { return [v isKindOfClass:[NSString class]] ? v : nil; }
+static NSString *clip(NSString *s, NSUInteger n) { if (!s) return @""; return s.length > n ? [[s substringToIndex:n] stringByAppendingString:@"…"] : s; }
+
+static NSArray<EKCalendar *> *calendarsNamed(EKEntityType t, NSString *name) {
+  if (!name.length) return nil;
+  NSMutableArray *out = [NSMutableArray array];
+  for (EKCalendar *c in [store() calendarsForEntityType:t]) if ([c.title caseInsensitiveCompare:name] == NSOrderedSame) [out addObject:c];
+  return out;
+}
+
+static EKCalendar *writableCalendar(EKEntityType t, NSString *name) {
+  for (EKCalendar *c in calendarsNamed(t, name) ?: @[]) if (c.allowsContentModifications) return c;
+  return t == EKEntityTypeEvent ? store().defaultCalendarForNewEvents : store().defaultCalendarForNewReminders;
+}
+
+static id opAccess(NSDictionary *a) {
+  NSString *k = str(a[@"kind"]);
+  if ([k isEqualToString:@"contacts"]) return @{ @"status": statusName([CNContactStore authorizationStatusForEntityType:CNEntityTypeContacts], YES) };
+  EKEntityType t = [k isEqualToString:@"reminders"] ? EKEntityTypeReminder : EKEntityTypeEvent;
+  return @{ @"status": statusName([EKEventStore authorizationStatusForEntityType:t], NO) };
+}
+
+static id opRequest(NSDictionary *a) {
+  NSString *k = str(a[@"kind"]);
+  if ([k isEqualToString:@"contacts"]) { [[CNContactStore new] requestAccessForEntityType:CNEntityTypeContacts completionHandler:^(BOOL g, NSError *e) {}]; return @{ @"ok": @YES }; }
+  BOOL rem = [k isEqualToString:@"reminders"];
+  if (@available(macOS 14.0, *)) {
+    if (rem) [store() requestFullAccessToRemindersWithCompletion:^(BOOL g, NSError *e) {}];
+    else [store() requestFullAccessToEventsWithCompletion:^(BOOL g, NSError *e) {}];
+  } else {
+    [store() requestAccessToEntityType:rem ? EKEntityTypeReminder : EKEntityTypeEvent completion:^(BOOL g, NSError *e) {}];
+  }
+  return @{ @"ok": @YES };
+}
+
+static id opCalendars(NSDictionary *a) {
+  EKEntityType t = [str(a[@"kind"]) isEqualToString:@"reminders"] ? EKEntityTypeReminder : EKEntityTypeEvent;
+  NSMutableArray *out = [NSMutableArray array];
+  for (EKCalendar *c in [store() calendarsForEntityType:t])
+    [out addObject:@{ @"title": c.title ?: @"", @"account": c.source.title ?: @"", @"writable": @(c.allowsContentModifications) }];
+  return out;
+}
+
+static id opEvents(NSDictionary *a) {
+  NSDate *from = dateOf(a[@"from"]) ?: [NSDate date];
+  NSDate *to = dateOf(a[@"to"]) ?: [from dateByAddingTimeInterval:86400];
+  NSArray *cals = calendarsNamed(EKEntityTypeEvent, str(a[@"calendar"]));
+  if (cals && !cals.count) return @{ @"error": @"No calendar with that name." };
+  NSPredicate *p = [store() predicateForEventsWithStartDate:from endDate:to calendars:cals];
+  NSArray *evs = [[store() eventsMatchingPredicate:p] sortedArrayUsingSelector:@selector(compareStartDateWithEvent:)];
+  NSString *q = str(a[@"query"]).lowercaseString;
+  NSMutableArray *out = [NSMutableArray array];
+  for (EKEvent *e in evs) {
+    if (q.length && ![[NSString stringWithFormat:@"%@ %@ %@", e.title ?: @"", e.location ?: @"", e.notes ?: @""].lowercaseString containsString:q]) continue;
+    NSMutableArray *who = [NSMutableArray array];
+    for (EKParticipant *pp in e.attendees ?: @[]) if (pp.name.length) [who addObject:pp.name];
+    [out addObject:@{ @"id": e.eventIdentifier ?: @"", @"title": e.title ?: @"", @"start": ms(e.startDate), @"end": ms(e.endDate), @"allDay": @(e.allDay),
+      @"calendar": e.calendar.title ?: @"", @"location": e.location ?: @"", @"notes": clip(e.notes, 300), @"url": e.URL.absoluteString ?: @"",
+      @"repeats": @(e.hasRecurrenceRules), @"attendees": who }];
+    if (out.count >= 300) break;
+  }
+  return out;
+}
+
+static id opAddEvent(NSDictionary *a) {
+  NSDate *start = dateOf(a[@"start"]);
+  if (!str(a[@"title"]).length || !start) return @{ @"error": @"A title and a start time are needed." };
+  EKEvent *e = [EKEvent eventWithEventStore:store()];
+  e.title = a[@"title"];
+  e.allDay = [a[@"allDay"] boolValue];
+  e.startDate = start;
+  e.endDate = dateOf(a[@"end"]) ?: [start dateByAddingTimeInterval:e.allDay ? 86400 : 3600];
+  if (str(a[@"location"]).length) e.location = a[@"location"];
+  if (str(a[@"notes"]).length) e.notes = a[@"notes"];
+  e.calendar = writableCalendar(EKEntityTypeEvent, str(a[@"calendar"]));
+  if (!e.calendar) return @{ @"error": @"No calendar to add events to." };
+  if ([a[@"alertMinutes"] isKindOfClass:[NSNumber class]]) [e addAlarm:[EKAlarm alarmWithRelativeOffset:-60.0 * [a[@"alertMinutes"] doubleValue]]];
+  NSError *err = nil;
+  if (![store() saveEvent:e span:EKSpanThisEvent commit:YES error:&err]) return @{ @"error": err.localizedDescription ?: @"Could not save the event." };
+  return @{ @"id": e.eventIdentifier ?: @"", @"calendar": e.calendar.title ?: @"" };
+}
+
+static NSArray *fetchReminders(NSPredicate *p) {
+  __block NSArray *out = @[];
+  dispatch_semaphore_t sem = dispatch_semaphore_create(0);
+  [store() fetchRemindersMatchingPredicate:p completion:^(NSArray<EKReminder *> *r) { out = r ?: @[]; dispatch_semaphore_signal(sem); }];
+  dispatch_semaphore_wait(sem, dispatch_time(DISPATCH_TIME_NOW, 20 * NSEC_PER_SEC));
+  return out;
+}
+
+static NSDictionary *reminderJSON(EKReminder *r) {
+  NSDateComponents *c = r.dueDateComponents;
+  NSDate *due = c ? [[NSCalendar currentCalendar] dateFromComponents:c] : nil;
+  BOOL timed = c && c.hour != NSDateComponentUndefined;
+  return @{ @"id": r.calendarItemIdentifier ?: @"", @"title": r.title ?: @"", @"list": r.calendar.title ?: @"", @"due": ms(due), @"dueHasTime": @(timed),
+    @"completed": @(r.completed), @"completedAt": ms(r.completionDate), @"priority": @(r.priority), @"notes": clip(r.notes, 300) };
+}
+
+static id opReminders(NSDictionary *a) {
+  NSArray *cals = calendarsNamed(EKEntityTypeReminder, str(a[@"list"]));
+  if (cals && !cals.count) return @{ @"error": @"No reminders list with that name." };
+  BOOL done = [a[@"includeCompleted"] boolValue];
+  NSPredicate *p = done ? [store() predicateForCompletedRemindersWithCompletionDateStarting:[NSDate dateWithTimeIntervalSinceNow:-14 * 86400] ending:nil calendars:cals]
+                        : [store() predicateForIncompleteRemindersWithDueDateStarting:nil ending:nil calendars:cals];
+  NSMutableArray *rows = [NSMutableArray array];
+  NSString *q = str(a[@"query"]).lowercaseString;
+  for (EKReminder *r in fetchReminders(p)) {
+    if (q.length && ![[NSString stringWithFormat:@"%@ %@", r.title ?: @"", r.notes ?: @""].lowercaseString containsString:q]) continue;
+    [rows addObject:reminderJSON(r)];
+  }
+  if (done) {
+    NSPredicate *open = [store() predicateForIncompleteRemindersWithDueDateStarting:nil ending:nil calendars:cals];
+    for (EKReminder *r in fetchReminders(open)) {
+      if (q.length && ![[NSString stringWithFormat:@"%@ %@", r.title ?: @"", r.notes ?: @""].lowercaseString containsString:q]) continue;
+      [rows addObject:reminderJSON(r)];
+    }
+  }
+  [rows sortUsingComparator:^NSComparisonResult(NSDictionary *x, NSDictionary *y) {
+    BOOL nx = x[@"due"] == [NSNull null], ny = y[@"due"] == [NSNull null];
+    if (nx != ny) return nx ? NSOrderedDescending : NSOrderedAscending;
+    if (nx) return [x[@"title"] compare:y[@"title"]];
+    return [x[@"due"] compare:y[@"due"]];
+  }];
+  return rows.count > 300 ? [rows subarrayWithRange:NSMakeRange(0, 300)] : rows;
+}
+
+static id opAddReminder(NSDictionary *a) {
+  if (!str(a[@"title"]).length) return @{ @"error": @"A title is needed." };
+  EKReminder *r = [EKReminder reminderWithEventStore:store()];
+  r.title = a[@"title"];
+  if (str(a[@"notes"]).length) r.notes = a[@"notes"];
+  if ([a[@"priority"] isKindOfClass:[NSNumber class]]) r.priority = [a[@"priority"] integerValue];
+  r.calendar = writableCalendar(EKEntityTypeReminder, str(a[@"list"]));
+  if (!r.calendar) return @{ @"error": @"No reminders list to add to." };
+  NSDate *due = dateOf(a[@"due"]);
+  if (due) {
+    BOOL timed = ![a[@"dueHasTime"] isKindOfClass:[NSNumber class]] || [a[@"dueHasTime"] boolValue];
+    NSCalendarUnit u = NSCalendarUnitYear | NSCalendarUnitMonth | NSCalendarUnitDay | (timed ? NSCalendarUnitHour | NSCalendarUnitMinute : 0);
+    NSDateComponents *c = [[NSCalendar currentCalendar] components:u fromDate:due];
+    c.timeZone = timed ? [NSTimeZone localTimeZone] : nil;
+    r.dueDateComponents = c;
+    if (timed) [r addAlarm:[EKAlarm alarmWithAbsoluteDate:due]];
+  }
+  NSError *err = nil;
+  if (![store() saveReminder:r commit:YES error:&err]) return @{ @"error": err.localizedDescription ?: @"Could not save the reminder." };
+  return reminderJSON(r);
+}
+
+static id opCompleteReminder(NSDictionary *a) {
+  EKCalendarItem *it = str(a[@"id"]).length ? [store() calendarItemWithIdentifier:a[@"id"]] : nil;
+  if (![it isKindOfClass:[EKReminder class]]) return @{ @"error": @"No reminder with that id." };
+  EKReminder *r = (EKReminder *)it;
+  r.completed = a[@"completed"] ? [a[@"completed"] boolValue] : YES;
+  NSError *err = nil;
+  if (![store() saveReminder:r commit:YES error:&err]) return @{ @"error": err.localizedDescription ?: @"Could not update the reminder." };
+  return reminderJSON(r);
+}
+
+static id opContacts(NSDictionary *a) {
+  NSString *q = [str(a[@"query"]) stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+  if (!q.length) return @{ @"error": @"Say who to look for." };
+  CNContactStore *cs = [CNContactStore new];
+  NSArray *keys = @[ [CNContactFormatter descriptorForRequiredKeysForStyle:CNContactFormatterStyleFullName], CNContactOrganizationNameKey, CNContactJobTitleKey,
+    CNContactPhoneNumbersKey, CNContactEmailAddressesKey, CNContactBirthdayKey, CNContactNicknameKey, CNContactPostalAddressesKey ];
+  NSPredicate *p;
+  NSString *digits = [[q componentsSeparatedByCharactersInSet:[NSCharacterSet decimalDigitCharacterSet].invertedSet] componentsJoinedByString:@""];
+  if ([q containsString:@"@"]) p = [CNContact predicateForContactsMatchingEmailAddress:q];
+  else if (digits.length >= 5 && digits.length * 2 >= q.length) p = [CNContact predicateForContactsMatchingPhoneNumber:[CNPhoneNumber phoneNumberWithStringValue:q]];
+  else p = [CNContact predicateForContactsMatchingName:q];
+  NSError *err = nil;
+  NSArray *found = [cs unifiedContactsMatchingPredicate:p keysToFetch:keys error:&err];
+  if (err) return @{ @"error": err.localizedDescription ?: @"Could not search contacts." };
+  NSMutableArray *out = [NSMutableArray array];
+  for (CNContact *c in found) {
+    NSMutableArray *phones = [NSMutableArray array], *emails = [NSMutableArray array], *addrs = [NSMutableArray array];
+    for (CNLabeledValue *v in c.phoneNumbers) [phones addObject:@{ @"label": [CNLabeledValue localizedStringForLabel:v.label ?: @""] ?: @"", @"value": ((CNPhoneNumber *)v.value).stringValue ?: @"" }];
+    for (CNLabeledValue *v in c.emailAddresses) [emails addObject:@{ @"label": [CNLabeledValue localizedStringForLabel:v.label ?: @""] ?: @"", @"value": v.value ?: @"" }];
+    for (CNLabeledValue *v in c.postalAddresses) [addrs addObject:[[CNPostalAddressFormatter stringFromPostalAddress:v.value style:CNPostalAddressFormatterStyleMailingAddress] stringByReplacingOccurrencesOfString:@"\n" withString:@", "] ?: @""];
+    NSDateComponents *b = c.birthday;
+    NSString *bday = b ? (b.year != NSDateComponentUndefined ? [NSString stringWithFormat:@"%04ld-%02ld-%02ld", (long)b.year, (long)b.month, (long)b.day] : [NSString stringWithFormat:@"--%02ld-%02ld", (long)b.month, (long)b.day]) : @"";
+    [out addObject:@{ @"name": [CNContactFormatter stringFromContact:c style:CNContactFormatterStyleFullName] ?: c.organizationName ?: @"", @"nickname": c.nickname ?: @"",
+      @"organisation": c.organizationName ?: @"", @"jobTitle": c.jobTitle ?: @"", @"phones": phones, @"emails": emails, @"addresses": addrs, @"birthday": bday }];
+    if (out.count >= 25) break;
+  }
+  return out;
+}
+
+static napi_value Call(napi_env env, napi_callback_info info) {
+  size_t argc = 2; napi_value argv[2];
+  napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
+  char opBuf[64] = {0}; size_t opLen = 0;
+  if (argc > 0) napi_get_value_string_utf8(env, argv[0], opBuf, sizeof opBuf, &opLen);
+  NSString *json = @"{}";
+  if (argc > 1) {
+    size_t len = 0; napi_get_value_string_utf8(env, argv[1], NULL, 0, &len);
+    char *buf = (char *)malloc(len + 1); napi_get_value_string_utf8(env, argv[1], buf, len + 1, &len);
+    json = [[NSString alloc] initWithBytes:buf length:len encoding:NSUTF8StringEncoding] ?: @"{}"; free(buf);
+  }
+  NSString *result = @"null";
+  @autoreleasepool {
+    id args = [NSJSONSerialization JSONObjectWithData:[json dataUsingEncoding:NSUTF8StringEncoding] options:0 error:nil];
+    NSDictionary *a = [args isKindOfClass:[NSDictionary class]] ? args : @{};
+    NSString *op = [NSString stringWithUTF8String:opBuf];
+    id r = nil;
+    @try {
+      if ([op isEqualToString:@"access"]) r = opAccess(a);
+      else if ([op isEqualToString:@"request"]) r = opRequest(a);
+      else if ([op isEqualToString:@"calendars"]) r = opCalendars(a);
+      else if ([op isEqualToString:@"events"]) r = opEvents(a);
+      else if ([op isEqualToString:@"addEvent"]) r = opAddEvent(a);
+      else if ([op isEqualToString:@"reminders"]) r = opReminders(a);
+      else if ([op isEqualToString:@"addReminder"]) r = opAddReminder(a);
+      else if ([op isEqualToString:@"completeReminder"]) r = opCompleteReminder(a);
+      else if ([op isEqualToString:@"contacts"]) r = opContacts(a);
+      else r = @{ @"error": @"Unknown operation." };
+    } @catch (NSException *ex) { r = @{ @"error": ex.reason ?: @"Failed." }; }
+    NSData *d = [NSJSONSerialization dataWithJSONObject:r options:0 error:nil];
+    if (d) result = [[NSString alloc] initWithData:d encoding:NSUTF8StringEncoding];
+  }
+  napi_value out; napi_create_string_utf8(env, result.UTF8String, NAPI_AUTO_LENGTH, &out);
+  return out;
+}
+
+static napi_value Init(napi_env env, napi_value exports) {
+  napi_value fn; napi_create_function(env, "call", NAPI_AUTO_LENGTH, Call, NULL, &fn);
+  napi_set_named_property(env, exports, "call", fn);
+  return exports;
+}
+
+NAPI_MODULE(NODE_GYP_MODULE_NAME, Init)

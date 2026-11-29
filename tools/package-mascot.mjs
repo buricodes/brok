@@ -7,7 +7,7 @@ const stage = path.join(root, 'build-mascot');
 fs.rmSync(stage, { recursive: true, force: true });
 fs.mkdirSync(stage, { recursive: true });
 
-for (const f of ['main.cjs', 'imessage.cjs', 'applemail.cjs', 'preload.cjs', 'index.html', 'mascot.js', 'brok.png', 'ptt-tap', 'flow-insert', 'keytap.node']) {
+for (const f of ['main.cjs', 'imessage.cjs', 'applemail.cjs', 'applenotes.cjs', 'preload.cjs', 'index.html', 'mascot.js', 'brok.png', 'ptt-tap', 'flow-insert', 'keytap.node', 'brokkit.node']) {
   fs.copyFileSync(path.join(root, 'mascot', f), path.join(stage, f));
 }
 fs.chmodSync(path.join(stage, 'ptt-tap'), 0o755);
@@ -24,6 +24,12 @@ const [appPath] = await packager({
   extendInfo: {
     LSUIElement: true,
     NSMicrophoneUsageDescription: 'Brok uses the microphone so you can talk to it.',
+    NSCalendarsFullAccessUsageDescription: 'Brok reads and adds events when you ask your Bots about your calendar.',
+    NSCalendarsUsageDescription: 'Brok reads and adds events when you ask your Bots about your calendar.',
+    NSRemindersFullAccessUsageDescription: 'Brok reads, adds and ticks off reminders when you ask your Bots.',
+    NSRemindersUsageDescription: 'Brok reads, adds and ticks off reminders when you ask your Bots.',
+    NSContactsUsageDescription: 'Brok looks up people in your contacts when you ask your Bots.',
+    NSAppleEventsUsageDescription: 'Brok uses Notes and Mail when you ask your Bots to.',
   },
 });
 const final = path.join(out, 'Brok.app');
@@ -39,7 +45,7 @@ function sign(target, deep = false) {
 if (fs.existsSync(kc)) {
   execSync(`security unlock-keychain -p brokpass "${kc}"`, { stdio: 'inherit' });
   const res = path.join(final, 'Contents/Resources/app');
-  for (const b of ['ptt-tap', 'flow-insert', 'keytap.node']) sign(path.join(res, b));
+  for (const b of ['ptt-tap', 'flow-insert', 'keytap.node', 'brokkit.node']) sign(path.join(res, b));
   // Deep-sign so the nested Electron frameworks and helper apps are validly signed too. Without this the
   // bundle fails deep validation, so TCC cannot validate the running process and Accessibility grants never
   // take effect (the toggle shows on but AXIsProcessTrusted stays false). The verify below gates bad builds.

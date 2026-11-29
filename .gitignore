@@ -37,6 +37,8 @@ mascot/flow-insert
 mascot/brok.png
 mascot/keytap.node
 mascot/native/keytap/build/
+mascot/brokkit.node
+mascot/native/brokkit/build/
 
 # os cruft
 .DS_Store
