@@ -147,9 +147,9 @@ function failAlert(agentId) {
 
 let lastLimitAlert = 0;
 function limitAlert(agentId) {
-  const lim = (db.accountLimits ?? {})[AC.currentId()]; if (!lim) return;
+  const acct = AC.accountFor(agentId), lim = (db.accountLimits ?? {})[acct]; if (!lim) return;
   T.append(agentId, { kind: 'notice', text: `Out of Claude usage on this account: ${lim.message} Switch account in Brok setup to keep going.` });
-  IN.add({ botId: agentId, section: 'errors', title: 'Out of Claude usage', message: lim.message, key: `limit:${AC.currentId()}` });
+  IN.add({ botId: agentId, section: 'errors', title: 'Out of Claude usage', message: lim.message, key: `limit:${acct}` });
   if (now() - lastLimitAlert < 30 * 60_000) return;
   lastLimitAlert = now();
   MCPT.pushAlert(agentId, db.agents[agentId]?.name || 'Brok', '', 'My Claude account is out of usage for now, so I had to stop. You can switch account in Brok setup.');
@@ -182,10 +182,10 @@ function startClaude(agentId, agent, text, state, box, fresh) {
   if (C.get().useChrome) args.push('--chrome');
   if (agent.sessionId && !fresh) args.push('--resume', agent.sessionId);
   if (db.settings.mainAgentId === agent.id) args.push('--model', process.env.BROK_MANAGER_MODEL || 'sonnet');
-  else if (MODELS.includes(agent.model)) args.push('--model', agent.model);
+  else if (MODELS.includes(agent.model || C.get().botModel)) args.push('--model', agent.model || C.get().botModel);
   const bin = C.claudeBin();
   if (!bin) { T.append(tx, { kind: 'notice', text: 'No agent found. Install Claude Code (or add an Anthropic API key) in Brok setup.' }); failAlert(agentId); running.set(agentId, state); return finish(agentId, state, false); }
-  const child = spawn(bin, args, { cwd, env: { ...process.env, CLAUDECODE: '', MCP_TOOL_TIMEOUT: '86400000', ...C.agentEnv(), ...SEC.load(agentId) }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(bin, args, { cwd, env: { ...process.env, CLAUDECODE: '', MCP_TOOL_TIMEOUT: '86400000', ...AC.envFor(agentId), ...SEC.load(agentId) }, stdio: ['ignore', 'pipe', 'pipe'] });
   state.child = child; running.set(agentId, state);
   T.setLive(agentId, true);
 
@@ -229,8 +229,8 @@ function startClaude(agentId, agent, text, state, box, fresh) {
     for (const row of tools.values()) if (row.body.status === 'pending') T.update(tx, row, { status: code ? 'failed' : 'completed' });
     if (code && code !== 130 && err.trim()) { T.append(tx, { kind: 'notice', text: 'Claude Code exited: ' + err.trim().split('\n').slice(-1)[0] }); failAlert(agentId); }
     const ok = !code || code === 130;
-    if (result && AC.noteResult(result.result, ok && !result.is_error)) limitAlert(agentId);
-    if (result) { const u = result.usage || {}; U.record({ agentId, source, account: AC.currentId(), costUsd: fresh ? result.total_cost_usd || 0 : U.priceUsd(model, u), input: u.input_tokens || 0, cacheRead: u.cache_read_input_tokens || 0, cacheWrite: u.cache_creation_input_tokens || 0, output: u.output_tokens || 0, ms: now() - started, ok }); }
+    if (result && AC.noteResult(result.result, ok && !result.is_error, AC.accountFor(agentId))) limitAlert(agentId);
+    if (result) { const u = result.usage || {}; U.record({ agentId, source, account: AC.accountFor(agentId), costUsd: fresh ? result.total_cost_usd || 0 : U.priceUsd(model, u), input: u.input_tokens || 0, cacheRead: u.cache_read_input_tokens || 0, cacheWrite: u.cache_creation_input_tokens || 0, output: u.output_tokens || 0, ms: now() - started, ok }); }
     finish(agentId, state, ok, said);
   });
 }

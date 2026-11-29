@@ -5,7 +5,7 @@ app="$HOME/Applications/Brok Bot.app/Contents/Resources/backend"
 if [[ ! -d "$app" ]]; then echo "installed app backend not found at: $app" >&2; exit 1; fi
 changed=0
 deps=0
-for f in "$root"/backend/*.mjs "$root"/backend/*.json "$root"/backend/*.html; do
+for f in "$root"/backend/*.mjs "$root"/backend/*.json "$root"/backend/*.html "$root"/backend/*.js; do
   [[ -e "$f" ]] || continue
   b="$(basename "$f")"
   case "$b" in schema.mjs|probe.mjs) continue;; esac

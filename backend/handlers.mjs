@@ -187,7 +187,7 @@ D('GetMe', me);
 D('UpdateUserName', req => { db.settings.firstName = req.firstName; db.settings.lastName = req.lastName; save(); return {}; });
 H('GetGrokBotUserProfile', () => ({ profile: {} }));
 D('GetSandAccessStatus', () => ({ state: 1, blockReason: 1, canSkipOnboarding: true, billingBrand: 2 }));
-D('GetSandUsageStatus', () => ({ usagePercent: 0, hasAvailableUsage: true, hasNonZeroIncludedLimit: true, grokPlanLabel: 'Brok Local', billingBrand: 2 }));
+D('GetSandUsageStatus', () => { const s = ACC.menuStatus(); return { usagePercent: s.percent, hasAvailableUsage: !s.out, hasNonZeroIncludedLimit: true, grokPlanLabel: s.name, billingBrand: 2 }; });
 D('GetCurrentPeriodUsage', () => ({ enabled: false }));
 H('EndGrokBotBoxHandoff', req => ({ dispatched: HO.end(req.agentId, req.requestId, req.trigger) }));
 D('GetGrokBotUsageBreakdown', () => ({ breakdown: { case: 'billedCents', value: U.breakdown().billedCents } }));
@@ -287,6 +287,7 @@ handle('AiService/TextToSpeech', async req => { const t0 = now(); const r = awai
 // ---- secrets -------------------------------------------------------------------------------------------
 import * as SEC from './secrets.mjs';
 import * as U from './usage.mjs';
+import * as ACC from './accounts.mjs';
 import * as HO from './handoff.mjs';
 import * as BK from './backup.mjs';
 import * as ROOMS from './rooms.mjs';

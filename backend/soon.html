@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Brok</title>
+<style>
+@font-face { font-family: XVF; src: url(/brok/font.woff2) format('woff2'); font-weight: 100 900; }
+* { box-sizing: border-box; } html,body { height:100%; margin:0; background:#121212; color:#f5f5f5; font:14px/20px XVF,-apple-system,system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+main { height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:32px 40px; gap:10px; }
+.face { width:84px; height:84px; border-radius:50%; display:flex; align-items:center; justify-content:center; margin-bottom:10px;
+  background:radial-gradient(115% 115% at 35% 28%, #f06aa8 0%, #e63f8f 46%, #cf2e78 100%); box-shadow:0 4px 22px rgba(206,46,120,.5); animation:blob 6s ease-in-out infinite, bob 4s ease-in-out infinite; }
+.eyes { display:flex; gap:12px; margin-top:-4px; animation:look 7s ease-in-out infinite; }
+.eye { width:12px; height:22px; border-radius:50%; background:#151515; transform:rotate(-11deg); animation:blink 5.4s infinite; }
+@keyframes blob { 0%,100% { border-radius:50% } 50% { border-radius:47% 53% 52% 48% } }
+@keyframes bob { 0%,100% { translate:0 0 } 50% { translate:0 -4px } }
+@keyframes blink { 0%,95%,100% { transform:rotate(-11deg) scaleY(1) } 97.5% { transform:rotate(-11deg) scaleY(.1) } }
+@keyframes look { 0%,42%,100% { transform:translateX(0) } 55%,70% { transform:translateX(5px) } }
+h1 { font-size:19px; font-weight:500; margin:0; } p { margin:0; color:#f5f5f5a8; max-width:340px; overflow-wrap:anywhere; }
+</style></head>
+<body><main><div class="face"><span class="eyes"><i class="eye"></i><i class="eye"></i></span></div><h1 id="t">Coming soon</h1><p id="d">This part of Brok is not ready yet.</p></main>
+<script>
+const W = { mobile: ['Brok for mobile', 'Brok on your phone is coming soon. For now, Brok lives on this Mac.'],
+  help: ['Help', 'A Brok help centre is coming soon. Ask Brok in chat if you get stuck.'],
+  feedback: ['Feedback', 'Feedback is coming soon. For now, tell Brok in chat what you would like changed.'],
+  marketplace: ['Marketplace', 'Sharing Bots and plugins is coming soon.'] };
+const w = W[new URLSearchParams(location.search).get('what')];
+if (w) { document.getElementById('t').textContent = w[0]; document.getElementById('d').textContent = w[1]; document.title = w[0]; }
+</script></body></html>

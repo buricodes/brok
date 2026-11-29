@@ -70,10 +70,10 @@ export function startScheduler(fn, report) {
 const MAIL_POLL_MS = 5 * 60_000;
 let mailBusy = false;
 async function mailTick() {
-  if (mailBusy || outOfUsage()) return; mailBusy = true;
+  if (mailBusy) return; mailBusy = true;
   try {
     for (const r of Object.values(db.routines)) {
-      const m = r.isEnabled && db.agents[r.agentId] && r.schedule.match(EMAIL); if (!m) continue;
+      const m = r.isEnabled && db.agents[r.agentId] && !outOfUsage(r.agentId) && r.schedule.match(EMAIL); if (!m) continue;
       const since = r.lastMailAt ?? now();
       const fresh = await EM.newSince({ account: m[1], since });
       if (!fresh.length) continue;
@@ -106,11 +106,10 @@ export function wake() {
   save();
   return n;
 }
-const LIMIT_WAIT_MS = 60 * 60_000;
-const outOfUsage = () => { const l = (db.accountLimits ?? {})[AC.currentId()]; return !!l && now() - l.at < LIMIT_WAIT_MS; };
+const outOfUsage = agentId => AC.isOut(AC.accountFor(agentId));
 export function runNow(id, why = 'manual', extra = '') {
   const r = db.routines[id]; if (!r || !runTurn) return;
-  if (why !== 'manual' && outOfUsage()) { r.lastCheck = now(); save(); return; }
+  if (why !== 'manual' && outOfUsage(r.agentId)) { r.lastCheck = now(); save(); return; }
   const run = { id: rid('run_'), startedAt: now(), reason: why, status: 'running' };
   r.runs.push(run); r.lastCheck = now(); save(); changed(r.agentId);
   T.append(r.agentId, { kind: 'notice', text: `Running routine “${r.name}”` });

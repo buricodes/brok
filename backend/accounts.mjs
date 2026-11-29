@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawn, execFile } from 'node:child_process';
+import { spawn, execFile, execFileSync, spawnSync } from 'node:child_process';
 import { db, save, now, rid } from './store.mjs';
 import * as C from './config.mjs';
 
@@ -11,7 +11,23 @@ const BOT_DIRS = /Brok-bots-/;
 fs.mkdirSync(ROOT, { recursive: true });
 
 const env = dir => { const e = { ...process.env, CLAUDECODE: '' }; if (dir) e.CLAUDE_CONFIG_DIR = dir; else delete e.CLAUDE_CONFIG_DIR; return e; };
-const own = () => fs.readdirSync(ROOT, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name);
+const KEYCHAIN = 'Brok Claude Key';
+const keyMeta = () => (db.apiKeyAccounts ??= []);
+const isKey = id => keyMeta().some(k => k.id === id);
+const own = () => fs.readdirSync(ROOT, { withFileTypes: true }).filter(d => d.isDirectory() && !isKey(d.name)).map(d => d.name);
+const keyCache = new Map();
+function readKey(id) {
+  if (keyCache.has(id)) return keyCache.get(id);
+  let k = ''; try { k = execFileSync('/usr/bin/security', ['find-generic-password', '-s', KEYCHAIN, '-a', id, '-w'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch {}
+  if (k) keyCache.set(id, k);
+  return k;
+}
+C.setEnvExtra(() => { const id = currentId(); const k = isKey(id) && readKey(id); return k ? { ANTHROPIC_API_KEY: k } : {}; });
+const usable = id => id === 'default' || own().includes(id) || isKey(id) || (id === 'legacy' && currentId() === 'legacy');
+export const accountFor = agentId => { const a = db.agents[agentId]?.account; return a && usable(a) ? a : currentId(); };
+export const envFor = agentId => { const id = accountFor(agentId), d = dirOf(id), k = isKey(id) && readKey(id);
+  return { ...(d ? { CLAUDE_CONFIG_DIR: d } : {}), ...(k ? { ANTHROPIC_API_KEY: k } : {}) }; };
+export const isOut = id => { const l = (db.accountLimits ?? {})[id]; return !!l && now() - l.at < 3600_000; };
 const dirOf = id => id === 'default' ? null : id === 'legacy' ? C.get().claudeConfigDir || null : path.join(ROOT, id);
 export const currentId = () => {
   const d = C.get().claudeConfigDir; if (!d) return 'default';
@@ -54,6 +70,8 @@ export async function list() {
     const base = { id, current: id === cur, label, usdToday: +todayUsd(id).toFixed(2), limit: (db.accountLimits ?? {})[id] || null };
     return { ...base, kind: id === 'default' ? 'default' : id === 'legacy' ? 'legacy' : 'brok', status: await authStatus(id) };
   }));
+  for (const k of keyMeta()) rows.push({ id: k.id, current: k.id === cur, label: (db.accountLabels ?? {})[k.id] || k.label || null, usdToday: +todayUsd(k.id).toFixed(2), limit: (db.accountLimits ?? {})[k.id] || null,
+    kind: 'key', last4: k.last4, status: { loggedIn: !!readKey(k.id), method: 'API key' } });
   return { accounts: rows, mode: C.mode(), plan: C.get().subscriptionKind || 'local', signingIn: [...signing.keys()] };
 }
 
@@ -77,21 +95,33 @@ export async function usage() {
   const out = await Promise.all(ids.map(async id => [id, (await authStatus(id)).loggedIn ? await planUsage(id) : null]));
   return Object.fromEntries(out);
 }
+export function menuStatus() {
+  const id = currentId(), key = keyMeta().find(k => k.id === id);
+  const st = statusCache.get(id)?.v, use = usageCache.get(id)?.v;
+  if (!key) { if (!st || now() - statusCache.get(id).at > 60_000) authStatus(id).then(s => s.loggedIn && planUsage(id)).catch(() => {});
+    else if (st.loggedIn && (!use || now() - usageCache.get(id).at > 120_000)) planUsage(id).catch(() => {}); }
+  const name = (db.accountLabels ?? {})[id] || (key ? key.label || `API key ending ${key.last4}` : st?.email || (id === 'default' ? 'This Mac' : 'Claude account'));
+  const percent = key ? 0 : Math.max(0, ...(use || []).map(u => u.percent));
+  const limit = (db.accountLimits ?? {})[id];
+  return { name, percent: Math.min(100, percent), out: !!(limit && now() - limit.at < 3600_000) };
+}
 export function cancelSignIn(id) { signing.get(id)?.kill(); }
 
-function copySessions(fromDir, toDir) {
+const projectKey = agentId => '-' + String(agentId).replace(/[^A-Za-z0-9]/g, '-');
+function copySessions(fromDir, toDir, agentId) {
   const src = path.join(fromDir || DEFAULT_DIR, 'projects'), dst = path.join(toDir || DEFAULT_DIR, 'projects');
   if (!fs.existsSync(src) || src === dst) return 0;
   let n = 0;
-  for (const d of fs.readdirSync(src).filter(d => BOT_DIRS.test(d))) {
+  for (const d of fs.readdirSync(src).filter(d => BOT_DIRS.test(d) && (!agentId || d.endsWith(projectKey(agentId))))) {
     fs.cpSync(path.join(src, d), path.join(dst, d), { recursive: true, force: false, errorOnExist: false }); n++;
   }
   return n;
 }
 
 export async function select(id) {
-  if (id !== 'default' && !own().includes(id)) throw new Error('Unknown account');
-  if (!(await authStatus(id)).loggedIn) throw new Error('That account is not signed in');
+  if (id !== 'default' && !own().includes(id) && !isKey(id)) throw new Error('Unknown account');
+  if (isKey(id) ? !readKey(id) : !(await authStatus(id)).loggedIn) throw new Error(isKey(id) ? 'That key is missing from the Keychain' : 'That account is not signed in');
+  if (isKey(id)) fs.mkdirSync(dirOf(id), { recursive: true });
   const from = C.get().claudeConfigDir || null, to = dirOf(id);
   const copied = copySessions(from, to);
   C.set({ claudeConfigDir: to || '', agentMode: 'claude', subscriptionKind: 'local' });
@@ -99,18 +129,57 @@ export async function select(id) {
 }
 
 export async function remove(id) {
-  if (!own().includes(id)) throw new Error('Only accounts added in Brok can be removed here');
   if (currentId() === id) throw new Error('Switch the bots to another account first');
+  for (const a of Object.values(db.agents)) if (a.account === id) delete a.account;
+  if (isKey(id)) {
+    spawnSync('/usr/bin/security', ['delete-generic-password', '-s', KEYCHAIN, '-a', id], { stdio: 'ignore' });
+    keyCache.delete(id); db.apiKeyAccounts = keyMeta().filter(k => k.id !== id); if (db.accountLabels) delete db.accountLabels[id]; save();
+    fs.rmSync(dirOf(id), { recursive: true, force: true }); return;
+  }
+  if (!own().includes(id)) throw new Error('Only accounts added in Brok can be removed here');
   const bin = C.claudeBin();
   if (bin) await new Promise(res => execFile(bin, ['auth', 'logout'], { env: env(dirOf(id)), timeout: 15_000 }, () => res()));
   fs.rmSync(dirOf(id), { recursive: true, force: true });
   statusCache.delete(id); if (db.accountLabels) delete db.accountLabels[id]; save();
 }
+export async function addKey(key, label) {
+  const k = String(key || '').trim();
+  if (!/^sk-ant-[A-Za-z0-9_-]{20,}$/.test(k)) throw new Error('That does not look like an Anthropic API key. It starts with sk-ant-.');
+  if (keyMeta().some(m => readKey(m.id) === k)) throw new Error('That key is already saved.');
+  const r = await fetch('https://api.anthropic.com/v1/models?limit=1', { headers: { 'x-api-key': k, 'anthropic-version': '2023-06-01' }, signal: AbortSignal.timeout(15_000) }).catch(() => null);
+  if (!r) throw new Error('Could not reach Anthropic to check the key. Try again.');
+  if (r.status === 401 || r.status === 403) throw new Error('Anthropic did not accept that key.');
+  const id = rid('key_');
+  spawnSync('/usr/bin/security', ['-i'], { input: `add-generic-password -U -s "${KEYCHAIN}" -a ${id} -w ${k}\n` });
+  keyCache.delete(id);
+  if (readKey(id) !== k) throw new Error('Could not save the key in the Keychain.');
+  fs.mkdirSync(dirOf(id), { recursive: true });
+  keyMeta().push({ id, label: String(label || '').trim().slice(0, 40) || null, last4: k.slice(-4), addedAt: now() }); save();
+  return id;
+}
+export async function setBot(agentId, id) {
+  const a = db.agents[agentId]; if (!a) throw new Error('No such bot');
+  if (id) {
+    if (!usable(id)) throw new Error('Unknown account');
+    if (isKey(id) ? !readKey(id) : !(await authStatus(id)).loggedIn) throw new Error(isKey(id) ? 'That key is missing from the Keychain' : 'That account is not signed in');
+  }
+  const from = dirOf(accountFor(agentId));
+  a.account = id && id !== currentId() ? id : undefined;
+  const to = dirOf(accountFor(agentId));
+  if (to) fs.mkdirSync(to, { recursive: true });
+  copySessions(from, to, agentId); save();
+}
+const shortName = r => (db.accountLabels ?? {})[r.id] || (r.kind === 'key' ? (r.label || `key ${r.last4}`) : r.status.email ? r.status.email.split('@')[0] : r.id === 'default' ? 'this Mac' : 'Claude');
+export async function choices() {
+  const { accounts } = await list();
+  return accounts.filter(r => r.status.loggedIn).map(r => ({ id: r.id, current: r.current, short: shortName(r),
+    name: r.kind === 'key' ? `API key ${r.label ? r.label + ' ' : ''}ending ${r.last4}` : `Subscription, ${r.status.email || shortName(r)}` }));
+}
 export function rename(id, label) { (db.accountLabels ??= {})[id] = String(label || '').slice(0, 40); save(); }
 
-const LIMIT = /(hit|reached)[^.\n]*\blimit\b[^\n]*/i;
-export function noteResult(text, ok) {
-  const id = currentId(), lim = (db.accountLimits ??= {});
+const LIMIT = /(hit|reached)[^.\n]*\blimit\b[^\n]*|credit balance is too low[^\n]*/i;
+export function noteResult(text, ok, id = currentId()) {
+  const lim = (db.accountLimits ??= {});
   const m = typeof text === 'string' && text.match(LIMIT);
   if (m) { lim[id] = { message: m[0].trim().slice(0, 240), at: now() }; save(); return lim[id]; }
   if (ok && lim[id]) { delete lim[id]; save(); }

@@ -15,7 +15,7 @@ fs.chmodSync(path.join(stage, 'flow-insert'), 0o755);
 fs.writeFileSync(path.join(stage, 'package.json'), JSON.stringify({ name: 'brok-mascot', version: '1.0.0', productName: 'Brok', main: 'main.cjs' }, null, 2));
 
 const { packager } = await import(path.join(root, 'shell/node_modules/@electron/packager/dist/index.js'));
-const out = path.join(root, 'dist');
+const out = path.join(root, 'dist.noindex');
 fs.rmSync(path.join(out, 'Brok-darwin-arm64'), { recursive: true, force: true });
 const [appPath] = await packager({
   dir: stage, name: 'Brok', executableName: 'Brok', out, overwrite: true,

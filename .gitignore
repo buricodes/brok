@@ -5,6 +5,7 @@ shell/
 
 # build artifacts and packaged apps
 dist/
+dist.noindex/
 build/
 build-mascot/
 
@@ -46,3 +47,4 @@ CLAUDE.md
 ROADMAP.md
 RE_PROTOCOL.md
 PAID_FEATURES.md
+HANDOVER.md
