@@ -1,4 +1,5 @@
 import { db, save, now, rid } from './store.mjs';
+import * as BR from './brain.mjs';
 
 const MAX = 300;
 const COLLAPSE_MS = 24 * 60 * 60_000;
@@ -16,6 +17,7 @@ export function add({ botId, section, title = '', message = '', key = null, leve
   }
   const item = { id: rid('in_'), at: t, botId, botName: name, section, title, message: String(message).slice(0, 2000), key, level, count: 1, read: false };
   items().unshift(item);
+  BR.pulse(botId, 'hub:inbox');
   if (items().length > MAX) items().length = MAX;
   save(); return item;
 }

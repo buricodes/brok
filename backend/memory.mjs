@@ -1,5 +1,6 @@
 import { db, save, now, rid } from './store.mjs';
 import * as T from './transcript.mjs';
+import * as BR from './brain.mjs';
 
 const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const refresh = () => { for (const id of Object.keys(db.agents)) T.emitStateChanged(id, ['memories']); };
@@ -9,6 +10,7 @@ export const confirmed = () => db.memories.filter((m) => m.status !== 'proposed'
 export function propose(agentId, fact, userAsked = false) {
   const text = String(fact || '').trim();
   if (!text) return 'Nothing to remember.';
+  BR.pulse(agentId, 'hub:you');
   const dup = db.memories.find((m) => same(m.text, text));
   if (dup) return dup.status === 'proposed' ? 'Already suggested, waiting for the user.' : 'Already remembered.';
   if ((db.memoryRejects ??= []).some((r) => same(r, text))) return 'The user already chose not to remember this. Do not suggest it again.';

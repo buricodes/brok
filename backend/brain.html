@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Brain</title>
+<style>
+@font-face { font-family: XVF; src: url(/brok/font.woff2) format('woff2'); font-weight: 100 900; }
+:root { --text:#f5f5f5; --dim:#f5f5f5a8; --faint:#f5f5f566; --line:#ffffff14; --blue:#1884fc; }
+* { box-sizing: border-box; }
+html,body { margin:0; height:100%; overflow:hidden; background:#121212; color:var(--text); font:14px/20px XVF,-apple-system,system-ui,sans-serif; -webkit-font-smoothing:antialiased; user-select:none; }
+#sky { position:fixed; inset:0; background:radial-gradient(120% 70% at 50% 120%, #3a2a1a 0%, #1d1915 35%, #121212 70%); }
+canvas { position:fixed; inset:0; width:100%; height:100%; cursor:grab; } canvas.drag { cursor:grabbing; } canvas.point { cursor:pointer; }
+#layer { position:fixed; inset:0; pointer-events:none; }
+header { position:fixed; left:32px; top:28px; pointer-events:none; } h1 { font-size:17px; font-weight:500; margin:0 0 4px; } header p { margin:0; color:var(--dim); font-size:13px; }
+#stats { margin-top:8px; display:flex; gap:12px; color:var(--faint); font-size:12px; }
+.pill { z-index:1; position:absolute; transform:translate(-50%,-50%); background:#1f1f1fe6; border:.5px solid var(--line); color:var(--text); font-size:12px; font-weight:500; padding:3px 9px; border-radius:7px; white-space:nowrap; transition:opacity .2s; }
+.pill.small { font-size:11px; padding:2px 7px; color:var(--dim); }
+.bot { z-index:2; position:absolute; width:40px; height:40px; transform:translate(-50%,-50%); }
+.bot .ring { position:absolute; inset:-6px; border-radius:50%; background:radial-gradient(circle, var(--c) 0%, transparent 70%); opacity:.35; }
+.bot.on .ring { animation:beat 1.4s ease-in-out infinite; }
+@keyframes beat { 0%,100% { transform:scale(.9); opacity:.35; } 50% { transform:scale(1.5); opacity:.8; } }
+.bot .face { position:absolute; inset:3px; } .bot .face svg { position:absolute; left:50%; top:50%; width:153.333%; height:153.333%; transform:translate(-50%,-50%); }
+.bot .dot { position:absolute; inset:8px; border-radius:50%; background:var(--c); box-shadow:0 0 14px var(--c); }
+.bot .nm { position:absolute; left:50%; top:44px; transform:translateX(-50%); font-size:11px; color:var(--dim); white-space:nowrap; }
+.bot.listen .ring { opacity:1; background:radial-gradient(circle, #ffffff 0%, transparent 68%); animation:beat .9s ease-in-out infinite; }
+#card .mic { display:flex; align-items:center; gap:10px; margin-top:8px; } #card .lvl { flex:1; height:4px; border-radius:2px; background:#ffffff14; overflow:hidden; } #card .lvl i { display:block; height:100%; width:0; background:#f5f5f5; transition:width .08s; }
+#card button { border:0; border-radius:999px; padding:5px 12px; font:inherit; font-size:13px; font-weight:500; cursor:pointer; background:#ffffff14; color:var(--text); } #card button.go { background:#f5f5f5; color:#121212; }
+.bot.on .nm::after { content:' · working'; color:#00ba69; }
+#card { position:fixed; left:32px; bottom:28px; max-width:360px; background:#1f1f1ff2; border:.5px solid var(--line); border-radius:14px; padding:12px 14px; display:none; pointer-events:auto; }
+#card b { font-weight:600; } #card .k { font-size:11px; color:var(--faint); text-transform:uppercase; letter-spacing:.04em; } #card .d { color:var(--dim); margin-top:4px; white-space:pre-wrap; max-height:140px; overflow:hidden; }
+#hint { position:fixed; right:28px; top:30px; color:var(--faint); font-size:12px; pointer-events:none; }
+#ask { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); width:min(520px, calc(100% - 64px)); display:flex; align-items:center; gap:8px; background:#1f1f1fe6; border:.5px solid var(--line); border-radius:999px; padding:6px 6px 6px 16px; backdrop-filter:blur(10px); }
+#ask input { flex:1; min-width:0; background:none; border:0; outline:none; color:var(--text); font:inherit; }
+#ask input::placeholder { color:var(--faint); }
+#ask .b { width:34px; height:34px; flex:none; border-radius:50%; border:0; display:grid; place-items:center; cursor:pointer; background:#ffffff14; color:var(--text); }
+#ask .b.rec { background:#f5f5f5; color:#121212; }
+#ask .b svg { width:16px; height:16px; }
+#ask.busy { opacity:.7; }
+#card { bottom:84px !important; }
+</style></head>
+<body>
+<div id="sky"></div>
+<canvas id="c"></canvas>
+<div id="layer"></div>
+<header><h1>Brain</h1><p>Everything your Bots know, and how it connects.</p><div id="stats"></div></header>
+<div id="card"></div>
+<div id="ask"><input id="q" placeholder="Ask the brain anything…" autocomplete="off"><button class="b" id="mic" title="Hold to ask by voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+<div id="hint">Click a Bot and speak to give it a job</div>
+<script>
+const COLORS = { blue:'#1884fc', green:'#00ba69', orange:'#ff8a00', red:'#ff4d4f', purple:'#8b5cf6', pink:'#ec4899', yellow:'#f5c400', teal:'#14b8a6' };
+const TINT = { memory:'#8fb8ff', routine:'#ffb35c', note:'#c9c9c9', item:'#e6e6e6', hub:'#ffffff', room:'#f0abfc' };
+const KIND = { memory:'Memory', routine:'Routine', note:'Inbox', item:'Library', hub:'Topic', room:'Room', bot:'Bot' };
+const REST = { team:120, hub:60, leaf:20, cross:34 }, PULL = { team:.6, hub:.7, leaf:1, cross:.25 };
+const CHARGE = { bot:420, hub:120, room:120 };
+const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
+const cv = document.getElementById('c'), g = cv.getContext('2d'), layer = document.getElementById('layer'), card = document.getElementById('card');
+let W = 0, H = 0, DPR = 1;
+let steps = [], glow = null, glowUntil = 0, lastVer = '', fly = null;
+let nodes = [], links = [], byId = new Map(), adj = new Map(), alpha = 1, running = new Set(), pulses = [], since = 0;
+const cam = { x:0, y:0, z:1, a:0 };
+let FACES = {};
+try { FACES = JSON.parse(localStorage.getItem('brokFaces') || '{}'); } catch {}
+window.setFaces = f => { FACES = f || {}; try { localStorage.setItem('brokFaces', JSON.stringify(FACES)); } catch {} for (const n of nodes) if (n.type === 'bot') n.el = null; buildDom(); };
+
+function resize() { DPR = devicePixelRatio || 1; W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; }
+addEventListener('resize', resize); resize();
+
+const toScreen = (x, y) => { const c = Math.cos(cam.a), s = Math.sin(cam.a); return [W / 2 + cam.x + (x * c - y * s) * cam.z, H / 2 + cam.y + (x * s + y * c) * cam.z]; };
+const toWorld = (sx, sy) => { const c = Math.cos(-cam.a), s = Math.sin(-cam.a); const x = (sx - W / 2 - cam.x) / cam.z, y = (sy - H / 2 - cam.y) / cam.z; return [x * c - y * s, x * s + y * c]; };
+const radius = n => n.type === 'bot' ? 20 : n.type === 'hub' || n.type === 'room' ? 3.6 : 1.9;
+
+function ingest(data) {
+  const old = byId;
+  byId = new Map(); adj = new Map();
+  const bots = data.nodes.filter(n => n.type === 'bot');
+  nodes = data.nodes.map(n => {
+    const o = old.get(n.id);
+    if (o) { Object.assign(o, n); byId.set(n.id, o); return o; }
+    const m = { ...n, vx:0, vy:0, born: old.size ? performance.now() : 0 };
+    if (n.type === 'bot') { const i = bots.indexOf(n), a = i / bots.length * Math.PI * 2; m.x = n.main ? 0 : Math.cos(a) * 240; m.y = n.main ? 0 : Math.sin(a) * 240; }
+    byId.set(n.id, m); return m;
+  });
+  links = data.links.map(l => ({ ...l, s: byId.get(l.source), t: byId.get(l.target) })).filter(l => l.s && l.t);
+  for (const n of nodes) n.deg = 0;
+  for (const l of links) { l.s.deg++; l.t.deg++; }
+  for (const l of links) { (adj.get(l.s.id) || adj.set(l.s.id, []).get(l.s.id)).push(l.t); (adj.get(l.t.id) || adj.set(l.t.id, []).get(l.t.id)).push(l.s); }
+  for (let pass = 0; pass < 4; pass++) for (const n of nodes) if (n.x === undefined) {
+    const p = (adj.get(n.id) || []).find(q => q.x !== undefined);
+    if (p || pass === 3) { const b = p || { x:0, y:0 }; n.x = b.x + (Math.random() - .5) * 60; n.y = b.y + (Math.random() - .5) * 60; }
+  }
+  alpha = Math.max(alpha, old.size ? .4 : 1);
+  const count = t => nodes.filter(n => n.type === t).length;
+  document.getElementById('stats').innerHTML = [[count('bot'), 'Bots'], [count('memory'), 'memories'], [count('item'), 'library items'], [count('routine'), 'routines'], [count('note'), 'updates']].filter(([n]) => n).map(([n, l]) => `<span>${n} ${l}</span>`).join('');
+  buildDom();
+}
+
+function buildDom() {
+  for (const n of nodes) {
+    if (n.el) continue;
+    if (n.type === 'bot') {
+      const c = COLORS[n.color] || '#8b8b8b', el = document.createElement('div');
+      el.className = 'bot'; el.style.setProperty('--c', c);
+      el.innerHTML = `<div class="ring"></div>${FACES[n.id] ? `<div class="face">${FACES[n.id]}</div>` : '<div class="dot"></div>'}<div class="nm">${esc(n.name)}</div>`;
+      layer.querySelectorAll(`[data-id="${CSS.escape(n.id)}"]`).forEach(e => e.remove());
+      el.dataset.id = n.id; layer.appendChild(el); n.el = el;
+    } else if ((n.type === 'hub' && !n.quiet) || n.type === 'room') {
+      const el = document.createElement('div');
+      el.className = 'pill' + ((adj.get(n.id) || []).length < 4 ? ' small' : ''); el.textContent = n.name; el.dataset.id = n.id;
+      layer.appendChild(el); n.el = el;
+    }
+  }
+  const live = new Set(nodes.map(n => n.id));
+  layer.querySelectorAll('[data-id]').forEach(e => { if (!live.has(e.dataset.id)) e.remove(); });
+}
+
+function step() {
+  if (alpha < .02) alpha = .02; else alpha *= .985;
+  const N = nodes.length;
+  for (let i = 0; i < N; i++) {
+    const a = nodes[i], ca = CHARGE[a.type] || 18;
+    for (let j = i + 1; j < N; j++) {
+      const b = nodes[j]; let dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy;
+      if (d2 > 160000) continue; if (d2 < 1) { dx = Math.random() - .5; dy = Math.random() - .5; d2 = 1; }
+      const f = alpha * Math.sqrt(ca * (CHARGE[b.type] || 18)) / d2, fx = dx * f, fy = dy * f;
+      a.vx -= fx; a.vy -= fy; b.vx += fx; b.vy += fy;
+    }
+  }
+  for (const l of links) {
+    const dx = l.t.x + l.t.vx - l.s.x - l.s.vx, dy = l.t.y + l.t.vy - l.s.y - l.s.vy, d = Math.hypot(dx, dy) || 1;
+    const ds = l.s.deg, dt = l.t.deg, k = (d - REST[l.kind]) / d * alpha * PULL[l.kind] / Math.min(ds, dt), b = ds / (ds + dt);
+    l.t.vx -= dx * k * b; l.t.vy -= dy * k * b; l.s.vx += dx * k * (1 - b); l.s.vy += dy * k * (1 - b);
+  }
+  for (const n of nodes) {
+    if (n === drag?.node) { n.vx = n.vy = 0; continue; }
+    const gr = n.type === 'bot' ? .006 : .0035; n.vx -= n.x * gr * Math.max(alpha, .25); n.vy -= n.y * gr * Math.max(alpha, .25);
+    if (n.main) { n.vx -= n.x * .05; n.vy -= n.y * .05; }
+    if (alpha <= .021 && n.type !== 'bot') { n.vx += (Math.random() - .5) * .03; n.vy += (Math.random() - .5) * .03; }
+    n.vx *= .6; n.vy *= .6;
+    const sp = Math.hypot(n.vx, n.vy); if (sp > 40) { n.vx *= 40 / sp; n.vy *= 40 / sp; }
+    n.x += n.vx; n.y += n.vy;
+  }
+}
+
+let hover = null, picked = null;
+function draw(t) {
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
+  const focus = hover || picked, lit = glow && t < glowUntil;
+  const near = focus ? new Set([focus.id, ...(adj.get(focus.id) || []).map(n => n.id)]) : lit ? glow : null;
+  if (fly) { const k = Math.min(1, (t - fly.t0) / 900), e = 1 - Math.pow(1 - k, 3); cam.x = fly.x0 + (fly.x1 - fly.x0) * e; cam.y = fly.y0 + (fly.y1 - fly.y0) * e; cam.z = fly.z0 + (fly.z1 - fly.z0) * e; if (k >= 1) fly = null; }
+  g.lineWidth = .6;
+  for (const l of links) {
+    const [x1, y1] = toScreen(l.s.x, l.s.y), [x2, y2] = toScreen(l.t.x, l.t.y);
+    const lit = near && near.has(l.s.id) && near.has(l.t.id) && (!focus || l.s === focus || l.t === focus);
+    g.strokeStyle = lit ? 'rgba(255,255,255,.55)' : l.kind === 'team' ? 'rgba(255,255,255,.16)' : near ? 'rgba(255,255,255,.04)' : 'rgba(255,255,255,.11)';
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+  }
+  for (const n of nodes) {
+    if (n.type === 'bot') continue;
+    const [x, y] = toScreen(n.x, n.y), r = radius(n) * Math.min(1.6, Math.max(.7, cam.z));
+    g.globalAlpha = near && !near.has(n.id) ? .25 : n.type === 'note' ? .7 : .95;
+    g.fillStyle = TINT[n.type] || '#ddd';
+    g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    if (n.type === 'hub' || n.type === 'room') { g.globalAlpha *= .25; g.beginPath(); g.arc(x, y, r * 2.6, 0, 7); g.fill(); }
+    if (lit && !focus && glow.has(n.id)) { g.globalAlpha = .35 + .25 * Math.sin(t / 220); g.fillStyle = '#ffd27a'; g.beginPath(); g.arc(x, y, r * 3.2, 0, 7); g.fill(); }
+    if (n.born && t - n.born < 2600) { const k = (t - n.born) / 2600; g.globalAlpha = 1 - k; g.strokeStyle = '#ffd27a'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 3 + k * 26, 0, 7); g.stroke(); }
+  }
+  g.globalAlpha = 1;
+  for (const n of nodes) {
+    if (!n.el) continue;
+    const [x, y] = toScreen(n.x, n.y);
+    if (n.type === 'bot') { n.el.style.left = x + 'px'; n.el.style.top = y + 'px'; n.el.classList.toggle('on', running.has(n.id)); n.el.style.opacity = near && !near.has(n.id) ? .45 : 1; continue; }
+    const [cx, cy] = toScreen(0, 0), ux = x - cx, uy = y - cy, ul = Math.hypot(ux, uy) || 1, reach = 34 + n.el.offsetWidth / 2;
+    const px = x + ux / ul * reach, py = y + uy / ul * (reach * .6) - 6;
+    n.el.style.left = px + 'px'; n.el.style.top = py + 'px'; n.el.style.opacity = near && !near.has(n.id) ? .3 : 1;
+    g.strokeStyle = 'rgba(255,255,255,.28)'; g.lineWidth = .7; g.beginPath(); g.moveTo(x, y); g.lineTo(px, py); g.stroke();
+  }
+  steps = steps.filter(st => t - st.t0 < 7000 && st.bot && byId.get(st.bot.id) === st.bot);
+  g.font = '11px XVF, -apple-system, system-ui, sans-serif'; g.textBaseline = 'middle';
+  for (const st of steps) {
+    const k = (t - st.t0) / 7000, [bx, by] = toScreen(st.bot.x, st.bot.y), d = 34 + 46 * Math.min(1, k * 3);
+    const x = bx + Math.cos(st.ang) * d, y = by + Math.sin(st.ang) * d, a = k < .08 ? k / .08 : k > .75 ? (1 - k) / .25 : 1;
+    g.globalAlpha = a * .5; g.strokeStyle = '#ffd27a'; g.lineWidth = 1; g.beginPath(); g.moveTo(bx, by); g.lineTo(x, y); g.stroke();
+    g.globalAlpha = a; g.fillStyle = '#ffd27a'; g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill();
+    g.globalAlpha = a * .9; g.fillStyle = '#f5f5f5'; const left = Math.cos(st.ang) < 0;
+    g.textAlign = left ? 'right' : 'left'; g.fillText(st.label, x + (left ? -7 : 7), y);
+  }
+  g.textAlign = 'left';
+  pulses = pulses.filter(p => t - p.t0 < p.dur);
+  for (const p of pulses) {
+    const k = (t - p.t0) / p.dur, e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    const [x1, y1] = toScreen(p.a.x, p.a.y), [x2, y2] = toScreen(p.b.x, p.b.y);
+    g.strokeStyle = p.c; g.globalAlpha = .5 * (1 - k); g.lineWidth = 1.4; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+    for (let i = 0; i < 6; i++) {
+      const q = Math.max(0, e - i * .025), x = x1 + (x2 - x1) * q, y = y1 + (y2 - y1) * q;
+      g.globalAlpha = (1 - i / 6) * (1 - k * .3); g.fillStyle = p.c; g.beginPath(); g.arc(x, y, 3.2 - i * .4, 0, 7); g.fill();
+    }
+    g.globalAlpha = .35 * (1 - k); g.beginPath(); g.arc(x1 + (x2 - x1) * e, y1 + (y2 - y1) * e, 12, 0, 7); g.fill();
+  }
+  g.globalAlpha = 1;
+}
+
+function frame(t) { step(); if (!drag) cam.a += .00025; draw(t); requestAnimationFrame(frame); }
+
+function pickAt(sx, sy) {
+  let best = null, bd = 1e9;
+  for (const n of nodes) { const [x, y] = toScreen(n.x, n.y), d = Math.hypot(x - sx, y - sy), lim = n.type === 'bot' ? 24 : 9; if (d < lim && d < bd) { bd = d; best = n; } }
+  return best;
+}
+function showCard(n) {
+  picked = n;
+  if (!n) { card.style.display = 'none'; return; }
+  const links = (adj.get(n.id) || []).length;
+  const when = n.at ? new Date(n.at).toLocaleString('en-GB', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }) : '';
+  const detail = n.type === 'bot' ? (n.purpose || 'Bot') + (running.has(n.id) ? '\nWorking right now.' : '') : n.detail || '';
+  card.innerHTML = `<div class="k">${KIND[n.type] || ''}${when ? ' · ' + when : ''} · ${links} link${links === 1 ? '' : 's'}</div><b>${esc(n.name)}</b><div class="d">${esc(detail)}</div>`;
+  card.style.display = 'block';
+}
+
+let drag = null;
+cv.addEventListener('pointerdown', e => { const n = pickAt(e.clientX, e.clientY); drag = { node:n, x:e.clientX, y:e.clientY, moved:false }; cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); });
+cv.addEventListener('pointermove', e => {
+  if (drag) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+    if (drag.node) { const [x, y] = toWorld(e.clientX, e.clientY); drag.node.x = x; drag.node.y = y; alpha = Math.max(alpha, .3); }
+    else { cam.x += dx; cam.y += dy; drag.x = e.clientX; drag.y = e.clientY; }
+    return;
+  }
+  hover = pickAt(e.clientX, e.clientY); cv.classList.toggle('point', !!hover);
+});
+cv.addEventListener('pointerup', e => {
+  if (drag && !drag.moved) { const n = drag.node; if (n && n.type === 'bot') voiceFor(n); else { if (voice) cancelVoice(); if (!n) glow = null; showCard(n); } }
+  drag = null; cv.classList.remove('drag');
+});
+cv.addEventListener('pointerleave', () => { hover = null; });
+cv.addEventListener('wheel', e => {
+  e.preventDefault();
+  const [wx, wy] = toWorld(e.clientX, e.clientY), z = Math.min(4, Math.max(.3, cam.z * Math.exp(-e.deltaY * .0015)));
+  cam.z = z; const [sx, sy] = toScreen(wx, wy); cam.x += e.clientX - sx; cam.y += e.clientY - sy;
+}, { passive:false });
+
+const RPC = m => '/aiserver.v1.' + m;
+const rpc = (m, b) => fetch(RPC(m), { method:'POST', headers:{ 'content-type':'application/json' }, body:JSON.stringify(b) }).then(r => r.json());
+function b64(buf) { const b = new Uint8Array(buf); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); }
+async function recorder({ onLevel, autoStop = true }) {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio:true });
+  const chunks = [], rec = new MediaRecorder(stream, { mimeType:'audio/webm' });
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  const ac = new AudioContext(), an = ac.createAnalyser(); an.fftSize = 1024; ac.createMediaStreamSource(stream).connect(an);
+  const buf = new Float32Array(an.fftSize), t0 = Date.now(); let heard = false, lastLoud = 0, dead = false, resolve;
+  const done = new Promise(r => resolve = r);
+  const end = () => { clearInterval(timer); stream.getTracks().forEach(t => t.stop()); ac.close().catch(() => {}); };
+  const self = {
+    done,
+    stop() { if (dead || rec.state !== 'recording') return; rec.stop(); },
+    cancel() { if (dead) return; dead = true; rec.onstop = null; if (rec.state === 'recording') rec.stop(); end(); resolve(null); },
+  };
+  const timer = setInterval(() => {
+    an.getFloatTimeDomainData(buf); let pk = 0; for (const x of buf) pk = Math.max(pk, Math.abs(x));
+    onLevel && onLevel(pk);
+    const now = Date.now(); if (pk > .02) { heard = true; lastLoud = now; }
+    if (!autoStop) { if (now - t0 > 120_000) self.stop(); return; }
+    if ((heard && now - lastLoud > 1800) || now - t0 > 90_000) self.stop();
+    if (!heard && now - t0 > 10_000) self.cancel();
+  }, 60);
+  rec.onstop = async () => {
+    end(); if (dead) return; dead = true;
+    try { resolve(((await rpc('AiService/TranscribeAudio', { audio:b64(await new Blob(chunks, { type:'audio/webm' }).arrayBuffer()), mimeType:'audio/webm', language:'en' })).text || '').trim()); }
+    catch { resolve(''); }
+  };
+  rec.start();
+  return self;
+}
+
+async function liveRecorder({ onText }) {
+  const token = await fetch('/brok/stt-token').then(r => r.json()).then(j => j.token || '').catch(() => '');
+  if (!token) return recorder({});
+  const stream = await navigator.mediaDevices.getUserMedia({ audio:true });
+  const ctx = new AudioContext({ sampleRate:16000 }), src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(1024, 1, 1);
+  const committed = [], queued = []; let partial = '', settle = null, failed = false, dead = false, heard = false, lastAt = Date.now(), resolve;
+  const t0 = Date.now(), done = new Promise(r => resolve = r);
+  const text = () => committed.concat(partial ? [partial] : []).join(' ').replace(/\s+/g, ' ').trim();
+  const ws = new WebSocket(`wss://api.elevenlabs.io/v1/speech-to-text/realtime?model_id=scribe_v2_realtime&audio_format=pcm_16000&commit_strategy=manual&language_code=en&token=${encodeURIComponent(token)}`);
+  const send = (f32, commit) => {
+    const pcm = new Int16Array(f32.length); for (let i = 0; i < f32.length; i++) { const v = Math.max(-1, Math.min(1, f32[i])); pcm[i] = v < 0 ? v * 0x8000 : v * 0x7fff; }
+    const m = JSON.stringify({ message_type:'input_audio_chunk', audio_base_64:b64(pcm.buffer), sample_rate:16000, commit:!!commit });
+    ws.readyState === 1 ? ws.send(m) : queued.push(m);
+  };
+  ws.onopen = () => queued.splice(0).forEach(m => ws.send(m));
+  ws.onerror = () => { failed = true; settle && settle(); };
+  ws.onmessage = ev => {
+    let m; try { m = JSON.parse(ev.data); } catch { return; }
+    if (m.error || String(m.message_type || '').endsWith('error')) { failed = true; return settle && settle(); }
+    if (m.message_type === 'partial_transcript') { if (m.text && m.text !== partial) { partial = m.text; heard = true; lastAt = Date.now(); } onText(text()); }
+    if (m.message_type === 'committed_transcript') { if (m.text) committed.push(m.text); partial = ''; onText(text()); settle && settle(); }
+  };
+  const close = () => { try { proc.disconnect(); src.disconnect(); ctx.close(); stream.getTracks().forEach(t => t.stop()); ws.close(); } catch {} };
+  const self = {
+    done,
+    async stop() {
+      if (dead) return; dead = true; proc.onaudioprocess = null;
+      send(new Float32Array(1600), true);
+      await new Promise(r => { settle = r; setTimeout(r, 2500); });
+      close(); resolve(failed && !text() ? '' : text());
+    },
+    cancel() { if (dead) return; dead = true; proc.onaudioprocess = null; close(); resolve(null); },
+  };
+  proc.onaudioprocess = e => {
+    const buf = e.inputBuffer.getChannelData(0); send(new Float32Array(buf));
+    let pk = 0; for (const x of buf) pk = Math.max(pk, Math.abs(x));
+    const now = Date.now(); if (pk > .02) { heard = true; lastAt = Math.max(lastAt, now); }
+    if (heard && now - lastAt > 1800) self.stop();
+    if (!heard && now - t0 > 10_000) self.cancel();
+    if (now - t0 > 90_000) self.stop();
+  };
+  src.connect(proc); proc.connect(ctx.destination);
+  return self;
+}
+
+let voice = null;
+function voiceCard(n, html) { picked = n; card.innerHTML = `<div class="k">Talk to ${esc(n.name)}</div><b>${esc(n.name)}</b>${html}`; card.style.display = 'block'; }
+function setListen(n, on) { n.el && n.el.classList.toggle('listen', on); }
+async function voiceFor(n) {
+  if (voice && voice.node === n && voice.rec) return voice.rec.stop();
+  if (voice) cancelVoice();
+  const v = voice = { node:n, rec:null };
+  voiceCard(n, `<div class="d">${esc(n.purpose || '')}</div><div class="mic"><span style="color:var(--dim)">Listening…</span><div class="lvl"><i></i></div><button class="go">Send</button><button class="x">Cancel</button></div>`);
+  card.querySelector('.go').onclick = () => v.rec && v.rec.stop(); card.querySelector('.x').onclick = () => cancelVoice();
+  setListen(n, true);
+  try { v.rec = await recorder({ onLevel: pk => { const bar = card.querySelector('.lvl i'); if (bar) bar.style.width = Math.min(100, pk * 320) + '%'; } }); }
+  catch { setListen(n, false); voice = null; return voiceCard(n, '<div class="d">I could not use the microphone. Allow it for Brok Bot in System Settings, Privacy and Security, Microphone.</div>'); }
+  if (voice !== v) return v.rec.cancel();
+  const said = await v.rec.done;
+  setListen(n, false);
+  if (said === null) { if (voice === v) { voice = null; showCard(null); } return; }
+  if (voice === v) voice = null;
+  if (!said) return voiceCard(n, '<div class="d">I did not catch anything. Click the Bot to try again.</div>');
+  voiceCard(n, '<div class="d">Sending…</div>');
+  try {
+    await rpc('GrokBotService/SendGrokBotUserMessage', { agentId:n.id, text:said, messageId:'m_' + Date.now(), sentAtMs:Date.now() });
+    const main = nodes.find(q => q.main);
+    pulses.push({ a: main && main !== n ? main : n, b:n, t0:performance.now(), dur:1400, c:'#ffffff' });
+    voiceCard(n, `<div class="d">“${esc(said)}”\n\n${esc(n.name)} is on it.</div>`);
+  } catch { voiceCard(n, '<div class="d">That did not send. Try again in a moment.</div>'); }
+}
+function cancelVoice() { const v = voice; voice = null; if (v) { setListen(v.node, false); v.rec && v.rec.cancel(); } showCard(null); }
+
+const askBox = document.getElementById('ask'), qIn = document.getElementById('q'), micBtn = document.getElementById('mic');
+let speaking = null, askRec = null;
+function answerCard(q, text) { picked = null; card.innerHTML = `<div class="k">${esc(q)}</div><b>Brok</b><div class="d">${esc(text)}</div>`; card.style.display = 'block'; }
+function flyTo(ids) {
+  const pts = ids.map(id => byId.get(id)).filter(Boolean); if (!pts.length) return;
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const n of pts) { const [sx, sy] = toScreen(n.x, n.y); const wx = (sx - W / 2 - cam.x) / cam.z, wy = (sy - H / 2 - cam.y) / cam.z; x0 = Math.min(x0, wx); y0 = Math.min(y0, wy); x1 = Math.max(x1, wx); y1 = Math.max(y1, wy); }
+  const z = Math.min(2.2, Math.max(.6, Math.min((W - 160) / (x1 - x0 + 1), (H - 280) / (y1 - y0 + 1))));
+  fly = { t0:performance.now(), x0:cam.x, y0:cam.y, z0:cam.z, z1:z, x1:-(x0 + x1) / 2 * z, y1:-(y0 + y1) / 2 * z - 20 };
+}
+async function say(text) {
+  try { speaking && speaking.pause(); const r = await rpc('AiService/TextToSpeech', { text }); if (!r.audio) return; speaking = new Audio(`data:${r.mimeType || 'audio/mpeg'};base64,${r.audio}`); speaking.play().catch(() => {}); } catch {}
+}
+async function ask(q) {
+  q = String(q || '').trim(); if (!q) return;
+  if (voice) cancelVoice();
+  askBox.classList.add('busy'); qIn.value = ''; qIn.placeholder = 'Thinking…'; answerCard(q, 'Thinking…');
+  try {
+    const r = await (await fetch('/brok/brain/ask', { method:'POST', headers:{ 'content-type':'application/json' }, body:JSON.stringify({ q }) })).json();
+    if (r.error) throw new Error(r.error);
+    glow = new Set(r.ids || []); glowUntil = performance.now() + 20_000; flyTo(r.ids || []);
+    answerCard(q, r.answer); say(r.answer);
+  } catch (e) { answerCard(q, 'I could not answer that just now. ' + (e.message || '')); }
+  askBox.classList.remove('busy'); qIn.placeholder = 'Ask the brain anything…';
+}
+qIn.addEventListener('keydown', e => { if (e.key === 'Enter') ask(qIn.value); e.stopPropagation(); });
+micBtn.addEventListener('click', async () => {
+  if (askRec) return askRec.stop();
+  micBtn.classList.add('rec'); qIn.value = ''; qIn.placeholder = 'Listening…';
+  try { askRec = await liveRecorder({ onText: t => { qIn.value = t; qIn.scrollLeft = qIn.scrollWidth; } }); } catch { micBtn.classList.remove('rec'); qIn.placeholder = 'Microphone is blocked'; return; }
+  const said = await askRec.done; askRec = null; micBtn.classList.remove('rec'); qIn.placeholder = 'Ask the brain anything…';
+  if (said) { qIn.value = said; ask(said); } else qIn.value = '';
+});
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (voice) cancelVoice();
+  if (askRec) askRec.cancel();
+  if (speaking) speaking.pause();
+  glow = null; showCard(null);
+});
+
+async function load() { ingest(await (await fetch('/brok/brain')).json()); }
+async function poll() {
+  try {
+    const r = await (await fetch('/brok/brain/live?since=' + since)).json();
+    since = r.now; running = new Set(r.running);
+    if (lastVer && r.ver !== lastVer) load().catch(() => {});
+    lastVer = r.ver;
+    for (const st of r.steps || []) {
+      const bot = byId.get(st.botId); if (!bot) continue;
+      const mine = steps.filter(x => x.bot === bot);
+      if (mine.length >= 4) steps.splice(steps.indexOf(mine[0]), 1);
+      const label = (st.name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^\w/, c => c.toUpperCase()) + (st.summary ? ': ' + st.summary : '')).slice(0, 46);
+      steps.push({ bot, label, t0: performance.now(), ang: (bot.stepAng = ((bot.stepAng ?? Math.random() * 6.28) + 1.3)) });
+    }
+    for (const ev of r.events) {
+      const a = byId.get(ev.from), b = byId.get(ev.to); if (!a || !b) continue;
+      pulses.push({ a, b, t0:performance.now(), dur:1600, c: COLORS[a.color] || '#ffd27a' });
+    }
+    if (picked && !voice) showCard(picked);
+  } catch {}
+  setTimeout(poll, 1500);
+}
+function fit() {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const n of nodes) { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x); y1 = Math.max(y1, n.y); }
+  cam.z = Math.min(1.4, Math.max(.3, Math.min((W - 80) / (x1 - x0 || 1), (H - 200) / (y1 - y0 || 1))));
+  cam.x = -(x0 + x1) / 2 * cam.z; cam.y = -(y0 + y1) / 2 * cam.z + 40;
+}
+load().then(() => { for (let i = 0; i < 260; i++) step(); fit(); fetch('/brok/brain/live').then(r => r.json()).then(r => { since = r.now; }).finally(poll); requestAnimationFrame(frame); });
+setInterval(() => load().catch(() => {}), 120_000);
+</script></body></html>

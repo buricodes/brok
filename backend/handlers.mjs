@@ -282,7 +282,7 @@ H('ReadGrokBotAgentAttachmentChunk', req => F.readChunk(req.path, req.offset, re
 import * as STT from './stt.mjs';
 handle('AiService/TranscribeAudio', async req => { const t0 = now(); const text = await STT.transcribeFile(Buffer.from(req.audio), req.mimeType, req.language); return { text, transcriptionTimeMs: BigInt(now() - t0) }; });
 import * as TTS from './tts.mjs';
-handle('AiService/TextToSpeech', async req => { const t0 = now(); const r = await TTS.speak(req.text.trim(), req.voiceId); return { ...r, synthesisTimeMs: BigInt(now() - t0) }; });
+handle('AiService/TextToSpeech', async req => { const t0 = now(); const r = await TTS.read(req.text.trim(), req.voiceId); return { ...r, synthesisTimeMs: BigInt(now() - t0) }; });
 
 // ---- secrets -------------------------------------------------------------------------------------------
 import * as SEC from './secrets.mjs';

@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { db, save, now, rid } from './store.mjs';
 import * as T from './transcript.mjs';
+import * as BR from './brain.mjs';
 import * as C from './config.mjs';
 import * as BX from './box.mjs';
 import * as API from './apiagent.mjs';
@@ -65,6 +66,7 @@ function toolSummary(n, i = {}) {
   return String(v).split('\n')[0].slice(0, 200);
 }
 
+export const runningIds = () => [...running.keys()];
 export function interrupt(agentId) { running.get(agentId)?.child?.kill('SIGINT'); }
 
 export function kickstart(agentId) {
@@ -207,6 +209,7 @@ function startClaude(agentId, agent, text, state, box, fresh) {
       for (const c of ev.message?.content ?? []) if (c.type === 'tool_use' && !tools.has(c.id)) {
         finishText();
         tools.set(c.id, T.append(tx, { kind: 'tool-call', name: toolName(c.name), summary: toolSummary(c.name, c.input), toolCallId: c.id, status: 'pending' }));
+        BR.step(agentId, toolName(c.name), toolSummary(c.name, c.input));
       }
     }
     if (ev.type === 'user') {
@@ -252,7 +255,7 @@ function runApiTurn(agentId, agent, text, state, box, fresh) {
     approve: (tool, input) => A.decide(agentId, tool, input),
     onText: d => { if (!cur) cur = T.append(tx, { kind: 'message', role: 'assistant', content: '', isStreaming: true }); T.update(tx, cur, { content: cur.body.content + d }); },
     onTextEnd: finishText,
-    onTool: (name, input) => T.append(tx, { kind: 'tool-call', name: toolName(name), summary: toolSummary(name, input), status: 'pending' }),
+    onTool: (name, input) => { BR.step(agentId, toolName(name), toolSummary(name, input)); return T.append(tx, { kind: 'tool-call', name: toolName(name), summary: toolSummary(name, input), status: 'pending' }); },
     onToolDone: (row, ok, out) => T.update(tx, row, { status: ok ? 'completed' : 'failed', result: String(out).slice(0, 4000) }),
   }).then(() => true, e => { if (!ac.signal.aborted) { T.append(tx, { kind: 'notice', text: 'The Bot hit an error: ' + e.message }); failAlert(agentId); } return false; })
     .then(ok => {

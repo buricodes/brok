@@ -18,6 +18,7 @@ import * as SK from './skills.mjs';
 import * as SEC from './secrets.mjs';
 import * as F from './files.mjs';
 import * as AT from './attention.mjs';
+import * as BR from './brain.mjs';
 import * as BX from './box.mjs';
 import * as HO from './handoff.mjs';
 import * as IN from './inbox.mjs';
@@ -172,7 +173,7 @@ const TOOLS = [
     run: (a, x) => {
       const target = db.agents[x.bot] || Object.values(db.agents).find(b => b.name.toLowerCase() === String(x.bot).toLowerCase());
       if (!target) throw new Error('No Bot named ' + x.bot);
-      hooks.sendToBot?.(target.id, x.message, a); return `Sent to ${target.name}.`;
+      hooks.sendToBot?.(target.id, x.message, a); BR.pulse(a, target.id); return `Sent to ${target.name}.`;
     } },
 ];
 

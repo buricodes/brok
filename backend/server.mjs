@@ -137,6 +137,10 @@ async function brokRoute(req, res, p, body) {
     if (p === '/brok/backups') { const B = await import('./backup.mjs'); const { db } = await import('./store.mjs'); return json({ backups: B.list().map(({ path: _, ...b }) => b), last: db.lastAutoBackup || 0 }); }
     if (p === '/brok/backup-page') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return res.end(fs.readFileSync(new URL('./backup.html', import.meta.url))); }
     if (p === '/brok/inbox') { const IN = await import('./inbox.mjs'); const AT = await import('./attention.mjs'); return json({ items: IN.list(), needs: AT.listPending() }); }
+    if (p === '/brok/brain') { const BR = await import('./brain.mjs'); return json(BR.graph()); }
+    if (p === '/brok/brain/live') { const BR = await import('./brain.mjs'); const E = await import('./engine.mjs'); return json(BR.live(new URL(req.url, 'http://x').searchParams.get('since'), E.runningIds())); }
+    if (p === '/brok/brain/ask') { const BR = await import('./brain.mjs'); return json(await BR.ask(input.q)); }
+    if (p === '/brok/brain-page') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return res.end(fs.readFileSync(new URL('./brain.html', import.meta.url))); }
     if (p === '/brok/inbox-page') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return res.end(fs.readFileSync(new URL('./inbox.html', import.meta.url))); }
     if (p === '/brok/accounts-usage') return json(await (await import('./accounts.mjs')).usage());
     if (p === '/brok/providers') return json((await import('./apiagent.mjs')).PROVIDERS);

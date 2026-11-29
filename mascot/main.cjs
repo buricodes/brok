@@ -243,7 +243,7 @@ function setupTray() {
   tray.setToolTip('Brok');
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Talk to Brok  (click the notch)', click: () => win?.webContents.send('ptt-toggle') },
-    { label: 'Dictate  (hold ⌃⌘)', enabled: false },
+    { label: 'Dictate  (hold ⌥)', enabled: false },
     { label: 'Command mode  (hold ⌃⌥)', enabled: false },
     { label: 'Polish dictation with AI', type: 'checkbox', checked: prefs.polish, click: (i) => { prefs.polish = i.checked; savePrefs(); } },
     { label: 'Writing style', submenu: [styleMenu('messages', 'Messages and chat'), styleMenu('email', 'Email'), styleMenu('other', 'Everything else')] },
@@ -280,23 +280,29 @@ function startTap() {
   tap.on('exit', (c) => { console.error('[ptt] tap exited ' + c); tap = null; });
 }
 
-// Hold ⌃⌘ to dictate, hold ⌃⌥ for command mode. Physical key state is polled in-process (no Input Monitoring),
-// so our own synthetic keystrokes never read as the chord being released.
-let chordMode = null;
+// Hold ⌥ alone to dictate, hold ⌃⌥ for command mode. Physical key state is polled in-process (no Input Monitoring),
+// so our own synthetic keystrokes never read as the chord being released. Option must be held alone for
+// DICTATE_ARM_MS so quick ⌥ shortcuts and ⌃⌥ never start dictation.
+const DICTATE_ARM_MS = 300;
+let chordMode = null, optSince = 0;
 function startChordWatch() {
   if (!keytap || !keytap.mods) return;
+  const start = (mode) => {
+    chordMode = mode; optSince = 0;
+    captureContext();
+    insLog('chord down ' + mode);
+    win?.webContents.send(mode === 'dictate' ? 'dictate-start' : 'command-start', { lead: /\S$/.test(ctx.before || '') ? ' ' : '' });
+  };
   setInterval(() => {
     let m = 0; try { m = keytap.mods(); } catch { return; }
     const ctrl = m & 1, cmd = m & 2, opt = m & 4;
     if (!chordMode) {
-      const mode = ctrl && cmd && !opt ? 'dictate' : ctrl && opt && !cmd ? 'command' : null;
-      if (!mode) return;
-      chordMode = mode;
-      captureContext();
-      insLog('chord down ' + mode);
-      win?.webContents.send(mode === 'dictate' ? 'dictate-start' : 'command-start', { lead: /\S$/.test(ctx.before || '') ? ' ' : '' });
-    } else if (!(chordMode === 'dictate' ? ctrl && cmd : ctrl && opt)) {
-      chordMode = null;
+      if (ctrl && opt && !cmd) return start('command');
+      if (!(opt && !ctrl && !cmd)) { optSince = 0; return; }
+      if (!optSince) optSince = Date.now();
+      else if (Date.now() - optSince >= DICTATE_ARM_MS) start('dictate');
+    } else if (!(chordMode === 'dictate' ? opt : ctrl && opt)) {
+      chordMode = null; optSince = 0;
       insLog('chord up');
       win?.webContents.send('dictate-stop');
     }

@@ -84,7 +84,7 @@ function renderPeek() {
   } else {
     body.dataset.mode = '';
     titleEl.textContent = titleDefault;
-    setStatus(unreadCount ? `${unreadCount} new in your inbox. Click and ask “what did I miss?”` : lastAlertMsg || 'All good. Click to talk, hold ⌃⌘ to dictate.');
+    setStatus(unreadCount ? `${unreadCount} new in your inbox. Click and ask “what did I miss?”` : lastAlertMsg || 'All good. Click to talk, hold ⌥ to dictate.');
   }
 }
 
@@ -169,6 +169,7 @@ function stopBargeWatch() { const b = barge; barge = null; if (b && b.stop) b.st
 
 async function resolveApproval(resolution, item = curItem) {
   if (!decisive(item)) return;
+  hushPop(item.id);
   const [route, payload] = item.kind === 'memory' ? ['memory', { id: item.id, keep: resolution === 1 }] : ['approve', { requestId: item.requestId, resolution }];
   try { await fetch(`${BASE}/brok/${route}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) }); } catch {}
   pendingItems = pendingItems.filter((p) => p.id !== item.id);
@@ -558,6 +559,14 @@ async function pollAlerts() {
   setTimeout(pollAlerts, 3000);
 }
 
+let popping = null;
+function hushPop(id) {
+  if (!popping || (id && popping !== id)) return;
+  popping = null;
+  stopAudio();
+  attnUntil = 0; refreshExpand(); renderPeek();
+}
+
 async function maybePop(item) {
   if (state !== 'idle' || speaking || busyRecording || alerting) return;
   attnUntil = Date.now() + 9000;
@@ -568,7 +577,9 @@ async function maybePop(item) {
     : item.kind === 'form' ? `needs some details. ${item.summary}`
     : `has a question. ${item.summary}`;
   const spoken = cleanForSpeech(`${item.botName} ${line}`).slice(0, 220);
-  try { const { audio, mimeType } = await post('AiService/TextToSpeech', { text: spoken }); if (audio) await playAudio(audio, mimeType || 'audio/mpeg'); } catch {}
+  popping = item.id;
+  try { const { audio, mimeType } = await post('AiService/TextToSpeech', { text: spoken }); if (audio && popping === item.id) await playAudio(audio, mimeType || 'audio/mpeg'); } catch {}
+  if (popping === item.id) popping = null;
   setTimeout(() => { refreshExpand(); renderPeek(); }, 9000);
 }
 
@@ -577,6 +588,7 @@ async function refreshPending() {
     const j = await fetch(`${BASE}/brok/pending`).then((r) => r.json());
     const list = j.pending || [];
     pendingItems = list;
+    if (popping && !list.some((p) => p.id === popping)) hushPop();
     for (const it of list) if (!seenPending.has(it.id)) { seenPending.add(it.id); maybePop(it); }
     for (const id of [...seenPending]) if (!list.find((p) => p.id === id)) seenPending.delete(id);
   } catch {}
@@ -589,7 +601,7 @@ setInterval(() => {
 }, 3500);
 
 setState('idle');
-setStatus('Click to talk · hold ⌃⌘ to dictate');
+setStatus('Click to talk · hold ⌥ to dictate');
 loadAvatar();
 pollTranscript();
 pollAlerts();
