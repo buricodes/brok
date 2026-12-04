@@ -1,0 +1,130 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { spawn } from 'node:child_process';
+import { call, PORT } from './server.mjs';
+import { db, rid, now } from './store.mjs';
+import * as T from './transcript.mjs';
+import * as F from './files.mjs';
+import * as HO from './handoff.mjs';
+import * as AT from './attention.mjs';
+import * as IN from './inbox.mjs';
+import * as P from './platform.mjs';
+
+const big = (k, v) => typeof v === 'bigint' ? Number(v) : v;
+const send = (res, o, s = 200) => { res.writeHead(s, { 'content-type': 'application/json' }); res.end(JSON.stringify(o ?? {}, big)); };
+const page = (res, f, type) => { res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' }); res.end(fs.readFileSync(new URL(f, import.meta.url))); };
+
+const agentOut = a => ({ id: a.id, name: a.name, purpose: a.purpose || a.title || '', description: a.description || '', color: a.faceColor || a.avatarColor || '', shape: a.avatarShape || '',
+  avatarUrl: a.avatarUrl || '', room: a.kind === 2, members: a.memberAgentIds || [], createdAt: a.createdAtMs, last: (db.transcripts[a.id] ?? []).at(-1)?.body?.timestampMs || a.createdAtMs });
+const rowOut = r => ({ seq: r.seq, u: r.updatedSeq, id: r.entryId, b: r.body });
+const handoffs = () => Object.fromEntries(Object.keys(db.agents).map(id => [id, HO.current(id)]).filter(([, h]) => h));
+
+function state() {
+  call('BotService/EnsureDefaultMainAgent');
+  return { main: db.settings.mainAgentId, agents: Object.values(db.agents).map(agentOut), live: T.liveIds(), handoffs: handoffs(),
+    needs: AT.listPending().length, unread: IN.unread(), name: db.settings.firstName || '' };
+}
+
+const ALLOWED = [F.UPLOADS, path.join(os.homedir(), 'Brok'), path.join(P.DATA, 'bots'), path.join(os.homedir(), 'Downloads')];
+function serveFile(req, res, p) {
+  const abs = path.resolve(p || '');
+  if (!ALLOWED.some(d => abs.startsWith(d + path.sep)) || !fs.existsSync(abs) || !fs.statSync(abs).isFile()) { res.writeHead(404); return res.end(); }
+  F.stream(req, res, abs, { 'cache-control': 'private, max-age=3600' });
+}
+
+function events(req, res) {
+  res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
+  const out = (ev, data) => res.write(`event: ${ev}\ndata: ${JSON.stringify(data, big)}\n\n`);
+  out('hello', { at: now() });
+  const offs = [
+    T.onRows((agentId, rows) => out('rows', { agentId, rows: rows.map(rowOut) })),
+    T.onLive(agentId => out('live', { agentId, running: T.isLive(agentId), handoff: HO.current(agentId) })),
+    T.onRoster(agentId => out('roster', { agentId, agent: db.agents[agentId] ? agentOut(db.agents[agentId]) : null })),
+    T.onStateChanged((agentId, families) => out('state', { agentId, families })),
+  ];
+  const hb = setInterval(() => out('ping', { needs: AT.listPending().length, unread: IN.unread() }), 15000);
+  req.on('close', () => { offs.forEach(f => f()); clearInterval(hb); });
+}
+
+const uploads = new Map();
+const OPS = {
+  send: x => call('BotService/SendUserMessage', { agentId: x.agentId, text: String(x.text || ''), messageId: x.messageId || crypto.randomUUID(), sentAtMs: now(),
+    attachmentPaths: (x.attachments || []).map(a => a.path), attachmentNames: (x.attachments || []).map(a => a.name), sendPage: x.taskId ? 1 : 0, taskId: x.taskId || '' }),
+  interrupt: x => call('BotService/InterruptAgentRun', { agentId: x.agentId }),
+  fresh: x => call('BotService/StartFreshConversation', { agentId: x.agentId }),
+  approve: x => call('BotService/ResolveAutoReviewApproval', { requestId: x.requestId, groupRequestIds: [], resolution: Number(x.resolution) || 1 }),
+  widget: x => call('BotService/RespondWidget', { agentId: x.agentId, entryId: x.entryId, value: String(x.value) }),
+  'widget-dismiss': x => call('BotService/DismissWidget', { agentId: x.agentId, entryId: x.entryId }),
+  form: x => call('BotService/SubmitUserForm', { agentId: x.agentId, entryId: x.entryId, values: x.values || {} }),
+  'form-dismiss': x => call('BotService/DismissUserForm', { agentId: x.agentId, entryId: x.entryId, mode: x.escalate ? 2 : 1 }),
+  secret: x => call('BotService/SubmitSecret', { entryId: x.entryId, value: String(x.value || '') }),
+  'draft-send': x => call('BotService/SendDraft', { agentId: x.agentId, entryId: x.entryId, imessage: x.imessage || {} }),
+  'draft-discard': x => call('BotService/DiscardDraft', { agentId: x.agentId, entryId: x.entryId }),
+  'handoff-end': x => call('BotService/EndBoxHandoff', { agentId: x.agentId, requestId: x.requestId, trigger: x.dismiss ? 3 : 1 }),
+  'bot-create': x => call('BotService/CreateAgent', { name: String(x.name || 'Bot').slice(0, 40), purpose: x.purpose || '', title: x.purpose || '', description: x.description || '',
+    avatarShape: x.shape || 'pebble', avatarColor: x.color || 'blue', kickstartRequested: true }),
+  'bot-update': x => { const a = db.agents[x.id]; if (a && x.color) { a.faceColor = x.color; } return call('BotService/UpdateAgent', { id: x.id, name: x.name, title: x.purpose, description: x.description, avatarShape: x.shape, partialUpdate: true,
+    ...(x.avatarDataUrl ? { avatarChange: { case: 'avatarDataUrl', value: x.avatarDataUrl } } : {}) }); },
+  'bot-delete': x => { const r = call('BotService/DeleteAgent', { id: x.id }); T.emitRoster(x.id, 3); return r; },
+  'room-create': x => call('BotService/CreateRoom', { name: x.name || 'Room', memberAgentIds: x.members || [] }),
+  'set-main': x => call('BotService/SetMainAgent', { agentId: x.agentId }),
+  search: x => call('BotService/SearchTranscripts', { query: String(x.q || ''), agentId: x.agentId || '', limit: 40, target: 0 }),
+  transcribe: x => call('AiService/TranscribeAudio', { audio: Buffer.from(x.audio || '', 'base64'), mimeType: x.mime || 'audio/webm', language: '' }),
+  speak: async x => { const r = await call('AiService/TextToSpeech', { text: String(x.text || ''), voiceId: x.voiceId || '' }); return { mime: r.mimeType || 'audio/mpeg', audio: Buffer.from(r.audio || []).toString('base64') }; },
+  box: async x => (await import('./box.mjs')).status(x.agentId, !!x.wake),
+  'upload-begin': x => {
+    const r = F.begin({ agentId: x.agentId, fileName: x.name, sizeBytes: x.size }, `http://127.0.0.1:${PORT}`);
+    uploads.set(r.uploadToken, now()); return { token: r.uploadToken, url: r.put.url };
+  },
+  'upload-done': x => { if (!uploads.delete(x.token)) throw new Error('Upload expired'); const r = F.complete(x.token); if (!r.alias) throw new Error('Upload failed'); return { path: r.alias, name: r.fileName, type: r.contentType }; },
+  tasks: x => call('BotService/ListAgentTasks', { agentId: x.agentId, includeRecentlyDone: true }),
+  overview: async () => {
+    const R = await import('./routines.mjs'); const TK = await import('./tasks.mjs');
+    const tasks = [], routines = [];
+    for (const a of Object.values(db.agents)) {
+      if (a.kind === 2) continue;
+      for (const t of TK.wireList(a.id, true).tasks) tasks.push({ ...t, agentId: a.id });
+      for (const r of R.forAgent(a.id)) routines.push({ ...R.routineWire(r), agentId: a.id, enabled: r.isEnabled, schedule: r.schedule, lastRun: r.runs?.at(-1) || null });
+    }
+    return { tasks, routines };
+  },
+  model: async x => {
+    const C = await import('./config.mjs'); const E = await import('./engine.mjs'); const a = db.agents[x.agentId];
+    if (!a) throw new Error('No such Bot');
+    if (x.model !== undefined) { if (x.model && !E.MODELS.includes(x.model)) throw new Error('Unknown model'); a.model = x.model || undefined; (await import('./store.mjs')).save(); }
+    return { model: a.model || '', fallback: C.get().botModel || 'opus', models: E.MODELS, main: a.id === db.settings.mainAgentId, apiModel: C.get().apiModel || '' };
+  },
+  'task-done': x => call('BotService/MarkAgentTaskDone', { agentId: x.agentId, taskId: x.taskId }),
+  routines: x => call('BotService/ListAgentRoutines', { agentId: x.agentId }),
+  'routine-toggle': x => call('BotService/SetAgentRoutineEnabled', { automationId: x.id, isEnabled: !!x.on }),
+  'routine-run': x => call('BotService/RunAgentAutomationNow', { automationId: x.id }),
+  skills: x => call('BotService/ListAgentSkills', { agentId: x.agentId }),
+  memories: () => call('BotService/ListUserBotMemories', {}),
+  reveal: x => { const abs = path.resolve(String(x.path || '').replace(/^~(?=\/)/, os.homedir())); if (!abs.startsWith(os.homedir() + path.sep) && !abs.startsWith('/tmp/') && !abs.startsWith('/private/')) throw new Error('Not allowed'); if (!fs.existsSync(abs)) throw new Error('That file is gone');
+    P.reveal(abs); return { ok: true }; },
+  account: async () => { const AC = await import('./accounts.mjs'); await AC.list().catch(() => {}); await AC.usage().catch(() => {}); return AC.menuStatus(); },
+  profile: x => { if (x.firstName !== undefined) { db.settings.firstName = String(x.firstName).slice(0, 40); } return { name: db.settings.firstName || '' }; },
+};
+
+export async function route(req, res, p, input, isPost) {
+  try {
+    if (p === '/brok/app') return page(res, './app.html', 'text/html; charset=utf-8');
+    if (p === '/brok/app.js') return page(res, './app.js', 'text/javascript; charset=utf-8');
+    if (p === '/brok/faces.js') return page(res, './faces.js', 'text/javascript; charset=utf-8');
+    const u = new URL(req.url, 'http://x');
+    if (p === '/brok/app/state') return send(res, state());
+    if (p === '/brok/app/events') return events(req, res);
+    if (p === '/brok/app/file') return serveFile(req, res, u.searchParams.get('path'));
+    if (p === '/brok/app/rows') {
+      const id = u.searchParams.get('agent'), before = Number(u.searchParams.get('before') || 0), limit = Math.min(400, Number(u.searchParams.get('limit') || 120));
+      const all = (db.transcripts[id] ?? []).filter(r => !before || r.seq < before);
+      return send(res, { rows: all.slice(-limit).map(rowOut), more: all.length > limit });
+    }
+    const op = OPS[p.slice('/brok/app/'.length)];
+    if (!op) return send(res, { error: 'not found' }, 404);
+    if (!isPost) return send(res, { error: 'POST json only' }, 405);
+    return send(res, await op(input) ?? { ok: true });
+  } catch (e) { send(res, { error: e.message }, 400); }
+}

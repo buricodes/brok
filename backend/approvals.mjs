@@ -41,7 +41,7 @@ function obviouslySafe(agentId, tool, input) {
   return false;
 }
 
-const botDir = (agentId) => path.join(os.homedir(), 'Library/Application Support/Brok/bots', agentId);
+const botDir = (agentId) => path.join(P.DATA, 'bots', agentId);
 const DESTRUCTIVE = /\b(rm|unlink|rmtree|rename|shutil|subprocess|system|popen|truncate)\b|\.remove\(/;
 
 function ownFiles(agentId, tool, input) {
@@ -102,6 +102,7 @@ const alwaysKey = (tool, input) => tool === 'Bash' ? 'Bash:' + String(input.comm
 
 // Called from the MCP approve tool. Returns Claude Code's permission-prompt JSON.
 import fs from 'node:fs';
+import * as P from './platform.mjs';
 const dlog = (...a) => fs.appendFileSync(new URL('./calls.log', import.meta.url), new Date().toISOString() + ' APPROVE ' + a.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' ').slice(0, 400) + '\n');
 export async function decide(agentId, tool, input) {
   dlog('check', tool, input);

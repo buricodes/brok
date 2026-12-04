@@ -1,8 +1,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import * as P from './platform.mjs';
 
-const TOKEN_FILE = path.join(os.homedir(), 'Library/Application Support/Brok/mascot.token');
+const TOKEN_FILE = path.join(P.DATA, 'mascot.token');
 const BASE = 'http://127.0.0.1:8798';
 
 export async function mascotGet(route, { forbidden, timeoutMs = 15000, method = 'GET', json } = {}) {

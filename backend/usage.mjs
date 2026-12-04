@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { db, save, now } from './store.mjs';
 import * as C from './config.mjs';
+import * as P from './platform.mjs';
 
 const PRICES = [
   [/fable-5-2|mythos-5-2/, 8, 40, 0.2],
@@ -78,7 +79,7 @@ export function backfill() {
   const root = path.join(C.claudeHome(), 'projects');
   let n = 0;
   for (const agentId of Object.keys(db.agents)) {
-    const dir = path.join(root, path.join(os.homedir(), 'Library/Application Support/Brok/bots', agentId).replace(/[^a-zA-Z0-9]/g, '-'));
+    const dir = path.join(root, path.join(P.DATA, 'bots', agentId).replace(/[^a-zA-Z0-9]/g, '-'));
     if (!fs.existsSync(dir)) continue;
     for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.jsonl'))) {
       let cur = null; const seen = new Set();

@@ -1,11 +1,12 @@
 // Settings: which agent runs the Bots, API keys, parallelism, voice.
-// Stored in ~/Library/Application Support/Brok/config.json with mode 0600.
+// Stored in <data>/config.json with mode 0600.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import * as P from './platform.mjs';
 
-const FILE = process.env.BROK_CONFIG || path.join(os.homedir(), 'Library/Application Support/Brok/config.json');
+const FILE = process.env.BROK_CONFIG || path.join(P.DATA, 'config.json');
 let cfg = {};
 try { cfg = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch {}
 export const get = () => cfg;
@@ -20,7 +21,7 @@ export function set(patch) {
 export function machine() {
   const cores = os.cpus().length, memGB = Math.round(os.totalmem() / 1024 ** 3);
   let chip = os.cpus()[0]?.model ?? '';
-  try { chip = execFileSync('/usr/sbin/sysctl', ['-n', 'machdep.cpu.brand_string']).toString().trim() || chip; } catch {}
+  chip = P.cpuName() || chip;
   const weak = memGB < 16 || cores < 8;
   const suggested = Math.max(1, Math.min(Math.floor(cores / 2), Math.floor(memGB / 4), 8));
   return { cores, memGB, chip, weak, suggestedParallel: weak ? Math.min(2, suggested) : suggested };
@@ -28,7 +29,7 @@ export function machine() {
 export const maxParallel = () => Number(cfg.maxParallel) || machine().suggestedParallel;
 
 // ---- agent CLIs ---------------------------------------------------------------------------------------------
-const which = (name, extra = []) => [...extra, `/opt/homebrew/bin/${name}`, `/usr/local/bin/${name}`, path.join(os.homedir(), '.local/bin', name)]
+const which = (name, extra = []) => [...extra, `/opt/homebrew/bin/${name}`, `/usr/local/bin/${name}`, path.join(os.homedir(), '.local/bin', name), path.join(os.homedir(), '.claude/local', name), path.join(os.homedir(), '.npm-global/bin', name), `/usr/bin/${name}`]
   .find(f => { try { return fs.statSync(f).isFile(); } catch { return false; } }) || null;
 export function agents() {
   return {

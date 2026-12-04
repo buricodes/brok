@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Plugins</title>
+<style>
+@font-face { font-family: XVF; src: url(/brok/font.woff2) format('woff2'); font-weight: 100 900; }
+:root { --text:#f5f5f5; --dim:#f5f5f5a8; --faint:#f5f5f566; --blue:#1884fc; --line:#ffffff14; }
+* { box-sizing: border-box; } html,body { margin:0; background:#121212; color:var(--text); font:14px/20px XVF,-apple-system,system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+main { padding:28px 32px 40px; } h1 { font-size:17px; font-weight:500; margin:0 0 20px; } h2 { font-size:14px; font-weight:600; margin:28px 0 4px; }
+p { margin:0 0 12px; color:var(--dim); } small { color:var(--faint); }
+.card { background:#1f1f1f; border-radius:14px; padding:12px 14px; margin-top:8px; display:flex; gap:12px; align-items:center; }
+.card .who { flex:1; min-width:0; } .card b { font-weight:600; } .card small { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+textarea, input[type=text], input[type=password], select { width:100%; background:#ffffff0a; border:.5px solid var(--line); color:var(--text); border-radius:10px; padding:8px 10px; font:inherit; outline:none; }
+textarea { min-height:70px; font-family:ui-monospace,Menlo,monospace; font-size:12px; resize:vertical; } textarea:focus, input:focus, select:focus { border-color:var(--blue); }
+button { background:#ffffff14; color:var(--text); border:0; border-radius:10px; padding:7px 12px; font:inherit; cursor:pointer; white-space:nowrap; } button:hover { background:#ffffff22; }
+button.primary { background:var(--blue); } button.primary:hover { background:#3796ff; } button.danger { color:#ff6463; }
+.row { display:flex; gap:8px; margin-top:8px; align-items:center; } .row > input, .row > textarea { flex:1; }
+code, pre { font-family:ui-monospace,Menlo,monospace; font-size:12px; } pre { background:#0b0b0b; border-radius:10px; padding:10px 12px; margin:8px 0 0; white-space:pre-wrap; word-break:break-all; color:#d6d6d6; }
+.key { background:#0b2a12; color:#7ee39b; } .ok { color:#00ba69; } .bad { color:#ff6463; } #msg { display:block; margin-top:14px; min-height:20px; }
+.pill { font-size:11px; color:var(--faint); border:.5px solid var(--line); border-radius:999px; padding:1px 8px; margin-left:6px; }
+ul { margin:6px 0 0; padding-left:18px; color:var(--dim); }
+</style></head>
+<body><main>
+<h1>Plugins</h1>
+
+<h2>MCP servers</h2>
+<p>Give your Bots tools from an MCP server you trust. Paste the server's link, a <code>claude mcp add</code> command, an <code>npx</code>, <code>uvx</code> or <code>docker run</code> line, or an <code>mcpServers</code> JSON block. Brok asks only for keys the paste left out. Each new tool still asks for approval the first time.</p>
+<p class="label" style="margin-top:14px">Popular, one click (you paste your own key where needed)</p>
+<div id="popular" style="display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px"></div>
+<textarea id="paste" placeholder="claude mcp add github -e GITHUB_TOKEN=... -- npx -y @modelcontextprotocol/server-github"></textarea>
+<div id="needs"></div>
+<div class="row"><button class="primary" id="addBtn">Add server</button></div>
+<div id="servers"></div>
+
+<h2>Bot API, terminal and other assistants</h2>
+<p>Let scripts, Shortcuts, Claude Desktop, Cursor or Claude Code talk to your team. A team key reaches every Bot; a Bot key reaches only that Bot. Keys are shown once and kept only as a fingerprint. Everything stays on this computer (port <span id="port">8800</span>).</p>
+<div class="card"><div class="who"><b>Team key</b><small id="teamState">Loading…</small></div><button id="teamNew">Create key</button><button class="danger" id="teamDel" hidden>Remove</button></div>
+<div id="shownKey"></div>
+<div id="howto"></div>
+<div id="botKeys"></div>
+
+<h2>Teams</h2>
+<p>Add a ready made team from a link (a GitHub folder with a <code>team.md</code>, or one shared from Brok) or a folder on this computer. Bots arrive with their briefs and skills, rooms are recreated and routines arrive paused. Chats, memories and keys never travel.</p>
+<div class="row"><input type="text" id="src" placeholder="https://github.com/you/your-teams/tree/main/teams/growth"><button id="prev">Preview</button></div>
+<div id="plan"></div>
+<p style="margin-top:16px">Share your own team: writes a folder with every Bot, their skills, rooms and paused routines, then shows it in Finder.</p>
+<div class="row"><input type="text" id="teamName" value="My Brok team"><button id="exp">Share my team</button></div>
+<small id="msg"></small>
+</main>
+<script>
+const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const $ = id => document.getElementById(id);
+const msg = (t, c = '') => { $('msg').textContent = t; $('msg').className = c; };
+const post = async (op, body = {}) => { const r = await fetch('/brok/plugins/' + op, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json(); if (!r.ok || j.error) throw new Error(j.error || 'Failed'); return j; };
+let S = null;
+async function load() {
+  S = await (await fetch('/brok/plugins')).json();
+  $('port').textContent = S.keys.port;
+  $('servers').innerHTML = S.servers.length ? S.servers.map(s => {
+    const who = `<select data-s="${esc(s.name)}" data-k="bots"><option value="">All Bots</option>${S.bots.map(b => `<option value="${b.id}"${s.bots.length === 1 && s.bots[0] === b.id ? ' selected' : ''}>${esc(b.name)} only</option>`).join('')}</select>`;
+    return `<div class="card"><div class="who"><b>${esc(s.name)}</b><span class="pill">${esc(s.kind)}</span><small>${esc(s.target)}</small></div><div style="width:150px">${who}</div>
+      <button data-s="${esc(s.name)}" data-k="toggle">${s.enabled ? 'Turn off' : 'Turn on'}</button><button class="danger" data-s="${esc(s.name)}" data-k="remove">Remove</button></div>`; }).join('') : '<p style="margin-top:10px"><small>No servers yet.</small></p>';
+  document.querySelectorAll('[data-s]').forEach(el => {
+    const name = el.dataset.s, k = el.dataset.k, s = S.servers.find(x => x.name === name);
+    if (k === 'bots') el.onchange = () => post('set', { name, bots: el.value ? [el.value] : [] }).then(() => msg('Saved.', 'ok'), e => msg(e.message, 'bad'));
+    if (k === 'toggle') el.onclick = () => post('set', { name, enabled: !s.enabled }).then(load, e => msg(e.message, 'bad'));
+    if (k === 'remove') el.onclick = () => confirm(`Remove ${name}?`) && post('remove', { name }).then(load, e => msg(e.message, 'bad'));
+  });
+  $('teamState').textContent = S.keys.team ? 'Active. Saved on this computer for the brok command and the MCP server.' : 'Not set. Create one to use the terminal command or other assistants.';
+  $('teamNew').textContent = S.keys.team ? 'Replace key' : 'Create key';
+  $('teamDel').hidden = !S.keys.team;
+  $('howto').innerHTML = `<pre>${S.onPath ? '# the brok command is ready in your terminal' : `alias brok='"${S.cli}"'`}
+brok bots
+brok ask Sage "Find three good papers on sleep and summarise them"
+brok team import https://github.com/you/your-teams/tree/main/teams/growth
+
+# Claude Code, Claude Desktop or Cursor: add Brok's team as an MCP server
+claude mcp add brok-team -- "${S.mcp}"
+{"mcpServers":{"brok-team":{"command":"${S.mcp}"}}}
+
+# Any app or script
+curl -s http://127.0.0.1:${S.keys.port}/bots/Brok/messages -H "Authorization: Bearer $KEY" -d '{"text":"What is on today?"}'</pre>`;
+  $('botKeys').innerHTML = S.bots.map(b => { const on = S.keys.bots.includes(b.id);
+    return `<div class="card"><div class="who"><b>${esc(b.name)}</b><small>${on ? 'Has its own key' : 'No key of its own'}</small></div><button data-b="${b.id}" data-k="new">${on ? 'Replace key' : 'Make key'}</button>${on ? `<button class="danger" data-b="${b.id}" data-k="del">Remove</button>` : ''}</div>`; }).join('');
+  document.querySelectorAll('[data-b]').forEach(el => el.onclick = async () => {
+    try { if (el.dataset.k === 'new') { const r = await post('bot-key', { id: el.dataset.b }); showKey(r.key, S.bots.find(b => b.id === el.dataset.b).name); } else await post('bot-key-clear', { id: el.dataset.b }); load(); } catch (e) { msg(e.message, 'bad'); }
+  });
+}
+function showKey(k, who) { $('shownKey').innerHTML = `<p style="margin-top:10px">${esc(who)} key, copy it now, it is not shown again:</p><pre class="key">${esc(k)}</pre>`; }
+$('teamNew').onclick = async () => { try { const r = await post('team-key'); showKey(r.key, 'Team'); load(); } catch (e) { msg(e.message, 'bad'); } };
+$('teamDel').onclick = async () => { if (!confirm('Remove the team key? Scripts and assistants using it stop working.')) return; await post('team-key-clear'); $('shownKey').innerHTML = ''; load(); };
+const POPULAR = [
+  { n: 'GitHub', d: 'Issues, pull requests and code', t: '{"github":{"type":"http","url":"https://api.githubcopilot.com/mcp/","headers":{"Authorization":"Bearer <token>"}}}', h: 'github.com/settings/tokens' },
+  { n: 'Notion', d: 'Read and write your pages', t: 'NOTION_TOKEN= npx -y @notionhq/notion-mcp-server', h: 'notion.so/profile/integrations' },
+  { n: 'Bitwarden', d: 'Your password vault, unlocked session', t: 'BW_SESSION= npx -y @bitwarden/mcp-server', h: 'run bw unlock in a terminal' },
+  { n: 'Context7', d: 'Up to date docs for any library', t: 'npx -y @upstash/context7-mcp' },
+  { n: 'Brave Search', d: 'Web search with a free key', t: 'BRAVE_API_KEY= npx -y @brave/brave-search-mcp-server', h: 'brave.com/search/api' },
+  { n: 'Firecrawl', d: 'Scrape and crawl websites', t: 'FIRECRAWL_API_KEY= npx -y firecrawl-mcp', h: 'firecrawl.dev' },
+  { n: 'Exa', d: 'Search built for AI', t: 'EXA_API_KEY= npx -y exa-mcp-server', h: 'dashboard.exa.ai' },
+  { n: 'Stripe', d: 'Payments, customers, invoices', t: 'STRIPE_SECRET_KEY= npx -y @stripe/mcp --tools=all', h: 'dashboard.stripe.com/apikeys' },
+  { n: 'Composio', d: '250+ apps through one link', t: '', h: 'paste the MCP link from your Composio dashboard' },
+  { n: 'Postiz', d: 'Schedule social posts', t: '', h: 'paste the MCP link from Postiz settings' },
+];
+$('popular').innerHTML = POPULAR.map((p, i) => `<button data-pop="${i}" title="${esc(p.d)}${p.h ? ' · ' + esc(p.h) : ''}">${esc(p.n)}</button>`).join('');
+document.querySelectorAll('[data-pop]').forEach(b => b.onclick = () => {
+  const p = POPULAR[+b.dataset.pop]; $('needs').innerHTML = '';
+  if (!p.t) { $('paste').value = ''; $('paste').placeholder = p.n + ': ' + p.h; $('paste').focus(); return msg(p.n + ': ' + p.h + ', then press Add server.'); }
+  $('paste').value = p.t; msg(p.d + (p.h ? '. Key from ' + p.h : '') + '. Press Add server.'); $('addBtn').click();
+});
+let pendingNeeds = null;
+$('addBtn').onclick = async () => {
+  try {
+    const values = {}; document.querySelectorAll('#needs input').forEach(i => values[i.name] = i.value);
+    const r = await post('add', { text: $('paste').value, values });
+    if (r.needs) { pendingNeeds = r.needs; $('needs').innerHTML = `<p style="margin-top:10px">${esc(r.name)} needs:</p>` + r.needs.map(n => `<div class="row"><input type="password" name="${esc(n)}" placeholder="${esc(n)}"></div>`).join(''); return msg('Fill in the missing keys, then press Add again.'); }
+    $('paste').value = ''; $('needs').innerHTML = ''; msg('Added ' + r.added.join(', ') + '. Bots get it from their next turn.', 'ok'); load();
+  } catch (e) { msg(e.message, 'bad'); }
+};
+$('prev').onclick = async () => {
+  try {
+    msg('Reading…'); const p = await post('import-preview', { source: $('src').value.trim() }); msg('');
+    $('plan').innerHTML = `<div class="card" style="display:block"><b>${esc(p.name)}</b>${p.tagline ? `<small>${esc(p.tagline)}</small>` : ''}<ul>${p.bots.map(b => `<li>${esc(b.name)}${b.purpose ? ', ' + esc(b.purpose) : ''}${b.skip ? ` <small style="display:inline">(skipped: ${esc(b.skip)})</small>` : ''}${b.renamed ? ` <small style="display:inline">(you already have a ${esc(b.renamed)})</small>` : ''}</li>`).join('')}</ul>
+      ${p.rooms.length ? `<p style="margin:8px 0 0">Rooms: ${p.rooms.map(r => esc(r.name)).join(', ')}</p>` : ''}${p.routines.length ? `<p style="margin:4px 0 0">Routines, paused: ${p.routines.map(r => esc(r.name)).join(', ')}</p>` : ''}
+      <div class="row"><button class="primary" id="doImport">Add this team</button></div></div>`;
+    $('doImport').onclick = async () => { try { const r = await post('import', { source: $('src').value.trim() }); $('plan').innerHTML = ''; msg(`Added ${r.team}: ${r.bots.join(', ') || 'no new Bots'}.`, 'ok'); load(); } catch (e) { msg(e.message, 'bad'); } };
+  } catch (e) { msg(e.message, 'bad'); }
+};
+$('exp').onclick = async () => { const name = $('teamName').value.trim() || 'My Brok team'; try { const r = await post('export', { name }); msg('Saved ' + r.file, 'ok'); } catch (e) { msg(e.message, 'bad'); } };
+load().catch(e => msg(e.message, 'bad'));
+</script><script src="/brok/dropdown.js"></script></body></html>

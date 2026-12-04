@@ -13,6 +13,7 @@ function parse(out) {
   }));
 }
 export function list() {
+  if (!C.claudeBin()) return cache.servers;
   if (Date.now() - cache.at > 5 * 60_000 && !inflight) {
     inflight = new Promise(res => execFile(C.claudeBin(), ['mcp', 'list'], { env: { ...process.env, CLAUDECODE: '', ...C.agentEnv() }, timeout: 60_000 }, (err, out) => {
       if (!err || out) cache = { at: Date.now(), servers: parse(String(out)) }; inflight = null; res();

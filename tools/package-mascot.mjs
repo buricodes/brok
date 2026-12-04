@@ -7,20 +7,24 @@ const stage = path.join(root, 'build-mascot');
 fs.rmSync(stage, { recursive: true, force: true });
 fs.mkdirSync(stage, { recursive: true });
 
-for (const f of ['main.cjs', 'imessage.cjs', 'applemail.cjs', 'applenotes.cjs', 'preload.cjs', 'index.html', 'mascot.js', 'brok.png', 'ptt-tap', 'flow-insert', 'keytap.node', 'brokkit.node']) {
+for (const f of ['main.cjs', 'imessage.cjs', 'applemail.cjs', 'applenotes.cjs', 'preload.cjs', 'index.html', 'mascot.js', 'brok.png', 'ptt-tap', 'flow-insert', 'keytap.node', 'brokkit.node', 'appwindow.cjs']) {
   fs.copyFileSync(path.join(root, 'mascot', f), path.join(stage, f));
 }
 fs.chmodSync(path.join(stage, 'ptt-tap'), 0o755);
 fs.chmodSync(path.join(stage, 'flow-insert'), 0o755);
 fs.writeFileSync(path.join(stage, 'package.json'), JSON.stringify({ name: 'brok-mascot', version: '1.0.0', productName: 'Brok', main: 'main.cjs' }, null, 2));
 
-const { packager } = await import(path.join(root, 'shell/node_modules/@electron/packager/dist/index.js'));
+const be = (await import('./stage-backend.mjs')).stageBackend(root);
+
+const pk = ['node_modules', 'shell/node_modules'].map(d => path.join(root, d, '@electron/packager/dist/index.js')).find(f => fs.existsSync(f));
+if (!pk) throw new Error('Run npm install in the Brok folder first');
+const { packager } = await import(pk);
 const out = path.join(root, 'dist.noindex');
 fs.rmSync(path.join(out, 'Brok-darwin-arm64'), { recursive: true, force: true });
 const [appPath] = await packager({
   dir: stage, name: 'Brok', executableName: 'Brok', out, overwrite: true,
   electronVersion: '43.8.9', platform: 'darwin', arch: process.arch, asar: false, prune: false,
-  icon: path.join(root, 'vendor/icon.icns'), appBundleId: 'local.brok.mascot', appCategoryType: 'public.app-category.productivity',
+  icon: path.join(root, 'vendor/icon.icns'), appBundleId: 'local.brok.mascot', extraResource: [be], derefSymlinks: true, appCategoryType: 'public.app-category.productivity',
   extendInfo: {
     LSUIElement: true,
     NSMicrophoneUsageDescription: 'Brok uses the microphone so you can talk to it.',
@@ -43,7 +47,8 @@ function sign(target, deep = false) {
   execSync(`codesign --force ${deep ? '--deep ' : ''}--keychain "${kc}" --sign "${IDENT}" "${target}"`, { stdio: 'inherit' });
 }
 if (fs.existsSync(kc)) {
-  execSync(`security unlock-keychain -p brokpass "${kc}"`, { stdio: 'inherit' });
+  const pass = process.env.BROK_KEYCHAIN_PASS || fs.readFileSync(path.join(root, 'build/keychain.pass'), 'utf8').trim();
+  execSync(`security unlock-keychain -p "${pass}" "${kc}"`, { stdio: 'inherit' });
   const res = path.join(final, 'Contents/Resources/app');
   for (const b of ['ptt-tap', 'flow-insert', 'keytap.node', 'brokkit.node']) sign(path.join(res, b));
   // Deep-sign so the nested Electron frameworks and helper apps are validly signed too. Without this the

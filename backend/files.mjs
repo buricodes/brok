@@ -1,4 +1,4 @@
-// Attachments: uploads from the composer land in ~/Library/Application Support/Brok/uploads/<agent>/,
+// Attachments: uploads from the composer land in <data>/uploads/<agent>/,
 // and their absolute path is the attachment alias (Bots can open them directly). Files are served
 // back to the app over /files/<token> for previews.
 import fs from 'node:fs';
@@ -7,8 +7,9 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { now } from './store.mjs';
+import * as P from './platform.mjs';
 
-export const UPLOADS = process.env.BROK_UPLOADS || path.join(os.homedir(), 'Library/Application Support/Brok/uploads');
+export const UPLOADS = process.env.BROK_UPLOADS || path.join(P.DATA, 'uploads');
 const pending = new Map(); // token -> {file, name, size}
 const served = new Map();  // token -> absolute path
 
@@ -24,7 +25,7 @@ export function put(token, body) {
   const p = pending.get(token); if (!p) return false;
   fs.writeFileSync(p.file, body); return true;
 }
-const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', pdf: 'application/pdf', txt: 'text/plain', md: 'text/markdown', csv: 'text/csv', json: 'application/json', mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', mp4: 'video/mp4', mov: 'video/quicktime', heic: 'image/heic' };
+const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', pdf: 'application/pdf', txt: 'text/plain', md: 'text/markdown', csv: 'text/csv', json: 'application/json', mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', heic: 'image/heic' };
 export const mime = f => MIME[path.extname(f).slice(1).toLowerCase()] || 'application/octet-stream';
 export function complete(token) {
   const p = pending.get(token); if (!p || !fs.existsSync(p.file)) return { refusal: 4 };
@@ -60,7 +61,7 @@ export function inlineImage(abs) {
   let src = abs;
   if (fs.statSync(abs).size > 1_500_000 || !/\.(png|jpe?g|gif|webp)$/i.test(abs)) {
     const out = path.join(os.tmpdir(), 'brok-img-' + crypto.randomBytes(6).toString('hex') + '.jpg');
-    try { execFileSync('sips', ['-s', 'format', 'jpeg', '-Z', '2048', abs, '--out', out], { stdio: 'ignore' }); src = out; } catch {}
+    if (P.shrinkImage(abs, out, 2048, 85)) src = out;
   }
   const url = `data:${mime(src)};base64,${fs.readFileSync(src).toString('base64')}`;
   if (src !== abs) fs.rmSync(src, { force: true });
@@ -77,4 +78,14 @@ export function readChunk(p, offset, length) {
   const st = fs.statSync(abs); const len = Math.min(length || 1 << 20, st.size - Number(offset));
   const buf = Buffer.alloc(Math.max(0, len)); const fd = fs.openSync(abs, 'r'); fs.readSync(fd, buf, 0, buf.length, Number(offset)); fs.closeSync(fd);
   return { data: buf, totalSize: BigInt(st.size) };
+}
+
+export function stream(req, res, abs, headers = {}) {
+  const size = fs.statSync(abs).size, m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
+  const base = { 'content-type': mime(abs), 'accept-ranges': 'bytes', ...headers };
+  if (!m) { res.writeHead(200, { ...base, 'content-length': size }); return fs.createReadStream(abs).pipe(res); }
+  let start = m[1] ? Number(m[1]) : Math.max(0, size - Number(m[2])), end = m[1] && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+  if (start >= size || start > end) { res.writeHead(416, { 'content-range': `bytes */${size}` }); return res.end(); }
+  res.writeHead(206, { ...base, 'content-range': `bytes ${start}-${end}/${size}`, 'content-length': end - start + 1 });
+  fs.createReadStream(abs, { start, end }).pipe(res);
 }

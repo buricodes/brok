@@ -22,6 +22,10 @@ import * as U from './usage.mjs';
 import * as HO from './handoff.mjs';
 import * as AC from './accounts.mjs';
 import * as IN from './inbox.mjs';
+import * as FOCUS from './focus.mjs';
+import * as CTL from './control.mjs';
+import * as PL from './plugins.mjs';
+import * as AT from './attention.mjs';
 
 import { WORK } from './skills.mjs';
 // Bundled browser tool, run with Brok's own Node (the background service has no node/npx on PATH).
@@ -37,13 +41,13 @@ const CHROME_PROMPT = `You can also drive the user's own Google Chrome (their re
 function boxPrompt(agentId) {
   return `You also have your own computer: a Linux desktop with Chromium that the user can watch live in your Computer tab. ` +
     `Use your browser tools (mcp__browser__*) for anything on the web that needs a real browser (logging in, clicking, forms, reading dynamic pages). ` +
-    `For a shell inside your computer run: ${BX.shellPrefix(agentId)} '<command>'. Your Mac tools (shell, files) still work on the user's Mac. ` +
+    `For a shell inside your computer run: ${BX.shellPrefix(agentId)} '<command>'. Your ${process.platform === 'darwin' ? 'Mac' : 'own'} tools (shell, files) still work on the user's computer. ` +
     'Your browser remembers sessions and saved passwords. On a login page, first check whether the browser filled in the account (or offers it when you click the field) and just sign in. If it did not, or a site needs a human (captcha, 2FA code, payment confirmation), leave the browser on that page and call request_takeover; the user does it on your screen and hands it back. When they log in for you, ask them to click Save if the browser offers to save the password.';
 }
 
 function systemPrompt(agent) {
   return [
-    `You are ${agent.name}, a personal Bot in the user's Brok app on their Mac. ${agent.purpose ? 'Your purpose: ' + agent.purpose + '.' : ''}`,
+    `You are ${agent.name}, a personal Bot in the user's Brok app on their ${process.platform === 'darwin' ? 'Mac' : 'Linux computer'}. ${agent.purpose ? 'Your purpose: ' + agent.purpose + '.' : ''}`,
     agent.description ? `Instructions from the user: ${agent.description}` : '',
     'You can use the computer through your tools (shell, files, web). Reply conversationally and concisely in Markdown; the user reads your replies in a chat window.',
     'You also have Brok tools (mcp__brok__*): create/list/update/delete routines (scheduled prompts you run yourself), ask the user a question with options and wait for the answer (ask_user), ask for several fields at once with a form (ask_form), draft an iMessage for the user to send (draft_imessage), remember/forget facts about the user, save reusable skills (save_skill), update your own evolving personality (evolve_self), send the user files (send_file: images, PDFs, exports appear right in the chat), generate an image from a description and post it (generate_image), ask for API keys/passwords securely (request_secret; never ask for secrets in plain chat), notify the user with a macOS notification, and list/message the other Bots. When the user asks for something recurring ("every morning", "each Friday"), create a routine. When you learn a durable preference, remember it.',
@@ -68,6 +72,11 @@ function toolSummary(n, i = {}) {
 
 export const runningIds = () => [...running.keys()];
 export function interrupt(agentId) { running.get(agentId)?.child?.kill('SIGINT'); }
+CTL.wire(agentId => {
+  if (agentId === db.settings.mainAgentId && !CTL.pausedIds().includes(agentId)) return;
+  for (let i = waitingBots.length - 1; i >= 0; i--) if (waitingBots[i].agentId === agentId) { const [w] = waitingBots.splice(i, 1); for (const f of w.done) try { f(false); } catch {} }
+  const r = running.get(agentId); if (r) { r.queue.length = 0; interrupt(agentId); }
+});
 
 export function kickstart(agentId) {
   sendUserMessage(agentId, '[Brok system] You were just created by the user and this is the start of your chat. Introduce yourself in two or three short, warm sentences, based on your name and purpose, and ask what they would like help with. Do not use any tools.');
@@ -145,6 +154,16 @@ function failAlert(agentId) {
   if (IN.audible(agentId, { section: 'errors' })) MCPT.pushAlert(agentId, agent.name || 'Brok', '', "I hit a snag and couldn't finish that just now. Give me another go in a bit.");
 }
 
+const STALL_MS = 20 * 60_000;
+const WAIT_TOOLS = new Set(['requestTakeover', 'askUser', 'askForm', 'requestSecret', 'approve']);
+function stallAlert(agentId, tx) {
+  const agent = db.agents[agentId]; if (!agent) return;
+  const text = `${agent.name} has been quiet on one step for 20 minutes and may be stuck. Open its chat to stop it, or leave it if it is a long job.`;
+  T.append(tx, { kind: 'notice', text });
+  IN.add({ botId: agentId, section: 'errors', title: 'Might be stuck', message: text, key: `stall:${agentId}` });
+  if (IN.audible(agentId, { section: 'errors' })) MCPT.pushAlert(agentId, agent.name || 'Brok', '', 'I have been stuck on one step for twenty minutes. Have a look at my chat when you can.');
+}
+
 let lastLimitAlert = 0;
 function limitAlert(agentId) {
   const acct = AC.accountFor(agentId), lim = (db.accountLimits ?? {})[acct]; if (!lim) return;
@@ -158,12 +177,16 @@ function limitAlert(agentId) {
 function runTurn(agentId, text, done = [], fresh = false, tid = null) {
   A.setTask(agentId, text);
   const agent = db.agents[agentId]; if (!agent) { for (const f of done) try { f(false); } catch {} return nextWaiting(); }
+  const stop = CTL.blocked(agentId);
+  if (stop) { CTL.refuse(agentId, tid, stop); T.setLive(agentId, false); for (const f of done) try { f(false); } catch {} return nextWaiting(); }
   // hold the slot while the Bot's computer wakes up
   const hold = { child: { kill() {} }, queue: [], done, later: [] }; running.set(agentId, hold); T.setLive(agentId, true);
   if (fresh) MCPT.routineRuns.add(agentId);
   const boxP = (db.settings.mainAgentId === agentId || text.startsWith(REFLECT)) ? Promise.resolve(null) : BX.ensure(agentId).catch(() => null);
-  boxP.then(box => {
+  const focusP = !fresh && db.settings.mainAgentId === agentId && /^\[voice\]/.test(text) ? FOCUS.voiceNote().catch(() => '') : Promise.resolve('');
+  Promise.all([boxP, focusP]).then(([box, focus]) => {
     running.delete(agentId);
+    if (focus) text = focus + text;
     const state = fresh ? { queue: hold.queue, done, later: hold.later, tid }
       : { queue: [], done: [...done, ...hold.later], later: [] };
     const merged = fresh ? text : withRoutineNotes(agent, [text, ...hold.queue].join('\n\n'));
@@ -178,14 +201,15 @@ function startClaude(agentId, agent, text, state, box, fresh) {
   const args = ['-p', text, '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
     '--append-system-prompt', systemPrompt(agent) + (box?.cdp ? '\n\n' + boxPrompt(agentId) : '') + (C.get().useChrome ? '\n\n' + CHROME_PROMPT : ''), '--permission-mode', 'manual', '--permission-prompt-tool', 'mcp__brok__approve', '--allowedTools', 'mcp__brok',
     '--mcp-config', JSON.stringify({ mcpServers: { brok: { type: 'http', url: urlFor(agentId, PORT) },
-      ...(box?.cdp ? { browser: { command: process.execPath, args: [PLAYWRIGHT_MCP, '--cdp-endpoint', `http://127.0.0.1:${box.cdp}`], env: { ELECTRON_RUN_AS_NODE: '1' } } } : {}) } })];
+      ...(box?.cdp ? { browser: { command: process.execPath, args: [PLAYWRIGHT_MCP, '--cdp-endpoint', `http://127.0.0.1:${box.cdp}`], env: { ELECTRON_RUN_AS_NODE: '1' } } } : {}), ...PL.forBot(agentId) } })];
+  if (PL.blockedTools(agentId).length) args.push('--disallowedTools', ...PL.blockedTools(agentId));
   if (C.get().useChrome) args.push('--chrome');
   if (agent.sessionId && !fresh) args.push('--resume', agent.sessionId);
   if (db.settings.mainAgentId === agent.id) args.push('--model', process.env.BROK_MANAGER_MODEL || 'sonnet');
   else if (MODELS.includes(agent.model || C.get().botModel)) args.push('--model', agent.model || C.get().botModel);
   const bin = C.claudeBin();
   if (!bin) { T.append(tx, { kind: 'notice', text: 'No agent found. Install Claude Code (or add an Anthropic API key) in Brok setup.' }); failAlert(agentId); running.set(agentId, state); return finish(agentId, state, false); }
-  const child = spawn(bin, args, { cwd, env: { ...process.env, CLAUDECODE: '', MCP_TOOL_TIMEOUT: '86400000', ...AC.envFor(agentId), ...SEC.load(agentId) }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(bin, args, { cwd, env: { ...process.env, PATH: PL.toolPath(), CLAUDECODE: '', MCP_TOOL_TIMEOUT: '86400000', ...AC.envFor(agentId), ...SEC.load(agentId) }, stdio: ['ignore', 'pipe', 'pipe'] });
   state.child = child; running.set(agentId, state);
   T.setLive(agentId, true);
 
@@ -193,9 +217,16 @@ function startClaude(agentId, agent, text, state, box, fresh) {
   let said = '', result = null, model = '';
   const started = now(), source = U.sourceOf(text, fresh);
   const tools = new Map();   // tool_use id -> row
-  let buf = '';
+  let buf = '', lastAct = now(), stallTold = false;
+  const watch = setInterval(() => {
+    if (stallTold || now() - lastAct < STALL_MS) return;
+    const waiting = [...tools.values()].some(r => r.body.status === 'pending' && WAIT_TOOLS.has(r.body.name)) || AT.listPending().some(p => p.botId === agentId) || ASK.isWaiting(agentId);
+    if (waiting) return;
+    stallTold = true; stallAlert(agentId, tx);
+  }, 60_000);
   const finishText = () => { if (cur) { if (cur.body.content.trim()) said = cur.body.content.trim(); T.update(tx, cur, { isStreaming: false }); cur = null; } };
   const onEvent = ev => {
+    lastAct = now();
     if (ev.type === 'system' && ev.subtype === 'init' && ev.session_id && !fresh) { agent.sessionId = ev.session_id; save(); }
     if (ev.type === 'stream_event') {
       const e = ev.event;
@@ -225,6 +256,7 @@ function startClaude(agentId, agent, text, state, box, fresh) {
   child.stdout.on('data', d => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 1); if (line.trim()) try { onEvent(JSON.parse(line)); } catch {} } });
   let err = ''; child.stderr.on('data', d => { err += d; });
   child.on('close', code => {
+    clearInterval(watch);
     finishText(); A.expireFor(agentId); ASK.cancel(agentId); FORM.cancel(agentId); SEC.cancel(agentId); HO.cancel(agentId);
     for (const row of tools.values()) if (row.body.status === 'pending') T.update(tx, row, { status: code ? 'failed' : 'completed' });
     if (code && code !== 130 && err.trim()) { T.append(tx, { kind: 'notice', text: 'Claude Code exited: ' + err.trim().split('\n').slice(-1)[0] }); failAlert(agentId); }

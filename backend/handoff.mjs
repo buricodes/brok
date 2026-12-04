@@ -29,7 +29,7 @@ export function request(agentId, instruction) {
 
 export function end(agentId, requestId, trigger) {
   const h = open.get(agentId); if (!h || (requestId && requestId !== h.requestId)) return false;
-  h.finish(trigger === 3 || trigger === 'GROK_BOT_BOX_HAND_BACK_TRIGGER_DISMISSED' ? 'dismissed' : 'handed_back');
+  h.finish(trigger === 3 || trigger === 'dismissed' ? 'dismissed' : 'handed_back');
   return true;
 }
 export function cancel(agentId) { open.get(agentId)?.finish('cancelled'); }

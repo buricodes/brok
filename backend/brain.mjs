@@ -80,7 +80,7 @@ export function graph() {
   const agents = Object.values(db.agents || {});
   const bots = agents.filter(a => a.kind !== 2);
 
-  for (const b of bots) node({ id: b.id, type: 'bot', name: b.name, purpose: b.purpose || '', main: b.id === main, color: b.avatarColor || '' });
+  for (const b of bots) node({ id: b.id, type: 'bot', name: b.name, purpose: b.purpose || '', main: b.id === main, color: b.faceColor || b.avatarColor || '', shape: b.avatarShape || '' });
   for (const b of bots) if (b.id !== main) link(main, b.id, 'team');
   for (const r of agents.filter(a => a.kind === 2)) {
     node({ id: r.id, type: 'room', name: r.name, detail: r.description || 'A group chat' });

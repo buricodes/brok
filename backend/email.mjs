@@ -6,6 +6,7 @@ import MailComposer from 'nodemailer/lib/mail-composer/index.js';
 import { db, save, now } from './store.mjs';
 import * as FORM from './forms.mjs';
 import { mascotGet, mascotPost } from './mascotlink.mjs';
+import * as P from './platform.mjs';
 
 const KEYCHAIN = 'Brok Mail';
 const INTERNET_ACCOUNTS = 'x-apple.systempreferences:com.apple.Internet-Accounts-Settings.extension';
@@ -104,7 +105,7 @@ const MX = [
 
 const accounts = () => (db.emailAccounts ??= []);
 const clean = (a) => String(a || '').trim().toLowerCase();
-const open = (target) => execFile('open', [target], () => {});
+const open = (target) => P.open(target);
 
 async function detect(address) {
   const domain = address.split('@')[1];

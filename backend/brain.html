@@ -16,7 +16,7 @@ header { position:fixed; left:32px; top:28px; pointer-events:none; } h1 { font-s
 .bot .ring { position:absolute; inset:-6px; border-radius:50%; background:radial-gradient(circle, var(--c) 0%, transparent 70%); opacity:.35; }
 .bot.on .ring { animation:beat 1.4s ease-in-out infinite; }
 @keyframes beat { 0%,100% { transform:scale(.9); opacity:.35; } 50% { transform:scale(1.5); opacity:.8; } }
-.bot .face { position:absolute; inset:3px; } .bot .face svg { position:absolute; left:50%; top:50%; width:153.333%; height:153.333%; transform:translate(-50%,-50%); }
+.bot .face { position:absolute; inset:3px; } .bot .face svg { position:absolute; left:50%; top:50%; width:125%; height:125%; transform:translate(-50%,-50%); overflow:visible; }
 .bot .dot { position:absolute; inset:8px; border-radius:50%; background:var(--c); box-shadow:0 0 14px var(--c); }
 .bot .nm { position:absolute; left:50%; top:44px; transform:translateX(-50%); font-size:11px; color:var(--dim); white-space:nowrap; }
 .bot.listen .ring { opacity:1; background:radial-gradient(circle, #ffffff 0%, transparent 68%); animation:beat .9s ease-in-out infinite; }
@@ -43,8 +43,9 @@ header { position:fixed; left:32px; top:28px; pointer-events:none; } h1 { font-s
 <div id="card"></div>
 <div id="ask"><input id="q" placeholder="Ask the brain anything…" autocomplete="off"><button class="b" id="mic" title="Hold to ask by voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
 <div id="hint">Click a Bot and speak to give it a job</div>
+<script src="/brok/faces.js"></script>
 <script>
-const COLORS = { blue:'#1884fc', green:'#00ba69', orange:'#ff8a00', red:'#ff4d4f', purple:'#8b5cf6', pink:'#ec4899', yellow:'#f5c400', teal:'#14b8a6' };
+const COLORS = new Proxy({}, { get: (_, k) => BrokFaces.COLORS[BrokFaces.colorOf({ color: k }) || ''] });
 const TINT = { memory:'#8fb8ff', routine:'#ffb35c', note:'#c9c9c9', item:'#e6e6e6', hub:'#ffffff', room:'#f0abfc' };
 const KIND = { memory:'Memory', routine:'Routine', note:'Inbox', item:'Library', hub:'Topic', room:'Room', bot:'Bot' };
 const REST = { team:120, hub:60, leaf:20, cross:34 }, PULL = { team:.6, hub:.7, leaf:1, cross:.25 };
@@ -55,9 +56,8 @@ let W = 0, H = 0, DPR = 1;
 let steps = [], glow = null, glowUntil = 0, lastVer = '', fly = null;
 let nodes = [], links = [], byId = new Map(), adj = new Map(), alpha = 1, running = new Set(), pulses = [], since = 0;
 const cam = { x:0, y:0, z:1, a:0 };
-let FACES = {};
-try { FACES = JSON.parse(localStorage.getItem('brokFaces') || '{}'); } catch {}
-window.setFaces = f => { FACES = f || {}; try { localStorage.setItem('brokFaces', JSON.stringify(FACES)); } catch {} for (const n of nodes) if (n.type === 'bot') n.el = null; buildDom(); };
+window.setFaces = () => {};
+BrokFaces.animate({ working: box => !!box.closest('.bot.on') });
 
 function resize() { DPR = devicePixelRatio || 1; W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; }
 addEventListener('resize', resize); resize();
@@ -95,9 +95,9 @@ function buildDom() {
   for (const n of nodes) {
     if (n.el) continue;
     if (n.type === 'bot') {
-      const c = COLORS[n.color] || '#8b8b8b', el = document.createElement('div');
+      const svg = BrokFaces.svgFor({ id: n.id, color: n.color, shape: n.shape }, n.main ? n.id : ''), c = svg.match(/fill="(#[0-9A-Fa-f]{6})"/)?.[1] || '#8b8b8b', el = document.createElement('div');
       el.className = 'bot'; el.style.setProperty('--c', c);
-      el.innerHTML = `<div class="ring"></div>${FACES[n.id] ? `<div class="face">${FACES[n.id]}</div>` : '<div class="dot"></div>'}<div class="nm">${esc(n.name)}</div>`;
+      el.innerHTML = `<div class="ring"></div><div class="face" data-fk="${esc(n.id)}">${svg}</div><div class="nm">${esc(n.name)}</div>`;
       layer.querySelectorAll(`[data-id="${CSS.escape(n.id)}"]`).forEach(e => e.remove());
       el.dataset.id = n.id; layer.appendChild(el); n.el = el;
     } else if ((n.type === 'hub' && !n.quiet) || n.type === 'room') {
@@ -235,7 +235,7 @@ cv.addEventListener('wheel', e => {
   cam.z = z; const [sx, sy] = toScreen(wx, wy); cam.x += e.clientX - sx; cam.y += e.clientY - sy;
 }, { passive:false });
 
-const RPC = m => '/aiserver.v1.' + m;
+const RPC = m => '/rpc/' + m;
 const rpc = (m, b) => fetch(RPC(m), { method:'POST', headers:{ 'content-type':'application/json' }, body:JSON.stringify(b) }).then(r => r.json());
 function b64(buf) { const b = new Uint8Array(buf); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); }
 async function recorder({ onLevel, autoStop = true }) {
@@ -333,7 +333,7 @@ async function voiceFor(n) {
   if (!said) return voiceCard(n, '<div class="d">I did not catch anything. Click the Bot to try again.</div>');
   voiceCard(n, '<div class="d">Sending…</div>');
   try {
-    await rpc('GrokBotService/SendGrokBotUserMessage', { agentId:n.id, text:said, messageId:'m_' + Date.now(), sentAtMs:Date.now() });
+    await rpc('BotService/SendUserMessage', { agentId:n.id, text:said, messageId:'m_' + Date.now(), sentAtMs:Date.now() });
     const main = nodes.find(q => q.main);
     pulses.push({ a: main && main !== n ? main : n, b:n, t0:performance.now(), dur:1400, c:'#ffffff' });
     voiceCard(n, `<div class="d">“${esc(said)}”\n\n${esc(n.name)} is on it.</div>`);

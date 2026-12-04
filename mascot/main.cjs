@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 const IM = require('./imessage.cjs');
 const AM = require('./applemail.cjs');
 const AN = require('./applenotes.cjs');
+const AW = require('./appwindow.cjs');
 const { spawn, execFile } = require('node:child_process');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -245,6 +246,36 @@ async function servePim(req, res) {
   } catch (e) { insLog('pim failed: ' + e.message); json({ error: e.message }, 500); }
 }
 
+const SELF_IDS = new Set(['local.brok.mascot', 'local.brok.bot', 'com.github.Electron']);
+const CHROMIUM = new Set(['com.google.Chrome', 'com.google.Chrome.canary', 'com.brave.Browser', 'com.microsoft.edgemac', 'company.thebrowser.Browser', 'com.vivaldi.Vivaldi', 'com.operasoftware.Opera']);
+let lastOther = null;
+function trackFocus() {
+  if (!brokkit) return;
+  setInterval(() => { try { const f = kit('front'); if (f.bundleId && !SELF_IDS.has(f.bundleId)) lastOther = { ...f, at: Date.now() }; } catch {} }, 1500);
+}
+const osa = (script) => new Promise((resolve) => execFile('/usr/bin/osascript', ['-e', script], { timeout: 6000 }, (e, out) => resolve(e ? '' : String(out).trim())));
+async function focusSnapshot({ text = false, maxChars = 60000 } = {}) {
+  let f = {}; try { f = kit('front'); } catch {}
+  const frontIsUs = !f.bundleId || SELF_IDS.has(f.bundleId);
+  const target = frontIsUs ? lastOther : { ...f, at: Date.now() };
+  if (!target) return { none: true };
+  const out = { app: target.name, bundleId: target.bundleId, pid: target.pid, inFront: !frontIsUs, seenAt: target.at };
+  try { Object.assign(out, kit('focus', { pid: target.pid, text, maxChars })); } catch {}
+  if (CHROMIUM.has(target.bundleId)) {
+    const r = await osa(`tell application id "${target.bundleId}" to return (URL of active tab of front window) & linefeed & (title of active tab of front window)`);
+    if (r) { const [u, ...t] = r.split('\n'); out.url = u; out.tabTitle = t.join('\n'); }
+  } else if (target.bundleId === 'com.apple.Safari') {
+    const r = await osa('tell application id "com.apple.Safari" to return (URL of front document) & linefeed & (name of front document)');
+    if (r) { const [u, ...t] = r.split('\n'); out.url = u; out.tabTitle = t.join('\n'); }
+  } else if (target.bundleId === 'com.apple.Terminal') {
+    out.tty = await osa('tell application id "com.apple.Terminal" to return tty of selected tab of front window');
+  } else if (target.bundleId === 'com.googlecode.iterm2') {
+    out.tty = await osa('tell application id "com.googlecode.iterm2" to return tty of current session of current window');
+  }
+  if (out.error === 'accessibility') { delete out.error; out.needsAccessibility = true; }
+  return out;
+}
+
 function startScreenServer() {
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x');
@@ -252,6 +283,10 @@ function startScreenServer() {
     if (url.pathname === '/messages') return serveMessages(url, res);
     if (url.pathname.startsWith('/mail')) return serveMail(url, req, res);
     if (url.pathname === '/pim' && req.method === 'POST') return servePim(req, res);
+    if (url.pathname === '/focus') {
+      const snap = await focusSnapshot({ text: url.searchParams.get('text') === '1', maxChars: Math.min(200000, Number(url.searchParams.get('max')) || 60000) }).catch((e) => ({ error: e.message }));
+      res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify(snap));
+    }
     if (url.pathname !== '/screen') { res.writeHead(404); return res.end(); }
     if (systemPreferences.getMediaAccessStatus('screen') !== 'granted') {
       try { await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 1, height: 1 } }); } catch {}
@@ -276,6 +311,8 @@ function setupTray() {
   tray = new Tray(img);
   tray.setToolTip('Brok');
   tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Open Brok', accelerator: 'Control+Command+O', click: () => AW.openMain() },
+    { type: 'separator' },
     { label: 'Talk to Brok  (click the notch)', click: () => win?.webContents.send('ptt-toggle') },
     { label: 'Dictate  (hold ⌥)', enabled: false },
     { label: 'Command mode  (hold ⌃⌥)', enabled: false },
@@ -350,8 +387,11 @@ app.whenReady().then(() => {
   }
   createWindow();
   setupTray();
+  AW.start();
+  try { globalShortcut.register('Control+Command+O', () => AW.openMain()); } catch {}
   startChordWatch();
   startScreenServer();
+  trackFocus();
   const wake = () => fetch(BASE + '/brok/wake', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).catch(() => {});
   for (const ev of ['unlock-screen', 'resume', 'user-did-become-active']) powerMonitor.on(ev, () => setTimeout(wake, 4000));
   setTimeout(wake, 8000);
@@ -406,3 +446,5 @@ ipcMain.on('quit', () => app.quit());
 
 app.on('will-quit', () => { globalShortcut.unregisterAll(); tap?.kill(); });
 app.on('window-all-closed', () => {});
+const READY_AT = Date.now();
+app.on('activate', () => { if (Date.now() - READY_AT > 4000) AW.openMain(); });

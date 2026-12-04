@@ -5,10 +5,11 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import * as EL from './elevenlabs.mjs';
+import * as P from './platform.mjs';
 
 const BIN = ['/opt/homebrew/bin/whisper-cli', '/usr/local/bin/whisper-cli'].find(f => fs.existsSync(f));
 const FFMPEG = ['/opt/homebrew/bin/ffmpeg', '/usr/local/bin/ffmpeg'].find(f => fs.existsSync(f));
-export const MODEL = process.env.BROK_WHISPER_MODEL || path.join(os.homedir(), 'Library/Application Support/Brok/models/ggml-base.bin');
+export const MODEL = process.env.BROK_WHISPER_MODEL || path.join(P.DATA, 'models/ggml-base.bin');
 const whisperOk = () => !!BIN && fs.existsSync(MODEL);
 export const available = () => EL.enabled() || whisperOk();
 const tmp = ext => path.join(os.tmpdir(), 'brok-stt-' + crypto.randomBytes(6).toString('hex') + ext);

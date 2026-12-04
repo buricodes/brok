@@ -1,0 +1,15 @@
+{
+  "name": "brok",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Brok: a team of AI Bots on your Mac or Linux computer",
+  "scripts": {
+    "build": "node tools/package-mascot.mjs",
+    "build:linux": "node tools/package-linux.mjs",
+    "dist": "node tools/release.mjs --build-only",
+    "release": "node tools/release.mjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "18.3.6"
+  }
+}

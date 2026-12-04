@@ -16,6 +16,7 @@ import * as FORM from './forms.mjs';
 import * as DRAFT from './drafts.mjs';
 import * as SK from './skills.mjs';
 import * as SEC from './secrets.mjs';
+import * as MEDIA from './media.mjs';
 import * as F from './files.mjs';
 import * as AT from './attention.mjs';
 import * as BR from './brain.mjs';
@@ -23,6 +24,10 @@ import * as BX from './box.mjs';
 import * as HO from './handoff.mjs';
 import * as IN from './inbox.mjs';
 import * as PIM from './pim.mjs';
+import * as FOCUS from './focus.mjs';
+import * as TEAMT from './teamtools.mjs';
+import * as PHONE from './phone.mjs';
+import * as STEPS from './steps.mjs';
 
 const tokens = new Map(); // token -> agentId
 export function urlFor(agentId, port) {
@@ -52,7 +57,7 @@ const TOOLS = [
   { name: 'save_skill', description: 'Save (or update) a reusable skill: step-by-step know-how for a task you will repeat, e.g. how the user likes their weekly report made. It becomes a Claude Code skill you can use in future chats. Ask the user first ("Want me to remember how to do this?") unless they asked for it.',
     inputSchema: { type: 'object', required: ['name', 'description', 'content'], properties: { name: str('Short name'), description: str('One line: when to use this skill'), content: str('Markdown instructions') } },
     run: (a, x) => { const r = SK.save(a, x); return `Saved skill ${r.name}.`; } },
-  { name: 'send_file', description: 'Send the user a file from this Mac (an image, PDF, document, export...). It appears in the chat and in your Library.',
+  { name: 'send_file', description: 'Send the user a file from this computer (an image, PDF, document, export...). It appears in the chat and in your Library.',
     inputSchema: { type: 'object', required: ['path'], properties: { path: str('Absolute path of the file'), caption: str('Optional short caption') } },
     run: (a, x) => sendFile(a, x) },
   { name: 'task', description: "Track a piece of work on the user's Tasks page so they can see what you are doing. Create a task (name, short description) when you start something that takes more than a moment, spans several steps, or will run over time. Update it by id with a short note when there is progress worth seeing, and set status done when finished. Do not create tasks for quick answers.",
@@ -101,19 +106,22 @@ const TOOLS = [
   { name: 'see_screen', description: "Take a screenshot of the user's screen and look at it. Use only when the user asks you to look at, read, check or help with something on their screen (for example: what's this error, look at my screen, what do you think of this page). Never use it on your own initiative.",
     inputSchema: { type: 'object', properties: {} },
     run: async () => `Screenshot of the user's screen, taken just now:\n${V.imageMarker(await V.captureScreen())}` },
-  { name: 'generate_image', description: 'Create an image from a text description and post it to the user in the chat. Use whenever they ask you to generate, create, draw, imagine, design or make a picture, image, logo, art or illustration. Write a rich, detailed prompt (subject, style, lighting, mood). Square 1024 by default; pass width/height for other shapes.',
-    inputSchema: { type: 'object', required: ['prompt'], properties: { prompt: str('Detailed description of the image to create'), width: { type: 'number' }, height: { type: 'number' } } },
-    run: (a, x) => generateImage(a, x) },
+  { name: 'generate_image', description: 'Create an image from a text description and post it to the user in the chat. Use whenever they ask you to generate, create, draw, imagine, design or make a picture, image, logo, art or illustration. Write a rich, detailed prompt (subject, style, lighting, mood, any text to show). Pass reference with a file path to edit or restyle an existing image. Uses the user\'s own key (OpenAI, Google, fal or Replicate, set in Settings, Image and video) when there is one, otherwise a free service.',
+    inputSchema: { type: 'object', required: ['prompt'], properties: { prompt: str('Detailed description of the image to create, or the change to make'), aspect: str('square (default), landscape or portrait'), reference: str('Optional path of an image to edit or use as the starting point'), provider: str('Optional: openai, google, fal, replicate or free. Leave out to use the user\'s choice'), width: { type: 'number' }, height: { type: 'number' } } },
+    run: async (a, x) => { const r = await MEDIA.image(x); sendFile(a, { path: r.file, caption: '' }); return `Made the image with ${r.provider} and sent it to the user (${r.file}).`; } },
+  { name: 'generate_video', description: 'Create a short video clip from a text description (optionally starting from an image) and post it to the user in the chat. Use when they ask you to make, generate or animate a video or clip. It costs real money on the user\'s own key and takes one to several minutes, so only do it when they asked, tell them you are on it first, and make one clip unless they want more. Write a rich prompt: subject, action, camera movement, style, lighting, sound.',
+    inputSchema: { type: 'object', required: ['prompt'], properties: { prompt: str('Detailed description of the clip'), aspect: str('landscape (default) or portrait'), seconds: { type: 'number', description: 'Length in seconds, usually 4 to 10' }, image: str('Optional path of an image to animate as the first frame'), provider: str('Optional: openai, google, fal or replicate. Leave out to use the user\'s choice') } },
+    run: async (a, x) => { const r = await MEDIA.video(x); sendFile(a, { path: r.file, caption: '' }); return `Made the video with ${r.provider} and sent it to the user (${r.file}).`; } },
   { name: 'request_secret', description: 'Ask the user for a secret (API key, token, password) through a secure masked form. The value is never shown to you; it is saved privately and available to your shell as $NAME. Waits for the user.',
     inputSchema: { type: 'object', required: ['name', 'label'], properties: { name: str('Env var name, e.g. OPENWEATHER_API_KEY'), label: str('What it is, shown to the user'), help: str('Optional: where to find it') } },
     run: (a, x) => SEC.request(a, x) },
-  { name: 'create_routine', description: 'Create a routine: a prompt you will run on your own on a schedule (for example a morning briefing). Schedules: a standard 5-field cron expression in the user\'s local time (it covers chosen days and time windows: "0 9 * * 1-5" weekdays at 9:00, "*/30 9-17 * * 1-5" every 30 minutes from 9 to 6 on weekdays, "0 18 * * 0,6" weekends at 18:00); "@morning" once a day when the user first opens their Mac (best for morning briefings and inbox checks); "@once 2026-11-28T15:00" one time at a local date and time, for reminders (it switches itself off after running); "@email" whenever new email arrives in any connected inbox, or "@email name@example.com" for one inbox (checked every 5 minutes; the new emails are listed when you run, so react to them instead of re-reading the inbox). Missed runs while the Mac slept run once on wake.',
-    inputSchema: { type: 'object', required: ['name', 'prompt', 'schedule'], properties: { name: str('Short name shown to the user'), prompt: str('What you should do each time it runs, written as instructions to yourself'), schedule: str('5-field cron, "@morning", "@once YYYY-MM-DDTHH:MM" or "@email [address]"'), description: str('Optional human description of when it runs') } },
+  { name: 'create_routine', description: 'Create a routine: a prompt you will run on your own on a schedule (for example a morning briefing). Schedules: a standard 5-field cron expression in the user\'s local time (it covers chosen days and time windows: "0 9 * * 1-5" weekdays at 9:00, "*/30 9-17 * * 1-5" every 30 minutes from 9 to 6 on weekdays, "0 18 * * 0,6" weekends at 18:00); "@morning" once a day when the user first opens their Mac (best for morning briefings and inbox checks); "@once 2026-11-28T15:00" one time at a local date and time, for reminders (it switches itself off after running); "@email" whenever new email arrives in any connected inbox, or "@email name@example.com" for one inbox (checked every 5 minutes; the new emails are listed when you run, so react to them instead of re-reading the inbox). "@webhook" whenever its private web link is called by another app or service (the user gets the link and its key in the chat; you never see the key, and the call\'s content is given to you when you run). A run is skipped while the last one is still going, and a failed scheduled run is retried once after 5 minutes. Missed runs while the Mac slept run once on wake.',
+    inputSchema: { type: 'object', required: ['name', 'prompt', 'schedule'], properties: { name: str('Short name shown to the user'), prompt: str('What you should do each time it runs, written as instructions to yourself'), schedule: str('5-field cron, "@morning", "@once YYYY-MM-DDTHH:MM", "@email [address]" or "@webhook"'), description: str('Optional human description of when it runs') } },
     run: (a, x) => { const r = R.create(a, x); const next = R.nextRun(r.schedule); return `Created routine ${r.id}: “${r.name}”, ${r.triggerDescription}.${next ? ` Next run: ${new Date(next).toString()}` : ''}`; } },
   { name: 'list_routines', description: 'List your routines.', inputSchema: { type: 'object', properties: {} },
     run: a => JSON.stringify(R.forAgent(a).map(R.record), null, 1) || '[]' },
   { name: 'update_routine', description: 'Change a routine (name, prompt, schedule, or enabled).',
-    inputSchema: { type: 'object', required: ['id'], properties: { id: str('Routine id'), name: str(''), prompt: str(''), schedule: str('5-field cron, "@morning", "@once YYYY-MM-DDTHH:MM" or "@email [address]"'), enabled: { type: 'boolean' } } },
+    inputSchema: { type: 'object', required: ['id'], properties: { id: str('Routine id'), name: str(''), prompt: str(''), schedule: str('5-field cron, "@morning", "@once YYYY-MM-DDTHH:MM", "@email [address]" or "@webhook"'), enabled: { type: 'boolean' } } },
     run: (a, x) => { const r = R.update(x.id, { name: x.name, prompt: x.prompt, schedule: x.schedule, isEnabled: x.enabled }); return `Updated “${r.name}”.`; } },
   { name: 'delete_routine', description: 'Delete a routine.', inputSchema: { type: 'object', required: ['id'], properties: { id: str('Routine id') } },
     run: (a, x) => { R.remove(x.id); return 'Deleted.'; } },
@@ -148,7 +156,7 @@ const TOOLS = [
       if (!x.keep_unread) IN.markRead();
       return out;
     } },
-  { name: 'list_bots', description: 'List the other Bots on this Mac (name, id, purpose).', inputSchema: { type: 'object', properties: {} },
+  { name: 'list_bots', description: 'List the other Bots on this computer (name, id, purpose).', inputSchema: { type: 'object', properties: {} },
     run: a => JSON.stringify(Object.values(db.agents).filter(b => b.id !== a).map(b => ({ id: b.id, name: b.name, purpose: b.purpose || b.description || '' })), null, 1) },
   { name: 'create_bot', description: "Hire a new Bot for the user's team. Only for ongoing work none of the current Bots covers (check list_bots first; give it to an existing Bot if one fits). Unless the user plainly asked for a new Bot, ask them first with ask_user, naming the Bot and its job in one line. Write instructions as a clear brief from the user: the job, what to watch or produce, how often, what good looks like, when to notify them, and the tone. The new Bot introduces itself in its own chat. Afterwards hand it its first task with message_bot (it can set up its own routines).",
     inputSchema: { type: 'object', required: ['name', 'purpose', 'instructions'], properties: { name: str('Short friendly name, one word if possible'), purpose: str('One line job title, e.g. Invoice tracker'), instructions: str('The full brief, written as instructions from the user'), color: str('Optional avatar colour: blue, green, orange, red, purple or pink'), shape: str('Optional avatar shape: pebble, cloud or teardrop') } },
@@ -177,15 +185,16 @@ const TOOLS = [
       hooks.sendToBot?.(target.id, x.message, a); BR.pulse(a, target.id); return `Sent to ${target.name}.`;
     } },
 ];
-TOOLS.push(...PIM.TOOLS);
+TOOLS.push(...PIM.TOOLS, ...FOCUS.TOOLS, ...TEAMT.TOOLS, ...PHONE.TOOLS, ...STEPS.TOOLS);
+if (!P.MAC) {
+  const macOnly = new Set(['draft_imessage', 'read_imessages', 'see_screen', 'look_here', ...PIM.TOOLS.map(t => t.name)]);
+  for (let i = TOOLS.length - 1; i >= 0; i--) if (macOnly.has(TOOLS[i].name)) TOOLS.splice(i, 1);
+}
 
 export const pushAlert = (botId, botName, title, message, extra) => AT.pushAlert({ botId, botName, title: String(title || ''), message: String(message || ''), ...(extra || {}) });
 export const recentAlerts = AT.recentAlerts;
 
-export function notify(title, message) {
-  const esc = s => String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-  execFile('osascript', ['-e', `display notification "${esc(message)}" with title "${esc(title)}"`], () => {});
-}
+export const notify = (title, message) => P.notify(title, message);
 
 export async function handleMcp(req, res, body, token) {
   const agentId = tokens.get(token);
@@ -221,32 +230,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import npath from 'node:path';
 import { execFileSync } from 'node:child_process';
-
-// Generate an image from a prompt (free, keyless Flux via Pollinations) and post it into the chat.
-async function generateImage(agentId, { prompt, width, height }) {
-  const w = Math.min(1536, Math.max(256, Math.round(Number(width) || 1024)));
-  const h = Math.min(1536, Math.max(256, Math.round(Number(height) || 1024)));
-  const seed = Math.floor(Math.random() * 1e9);
-  const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(String(prompt || '').slice(0, 900))}?width=${w}&height=${h}&nologo=true&model=flux&seed=${seed}`;
-  const res = await fetch(url, { headers: { accept: 'image/*' } });
-  if (!res.ok) throw new Error('image service returned ' + res.status);
-  const buf = Buffer.from(await res.arrayBuffer());
-  if (buf.length < 1200) throw new Error('image generation failed (empty result)');
-  const ext = (res.headers.get('content-type') || '').includes('png') ? 'png' : 'jpg';
-  const dir = npath.join(os.homedir(), 'Brok', 'generated');
-  fs.mkdirSync(dir, { recursive: true });
-  const file = npath.join(dir, 'img_' + Date.now() + '.' + ext);
-  fs.writeFileSync(file, buf);
-  return sendFile(agentId, { path: file, caption: '' });
-}
-
+import * as P from './platform.mjs';
 function sendFile(agentId, { path: p, caption }) {
   if (!fs.existsSync(p)) throw new Error('No such file: ' + p);
   let width, height;
-  if (/\.(png|jpe?g|gif|webp|heic|tiff?)$/i.test(p)) try {
-    const o = execFileSync('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', p]).toString();
-    width = Number(o.match(/pixelWidth: (\d+)/)?.[1]); height = Number(o.match(/pixelHeight: (\d+)/)?.[1]);
-  } catch {}
+  if (/\.(png|jpe?g|gif|webp|heic|tiff?)$/i.test(p)) ({ width, height } = P.imageSize(p) || {});
   T.append(agentId, { kind: 'send-message', message: { type: 'attachment', url: width ? F.inlineImage(p) : F.keepSent(p), name: p.split('/').pop(), alt: caption || p.split('/').pop(), ...(width ? { width, height } : {}) } });
   if (caption) T.append(agentId, { kind: 'message', role: 'assistant', content: caption });
   return 'Sent ' + p.split('/').pop() + ' to the user.';

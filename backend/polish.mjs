@@ -3,8 +3,9 @@ import os from 'node:os';
 import path from 'node:path';
 import * as C from './config.mjs';
 import { prov, hdrs } from './apiagent.mjs';
+import * as P from './platform.mjs';
 
-const DICT_FILE = path.join(os.homedir(), 'Library/Application Support/Brok/dictation.json');
+const DICT_FILE = path.join(P.DATA, 'dictation.json');
 const STYLE = {
   formal: 'polished and professional, full sentences, proper capitalisation and punctuation',
   casual: 'relaxed and friendly, natural punctuation, conversational',

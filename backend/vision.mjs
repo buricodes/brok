@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { mascotGet } from './mascotlink.mjs';
+import * as P from './platform.mjs';
 
 const MARK = /\[\[image:([^\]]+)\]\]/g;
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp|heic|tiff?|bmp)$/i;
@@ -23,8 +24,9 @@ export function attachedImages(text) {
 export function imageData(file) {
   const out = path.join(os.tmpdir(), `brok-vision-${process.pid}-${Date.now()}.jpg`);
   try {
-    execFileSync('/usr/bin/sips', ['-Z', '1568', '-s', 'format', 'jpeg', '-s', 'formatOptions', '80', file, '--out', out], { stdio: 'ignore' });
-    return { mediaType: 'image/jpeg', data: fs.readFileSync(out).toString('base64') };
+    if (P.shrinkImage(file, out, 1568, 80)) return { mediaType: 'image/jpeg', data: fs.readFileSync(out).toString('base64') };
+    const mt = { png: 'image/png', gif: 'image/gif', webp: 'image/webp' }[path.extname(file).slice(1).toLowerCase()] || 'image/jpeg';
+    return { mediaType: mt, data: fs.readFileSync(file).toString('base64') };
   } finally { fs.rmSync(out, { force: true }); }
 }
 

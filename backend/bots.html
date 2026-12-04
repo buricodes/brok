@@ -7,9 +7,14 @@
 main { padding:28px 32px; } h1 { font-size:17px; font-weight:500; margin:0 0 20px; } .label { font-size:12px; color:var(--dim); margin:0 0 2px; }
 p { margin:0 0 12px; color:var(--dim); } small { color:var(--faint); }
 .bot { display:flex; gap:12px; align-items:center; background:#1f1f1f; border-radius:14px; padding:12px 14px; margin-top:8px; }
-.dot { width:28px; height:28px; border-radius:50%; flex:none; } .face { width:34px; height:34px; flex:none; position:relative; } .face svg { position:absolute; left:50%; top:50%; width:153.333%; height:153.333%; transform:translate(-50%,-50%); } .who { flex:1; min-width:0; } .who b { font-weight:600; } .who small { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.dot { width:28px; height:28px; border-radius:50%; flex:none; } .face { width:34px; height:34px; flex:none; position:relative; } .face svg { width:100%; height:100%; overflow:visible; transform:scale(1.14); } .who { flex:1; min-width:0; } .who b { font-weight:600; } .who small { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 select { background:#ffffff0a; border:.5px solid var(--line); color:var(--text); border-radius:10px; padding:6px 8px; font:inherit; outline:none; } select:focus { border-color:var(--blue); }
-.pick { display:flex; flex-direction:column; gap:4px; width:150px; flex:none; } .pick.wide { width:200px; } .pick .bdd, .pick .bdd-btn { width:100%; } .pick span { font-size:11px; color:var(--faint); }
+.pick { display:flex; flex-direction:column; gap:4px; min-width:0; } .pick select { width:100%; } .pick .bdd, .pick .bdd-btn { width:100%; } .pick span { font-size:11px; color:var(--faint); }
+.bot.card { display:block; } .head { display:flex; gap:12px; align-items:center; } .picks { display:grid; grid-template-columns:1.4fr 1fr 1fr; gap:10px; margin-top:10px; padding-left:46px; }
+.more { display:flex; flex-wrap:wrap; gap:10px; align-items:end; padding-left:46px; margin-top:10px; } .more .used { margin-left:auto; }
+.more label { display:flex; flex-direction:column; gap:4px; font-size:11px; color:var(--faint); } .more input { background:#ffffff0a; border:.5px solid var(--line); color:var(--text); border-radius:10px; padding:6px 8px; font:inherit; outline:none; width:90px; } .more input.tools { width:220px; } .more input:focus { border-color:var(--blue); }
+button { background:#ffffff14; color:var(--text); border:0; border-radius:10px; padding:6px 12px; font:inherit; cursor:pointer; } button:hover { background:#ffffff22; } button.on { background:#ff8a0033; color:#ffb35c; }
+.used { font-size:11px; color:var(--faint); padding-bottom:7px; }
 #msg { display:block; margin-top:14px; min-height:20px; } .ok { color:#00ba69; } .bad { color:#ff6463; }
 </style></head>
 <body><main>
@@ -17,20 +22,33 @@ select { background:#ffffff0a; border:.5px solid var(--line); color:var(--text);
 <p class="label">Brain, access and notifications</p>
 <p>Pick how clever each Bot is, which account pays for it, and how much it can do before asking you. A lighter model uses less of your account. Changes apply from the Bot's next turn.</p>
 <div class="bot" style="background:transparent;padding:4px 0 8px"><div class="who"><b>Default model for all Bots</b><small>Used by every Bot set to Default below. Opus is the smartest and costs the most.</small></div><label class="pick wide"><span>Model</span><select id="defModel"><option value="">Opus (standard)</option><option value="sonnet">Sonnet</option><option value="haiku">Haiku</option></select></label></div>
+<div class="bot" style="background:transparent;padding:4px 0 8px"><div class="who"><b>Spending limits for all Bots</b><small id="spent">Compute in US dollars. When a limit is reached the Bots stop until the next day or month; Brok keeps answering. Empty means no limit.</small></div>
+  <label class="pick" style="width:110px"><span>Per day $</span><input id="capDay" type="number" min="0" step="1" style="background:#ffffff0a;border:.5px solid var(--line);color:var(--text);border-radius:10px;padding:6px 8px;font:inherit;outline:none"></label>
+  <label class="pick" style="width:110px"><span>Per month $</span><input id="capMonth" type="number" min="0" step="1" style="background:#ffffff0a;border:.5px solid var(--line);color:var(--text);border-radius:10px;padding:6px 8px;font:inherit;outline:none"></label>
+  <button id="pauseAll" style="align-self:end">Pause every Bot</button></div>
 <div id="list"><small>Loading…</small></div>
 <small id="msg"></small>
-<p style="margin-top:18px"><small>Brain: Same as Accounts uses the account picked in Accounts; pick another account or API key to run just that Bot on it, and its chat comes along. Default model follows the setting at the top; default access follows Permissions. Ask first: asks before anything beyond reading. Smart: asks only for risky or surprising actions. Full access: never asks. Notifications: Important only speaks up for questions, errors and priority finds; Muted keeps everything in the Inbox only. Brok, the team lead, always uses the model chosen under Accounts.</small></p>
+<p style="margin-top:18px"><small>Brain: Same as Accounts uses the account picked in Accounts; pick another account or API key to run just that Bot on it, and its chat comes along. Default model follows the setting at the top; default access follows Permissions. Ask first: asks before anything beyond reading. Smart: asks only for risky or surprising actions. Full access: never asks. Notifications: Important only speaks up for questions, errors and priority finds; Muted keeps everything in the Inbox only. Brok, the team lead, always uses the model chosen under Accounts. Pause stops a Bot now and keeps it and its routines from starting until you resume. Blocked tools are never offered to that Bot: built in ones are Bash, Read, Write, Edit, Glob, Grep, WebSearch, WebFetch and Task; MCP tools look like mcp__server__tool (or mcp__server for all of one server).</small></p>
 </main>
+<script src="/brok/faces.js"></script>
 <script>
-const COLORS = { blue: '#1884fc', green: '#00ba69', orange: '#ff8a00', red: '#ff4d4f', purple: '#8b5cf6', pink: '#ec4899' };
+
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const opt = (v, cur, label) => `<option value="${v}"${v === cur ? ' selected' : ''}>${label}</option>`;
-let FACES = {}, last = null;
-try { FACES = JSON.parse(localStorage.getItem('brokFaces') || '{}'); } catch {}
-window.setFaces = f => { FACES = f || {}; try { localStorage.setItem('brokFaces', JSON.stringify(FACES)); } catch {} if (last) draw(last); };
+let last = null;
+window.setFaces = () => {};
+BrokFaces.animate();
 const msg = (t, c = '') => { const m = document.getElementById('msg'); m.textContent = t; m.className = c; };
+const post = (u, b) => fetch(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
 async function load() {
   last = await (await fetch('/brok/bots')).json(); draw(last);
+  const c = last.caps, cd = document.getElementById('capDay'), cm = document.getElementById('capMonth');
+  cd.value = c.day || ''; cm.value = c.month || '';
+  document.getElementById('spent').textContent = `Used today $${c.spent.day.toFixed(2)}, this month $${c.spent.month.toFixed(2)}. When a limit is reached the Bots stop until the next day or month; Brok keeps answering. Empty means no limit.`;
+  const saveCaps = async () => { const r2 = await post('/brok/bots/caps', { day: cd.value, month: cm.value }); r2.ok ? msg('Saved.', 'ok') : msg('Could not save', 'bad'); };
+  cd.onchange = saveCaps; cm.onchange = saveCaps;
+  const pa = document.getElementById('pauseAll'); pa.textContent = last.pausedAll ? 'Resume every Bot' : 'Pause every Bot'; pa.className = last.pausedAll ? 'on' : '';
+  pa.onclick = async () => { const r2 = await post('/brok/bots/pause-all', { paused: !last.pausedAll }); msg(r2.ok ? (await r2.json()).text : 'Could not save', r2.ok ? 'ok' : 'bad'); load(); };
   const d = document.getElementById('defModel'); d.value = last.defaultModel === 'opus' ? '' : last.defaultModel || '';
   d.onchange = async () => { const r2 = await fetch('/brok/bots/set', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ defaultModel: d.value }) }); r2.ok ? msg('Saved.', 'ok') : msg((await r2.json()).error || 'Could not save', 'bad'); };
 }
@@ -49,11 +67,18 @@ function draw(r) {
     const model = main ? '<select disabled><option>In Accounts</option></select>' : brain(b, r);
     const notif = `<select data-id="${b.id}" data-k="notify">${opt('all', b.notify, 'All')}${opt('important', b.notify, 'Important only')}${opt('mute', b.notify, 'Muted')}</select>`;
     const access = `<select data-id="${b.id}" data-k="access">${opt('', b.access, 'Default')}${opt('ask', b.access, 'Ask first')}${opt('auto', b.access, 'Smart')}${opt('full', b.access, 'Full access')}</select>`;
-    const face = FACES[b.id] ? `<span class="face">${FACES[b.id]}</span>` : COLORS[b.color] ? `<div class="dot" style="background:${COLORS[b.color]}"></div>` : '<div class="dot" style="background:#ffffff14"></div>';
-    return `<div class="bot">${face}<div class="who"><b>${esc(b.name)}</b>${main ? ' <small style="display:inline">team lead</small>' : ''}<small>${esc(b.purpose)}</small></div>
-      <label class="pick wide"><span>Brain</span>${model}</label><label class="pick"><span>Access</span>${access}</label><label class="pick"><span>Notifications</span>${notif}</label></div>`;
+    const face = `<span class="face" data-fk="${esc(b.id)}">${BrokFaces.svgFor({ id: b.id, color: b.color, shape: b.shape }, r.main)}</span>`;
+    return `<div class="bot card"><div class="head">${face}<div class="who"><b>${esc(b.name)}</b>${main ? ' <small style="display:inline">team lead</small>' : ''}<small>${esc(b.purpose)}</small></div></div>
+      <div class="picks"><label class="pick"><span>Brain</span>${model}</label><label class="pick"><span>Access</span>${access}</label><label class="pick"><span>Notifications</span>${notif}</label></div>
+      ${main ? '' : `<div class="more"><button data-pause="${b.id}" class="${b.paused || r.pausedAll ? 'on' : ''}">${b.paused ? 'Resume' : r.pausedAll ? 'Paused with all' : 'Pause'}</button>
+        <label>Per day $<input data-id="${b.id}" data-cap="capDay" type="number" min="0" value="${b.cap.day || ''}"></label><label>Per month $<input data-id="${b.id}" data-cap="capMonth" type="number" min="0" value="${b.cap.month || ''}"></label>
+        <label>Blocked tools<input class="tools" data-id="${b.id}" data-tools="1" placeholder="e.g. Bash, WebSearch" value="${esc(b.blockedTools.join(', '))}"></label>
+        <span class="used">Today $${b.spent.day.toFixed(2)}, month $${b.spent.month.toFixed(2)}</span></div>`}</div>`;
   });
   document.getElementById('list').innerHTML = rows.join('');
+  document.querySelectorAll('[data-pause]').forEach(bt => bt.onclick = async () => { const b = r.bots.find(x => x.id === bt.dataset.pause); const r2 = await post('/brok/bots/set', { id: b.id, paused: !b.paused }); r2.ok ? msg(b.paused ? `${b.name} is back on.` : `Paused ${b.name}.`, 'ok') : msg((await r2.json()).error || 'Could not save', 'bad'); load(); });
+  document.querySelectorAll('input[data-cap]').forEach(i => i.onchange = async () => { const r2 = await post('/brok/bots/set', { id: i.dataset.id, [i.dataset.cap]: i.value }); r2.ok ? msg('Saved.', 'ok') : msg('Could not save', 'bad'); });
+  document.querySelectorAll('input[data-tools]').forEach(i => i.onchange = async () => { const r2 = await post('/brok/bots/set', { id: i.dataset.id, blockedTools: i.value }); r2.ok ? msg('Saved. Applies from the Bot\'s next turn.', 'ok') : msg('Could not save', 'bad'); });
   document.querySelectorAll('select[data-id]').forEach(s => s.onchange = async () => {
     const r2 = await fetch('/brok/bots/set', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(s.dataset.k === 'brain' ? { id: s.dataset.id, account: s.value.split('|')[0], model: s.value.split('|')[1] } : { id: s.dataset.id, [s.dataset.k]: s.value }) });
     r2.ok ? msg('Saved.', 'ok') : (msg((await r2.json()).error || 'Could not save', 'bad'), load());

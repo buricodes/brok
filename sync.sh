@@ -11,6 +11,12 @@ for f in "$root"/backend/*.mjs "$root"/backend/*.json "$root"/backend/*.html "$r
   case "$b" in schema.mjs|probe.mjs) continue;; esac
   if [[ ! -f "$app/$b" ]] || ! cmp -s "$f" "$app/$b"; then cp "$f" "$app/$b"; echo "synced $b"; changed=$((changed+1)); case "$b" in package*.json) deps=1;; esac; fi
 done
+if [[ -d "$root/backend/compat" ]]; then
+  mkdir -p "$app/compat"
+  for f in "$root"/backend/compat/*; do b="$(basename "$f")"; if [[ ! -f "$app/compat/$b" ]] || ! cmp -s "$f" "$app/compat/$b"; then cp "$f" "$app/compat/$b"; echo "synced compat/$b"; changed=$((changed+1)); fi; done
+fi
+ver=$(node -p "require('$root/package.json').version" 2>/dev/null || echo 0.0.0)
+if [[ "$(cat "$app/version.json" 2>/dev/null)" != "{\"version\":\"$ver\"}" ]]; then printf '{"version":"%s"}' "$ver" > "$app/version.json"; changed=$((changed+1)); fi
 echo "synced $changed file(s) into installed app"
 if (( deps )); then (cd "$app" && npm install --omit=dev --no-audit --no-fund --silent) && echo "installed backend dependencies"; fi
 launchctl kickstart -k "gui/$(id -u)/local.brok.backend" >/dev/null 2>&1 || true

@@ -5,6 +5,8 @@ import * as T from './transcript.mjs';
 import * as EM from './email.mjs';
 import * as AC from './accounts.mjs';
 import * as IN from './inbox.mjs';
+import * as CTL from './control.mjs';
+import crypto from 'node:crypto';
 
 const require = createRequire(import.meta.url);
 const cronParser = require('cron-parser');
@@ -16,9 +18,10 @@ export const MORNING = '@morning';
 const MORNING_FROM_HOUR = 4;
 const ONCE = /^@once\s+(\d{4}-\d{2}-\d{2}[T ]\d{1,2}:\d{2})$/;
 const EMAIL = /^@email(?:\s+(\S+@\S+))?$/;
+export const WEBHOOK = '@webhook';
 const onceAt = s => { const m = String(s).match(ONCE); if (!m) return undefined; const t = new Date(m[1].replace(' ', 'T')).getTime(); return Number.isFinite(t) ? t : undefined; };
-const special = s => s === MORNING || ONCE.test(s) || EMAIL.test(s);
-const valid = (s) => s === MORNING || EMAIL.test(s) || onceAt(s) !== undefined || nextRun(s) !== undefined;
+const special = s => s === MORNING || s === WEBHOOK || ONCE.test(s) || EMAIL.test(s);
+const valid = (s) => s === MORNING || s === WEBHOOK || EMAIL.test(s) || onceAt(s) !== undefined || nextRun(s) !== undefined;
 export function nextRun(schedule, tz) {
   if (ONCE.test(schedule)) { const t = onceAt(schedule); return t > Date.now() ? t : undefined; }
   if (special(schedule)) return undefined;
@@ -27,6 +30,7 @@ export function nextRun(schedule, tz) {
 export const describe = s => {
   if (s === MORNING) return 'When you first open your Mac each morning';
   if (ONCE.test(s)) return 'Once, ' + new Date(onceAt(s)).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  if (s === WEBHOOK) return 'When its web link is called';
   const em = s.match(EMAIL); if (em) return em[1] ? `When new email arrives at ${em[1]}` : 'When new email arrives';
   try { return cronstrue.toString(s); } catch { return s; } };
 
@@ -34,7 +38,9 @@ export function create(agentId, { name, prompt, schedule, description }) {
   if (!valid(schedule)) throw new Error(`Invalid schedule: ${schedule}`);
   const r = { id: rid('rt_'), agentId, name, prompt, schedule, triggerDescription: description || describe(schedule),
     isEnabled: true, createdAt: now(), runs: [], ...(EMAIL.test(schedule) ? { lastMailAt: now() } : {}) };
-  db.routines[r.id] = r; save(); changed(agentId); return r;
+  db.routines[r.id] = r;
+  if (schedule === WEBHOOK) newSecret(r);
+  save(); changed(agentId); return r;
 }
 export function update(id, patch) {
   const r = db.routines[id]; if (!r) throw new Error('No such routine');
@@ -43,13 +49,28 @@ export function update(id, patch) {
   if (patch.schedule && !patch.description) r.triggerDescription = describe(r.schedule);
   if (patch.schedule && EMAIL.test(patch.schedule)) r.lastMailAt = now();
   if (patch.schedule && ONCE.test(patch.schedule)) delete r.onceDone;
+  if (patch.schedule === WEBHOOK && !r.hookSecret) newSecret(r);
   save(); changed(r.agentId); return r;
+}
+export const HOOK_PORT = Number(process.env.BROK_HOOK_PORT || 8800);
+export const hookUrl = r => `http://127.0.0.1:${HOOK_PORT}/hooks/${r.id}`;
+function newSecret(r) {
+  const secret = crypto.randomBytes(24).toString('base64url');
+  r.hookHash = crypto.createHash('sha256').update(secret).digest('hex'); r.hookSecret = true;
+  T.append(r.agentId, { kind: 'notice', text: `Web link for “${r.name}”: POST ${hookUrl(r)} with the header Authorization: Bearer ${secret} (or add ?key=${secret} to the link). The key is shown only once and the Bot never sees it.` });
+  return secret;
+}
+export const rotateSecret = id => { const r = db.routines[id]; if (!r || r.schedule !== WEBHOOK) throw new Error('Not a web link routine'); newSecret(r); save(); };
+export function checkHook(id, secret) {
+  const r = db.routines[id]; if (!r || r.schedule !== WEBHOOK || !r.hookHash || !secret) return null;
+  const h = crypto.createHash('sha256').update(String(secret)).digest();
+  return crypto.timingSafeEqual(h, Buffer.from(r.hookHash, 'hex')) ? r : null;
 }
 export function remove(id) { const a = db.routines[id]?.agentId; delete db.routines[id]; save(); if (a) changed(a); }
 export const forAgent = list;
 
 export function record(r) {
-  return { id: r.id, name: r.name, prompt: r.prompt, trigger: special(r.schedule) ? { type: 'manual' } : { type: 'cron', schedule: r.schedule }, schedule: r.schedule,
+  return { id: r.id, name: r.name, prompt: r.prompt, ...(r.schedule === WEBHOOK ? { webhookUrl: hookUrl(r) } : {}), trigger: special(r.schedule) ? { type: 'manual' } : { type: 'cron', schedule: r.schedule }, schedule: r.schedule,
     triggerDescription: r.triggerDescription, isEnabled: r.isEnabled, createdAt: r.createdAt, filePath: '',
     runs: r.runs.slice(-20), ...(r.isEnabled ? { nextRunAt: nextRun(r.schedule) } : {}), agentId: r.agentId };
 }
@@ -63,7 +84,7 @@ let runTurn = null;
 let onReport = null;
 export function startScheduler(fn, report) {
   runTurn = fn; onReport = report;
-  for (const r of Object.values(db.routines)) r.lastCheck ??= now();
+  for (const r of Object.values(db.routines)) { r.lastCheck ??= now(); for (const x of r.runs) if (x.status === 'running') { x.status = 'failed'; x.finishedAt = now(); } }
   setInterval(tick, 20_000); tick();
   setInterval(mailTick, MAIL_POLL_MS); setTimeout(mailTick, 30_000);
 }
@@ -86,7 +107,7 @@ async function mailTick() {
 function tick() {
   const t = now();
   for (const r of Object.values(db.routines)) {
-    if (!r.isEnabled || !db.agents[r.agentId] || r.schedule === MORNING || EMAIL.test(r.schedule)) continue;
+    if (!r.isEnabled || !db.agents[r.agentId] || r.schedule === MORNING || r.schedule === WEBHOOK || EMAIL.test(r.schedule)) continue;
     if (ONCE.test(r.schedule)) { const at = onceAt(r.schedule); if (!r.onceDone && at <= t) { r.onceDone = true; r.isEnabled = false; runNow(r.id, 'schedule'); changed(r.agentId); } continue; }
     let due;
     try { due = cronParser.parseExpression(r.schedule, { currentDate: new Date(r.lastCheck ?? t) }).next().getTime(); } catch { continue; }
@@ -109,7 +130,8 @@ export function wake() {
 const outOfUsage = agentId => AC.isOut(AC.accountFor(agentId));
 export function runNow(id, why = 'manual', extra = '') {
   const r = db.routines[id]; if (!r || !runTurn) return;
-  if (why !== 'manual' && outOfUsage(r.agentId)) { r.lastCheck = now(); save(); return; }
+  if (why !== 'manual' && (outOfUsage(r.agentId) || CTL.blocked(r.agentId))) { r.lastCheck = now(); save(); return 'skipped'; }
+  if (why !== 'manual' && r.runs.some(x => x.status === 'running' && now() - x.startedAt < STALE_RUN_MS)) { r.lastCheck = now(); save(); return 'busy'; }
   const run = { id: rid('run_'), startedAt: now(), reason: why, status: 'running' };
   r.runs.push(run); r.lastCheck = now(); save(); changed(r.agentId);
   T.append(r.agentId, { kind: 'notice', text: `Running routine “${r.name}”` });
@@ -117,16 +139,19 @@ export function runNow(id, why = 'manual', extra = '') {
     run.status = ok ? 'completed' : 'failed'; run.finishedAt = now();
     r.recent = [...(r.recent || []), { at: run.startedAt, ok, said: (said || '').slice(0, RECENT_CHARS) }].slice(-RECENT_RUNS);
     r.runs = r.runs.slice(-50);
+    if (!ok && why !== 'retry' && why !== 'manual' && !CTL.blocked(r.agentId) && !outOfUsage(r.agentId)) setTimeout(() => db.routines[id]?.isEnabled && runNow(id, 'retry', extra), RETRY_MS).unref();
     if (ok) IN.add({ botId: r.agentId, section: 'done', title: r.name, message: String(said || 'Finished.').split('\n').find(l => l.trim()) || 'Finished.', key: `routine:${r.id}` });
     save(); changed(r.agentId); onReport?.(r.agentId, r.name, said);
   });
 }
 const RECENT_RUNS = 3;
+const RETRY_MS = 5 * 60_000;
+const STALE_RUN_MS = 6 * 60 * 60_000;
 const RECENT_CHARS = 1500;
 function seed(r, why, extra) {
   const past = (r.recent || []).filter(x => x.said);
   return [
-    `[Brok routine “${r.name}” is running now (${why === 'schedule' ? 'scheduled: ' + r.triggerDescription : why === 'email' ? 'triggered by new email' : 'run on request'}).]`,
+    `[Brok routine “${r.name}” is running now (${why === 'schedule' ? 'scheduled: ' + r.triggerDescription : why === 'email' ? 'triggered by new email' : why === 'webhook' ? 'triggered by its web link' : why === 'retry' ? 'a retry, the last run failed' : 'run on request'}).]`,
     extra,
     'This run is a fresh session: your earlier chat is not loaded. Rely on your memories, skills and the files in your folder for context, and save anything the next run needs (seen items, progress) there.',
     past.length ? 'What your last runs of this routine reported:\n' + past.map(x => `- ${new Date(x.at).toLocaleString()}${x.ok ? '' : ' (failed)'}: ${x.said}`).join('\n') : '',

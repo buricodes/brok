@@ -1,6 +1,8 @@
 #import <Foundation/Foundation.h>
 #import <EventKit/EventKit.h>
 #import <Contacts/Contacts.h>
+#import <AppKit/AppKit.h>
+#import <ApplicationServices/ApplicationServices.h>
 #include <node_api.h>
 
 static EKEventStore *gStore = nil;
@@ -217,6 +219,73 @@ static id opContacts(NSDictionary *a) {
   return out;
 }
 
+
+static NSString *axString(AXUIElementRef el, CFStringRef attr) {
+  CFTypeRef v = NULL;
+  if (AXUIElementCopyAttributeValue(el, attr, &v) != kAXErrorSuccess || !v) return nil;
+  NSString *out = CFGetTypeID(v) == CFStringGetTypeID() ? [(__bridge NSString *)v copy] : nil;
+  CFRelease(v);
+  return out;
+}
+
+static AXUIElementRef axElement(AXUIElementRef el, CFStringRef attr) {
+  CFTypeRef v = NULL;
+  if (AXUIElementCopyAttributeValue(el, attr, &v) != kAXErrorSuccess || !v) return NULL;
+  if (CFGetTypeID(v) != AXUIElementGetTypeID()) { CFRelease(v); return NULL; }
+  return (AXUIElementRef)v;
+}
+
+static id opFront(NSDictionary *a) {
+  NSRunningApplication *f = NSWorkspace.sharedWorkspace.frontmostApplication;
+  if (!f) return @{};
+  return @{ @"name": f.localizedName ?: @"", @"bundleId": f.bundleIdentifier ?: @"", @"pid": @(f.processIdentifier) };
+}
+
+static void collectText(AXUIElementRef el, NSMutableArray *parts, NSUInteger *total, NSUInteger max, int depth, NSUInteger *nodes) {
+  if (!el || depth > 80 || *total >= max || ++*nodes > 6000) return;
+  NSString *role = axString(el, kAXRoleAttribute) ?: @"";
+  if ([role isEqualToString:@"AXStaticText"] || [role isEqualToString:@"AXTextArea"] || [role isEqualToString:@"AXTextField"] || [role isEqualToString:@"AXHeading"] || [role isEqualToString:@"AXLink"]) {
+    NSString *v = axString(el, kAXValueAttribute);
+    if (!v.length && ![role isEqualToString:@"AXStaticText"]) v = axString(el, kAXTitleAttribute) ?: axString(el, kAXDescriptionAttribute);
+    if (v.length) {
+      if ([role isEqualToString:@"AXTextArea"] && v.length > 40000) v = [v substringFromIndex:v.length - 40000];
+      NSString *last = parts.lastObject;
+      if (![last isEqualToString:v]) { [parts addObject:v]; *total += v.length + 1; }
+      if ([role isEqualToString:@"AXStaticText"] || [role isEqualToString:@"AXTextArea"]) return;
+    }
+  }
+  CFTypeRef kids = NULL;
+  if (AXUIElementCopyAttributeValue(el, kAXChildrenAttribute, &kids) != kAXErrorSuccess || !kids) return;
+  if (CFGetTypeID(kids) == CFArrayGetTypeID()) {
+    CFArrayRef arr = (CFArrayRef)kids;
+    for (CFIndex i = 0; i < CFArrayGetCount(arr) && *total < max; i++) collectText((AXUIElementRef)CFArrayGetValueAtIndex(arr, i), parts, total, max, depth + 1, nodes);
+  }
+  CFRelease(kids);
+}
+
+static id opFocus(NSDictionary *a) {
+  pid_t pid = (pid_t)[a[@"pid"] intValue];
+  if (pid <= 0) return @{ @"error": @"No app." };
+  if (!AXIsProcessTrusted()) return @{ @"error": @"accessibility" };
+  AXUIElementRef app = AXUIElementCreateApplication(pid);
+  AXUIElementSetMessagingTimeout(app, 1.5);
+  AXUIElementSetAttributeValue(app, CFSTR("AXManualAccessibility"), kCFBooleanTrue);
+  NSMutableDictionary *out = [NSMutableDictionary dictionary];
+  AXUIElementRef win = axElement(app, kAXFocusedWindowAttribute) ?: axElement(app, kAXMainWindowAttribute);
+  if (win) out[@"title"] = axString(win, kAXTitleAttribute) ?: @"";
+  AXUIElementRef foc = axElement(app, kAXFocusedUIElementAttribute);
+  if (foc) { NSString *sel = axString(foc, kAXSelectedTextAttribute); if (sel.length) out[@"selection"] = clip(sel, 20000); CFRelease(foc); }
+  if ([a[@"text"] boolValue] && win) {
+    NSMutableArray *parts = [NSMutableArray array]; NSUInteger total = 0, nodes = 0;
+    NSUInteger max = [a[@"maxChars"] unsignedIntegerValue] ?: 60000;
+    collectText(win, parts, &total, max, 0, &nodes);
+    out[@"text"] = [parts componentsJoinedByString:@"\n"];
+  }
+  if (win) CFRelease(win);
+  CFRelease(app);
+  return out;
+}
+
 static napi_value Call(napi_env env, napi_callback_info info) {
   size_t argc = 2; napi_value argv[2];
   napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
@@ -244,6 +313,8 @@ static napi_value Call(napi_env env, napi_callback_info info) {
       else if ([op isEqualToString:@"addReminder"]) r = opAddReminder(a);
       else if ([op isEqualToString:@"completeReminder"]) r = opCompleteReminder(a);
       else if ([op isEqualToString:@"contacts"]) r = opContacts(a);
+      else if ([op isEqualToString:@"front"]) r = opFront(a);
+      else if ([op isEqualToString:@"focus"]) r = opFocus(a);
       else r = @{ @"error": @"Unknown operation." };
     } @catch (NSException *ex) { r = @{ @"error": ex.reason ?: @"Failed." }; }
     NSData *d = [NSJSONSerialization dataWithJSONObject:r options:0 error:nil];

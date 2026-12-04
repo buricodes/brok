@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import * as C from './config.mjs';
+import * as P from './platform.mjs';
 
 const IMAGE = process.env.BROK_BOX_IMAGE || 'brok-box:1';
 const LIBRARY = process.env.BROK_LIBRARY || path.join(os.homedir(), 'Brok/library');
@@ -28,7 +29,7 @@ async function ensureDocker() {
   if (await dockerUp(5000)) return true;
   if (!dockerStart) {
     dockerStart = (async () => {
-      execFile('/usr/bin/open', ['-ga', 'Docker'], () => {});
+      if (P.MAC) execFile('/usr/bin/open', ['-ga', 'Docker'], () => {});
       for (let i = 0; i < 45; i++) { await new Promise(r => setTimeout(r, 2000)); if (await dockerUp(4000)) { avail = { at: 0, ok: false }; return true; } }
       return false;
     })().finally(() => { dockerStart = null; });

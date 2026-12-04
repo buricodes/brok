@@ -1,5 +1,3 @@
-// backend: local server speaking Connect RPC (aiserver.v1.*)
-// with the app's own protobuf schemas (loaded from the app bundle's proto.cjs).
 import http from 'node:http';
 import http2 from 'node:http2';
 import net from 'node:net';
@@ -7,114 +5,36 @@ import { Duplex } from 'node:stream';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
+import * as P from './platform.mjs';
 
-const pickBackupFile = () => new Promise(res => execFile('/usr/bin/osascript', ['-e', 'POSIX path of (choose file with prompt "Choose a Brok backup to restore" of type {"brokbackup", "public.data"})'],
-  { timeout: 300_000 }, (e, out) => res(e ? null : String(out).trim() || null)));
+const pickBackupFile = () => P.pickFile('Choose a Brok backup to restore');
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const require = createRequire(import.meta.url);
-const PROTO = process.env.BROK_PROTO || path.join(here, '../shell/app/dist/electron-main/proto.cjs');
-export const pb = require(PROTO);
 export const PORT = Number(process.env.BROK_PORT || 8799);
 const LOG = process.env.BROK_LOG || path.join(here, 'calls.log');
 const logStream = fs.createWriteStream(LOG, { flags: 'a' });
 const log = (...a) => logStream.write(a.join(' ') + '\n');
 
-// ---- service registry -------------------------------------------------------
-const services = new Map(); // "aiserver.v1.X/Method" -> {svc, name, m}
-for (const [k, v] of Object.entries(pb)) {
-  if (v && typeof v === 'object' && typeof v.typeName === 'string' && v.methods) {
-    for (const m of Object.values(v.methods)) services.set(`${v.typeName}/${m.name}`, { svc: v.typeName, m });
-  }
-}
 const handlers = new Map(); // "Svc/Method" (short svc) -> async (req, ctx) => plain object | Message | AsyncIterable
 export function handle(key, fn) { handlers.set(key, fn); }
-
-// ---- auth -------------------------------------------------------------------
-const b64u = b => Buffer.from(b).toString('base64url');
+export const call = (key, req = {}) => handlers.get(key)?.(req, { signal: null });
+export const handlerFor = key => handlers.get(key);
+export const handlerCount = () => handlers.size;
 export const USER = { sub: 'user_brok_local', email: 'me@brok.local', name: 'Me' };
-function mintJwt() {
-  const now = Math.floor(Date.now() / 1000);
-  return [b64u(JSON.stringify({ alg: 'none', typ: 'JWT' })),
-    b64u(JSON.stringify({ sub: USER.sub, email: USER.email, iat: now, exp: now + 3600 * 24 * 365, iss: 'brok-local', aud: 'brok' })), 'sig'].join('.');
-}
-const tokens = () => { const a = mintJwt(), r = 'brok-refresh-' + crypto.randomUUID(); return { accessToken: a, refreshToken: r, access_token: a, refresh_token: r, token_type: 'Bearer', expires_in: 31536000, authId: USER.sub, email: USER.email }; };
-
-// ---- connect helpers --------------------------------------------------------
-function envelope(flags, buf) { const h = Buffer.alloc(5); h[0] = flags; h.writeUInt32BE(buf.length, 1); return Buffer.concat([h, buf]); }
-function parseEnvelopes(buf) { const out = []; let i = 0; while (i + 5 <= buf.length) { const f = buf[i], n = buf.readUInt32BE(i + 1); out.push({ flags: f, data: buf.subarray(i + 5, i + 5 + n) }); i += 5 + n; } return out; }
-const toMsg = (T, v) => (v instanceof T ? v : new T(v ?? {}));
-
-async function serveRpc(req, res, body, key) {
-  const ent = services.get(key);
-  const ct = req.headers['content-type'] || '';
-  const isJson = ct.includes('json');
-  const streaming = ct.startsWith('application/connect+');
-  if (!ent) { log('UNKNOWN', key); res.writeHead(404); return res.end(); }
-  const { m } = ent;
-  let input;
-  try {
-    const raw = streaming ? (parseEnvelopes(body)[0]?.data ?? Buffer.alloc(0)) : body;
-    input = isJson ? m.I.fromJsonString(raw.toString() || '{}', { ignoreUnknownFields: true }) : m.I.fromBinary(raw);
-  } catch (e) { input = new m.I(); log('DECODE-ERR', key, e.message); }
-  const short = key.replace('aiserver.v1.', '');
+export { log };
+let COMPAT = null;
+const bigJson = o => JSON.stringify(o ?? {}, (k, v) => typeof v === 'bigint' ? Number(v) : v instanceof Uint8Array ? Buffer.from(v).toString('base64') : v);
+async function serveJsonRpc(res, body, short) {
   const fn = handlers.get(short);
-  let reqJson = ''; try { reqJson = /Secret|Credential|Vault|Password|OnePassword/.test(short) ? '(redacted)' : JSON.stringify(input.toJson({ emitDefaultValues: false })).slice(0, 400); } catch {}
-  log(new Date().toISOString(), fn ? 'H' : '-', short, m.kind, reqJson);
-  const ctx = { req, auth: req.headers.authorization, signal: null };
-  const enc = msg => (isJson ? Buffer.from(toMsg(m.O, msg).toJsonString()) : Buffer.from(toMsg(m.O, msg).toBinary()));
-  try {
-    if (!streaming) {
-      const out = fn ? await fn(input, ctx) : {};
-      res.writeHead(200, { 'content-type': isJson ? 'application/json' : 'application/proto' });
-      return res.end(enc(out));
-    }
-    res.writeHead(200, { 'content-type': ct });
-    const ac = new AbortController(); ctx.signal = ac.signal; res.on('close', () => ac.abort());
-    if (fn) {
-      const out = await fn(input, ctx);
-      if (out && typeof out[Symbol.asyncIterator] === 'function') { for await (const msg of out) { if (ac.signal.aborted) break; res.write(envelope(0, enc(msg))); } }
-      else if (out) res.write(envelope(0, enc(out)));
-    }
-    res.end(envelope(2, Buffer.from('{}')));
-  } catch (e) {
-    log('ERR', short, e.stack);
-    const err = { code: e.connectCode || 'internal', message: String(e.message) };
-    if (streaming) return res.end(envelope(2, Buffer.from(JSON.stringify({ error: err }))));
-    res.writeHead(e.connectCode === 'permission_denied' ? 403 : 500, { 'content-type': 'application/json' }); res.end(JSON.stringify(err));
-  }
+  if (!fn) { res.writeHead(404); return res.end(); }
+  try { const out = await fn(JSON.parse(body.toString() || '{}'), { signal: null }); res.writeHead(200, { 'content-type': 'application/json' }); res.end(bigJson(out)); }
+  catch (e) { res.writeHead(500, { 'content-type': 'application/json' }); res.end(JSON.stringify({ code: 'internal', message: String(e.message) })); }
 }
 
 // ---- http -------------------------------------------------------------------
-const pendingLogins = new Set();
 const html = s => `<!doctype html><meta charset=utf-8><title>Brok</title><body style="font:15px -apple-system;display:grid;place-items:center;height:90vh;background:#121212;color:#f5f5f5">${s}</body>`;
-
-// Bidi Connect stream (dictation): read envelopes as they arrive, answer as we go.
-async function serveStt(req, res) {
-  const STT = await import('./stt.mjs');
-  const { m } = services.get('aiserver.v1.AiService/StreamStt');
-  res.writeHead(200, { 'content-type': 'application/connect+proto' });
-  const send = msg => { if (!res.writableEnded) res.write(envelope(0, Buffer.from(new m.O(msg).toBinary()))); };
-  const sess = STT.session(send);
-  log(new Date().toISOString(), 'H', 'AiService/StreamStt', 3, '(bidi)');
-  let buf = Buffer.alloc(0), ended = false;
-  const finish = async cancelled => { if (ended) return; ended = true; await sess.finish(cancelled); if (!res.writableEnded) res.end(envelope(2, Buffer.from('{}'))); };
-  req.on('data', c => {
-    buf = Buffer.concat([buf, c]);
-    while (buf.length >= 5) {
-      const n = buf.readUInt32BE(1); if (buf.length < 5 + n) break;
-      const flags = buf[0], data = buf.subarray(5, 5 + n); buf = buf.subarray(5 + n);
-      if (flags & 2) continue; // end-of-stream marker from client
-      const r = sess.feed(m.I.fromBinary(data));
-      if (r) finish(r === 'cancel');
-    }
-  });
-  req.on('end', () => finish(false));
-  req.on('close', () => finish(false));
-}
 
 // Brok's own setup endpoints (local only; JSON POSTs need same-origin, so web pages can't drive them).
 async function brokRoute(req, res, p, body) {
@@ -123,6 +43,7 @@ async function brokRoute(req, res, p, body) {
   const isPost = req.method === 'POST' && (req.headers['content-type'] || '').includes('application/json');
   const input = isPost ? JSON.parse(body.toString() || '{}') : {};
   try {
+    if (p === '/brok/app' || p.startsWith('/brok/app/') || p === '/brok/app.js' || p === '/brok/faces.js') return (await import('./webapp.mjs')).route(req, res, p, input, isPost);
     if (p === '/brok/status') return json({ ...C.status(), box: await (await import('./box.mjs')).info() });
     if (p === '/brok/setup') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return res.end(fs.readFileSync(new URL('./setup.html', import.meta.url))); }
     if (p === '/brok/dropdown.js') { res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' }); return res.end(fs.readFileSync(new URL('./dropdown.js', import.meta.url))); }
@@ -133,7 +54,17 @@ async function brokRoute(req, res, p, body) {
       return json(st ? { agentId: id, ...st, ...(ho ? { handoff: ho } : {}) } : null); }
     if (p === '/brok/accounts') return json(await (await import('./accounts.mjs')).list());
     if (p === '/brok/bots') { const { db } = await import('./store.mjs'); const AC = await import('./accounts.mjs');
-      return json({ defaultModel: C.get().botModel || '', main: db.settings.mainAgentId, accounts: await AC.choices(), bots: Object.values(db.agents).map(a => ({ id: a.id, name: a.name, purpose: a.purpose || '', color: a.avatarColor || '', model: a.model || '', account: a.account || '', access: a.access || '', notify: a.notify || 'all' })) }); }
+      const CTL = await import('./control.mjs');
+      return json({ defaultModel: C.get().botModel || '', main: db.settings.mainAgentId, accounts: await AC.choices(), pausedAll: CTL.pausedAll(), caps: CTL.caps(),
+        bots: Object.values(db.agents).filter(a => a.kind !== 2).map(a => ({ id: a.id, name: a.name, purpose: a.purpose || '', color: a.faceColor || a.avatarColor || '', shape: a.avatarShape || '', model: a.model || '', account: a.account || '', access: a.access || '', notify: a.notify || 'all',
+          paused: CTL.pausedIds().includes(a.id), cap: CTL.caps().bots[a.id] || { day: 0, month: 0 }, spent: CTL.botSpent(a.id), blockedTools: a.blockedTools || [] })) }); }
+    if (p === '/brok/plugins') { const PL = await import('./plugins.mjs'); const GW = await import('./gateway.mjs'); const { db } = await import('./store.mjs');
+      const L = PL.launchers();
+      return json({ servers: PL.list(), keys: GW.keyState(), bots: Object.values(db.agents).filter(a => a.kind !== 2).map(a => ({ id: a.id, name: a.name })), cli: L.cli, mcp: L.mcp, onPath: L.onPath }); }
+    if (p === '/brok/update') { const UP = await import('./updates.mjs'); return json(UP.state()); }
+    if (p === '/brok/media') { const M = await import('./media.mjs'); return json(M.state()); }
+    if (p === '/brok/media-page') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return res.end(fs.readFileSync(new URL('./media.html', import.meta.url))); }
+    if (p === '/brok/plugins-page') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return res.end(fs.readFileSync(new URL('./plugins.html', import.meta.url))); }
     if (p === '/brok/bots-page') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return res.end(fs.readFileSync(new URL('./bots.html', import.meta.url))); }
     if (p === '/brok/backups') { const B = await import('./backup.mjs'); const { db } = await import('./store.mjs'); return json({ backups: B.list().map(({ path: _, ...b }) => b), last: db.lastAutoBackup || 0 }); }
     if (p === '/brok/soon') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return res.end(fs.readFileSync(new URL('./soon.html', import.meta.url))); }
@@ -153,7 +84,7 @@ async function brokRoute(req, res, p, body) {
     if (p === '/brok/command') return json(await (await import('./polish.mjs')).command(input).catch(() => ({ text: null })));
     if (p === '/brok/polish') return json(await (await import('./polish.mjs')).polish(input).catch(() => ({ text: null })));
     if (p.startsWith('/brok/backup/')) { const B = await import('./backup.mjs'); const op = p.slice(13);
-      if (op === 'export') { const r = await B.exportTo(input.pass); execFile('/usr/bin/open', ['-R', r.file]); return json({ name: path.basename(r.file), bytes: r.bytes }); }
+      if (op === 'export') { const r = await B.exportTo(input.pass); P.reveal(r.file); return json({ name: path.basename(r.file), bytes: r.bytes }); }
       if (op === 'now') { const r = await B.autoBackup(); return json({ name: path.basename(r.file), bytes: r.bytes }); }
       if (op === 'restore-auto') return json(await B.restore({ file: input.name, auto: true }));
       if (op === 'restore-file') { const f = await pickBackupFile(); if (!f) return json({ cancelled: true }); return json(await B.restore({ file: f, pass: input.pass })); }
@@ -161,6 +92,24 @@ async function brokRoute(req, res, p, body) {
       return json({ error: 'unknown' }, 404); }
     if (p === '/brok/inbox/read') { (await import('./inbox.mjs')).markRead(input.id); return json({ ok: true }); }
     if (p === '/brok/inbox/clear') { (await import('./inbox.mjs')).clear(input.section); return json({ ok: true }); }
+    if (p.startsWith('/brok/plugins/')) { const PL = await import('./plugins.mjs'); const GW = await import('./gateway.mjs'); const TEAMS = await import('./teams.mjs'); const op = p.slice(14);
+      if (op === 'add') return json(PL.add(input.text, input.values || {}));
+      if (op === 'remove') { PL.remove(input.name); return json({ ok: true }); }
+      if (op === 'set') { PL.setServer(input.name, input); return json({ ok: true }); }
+      if (op === 'team-key') return json({ key: GW.newTeamKey() });
+      if (op === 'team-key-clear') { GW.clearTeamKey(); return json({ ok: true }); }
+      if (op === 'bot-key') return json({ key: GW.newBotKey(input.id) });
+      if (op === 'bot-key-clear') { GW.clearBotKey(input.id); return json({ ok: true }); }
+      if (op === 'import-preview') { const { plan } = await TEAMS.preview(input.source); return json(plan); }
+      if (op === 'import') return json(await TEAMS.install(input.source));
+      if (op === 'export') { const r = TEAMS.exportTeam(input); P.reveal(r.file); return json(r); }
+      return json({ error: 'unknown' }, 404); }
+    if (p === '/brok/bots/pause-all') { const CTL = await import('./control.mjs'); return json({ text: input.paused ? CTL.pause() : CTL.resume() }); }
+    if (p === '/brok/bots/caps') { (await import('./control.mjs')).setCaps(input); return json({ ok: true }); }
+    if (p === '/brok/update/check') { const UP = await import('./updates.mjs'); return json(await UP.check({ quiet: true })); }
+    if (p === '/brok/update/install') { const UP = await import('./updates.mjs'); try { return json(UP.install()); } catch (e) { return json({ error: e.message }, 400); } }
+    if (p === '/brok/media/set') { const M = await import('./media.mjs'); try { return json(M.setPrefs(input)); } catch (e) { return json({ error: e.message }, 400); } }
+    if (p === '/brok/media/key') { const M = await import('./media.mjs'); try { return json(await M.setKey(input.provider, input.key)); } catch (e) { return json({ error: e.message }, 400); } }
     if (p === '/brok/bots/set' && input.defaultModel !== undefined) { const E = await import('./engine.mjs'); if (input.defaultModel && !E.MODELS.includes(input.defaultModel)) return json({ error: 'Unknown model' }, 400); C.set({ botModel: input.defaultModel || '' }); return json({ ok: true }); }
     if (p === '/brok/bots/set') { const { db, save } = await import('./store.mjs'); const E = await import('./engine.mjs'); const a = db.agents[input.id];
       if (!a) return json({ error: 'No such bot' }, 404);
@@ -169,6 +118,9 @@ async function brokRoute(req, res, p, body) {
       if (input.model !== undefined) a.model = input.model || undefined;
       if (input.notify !== undefined) { if (input.notify && !['all', 'important', 'mute'].includes(input.notify)) return json({ error: 'Unknown setting' }, 400); a.notify = input.notify && input.notify !== 'all' ? input.notify : undefined; }
       if (input.access !== undefined) { if (input.access && !E.ACCESS.includes(input.access)) return json({ error: 'Unknown access' }, 400); a.access = input.access || undefined; }
+      if (input.paused !== undefined) { const CTL = await import('./control.mjs'); if (a.id === db.settings.mainAgentId) return json({ error: 'Brok stays on so you can talk to it' }, 400); input.paused ? CTL.pause(a.id) : CTL.resume(a.id); }
+      if (input.capDay !== undefined || input.capMonth !== undefined) (await import('./control.mjs')).setBotCap(a.id, { day: input.capDay, month: input.capMonth });
+      if (input.blockedTools !== undefined) (await import('./plugins.mjs')).setBlocked(a.id, input.blockedTools);
       a.updatedAtMs = Date.now(); save(); return json({ ok: true }); }
     if (p.startsWith('/brok/accounts/')) { const AC = await import('./accounts.mjs'); const op = p.slice(15);
       if (op === 'add') return json({ id: AC.add() });
@@ -199,25 +151,20 @@ async function brokRoute(req, res, p, body) {
 }
 
 function onRequest(req, res) {
-  if (req.url.startsWith('/aiserver.v1.AiService/StreamStt')) return serveStt(req, res);
+  if (COMPAT?.early(req, res)) return;
   const chunks = []; req.on('data', c => chunks.push(c)); req.on('end', async () => {
     const body = Buffer.concat(chunks);
     const url = new URL(req.url, `http://${req.headers.host}`);
     const p = url.pathname;
-    if (p.startsWith('/aiserver.v1.')) return serveRpc(req, res, body, p.slice(1));
+    if (p.startsWith('/rpc/') && req.method === 'POST') return serveJsonRpc(res, body, p.slice(5));
+    if (COMPAT && await COMPAT.route(req, res, p, body, url)) return;
     if (p === '/dev/append' && process.env.BROK_DEV) { const T = await import('./transcript.mjs'); const o = JSON.parse(body.toString()); const row = T.append(o.agentId, o.entry); res.writeHead(200); return res.end(JSON.stringify({ seq: row.seq })); }
     if (p.startsWith('/upload/') && req.method === 'PUT') { const F = await import('./files.mjs'); const ok = F.put(p.slice(8), body); res.writeHead(ok ? 200 : 404, { etag: '"brok"' }); return res.end(); }
     if (p.startsWith('/files/')) { const F = await import('./files.mjs'); const f = F.servedPath(p.split('/')[2]); if (!f) { res.writeHead(404); return res.end(); }
-      res.writeHead(200, { 'content-type': F.mime(f), 'access-control-allow-origin': '*' }); return fs.createReadStream(f).pipe(res); }
+      return F.stream(req, res, f, { 'access-control-allow-origin': '*' }); }
     if (p.startsWith('/brok/')) return brokRoute(req, res, p, body);
     if (p.startsWith('/mcp/')) return (await import('./mcp.mjs')).handleMcp(req, res, body, p.slice(5));
     log(new Date().toISOString(), 'HTTP', req.method, p + url.search);
-    const json = (o, s = 200) => { res.writeHead(s, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
-    if (p === '/loginDeepControl') { pendingLogins.add(url.searchParams.get('uuid')); res.writeHead(200, { 'content-type': 'text/html' }); return res.end(html('Signed in to Brok. You can close this tab.')); }
-    if (p === '/auth/poll') return json(tokens()); // local, single-user: every poll succeeds
-    if (p === '/auth/exchange_user_api_key' || p === '/oauth/token' || p === '/oauth2/token' || p === '/auth/cursor_dev_session_token') return json(tokens());
-    if (p === '/auth/logout') return json({});
-    if (p.startsWith('/api/')) return json({});
     res.writeHead(200, { 'content-type': 'text/html' }); res.end(html('Brok local server'));
   });
 }
@@ -239,6 +186,8 @@ const server = net.createServer(sock => {
 
 export async function start() {
   await import('./handlers.mjs');
-  server.listen(PORT, '127.0.0.1', () => console.log(`brok-backend on :${PORT} (${services.size} methods, ${handlers.size} handled)`));
+  (await import('./updates.mjs')).start();
+  COMPAT = await import('./compat/index.mjs').then(m => m.install()).catch(e => (e.code === 'ERR_MODULE_NOT_FOUND' ? null : (console.error(e), null)));
+  server.listen(PORT, '127.0.0.1', () => console.log(`brok-backend on :${PORT} (${handlers.size} handlers)`));
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) start();

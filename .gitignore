@@ -44,9 +44,17 @@ mascot/native/brokkit/build/
 .DS_Store
 **/.DS_Store
 
+# private compatibility layer for the original desktop shell
+backend/compat/
+run-dev.sh
+run-mascot.sh
+restart.sh
+
 # local agent handoff notes (never push)
 CLAUDE.md
 ROADMAP.md
 RE_PROTOCOL.md
 PAID_FEATURES.md
 HANDOVER.md
+build-mascot-backend/
+build-linux/

@@ -1,6 +1,6 @@
 const BASE = 'http://127.0.0.1:8799';
 const BROK = 'bot_k8cbnb2pmwm4j5yi';
-const RPC = (m) => `${BASE}/aiserver.v1.${m}`;
+const RPC = (m) => `${BASE}/rpc/${m}`;
 
 const body = document.body;
 const notch = document.getElementById('notch');
@@ -23,7 +23,7 @@ let audioCtx = null;
 let speaking = false;
 let unreadCount = 0;
 let holdMode = false;
-let holdSafety = null;
+let holdSafety = null, stopWanted = false;
 let dictateMode = false;
 let streamer = null;
 let alerting = false;
@@ -234,7 +234,8 @@ setInterval(primeToken, 8 * 60000);
 
 async function startListening() {
   if (busyRecording) return;
-  busyRecording = true;
+  busyRecording = true; stopWanted = false;
+  if (holdMode) { clearTimeout(holdSafety); holdSafety = setTimeout(endHold, 180_000); }
   if (dictateMode) { liveReset(); spec = null; }
   const cand = decisive(curItem) ? curItem : pendingItems.find((p) => p.kind === 'approval');
   pendingAnswer = !dictateMode && cand ? cand : null;
@@ -243,11 +244,19 @@ async function startListening() {
   const tokenP = takeToken();
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-  catch { busyRecording = false; setState('idle'); setStatus('Mic blocked in System Settings'); return; }
+  catch { busyRecording = false; stopWanted = false; dictateMode = false; commandMode = false; setState('idle'); setStatus('Mic blocked in System Settings'); return; }
 
   const token = await tokenP;
   if (token) streamer = startStream(stream, token);
   else startBatch(stream);
+  if (stopWanted) { stopWanted = false; stopListening(); }
+}
+
+function endHold() {
+  clearTimeout(holdSafety);
+  if (!busyRecording || !holdMode) return;
+  if (streamer || (mediaRecorder && mediaRecorder.state === 'recording')) stopListening();
+  else stopWanted = true;
 }
 
 function startStream(stream, token) {
@@ -312,8 +321,7 @@ function startBatch(stream) {
     routeText(said);
   };
   mediaRecorder.start();
-  if (holdMode) { clearTimeout(holdSafety); holdSafety = setTimeout(stopListening, 180_000); }
-  else watchSilence(stream);
+  if (!holdMode) watchSilence(stream);
 }
 
 function watchSilence(stream) {
@@ -399,7 +407,7 @@ function routeText(said) {
     if (yes || no) return answerApproval(answerFor, yes ? 1 : 2, said);
   }
   setStatus('“' + said + '”');
-  post('GrokBotService/SendGrokBotUserMessage', { agentId: BROK, text: '[voice] ' + said, messageId: 'm_' + Date.now(), sentAtMs: Date.now() }).catch(() => {});
+  post('BotService/SendUserMessage', { agentId: BROK, text: '[voice] ' + said, messageId: 'm_' + Date.now(), sentAtMs: Date.now() }).catch(() => {});
   if (convo) { awaitingReply = true; gotReply = false; clearTimeout(replyTimer); replyTimer = setTimeout(() => { if (awaitingReply) endConvo(false); }, 45000); }
   setState('thinking'); setStatus('Thinking…');
 }
@@ -424,7 +432,7 @@ function sentenceEnd(text, from) {
 
 async function pollTranscript() {
   try {
-    const j = await post('GrokBotService/ListGrokBotTranscriptEntries', { agentId: BROK, limit: 12 });
+    const j = await post('BotService/ListTranscriptEntries', { agentId: BROK, limit: 12 });
     const rows = (j.entries || []).map((e) => { try { return JSON.parse(atob(e.body)); } catch { return null; } }).filter(Boolean);
     rows.sort((a, b) => (a.seq || 0) - (b.seq || 0));
     if (!lastSeq && rows.length) lastSeq = rows[rows.length - 1].seq || 0;
@@ -509,7 +517,7 @@ function playAudio(b64, mime) {
 
 async function loadAvatar() {
   try {
-    const j = await post('GrokBotService/ListGrokBotAgents', {});
+    const j = await post('BotService/ListAgents', {});
     const b = (j.agents || []).find((a) => a.id === BROK || a.name === 'Brok');
     const url = b && (b.avatarUrl || b.avatarDataUrl);
     if (url) { avatar.classList.add('img'); avatar.style.backgroundImage = `url("${url}")`; }
@@ -522,10 +530,10 @@ window.mascot.onPttToggle(() => {
   else if (!busyRecording) startListening();
 });
 window.mascot.onPttStart(() => { if (!speaking && !busyRecording) { holdMode = true; startListening(); } });
-window.mascot.onPttStop(() => { clearTimeout(holdSafety); if (state === 'listening') stopListening(); });
+window.mascot.onPttStop(endHold);
 window.mascot.onDictateStart((o) => { if (!speaking && !busyRecording) { dictateMode = true; commandMode = false; lead = o.lead || ''; holdMode = true; startListening(); } });
 window.mascot.onCommandStart(() => { if (!speaking && !busyRecording) { dictateMode = true; commandMode = true; lead = ''; holdMode = true; startListening(); } });
-window.mascot.onDictateStop(() => { clearTimeout(holdSafety); if (state === 'listening') stopListening(); });
+window.mascot.onDictateStop(endHold);
 window.mascot.onDictateToggle(() => {
   if (speaking) return;
   if (state === 'listening') stopListening();

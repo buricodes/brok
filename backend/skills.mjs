@@ -4,8 +4,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import * as T from './transcript.mjs';
+import * as P from './platform.mjs';
 
-export const WORK = process.env.BROK_WORKDIR || path.join(os.homedir(), 'Library/Application Support/Brok/bots');
+export const WORK = process.env.BROK_WORKDIR || path.join(P.DATA, 'bots');
 const dir = agentId => path.join(WORK, agentId, '.claude/skills');
 export const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'skill';
 

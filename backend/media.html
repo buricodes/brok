@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Image and video</title>
+<style>
+@font-face { font-family: XVF; src: url(/brok/font.woff2) format('woff2'); font-weight: 100 900; }
+:root { --text:#f5f5f5; --dim:#f5f5f5a8; --faint:#f5f5f566; --blue:#1884fc; --line:#ffffff0f; --ok:#00ba69; --bad:#ff6463; }
+* { box-sizing: border-box; } html,body { margin:0; background:#121212; color:var(--text); font:14px/20px XVF,-apple-system,system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+main { padding:28px 32px 40px; } h1 { font-size:17px; font-weight:500; margin:0 0 6px; }
+.lead { color:var(--dim); margin:0 0 6px; max-width:620px; }
+section { border-top:1px solid var(--line); padding:22px 0; } section:first-of-type { border-top:0; padding-top:14px; }
+h2 { font-size:12px; font-weight:425; color:var(--faint); margin:0 0 6px; letter-spacing:.01em; }
+.row { display:flex; align-items:center; gap:14px; min-height:52px; padding:8px 0; }
+.row + .row, .prov + .prov { border-top:1px solid var(--line); }
+details summary { cursor:pointer; color:var(--faint); font-size:12px; margin-top:12px; list-style:none; width:max-content; } details summary::-webkit-details-marker { display:none; } details summary:hover { color:var(--dim); } details[open] summary { color:var(--dim); }
+.row .nm { flex:1; min-width:0; } .row b { display:block; font-weight:500; } .row small { display:block; color:var(--faint); font-size:12px; margin-top:1px; }
+.logo { width:34px; height:34px; border-radius:10px; display:grid; place-items:center; font-weight:600; font-size:13px; flex:none; color:#fff; }
+.tag { display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--ok); font-weight:425; margin-left:8px; } .tag::before { content:''; width:6px; height:6px; border-radius:50%; background:var(--ok); }
+.free { color:var(--faint); } .free::before { background:var(--faint); }
+button { background:#ffffff14; color:var(--text); border:0; border-radius:999px; padding:6px 14px; font:inherit; font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap; } button:hover { background:#ffffff22; }
+button.pri { background:var(--text); color:#121212; } button.pri:hover { background:#fff; } button.ghost { background:transparent; color:var(--dim); } button.ghost:hover { background:#ffffff0f; color:var(--text); } button.danger { color:var(--bad); background:transparent; } button.danger:hover { background:#ff646314; }
+a.link { color:var(--dim); font-size:13px; text-decoration:none; } a.link:hover { color:var(--text); }
+input { background:#ffffff0a; border:.5px solid #ffffff14; color:var(--text); border-radius:10px; padding:8px 11px; font:inherit; outline:none; width:100%; } input:focus { border-color:var(--blue); }
+.drawer { padding:2px 0 14px 48px; display:none; } .drawer.on { display:block; }
+.keyrow { display:flex; gap:8px; align-items:center; max-width:560px; } .keyrow input { flex:1; }
+.models { display:grid; grid-template-columns:1fr 1fr; gap:10px; max-width:560px; margin-top:12px; } .models label { font-size:12px; color:var(--faint); display:flex; flex-direction:column; gap:4px; }
+.hint { font-size:12px; color:var(--faint); margin-top:8px; }
+.pick { width:230px; flex:none; } .pick select, .pick .bdd, .pick .bdd-btn { width:100%; }
+#msg { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:#1f1f1f; border:.5px solid #ffffff1f; border-radius:999px; padding:7px 16px; font-size:13px; opacity:0; transition:opacity .2s; pointer-events:none; }
+#msg.on { opacity:1; } #msg.bad { color:var(--bad); }
+</style></head>
+<body><main>
+<h1>Image and video</h1>
+<p class="lead">Ask any Bot for a picture, an edit of your own photo, or a short video. Pictures work straight away with a free service. Add a key below for sharper images, photo edits and video. Keys stay on this computer, and each service bills you directly.</p>
+
+<section>
+  <h2>Which service to use</h2>
+  <div class="row"><div class="nm"><b>Images</b><small id="imgNow"></small></div><div class="pick"><select id="image"></select></div></div>
+  <div class="row"><div class="nm"><b>Videos</b><small id="vidNow"></small></div><div class="pick"><select id="video"></select></div></div>
+</section>
+
+<section>
+  <h2>Services</h2>
+  <div id="providers"></div>
+</section>
+</main>
+<div id="msg"></div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const post = async (p, b) => { const r = await fetch(p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }); const j = await r.json(); if (!r.ok || j.error) throw new Error(j.error || 'Something went wrong'); return j; };
+let toastT = 0;
+const say = (t, bad) => { const m = $('msg'); m.textContent = t; m.className = 'on' + (bad ? ' bad' : ''); clearTimeout(toastT); toastT = setTimeout(() => m.className = '', 2600); };
+const LOGO = { openai: ['#10a37f', 'O'], google: ['#4285f4', 'G'], fal: ['#7c3aed', 'f'], replicate: ['#e5484d', 'R'] };
+let S, openId = null;
+
+function current(kind) {
+  const pref = S[kind], keyed = S.providers.filter(p => p.hasKey);
+  if (pref === 'free') return 'the free service';
+  if (pref && pref !== 'auto') return S.providers.find(p => p.id === pref)?.name;
+  const order = kind === 'image' ? ['openai', 'google', 'fal', 'replicate'] : ['google', 'openai', 'fal', 'replicate'];
+  const p = order.map(id => keyed.find(k => k.id === id)).find(Boolean);
+  return p ? p.name : kind === 'image' ? 'the free service' : null;
+}
+function draw() {
+  const opts = (kind, cur) => [`<option value="auto">Automatic</option>`, ...(kind === 'image' ? ['<option value="free">Free service</option>'] : []),
+    ...S.providers.filter(p => p.hasKey).map(p => `<option value="${p.id}">${esc(p.name)}</option>`)].join('').replace(`value="${cur}"`, `value="${cur}" selected`);
+  $('image').innerHTML = opts('image', S.image); $('video').innerHTML = opts('video', S.video);
+  const ci = current('image'), cv = current('video');
+  $('imgNow').textContent = `Bots use ${ci} right now`;
+  $('vidNow').textContent = cv ? `Bots use ${cv} right now` : 'Add a key from any service below to make videos';
+  $('providers').innerHTML = S.providers.map(p => {
+    const [bg, ch] = LOGO[p.id] || ['#333', p.name[0]];
+    return `<div class="prov" data-p="${p.id}"><div class="row">
+      <div class="logo" style="background:${bg}">${ch}</div>
+      <div class="nm"><b>${esc(p.name)}${p.hasKey ? '<span class="tag">Connected</span>' : ''}</b><small>${esc(p.note)}</small></div>
+      ${p.hasKey ? `<button class="ghost" data-open>${openId === p.id ? 'Done' : 'Manage'}</button>` : `<a class="link" href="${esc(p.keyUrl)}" target="_blank">Get a key</a><button data-open>${openId === p.id ? 'Cancel' : 'Add key'}</button>`}
+    </div>
+    <div class="drawer${openId === p.id ? ' on' : ''}">
+      <div class="keyrow"><input type="password" placeholder="${p.hasKey ? 'Paste a new key to replace the saved one' : `Paste your ${esc(p.name)} key`}" autocomplete="off"><button class="pri" data-save>Save</button>${p.hasKey ? '<button class="danger" data-del>Remove</button>' : ''}</div>
+      <details><summary>Advanced: choose models</summary>
+      <div class="models"><label>Image model<input data-m="${p.id}.image" value="${esc(p.imageModel)}"></label><label>Video model<input data-m="${p.id}.video" value="${esc(p.videoModel)}"></label></div>
+      <div class="hint">Change a model name only if you know the service offers it. Clear a box to go back to the default.</div>
+      <button data-models style="margin-top:10px">Save models</button></details>
+    </div></div>`;
+  }).join('');
+}
+async function load() { S = await (await fetch('/brok/media')).json(); draw(); }
+$('image').onchange = async e => { try { S = await post('/brok/media/set', { image: e.target.value }); draw(); say('Saved'); } catch (er) { say(er.message, 1); } };
+$('video').onchange = async e => { try { S = await post('/brok/media/set', { video: e.target.value }); draw(); say('Saved'); } catch (er) { say(er.message, 1); } };
+$('providers').onclick = async e => {
+  const card = e.target.closest('[data-p]'); if (!card) return; const id = card.dataset.p;
+  try {
+    if (e.target.closest('[data-open]')) { openId = openId === id ? null : id; draw(); if (openId) document.querySelector(`[data-p="${id}"] input[type=password]`)?.focus(); }
+    else if (e.target.closest('[data-save]')) { const v = card.querySelector('input[type=password]').value.trim(); if (!v) return; say('Checking the key…'); S = await post('/brok/media/key', { provider: id, key: v }); openId = null; draw(); say('Key saved'); }
+    else if (e.target.closest('[data-del]')) { if (!confirm('Remove this key?')) return; S = await post('/brok/media/key', { provider: id, key: '' }); openId = null; draw(); say('Key removed'); }
+    else if (e.target.closest('[data-models]')) { const models = {}; card.querySelectorAll('[data-m]').forEach(i => { models[i.dataset.m] = i.value; }); S = await post('/brok/media/set', { models }); draw(); say('Models saved'); }
+  } catch (er) { say(er.message, 1); }
+};
+$('providers').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input[type=password]')) e.target.closest('[data-p]').querySelector('[data-save]').click(); });
+load();
+</script><script src="/brok/dropdown.js"></script>
+</body></html>

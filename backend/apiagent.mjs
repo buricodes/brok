@@ -11,7 +11,7 @@ export const PROVIDERS = {
   openai: { name: 'OpenAI', base: 'https://api.openai.com/v1' },
   anthropic: { name: 'Anthropic', base: 'https://api.anthropic.com/v1', anthropic: true },
   openrouter: { name: 'OpenRouter', base: 'https://openrouter.ai/api/v1' },
-  xai: { name: 'xAI (Grok)', base: 'https://api.x.ai/v1' },
+  xai: { name: 'xAI', base: 'https://api.x.ai/v1' },
   google: { name: 'Google Gemini', base: 'https://generativelanguage.googleapis.com/v1beta/openai' },
   groq: { name: 'Groq', base: 'https://api.groq.com/openai/v1' },
   deepseek: { name: 'DeepSeek', base: 'https://api.deepseek.com/v1' },
@@ -32,14 +32,14 @@ export async function listModels({ provider, key, baseUrl }) {
 
 // ---- built-in tools -------------------------------------------------------------------------------------
 const run = (cmd, cwd, env) => new Promise(res => {
-  const ch = spawn('/bin/zsh', ['-lc', cmd], { cwd, env: { ...process.env, ...env } }); let out = '';
+  const ch = spawn(fs.existsSync('/bin/zsh') ? '/bin/zsh' : '/bin/bash', ['-lc', cmd], { cwd, env: { ...process.env, ...env } }); let out = '';
   ch.stdout.on('data', d => out += d); ch.stderr.on('data', d => out += d);
   const t = setTimeout(() => ch.kill(), 10 * 60_000);
   ch.on('close', code => { clearTimeout(t); res(`${out.slice(-20000)}\n[exit ${code}]`); });
 });
 const abs = (p, cwd) => path.isAbsolute(p) ? p : path.join(cwd, p.replace(/^~(?=\/)/, process.env.HOME));
 const BUILTIN = [
-  { name: 'Bash', description: 'Run a shell command (zsh) on this Mac. Returns stdout/stderr and exit code.',
+  { name: 'Bash', description: `Run a shell command (${process.platform === 'darwin' ? 'zsh' : 'bash'}) on this ${process.platform === 'darwin' ? 'Mac' : 'computer'}. Returns stdout/stderr and exit code.`,
     inputSchema: { type: 'object', required: ['command'], properties: { command: { type: 'string' }, description: { type: 'string', description: 'What it does, in a few words' } } },
     run: (x, ctx) => run(x.command, ctx.cwd, ctx.env) },
   { name: 'Read', description: 'Read a text file.', inputSchema: { type: 'object', required: ['file_path'], properties: { file_path: { type: 'string' } } },

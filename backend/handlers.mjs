@@ -1,4 +1,4 @@
-import { handle, pb, USER } from './server.mjs';
+import { handle, USER } from './server.mjs';
 import { db, save, now, rid } from './store.mjs';
 import * as AR from './approvals.mjs';
 import * as MEM from './memory.mjs';
@@ -8,15 +8,8 @@ import * as FORM from './forms.mjs';
 import * as DRAFT from './drafts.mjs';
 import * as SUB from './subagents.mjs';
 
-const svc = 'GrokBotService/';
+const svc = 'BotService/';
 const H = (name, fn) => handle(svc + name, fn);
-
-// ---- capabilities / account -------------------------------------------------
-H('GetGrokBotRuntimeCapabilities', () => ({ capabilities: {
-  durableIdentityEnabled: true, durableIdentityWritesEnabled: true, temporalCreationEnabled: true, agentMessagingEnabled: true,
-  serverRoomsEnabled: true, helperAndDevCreationEnabled: true, roomMemberRegistrationEnabled: true } }));
-H('GetGrokBotTermsSeen', () => ({ seen: true, termsSeenAtMs: BigInt(db.settings.termsSeenAtMs ?? now()) }));
-H('MarkGrokBotTermsSeen', () => { db.settings.termsSeenAtMs = now(); save(); return {}; });
 
 // ---- agents -----------------------------------------------------------------
 function agentOut(a) {
@@ -45,47 +38,47 @@ const settingsOut = () => ({ settings: { updatedAtMs: BigInt(db.settings.updated
   autoReviewInstructions: { ...AR.rules(), effectiveApprovalMode: AR.modeOf() }, userTimeZoneOverride: db.settings.tzOverride ?? '',
   mainAgentId: ensureMain()[0], termsSeenAtMs: BigInt(db.settings.termsSeenAtMs ?? now()) } });
 
-H('ListGrokBotAgents', () => { ensureMain(); return { agents: Object.values(db.agents).map(agentOut) }; });
-H('ListGrokBotTeamAgents', () => ({}));
-H('EnsureGrokBotDefaultMainAgent', () => { const [id, created] = ensureMain(); return { agentId: id, outcome: created ? 1 : 3 }; });
-H('GetGrokBotUserRuntimeSettings', settingsOut);
-H('UpdateGrokBotUserRuntimeSettings', req => {
+H('ListAgents', () => { ensureMain(); return { agents: Object.values(db.agents).map(agentOut) }; });
+H('ListTeamAgents', () => ({}));
+H('EnsureDefaultMainAgent', () => { const [id, created] = ensureMain(); return { agentId: id, outcome: created ? 1 : 3 }; });
+H('GetUserRuntimeSettings', settingsOut);
+H('UpdateUserRuntimeSettings', req => {
   if (req.autoReviewInstructions) { const a = req.autoReviewInstructions; Object.assign(AR.rules(), { isEnabled: a.isEnabled, allowInstructions: [...a.allowInstructions], blockInstructions: [...a.blockInstructions], approvalMode: a.approvalMode || AR.rules().approvalMode }); }
   if (req.userTimeZoneOverride !== undefined) db.settings.tzOverride = req.userTimeZoneOverride;
   db.settings.updatedAtMs = now(); save(); return settingsOut();
 });
-H('ResolveGrokBotAutoReviewApproval', req => { for (const id of [req.requestId, ...req.groupRequestIds]) AR.resolve(id, req.resolution); return { dispatched: true }; });
-H('SetGrokBotMainAgent', req => { if (db.agents[req.agentId]) db.settings.mainAgentId = req.agentId; save(); return settingsOut(); });
+H('ResolveAutoReviewApproval', req => { for (const id of [req.requestId, ...(req.groupRequestIds || [])]) AR.resolve(id, req.resolution); return { dispatched: true }; });
+H('SetMainAgent', req => { if (db.agents[req.agentId]) db.settings.mainAgentId = req.agentId; save(); return settingsOut(); });
 function createAndKick(req) {
   const a = createAgent(req); T.emitRoster(a.id, 1, agentOut(a));
   if (req.kickstartRequested && !req.introductionSuppressed) setTimeout(() => E.kickstart(a.id), 300);
   return a;
 }
-H('CreateGrokBotAgent', req => ({ agent: agentOut(createAndKick(req)), harness: 2 }));
-H('CreateGrokBotTemporalAgent', req => ({ agent: agentOut(createAndKick(req)) }));
-H('UpdateGrokBotAgent', req => {
+H('CreateAgent', req => ({ agent: agentOut(createAndKick(req)), harness: 2 }));
+H('CreateTemporalAgent', req => ({ agent: agentOut(createAndKick(req)) }));
+H('UpdateAgent', req => {
   const a = db.agents[req.id]; if (!a) return {};
   for (const k of ['name', 'description', 'title', 'avatarShape', 'avatarColor', 'publicDescription']) if (req[k] || !req.partialUpdate) if (req[k] !== undefined && req[k] !== '') a[k] = req[k];
   if (req.avatarChange?.case === 'avatarDataUrl') { a.avatarUrl = req.avatarChange.value; a.avatarVersion = (a.avatarVersion ?? 1) + 1; }
   if (req.avatarChange?.case === 'clearAvatar') { a.avatarUrl = ''; a.avatarVersion = (a.avatarVersion ?? 1) + 1; }
   a.updatedAtMs = now(); save(); return { agent: agentOut(a) };
 });
-H('DeleteGrokBotAgent', req => { delete db.agents[req.id]; if (db.settings.mainAgentId === req.id) delete db.settings.mainAgentId; save(); return {}; });
-H('ListDeletedGrokBotAgentIds', () => ({}));
-H('CreateGrokBotRoom', req => { const r = ROOMS.create(req, createAgent); T.emitRoster(r.id, 1, agentOut(r)); return { agent: agentOut(r) }; });
-H('SetGrokBotRoomMembers', req => { const r = ROOMS.setMembers(req.agentId, req.memberAgentIds); if (r) T.emitRoster(r.id, 5, agentOut(r)); return r ? { agent: agentOut(r) } : {}; });
-H('AddGrokBotRoomPeople', req => ({ agent: db.agents[req.agentId] ? agentOut(db.agents[req.agentId]) : undefined }));
-H('RemoveGrokBotRoomPeople', req => ({ agent: db.agents[req.agentId] ? agentOut(db.agents[req.agentId]) : undefined }));
+H('DeleteAgent', req => { delete db.agents[req.id]; if (db.settings.mainAgentId === req.id) delete db.settings.mainAgentId; save(); return {}; });
+H('ListDeletedAgentIds', () => ({}));
+H('CreateRoom', req => { const r = ROOMS.create(req, createAgent); T.emitRoster(r.id, 1, agentOut(r)); return { agent: agentOut(r) }; });
+H('SetRoomMembers', req => { const r = ROOMS.setMembers(req.agentId, req.memberAgentIds); if (r) T.emitRoster(r.id, 5, agentOut(r)); return r ? { agent: agentOut(r) } : {}; });
+H('AddRoomPeople', req => ({ agent: db.agents[req.agentId] ? agentOut(db.agents[req.agentId]) : undefined }));
+H('RemoveRoomPeople', req => ({ agent: db.agents[req.agentId] ? agentOut(db.agents[req.agentId]) : undefined }));
 
 // ---- transcripts / chat -----------------------------------------------------
 import * as T from './transcript.mjs';
 import * as E from './engine.mjs';
 
 const liveState = id => { const ho = HO.current(id); return { agentId: id, isRunning: T.isLive(id), updatedAtMs: BigInt(now()), staleAfterMs: 120000n, ...(ho ? { boxHandoffRequestId: ho.requestId, boxHandoffInstruction: ho.instruction } : {}) }; };
-H('ListGrokBotTranscriptEntries', req => ({
+H('ListTranscriptEntries', req => ({
   entries: T.list(req.agentId, Number(req.beforeSeq || 0), req.limit).reverse().map(T.toWire), generation: T.GENERATION, updatedSeqLocked: true }));
 
-H('WatchGrokBotTranscripts', async function* (req, ctx) {
+H('WatchTranscripts', async function* (req, ctx) {
   const q = []; let wake = null; const push = f => { q.push(f); wake?.(); };
   const cursors = new Map(req.cursors.map(c => [c.agentId, c]));
   const watching = id => cursors.size === 0 || cursors.has(id) || req.includeUnlistedAgents;
@@ -111,7 +104,8 @@ H('WatchGrokBotTranscripts', async function* (req, ctx) {
   } finally { offRows(); offLive(); offRoster(); offState(); clearInterval(hb); }
 });
 
-H('SendGrokBotUserMessage', req => {
+H('SendUserMessage', req => {
+  req.attachmentPaths ??= []; req.attachmentNames ??= [];
   if (!db.agents[req.agentId]) return { dispatched: false, delivery: 4, refusal: { failureCode: 'not_found', message: 'No such Bot' } };
   const dup = (db.transcripts[req.agentId] ?? []).some(r => r.entryId === req.messageId);
   if (dup) return { dispatched: true, delivery: 3, mode: 3 };
@@ -125,32 +119,26 @@ H('SendGrokBotUserMessage', req => {
   else if (!ASK.answer(req.agentId, text)) E.sendUserMessage(req.agentId, text);
   return { dispatched: true, delivery: 2, mode: 3, workflowId: rid('wf_') };
 });
-H('GetGrokBotSendStatus', () => ({}));
-H('InterruptGrokBotAgentRun', req => { E.interrupt(req.agentId); return {}; });
-H('StartFreshGrokBotConversation', req => { const a = db.agents[req.agentId]; if (a) { delete a.sessionId; db.transcripts[req.agentId] = []; save(); } return {}; });
-
-// ---- box ("the Bot's computer"): Brok Bots run on this Mac, so there is no cloud box --------------
-const idle = async function* (req, ctx) { await new Promise(r => ctx.signal.addEventListener('abort', r, { once: true })); };
-for (const s of ['GrokBotService/', 'SandBoxService/']) {
-  handle(s + 'EnsureSandBox', () => ({ runState: 3 }));
-  handle(s + 'GetSandBoxRunState', () => ({ state: 3 }));
-  handle(s + 'WatchSandBoxMigration', idle);
-}
+H('GetSendStatus', () => ({}));
+H('InterruptAgentRun', req => { E.interrupt(req.agentId); return {}; });
+H('StartFreshConversation', req => { const a = db.agents[req.agentId]; if (a) { delete a.sessionId; db.transcripts[req.agentId] = []; save(); } return {}; });
 
 // ---- routines (automations) ------------------------------------------------------------------------
 import * as R from './routines.mjs';
 import * as MCP from './mcp.mjs';
 const autos = agentId => R.forAgent(agentId).map(R.wire);
-H('ListGrokBotAgentAutomations', req => ({ automations: autos(req.agentId) }));
-H('ListGrokBotAccountAutomations', req => ({ agents: (req.agentIds.length ? req.agentIds : Object.keys(db.agents)).map(id => ({ agentId: id, automations: autos(id) })) }));
-H('ListGrokBotAgentRoutines', req => ({ routines: R.forAgent(req.agentId).map(R.routineWire), routinePolicy: { allowCollaboratorCreation: true, viewerAllowedActions: [1, 2] } }));
-H('SetGrokBotAgentAutomationEnabled', req => { R.update(req.automationId, { isEnabled: req.isEnabled }); return { automations: autos(req.agentId) }; });
-H('SetGrokBotAgentRoutineEnabled', req => ({ routine: R.routineWire(R.update(req.automationId, { isEnabled: req.isEnabled })) }));
-H('DeleteGrokBotAgentAutomation', req => { R.remove(req.automationId); return { automations: autos(req.agentId) }; });
-H('RunGrokBotAgentAutomationNow', req => { R.runNow(req.automationId); return {}; });
-H('RerunGrokBotAgentAutomationFromCard', req => { R.runNow(req.automationId); return {}; });
+H('ListAgentAutomations', req => ({ automations: autos(req.agentId) }));
+H('ListAccountAutomations', req => ({ agents: (req.agentIds.length ? req.agentIds : Object.keys(db.agents)).map(id => ({ agentId: id, automations: autos(id) })) }));
+H('ListAgentRoutines', req => ({ routines: R.forAgent(req.agentId).map(R.routineWire), routinePolicy: { allowCollaboratorCreation: true, viewerAllowedActions: [1, 2] } }));
+H('SetAgentAutomationEnabled', req => { R.update(req.automationId, { isEnabled: req.isEnabled }); return { automations: autos(req.agentId) }; });
+H('SetAgentRoutineEnabled', req => ({ routine: R.routineWire(R.update(req.automationId, { isEnabled: req.isEnabled })) }));
+H('DeleteAgentAutomation', req => { R.remove(req.automationId); return { automations: autos(req.agentId) }; });
+H('RunAgentAutomationNow', req => { R.runNow(req.automationId); return {}; });
+H('RerunAgentAutomationFromCard', req => { R.runNow(req.automationId); return {}; });
 
 R.startScheduler(E.runFresh, E.noteRoutine);
+GW.start(E, ROOMS);
+TEAMS.wire(f => { const a = createAgent(f); T.emitRoster(a.id, 1, agentOut(a)); return a; }, f => { const r = ROOMS.create(f, createAgent); T.emitRoster(r.id, 1, agentOut(r)); return r; });
 ROOMS.wire(E.runFresh);
 BK.startAuto();
 const SHAPES = ['pebble', 'cloud', 'teardrop'], COLORS = ['blue', 'green', 'orange', 'red', 'purple', 'pink'];
@@ -172,81 +160,55 @@ MCP.setHooks({
   },
 });
 T.onLive((agentId, isRunning) => { if (!isRunning) SUB.clearChild(agentId); });
-H('ListGrokBotSubagents', req => ({
+H('ListSubagents', req => ({
   subagents: SUB.forParent(req.agentId).map(s => ({
     subagentId: s.childId, subagentType: db.agents[s.childId]?.name ?? 'Bot', title: s.title,
     startedAtMs: BigInt(s.startedAt), freshUntilMs: BigInt(Date.now() + 120000),
   })),
 }));
 
-// ---- account / usage (single local user, no billing) ----------------------------------------------
-const D = (name, fn) => handle('DashboardService/' + name, fn);
-const me = () => ({ authId: USER.sub, userId: 1, email: USER.email, firstName: db.settings.firstName ?? '', lastName: db.settings.lastName ?? '',
-  createdAt: new Date(db.settings.createdAt ??= now()).toISOString(), country: 'IN', publicUserId: USER.sub, signupSource: 'brok' });
-D('GetMe', me);
-D('UpdateUserName', req => { db.settings.firstName = req.firstName; db.settings.lastName = req.lastName; save(); return {}; });
-H('GetGrokBotUserProfile', () => ({ profile: {} }));
-D('GetSandAccessStatus', () => ({ state: 1, blockReason: 1, canSkipOnboarding: true, billingBrand: 2 }));
-D('GetSandUsageStatus', () => { const s = ACC.menuStatus(); return { usagePercent: s.percent, hasAvailableUsage: !s.out, hasNonZeroIncludedLimit: true, grokPlanLabel: s.name, billingBrand: 2 }; });
-D('GetCurrentPeriodUsage', () => ({ enabled: false }));
-H('EndGrokBotBoxHandoff', req => ({ dispatched: HO.end(req.agentId, req.requestId, req.trigger) }));
-D('GetGrokBotUsageBreakdown', () => ({ breakdown: { case: 'billedCents', value: U.breakdown().billedCents } }));
-D('GetUserPrivacyMode', () => ({ privacyMode: 2, accountPrivacyMode: 2 }));
-D('GetHardLimit', () => ({}));
-D('GetSandTrialClaimStatus', () => ({}));
-D('ShouldShowGrokBotTrainingOptInPopup', () => ({}));
+H('EndBoxHandoff', req => ({ dispatched: HO.end(req.agentId, req.requestId, req.trigger) }));
 
-// ---- feature gates (Statsig bootstrap) ---------------------------------------------------------------
-import fs from 'node:fs';
-handle('AnalyticsService/BootstrapStatsig', () => {
-  const g = JSON.parse(fs.readFileSync(new URL('./gates.json', import.meta.url), 'utf8'));
-  const feature_gates = Object.fromEntries(g.on.map(name => [name, { name, value: true, rule_id: 'brok', id_type: 'userID', secondary_exposures: [] }]));
-  const dynamic_configs = Object.fromEntries(Object.entries(g.configs).map(([name, value]) => [name, { name, value, rule_id: 'brok', group: 'brok', is_device_based: false, id_type: 'userID', secondary_exposures: [] }]));
-  const time = now();
-  return { config: JSON.stringify({ feature_gates, dynamic_configs, layer_configs: {}, param_stores: {}, has_updates: true, hash_used: 'none', time,
-    user: { userID: USER.sub, email: USER.email }, sdkParams: {}, evaluated_keys: { userID: USER.sub } }), generatedAtMs: BigInt(time) };
-});
-
-H('RespondGrokBotWidget', req => {
+H('RespondWidget', req => {
   T.append(req.agentId, { kind: 'message', role: 'user', content: req.value, replyTo: req.entryId });
   const ok = ASK.answer(req.agentId, req.value, req.entryId);
   if (!ok) E.sendUserMessage(req.agentId, req.value);
   return { accepted: true };
 });
-H('DismissGrokBotWidget', req => { ASK.answer(req.agentId, '(the user dismissed the question)', req.entryId); return {}; });
+H('DismissWidget', req => { ASK.answer(req.agentId, '(the user dismissed the question)', req.entryId); return {}; });
 
-H('SubmitGrokBotUserForm', req => {
+H('SubmitUserForm', req => {
   const values = Object.fromEntries(Object.entries(req.values || {}).map(([k, v]) => [k, String(v)]));
   const ok = FORM.submit(req.agentId, req.entryId, values);
   return { accepted: ok };
 });
-H('DismissGrokBotUserForm', req => {
+H('DismissUserForm', req => {
   FORM.dismiss(req.agentId, req.entryId, req.mode === 2 || req.mode === 'ESCALATED' ? 'escalated' : 'dismissed');
   return { accepted: true };
 });
 
-H('GetGrokBotIMessageDraftSender', () => DRAFT.senderReady());
-H('SendGrokBotDraft', async req => {
+H('GetIMessageDraftSender', () => DRAFT.senderReady());
+H('SendDraft', async req => {
   if (req.imessage) return DRAFT.send(req.agentId, req.entryId, req.imessage);
   return { accepted: false, refusal: { message: 'This kind of message can only be sent through a connected account, which Brok does not have yet.' } };
 });
-H('DiscardGrokBotDraft', req => DRAFT.discard(req.agentId, req.entryId));
+H('DiscardDraft', req => DRAFT.discard(req.agentId, req.entryId));
 
 // ---- skills & memories -----------------------------------------------------------------------------
 import * as SK from './skills.mjs';
 const skillOut = s => ({ name: s.name, description: s.description, content: s.body, sourcePath: '' });
-H('ListGrokBotAgentSkills', req => ({ skills: SK.list(req.agentId).map(s => ({ id: s.id, name: s.name, description: s.description, body: s.body, source: 'bot' })) }));
-H('AddGrokBotAgentSkill', req => ({ skill: SK.save(req.agentId, req) }));
-H('UpdateGrokBotAgentSkill', req => ({ skill: SK.save(req.agentId, req) }));
-H('RemoveGrokBotAgentSkill', req => { SK.remove(req.agentId, req.name); return {}; });
-H('ListGrokBotAgentTasks', req => TK.wireList(req.agentId, req.includeRecentlyDone !== false));
-H('MarkGrokBotAgentTaskDone', req => ({ tasks: TK.markDone(req.agentId, req.taskId) }));
-H('MarkGrokBotAgentTaskRead', req => ({ tasks: TK.markRead(req.agentId, req.taskId) }));
-H('SetGrokBotAgentTaskPinned', req => ({ tasks: TK.setPinned(req.agentId, req.taskId, !!req.pinned) }));
-H('ListGrokBotUserBotMemories', () => ({ memories: MEM.confirmed().map(m => ({ factId: m.id, text: m.text, learnedAtMs: BigInt(m.createdAt) })) }));
+H('ListAgentSkills', req => ({ skills: SK.list(req.agentId).map(s => ({ id: s.id, name: s.name, description: s.description, body: s.body, source: 'bot' })) }));
+H('AddAgentSkill', req => ({ skill: SK.save(req.agentId, req) }));
+H('UpdateAgentSkill', req => ({ skill: SK.save(req.agentId, req) }));
+H('RemoveAgentSkill', req => { SK.remove(req.agentId, req.name); return {}; });
+H('ListAgentTasks', req => TK.wireList(req.agentId, req.includeRecentlyDone !== false));
+H('MarkAgentTaskDone', req => ({ tasks: TK.markDone(req.agentId, req.taskId) }));
+H('MarkAgentTaskRead', req => ({ tasks: TK.markRead(req.agentId, req.taskId) }));
+H('SetAgentTaskPinned', req => ({ tasks: TK.setPinned(req.agentId, req.taskId, !!req.pinned) }));
+H('ListUserBotMemories', () => ({ memories: MEM.confirmed().map(m => ({ factId: m.id, text: m.text, learnedAtMs: BigInt(m.createdAt) })) }));
 
 // ---- search ------------------------------------------------------------------------------------------
-H('SearchGrokBotTranscripts', req => {
+H('SearchTranscripts', req => {
   const q = req.query.trim().toLowerCase(); if (!q || req.target === 2) return { complete: true };
   const out = [];
   for (const [agentId, rows] of Object.entries(db.transcripts)) {
@@ -262,25 +224,20 @@ H('SearchGrokBotTranscripts', req => {
   return { messageMatches: out.slice(0, req.limit || 50), complete: true };
 });
 
-// ---- connectors (Connect apps) ------------------------------------------------------------------------
-import * as CN from './connectors.mjs';
-D('GetAvailableMcpServers', async () => { await CN.ready(); return { servers: CN.list().filter(s => s.connected).map((s, i) => ({ id: i + 1, name: s.name, enabled: s.connected, type: s.type, url: s.url,
-  userHasAccessToken: s.connected, serverIdentifier: s.id, servedBy: 2, needsGrant: s.needsAuth })) }; });
-
 // ---- attachments ---------------------------------------------------------------------------------------
 import * as F from './files.mjs';
 import { PORT } from './server.mjs';
 const BASE = `http://127.0.0.1:${PORT}`;
-H('BeginGrokBotAttachmentUpload', req => F.begin(req, BASE));
-H('CompleteGrokBotAttachmentUpload', req => F.complete(req.uploadToken));
-H('AbortGrokBotAttachmentUpload', () => ({}));
-H('UploadGrokBotAgentAttachmentChunk', req => F.chunk(req));
-H('ResolveGrokBotAttachmentReads', req => ({ reads: req.paths.map(p => F.readUrl(p, BASE)) }));
-H('ReadGrokBotAgentAttachmentChunk', req => F.readChunk(req.path, req.offset, req.length));
+H('BeginAttachmentUpload', req => F.begin(req, BASE));
+H('CompleteAttachmentUpload', req => F.complete(req.uploadToken));
+H('AbortAttachmentUpload', () => ({}));
+H('UploadAgentAttachmentChunk', req => F.chunk(req));
+H('ResolveAttachmentReads', req => ({ reads: req.paths.map(p => F.readUrl(p, BASE)) }));
+H('ReadAgentAttachmentChunk', req => F.readChunk(req.path, req.offset, req.length));
 
 // ---- voice: one-shot transcription (voice memos etc.) ---------------------------------------------
 import * as STT from './stt.mjs';
-handle('AiService/TranscribeAudio', async req => { const t0 = now(); const text = await STT.transcribeFile(Buffer.from(req.audio), req.mimeType, req.language); return { text, transcriptionTimeMs: BigInt(now() - t0) }; });
+handle('AiService/TranscribeAudio', async req => { const t0 = now(); const text = await STT.transcribeFile((typeof req.audio === 'string' ? Buffer.from(req.audio, 'base64') : Buffer.from(req.audio || [])), req.mimeType, req.language); return { text, transcriptionTimeMs: BigInt(now() - t0) }; });
 import * as TTS from './tts.mjs';
 handle('AiService/TextToSpeech', async req => { const t0 = now(); const r = await TTS.read(req.text.trim(), req.voiceId); return { ...r, synthesisTimeMs: BigInt(now() - t0) }; });
 
@@ -291,4 +248,6 @@ import * as ACC from './accounts.mjs';
 import * as HO from './handoff.mjs';
 import * as BK from './backup.mjs';
 import * as ROOMS from './rooms.mjs';
-H('SubmitGrokBotSecret', req => ({ accepted: SEC.submit(req.entryId, req.value) }));
+import * as GW from './gateway.mjs';
+import * as TEAMS from './teams.mjs';
+H('SubmitSecret', req => ({ accepted: SEC.submit(req.entryId, req.value) }));

@@ -4,8 +4,10 @@ import path from 'node:path';
 import { spawn, execFile, execFileSync, spawnSync } from 'node:child_process';
 import { db, save, now, rid } from './store.mjs';
 import * as C from './config.mjs';
+import * as P from './platform.mjs';
+import * as KS from './keystore.mjs';
 
-const ROOT = path.join(os.homedir(), 'Library/Application Support/Brok/claude-accounts');
+const ROOT = path.join(P.DATA, 'claude-accounts');
 const DEFAULT_DIR = path.join(os.homedir(), '.claude');
 const BOT_DIRS = /Brok-bots-/;
 fs.mkdirSync(ROOT, { recursive: true });
@@ -18,7 +20,7 @@ const own = () => fs.readdirSync(ROOT, { withFileTypes: true }).filter(d => d.is
 const keyCache = new Map();
 function readKey(id) {
   if (keyCache.has(id)) return keyCache.get(id);
-  let k = ''; try { k = execFileSync('/usr/bin/security', ['find-generic-password', '-s', KEYCHAIN, '-a', id, '-w'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch {}
+  const k = KS.read(KEYCHAIN, id);
   if (k) keyCache.set(id, k);
   return k;
 }
@@ -100,7 +102,7 @@ export function menuStatus() {
   const st = statusCache.get(id)?.v, use = usageCache.get(id)?.v;
   if (!key) { if (!st || now() - statusCache.get(id).at > 60_000) authStatus(id).then(s => s.loggedIn && planUsage(id)).catch(() => {});
     else if (st.loggedIn && (!use || now() - usageCache.get(id).at > 120_000)) planUsage(id).catch(() => {}); }
-  const name = (db.accountLabels ?? {})[id] || (key ? key.label || `API key ending ${key.last4}` : st?.email || (id === 'default' ? 'This Mac' : 'Claude account'));
+  const name = (db.accountLabels ?? {})[id] || (key ? key.label || `API key ending ${key.last4}` : st?.email || (id === 'default' ? 'This computer' : 'Claude account'));
   const percent = key ? 0 : Math.max(0, ...(use || []).map(u => u.percent));
   const limit = (db.accountLimits ?? {})[id];
   return { name, percent: Math.min(100, percent), out: !!(limit && now() - limit.at < 3600_000) };
@@ -132,7 +134,7 @@ export async function remove(id) {
   if (currentId() === id) throw new Error('Switch the bots to another account first');
   for (const a of Object.values(db.agents)) if (a.account === id) delete a.account;
   if (isKey(id)) {
-    spawnSync('/usr/bin/security', ['delete-generic-password', '-s', KEYCHAIN, '-a', id], { stdio: 'ignore' });
+    KS.remove(KEYCHAIN, id);
     keyCache.delete(id); db.apiKeyAccounts = keyMeta().filter(k => k.id !== id); if (db.accountLabels) delete db.accountLabels[id]; save();
     fs.rmSync(dirOf(id), { recursive: true, force: true }); return;
   }
@@ -150,9 +152,8 @@ export async function addKey(key, label) {
   if (!r) throw new Error('Could not reach Anthropic to check the key. Try again.');
   if (r.status === 401 || r.status === 403) throw new Error('Anthropic did not accept that key.');
   const id = rid('key_');
-  spawnSync('/usr/bin/security', ['-i'], { input: `add-generic-password -U -s "${KEYCHAIN}" -a ${id} -w ${k}\n` });
+  KS.write(KEYCHAIN, id, k);
   keyCache.delete(id);
-  if (readKey(id) !== k) throw new Error('Could not save the key in the Keychain.');
   fs.mkdirSync(dirOf(id), { recursive: true });
   keyMeta().push({ id, label: String(label || '').trim().slice(0, 40) || null, last4: k.slice(-4), addedAt: now() }); save();
   return id;

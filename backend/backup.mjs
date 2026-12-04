@@ -4,9 +4,11 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn, execFileSync, spawnSync } from 'node:child_process';
 import { db, save, now, rid, freeze } from './store.mjs';
+import * as P from './platform.mjs';
+import * as KS from './keystore.mjs';
 
 const HOME = os.homedir();
-const APP = 'Library/Application Support/Brok';
+const APP = path.relative(HOME, P.DATA);
 const DIR = path.join(HOME, 'Brok/Backups');
 const MAGIC = Buffer.from('BROKBAK1');
 const KEEP = 7;
@@ -54,9 +56,9 @@ function decrypt(file, pass) {
 }
 
 function autoKey() {
-  try { return execFileSync('/usr/bin/security', ['find-generic-password', '-s', KEYCHAIN, '-a', 'auto', '-w'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch {}
+  const had = KS.read(KEYCHAIN, 'auto'); if (had) return had;
   const k = crypto.randomBytes(32).toString('hex');
-  spawnSync('/usr/bin/security', ['-i'], { input: `add-generic-password -U -s "${KEYCHAIN}" -a auto -w ${k}\n` });
+  KS.write(KEYCHAIN, 'auto', k);
   return k;
 }
 
