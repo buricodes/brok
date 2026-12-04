@@ -1,20 +1,43 @@
 // Settings: which agent runs the Bots, API keys, parallelism, voice.
-// Stored in <data>/config.json with mode 0600.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import * as P from './platform.mjs';
+import * as KS from './keystore.mjs';
 
 const FILE = process.env.BROK_CONFIG || path.join(P.DATA, 'config.json');
+const SECRETS = ['apiKey', 'elevenLabsKey'];
+const VAULT = 'Brok Settings';
 let cfg = {};
 try { cfg = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch {}
-export const get = () => cfg;
-export function set(patch) {
-  cfg = { ...cfg, ...Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined)) };
+const secret = {};
+function persist() {
   fs.mkdirSync(path.dirname(FILE), { recursive: true });
   fs.writeFileSync(FILE, JSON.stringify(cfg, null, 2), { mode: 0o600 }); fs.chmodSync(FILE, 0o600);
-  return cfg;
+}
+function storeSecret(k, v) {
+  v = String(v || '');
+  if (v) KS.write(VAULT, k, v); else KS.remove(VAULT, k);
+  secret[k] = v;
+}
+{
+  let moved = false;
+  for (const k of SECRETS) {
+    if (cfg[k]) { try { storeSecret(k, cfg[k]); delete cfg[k]; moved = true; } catch { secret[k] = cfg[k]; } }
+    else { delete cfg[k]; secret[k] = KS.read(VAULT, k); }
+  }
+  if (moved) try { persist(); } catch {}
+}
+export const get = () => ({ ...cfg, ...secret });
+export function set(patch) {
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === undefined) continue;
+    if (SECRETS.includes(k)) storeSecret(k, v);
+    else cfg[k] = v;
+  }
+  persist();
+  return get();
 }
 
 // ---- machine ----------------------------------------------------------------------------------------------
@@ -45,14 +68,14 @@ export const agentEnv = () => ({ ...(cfg.claudeConfigDir ? { CLAUDE_CONFIG_DIR: 
 export const claudeHome = () => cfg.claudeConfigDir || path.join(os.homedir(), '.claude');
 
 // 'claude' (Claude Code) or 'api' (any provider key + model). Explicit choice wins; else Claude Code if installed.
-export const apiReady = () => !!cfg.apiModel && (!!cfg.apiKey || cfg.apiProvider === 'ollama');
+export const apiReady = () => !!cfg.apiModel && (!!secret.apiKey || cfg.apiProvider === 'ollama');
 export const mode = () => cfg.agentMode || (agents().claude ? 'claude' : 'api');
 export function status() {
   const a = agents(), m = machine();
   const agentReady = mode() === 'claude' ? !!a.claude : apiReady();
   return {
-    machine: m, agents: a, agentReady, mode: mode(), api: { provider: cfg.apiProvider || null, model: cfg.apiModel || null, hasKey: !!cfg.apiKey, baseUrl: cfg.apiBaseUrl || null },
-    voice: { elevenlabs: !!cfg.elevenLabsKey, voiceId: cfg.elevenLabsVoiceId || null },
+    machine: m, agents: a, agentReady, mode: mode(), api: { provider: cfg.apiProvider || null, model: cfg.apiModel || null, hasKey: !!secret.apiKey, baseUrl: cfg.apiBaseUrl || null },
+    voice: { elevenlabs: !!secret.elevenLabsKey, voiceId: cfg.elevenLabsVoiceId || null },
     maxParallel: maxParallel(), setupDone: !!cfg.setupDone, useChrome: !!cfg.useChrome,
     needsSetup: !cfg.setupDone || !agentReady,
   };

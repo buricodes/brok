@@ -67,7 +67,7 @@ function md(src) {
       .replace(/(^|[\s(])(https?:\/\/[^\s<)]+[^\s<).,;:!?'"])/g, '$1<a href="$2" target="_blank">$2</a>')
       .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>')
       .replace(/~~([^~]+)~~/g, '<s>$1</s>');
-    return t.replace(/\u0001(\d+)\u0001/g, (_, i) => { const c = codes[i]; return /^(~|\/Users\/|\/tmp\/|\/private\/)\S+$/.test(c) ? `<code class="path" data-path="${esc(c)}">${esc(c)}</code>` : `<code>${esc(c)}</code>`; });
+    return t.replace(/\u0001(\d+)\u0001/g, (_, i) => { const c = codes[i]; return /^(~|\/Users\/|\/tmp\/|\/private\/)\S+$/.test(c) || (/^[\w.@~-][\w./@~+-]*$/.test(c) && /\.[a-z0-9]{1,5}$/i.test(c) && (c.includes('/') || /\.(mp4|mov|webm|gif|png|jpe?g|webp|svg|pdf|md|txt|csv|json|html?|docx?|xlsx?|pptx?|mp3|wav|m4a|zip|mjs|js|ts|py)$/i.test(c))) ? `<code class="path" data-path="${esc(c)}">${esc(c)}</code>` : `<code>${esc(c)}</code>`; });
   };
   const lines = s.split('\n'), out = []; let i = 0;
   while (i < lines.length) {
@@ -599,7 +599,7 @@ document.addEventListener('click', async e => {
     if (t.id === 'identBtn') return $('menu').classList.contains('show') ? closeMenu() : identMenu(t);
     if (t.matches('img.img')) { modal(`<img src="${t.src}">`); return; }
     if (t.matches('.copy')) { navigator.clipboard.writeText(t.parentElement.querySelector('code').innerText); t.textContent = 'Copied'; return; }
-    if (t.matches('.path')) { await api('reveal', { path: t.dataset.path }); return; }
+    if (t.matches('.path')) { try { await api('reveal', { path: t.dataset.path, agentId: cur, open: !(e.metaKey || e.ctrlKey) }); } catch (er) { toast(er.message); } return; }
     if (t.dataset.agent) { if (searchHits) endSearch(); return openAgent(t.dataset.agent); }
     if (t.dataset.openAgent) return openAgent(t.dataset.openAgent);
     if (t.dataset.sug) { $('input').value = t.dataset.sug; grow(); return send(); }

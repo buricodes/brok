@@ -1,4 +1,5 @@
 import http from 'node:http';
+import * as G from './guard.mjs';
 import http2 from 'node:http2';
 import net from 'node:net';
 import { Duplex } from 'node:stream';
@@ -151,6 +152,7 @@ async function brokRoute(req, res, p, body) {
 }
 
 function onRequest(req, res) {
+  if (!G.allowed(req, { openFiles: req.url.startsWith('/files/') })) return G.deny(res);
   if (COMPAT?.early(req, res)) return;
   const chunks = []; req.on('data', c => chunks.push(c)); req.on('end', async () => {
     const body = Buffer.concat(chunks);

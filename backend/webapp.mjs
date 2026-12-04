@@ -49,6 +49,24 @@ function events(req, res) {
 }
 
 const uploads = new Map();
+function findFile(raw, agentId) {
+  const home = os.homedir(), rel = String(raw || '').trim().replace(/^[`'"]+|[`'":,.]+$/g, '').replace(/^~(?=\/)/, home);
+  const ok = abs => abs.startsWith(home + path.sep) || abs.startsWith('/tmp/') || abs.startsWith('/private/');
+  const lib = path.join(home, 'Brok', 'library');
+  const roots = path.isAbsolute(rel) ? [''] : [agentId && path.join(P.DATA, 'bots', String(agentId).replace(/[^\w-]/g, '')), lib, path.join(home, 'Brok'), home].filter(Boolean);
+  try { for (const d of fs.readdirSync(lib, { withFileTypes: true })) if (d.isDirectory()) roots.push(path.join(lib, d.name)); } catch {}
+  for (const r of roots) { const abs = path.resolve(r || '/', rel); if (ok(abs) && fs.existsSync(abs)) return abs; }
+  const base = path.basename(rel);
+  if (base && !path.isAbsolute(rel)) for (const r of [agentId && path.join(P.DATA, 'bots', String(agentId).replace(/[^\w-]/g, '')), lib].filter(Boolean)) { const hit = search(r, base, 4); if (hit) return hit; }
+  throw new Error('Could not find that file');
+}
+function search(dir, name, depth) {
+  let ents; try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch { return null; }
+  for (const e of ents) if (e.name === name) return path.join(dir, e.name);
+  if (depth > 0) for (const e of ents) if (e.isDirectory() && !e.name.startsWith('.') && e.name !== 'node_modules') { const h = search(path.join(dir, e.name), name, depth - 1); if (h) return h; }
+  return null;
+}
+
 const OPS = {
   send: x => call('BotService/SendUserMessage', { agentId: x.agentId, text: String(x.text || ''), messageId: x.messageId || crypto.randomUUID(), sentAtMs: now(),
     attachmentPaths: (x.attachments || []).map(a => a.path), attachmentNames: (x.attachments || []).map(a => a.name), sendPage: x.taskId ? 1 : 0, taskId: x.taskId || '' }),
@@ -102,8 +120,7 @@ const OPS = {
   'routine-run': x => call('BotService/RunAgentAutomationNow', { automationId: x.id }),
   skills: x => call('BotService/ListAgentSkills', { agentId: x.agentId }),
   memories: () => call('BotService/ListUserBotMemories', {}),
-  reveal: x => { const abs = path.resolve(String(x.path || '').replace(/^~(?=\/)/, os.homedir())); if (!abs.startsWith(os.homedir() + path.sep) && !abs.startsWith('/tmp/') && !abs.startsWith('/private/')) throw new Error('Not allowed'); if (!fs.existsSync(abs)) throw new Error('That file is gone');
-    P.reveal(abs); return { ok: true }; },
+  reveal: x => { const abs = findFile(x.path, x.agentId); if (x.open) P.open(abs); else P.reveal(abs); return { ok: true, path: abs }; },
   account: async () => { const AC = await import('./accounts.mjs'); await AC.list().catch(() => {}); await AC.usage().catch(() => {}); return AC.menuStatus(); },
   profile: x => { if (x.firstName !== undefined) { db.settings.firstName = String(x.firstName).slice(0, 40); } return { name: db.settings.firstName || '' }; },
 };
