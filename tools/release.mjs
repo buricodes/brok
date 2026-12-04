@@ -36,7 +36,7 @@ const notes = noteWords.join(' ').trim() || `Brok ${version}`;
 pkg.version = version;
 fs.writeFileSync(pkgFile, JSON.stringify(pkg, null, 2) + '\n');
 const assets = buildAll();
-run(`git add package.json && git commit -m "Brok ${version}" && git tag v${version}`);
+run(`git add package.json && (git diff --cached --quiet || git commit -m "Brok ${version}") && git tag v${version}`);
 run('git push && git push --tags');
 const nf = path.join(root, 'dist.noindex/notes.md'); fs.writeFileSync(nf, notes);
 run(`gh release create v${version} ${assets.map(a => `"${a}"`).join(' ')} --title "Brok ${version}" --notes-file "${nf}"`);
