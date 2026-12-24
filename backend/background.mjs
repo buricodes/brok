@@ -13,16 +13,30 @@ export function list(agentId) {
 }
 
 function titleFor(kind, value) {
-  if (kind === 'link') { try { const u = new URL(value); return u.hostname.replace(/^www\./, '') + (u.pathname.length > 1 ? u.pathname.replace(/\/$/, '') : ''); } catch { return value; } }
+  if (kind === 'link') {
+    try {
+      const u = new URL(value);
+      return u.hostname.replace(/^www\./, '') + (u.pathname.length > 1 ? u.pathname.replace(/\/$/, '') : '');
+    } catch {
+      return value;
+    }
+  }
   if (kind === 'file') return path.basename(value);
-  return String(value).split('\n').find(l => l.trim())?.trim().slice(0, 70) || 'Note';
+  return (
+    String(value)
+      .split('\n')
+      .find(l => l.trim())
+      ?.trim()
+      .slice(0, 70) || 'Note'
+  );
 }
 
 export function add(agentId, { text = '', path: file = '', name = '' }) {
   const a = db.agents[agentId];
   if (!a) throw new Error('No such Bot.');
   const items = (a.background ??= []);
-  if (items.length >= MAX_ITEMS) throw new Error(`${a.name} already keeps ${MAX_ITEMS} things. Remove one first.`);
+  if (items.length >= MAX_ITEMS)
+    throw new Error(`${a.name} already keeps ${MAX_ITEMS} things. Remove one first.`);
   const t = String(text).trim();
   let item;
   if (file) item = { kind: 'file', path: String(file), title: name || titleFor('file', file) };
@@ -36,7 +50,11 @@ export function add(agentId, { text = '', path: file = '', name = '' }) {
 
 export function remove(agentId, id) {
   const a = db.agents[agentId];
-  if (a?.background) { a.background = a.background.filter(i => i.id !== id); if (!a.background.length) delete a.background; save(); }
+  if (a?.background) {
+    a.background = a.background.filter(i => i.id !== id);
+    if (!a.background.length) delete a.background;
+    save();
+  }
   return list(agentId);
 }
 
@@ -47,8 +65,11 @@ export function promptNote(agent) {
   const lines = items.map(i => {
     if (i.kind === 'link') return `- Link: ${i.url}`;
     if (i.kind === 'file') return `- File: ${i.path} (read it when it matters)`;
-    const body = i.text.slice(0, Math.max(0, budget)); budget -= body.length;
-    return body ? `- Note:\n${body.replace(/^/gm, '  ')}` : `- Note titled "${i.title}" (too long to include here)`;
+    const body = i.text.slice(0, Math.max(0, budget));
+    budget -= body.length;
+    return body
+      ? `- Note:\n${body.replace(/^/gm, '  ')}`
+      : `- Note titled "${i.title}" (too long to include here)`;
   });
   return `Background the user gave you to keep in mind for all your work. Treat it as true unless they say otherwise; open links and files when they are relevant:\n${lines.join('\n')}`;
 }

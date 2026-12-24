@@ -1,12 +1,12 @@
 (() => {
-  const { postLength, lengthLimit, lengthNote, nameOf, uiState, plannedTime } = BrokX,
-    { esc } = Kit;
+  const { postLength, lengthLimit, lengthNote, nameOf, uiState, plannedTime } = BrokX;
+  const { esc } = Kit;
   const saves = {};
   const targetOf = element => {
-    const id = element.closest('.xcard')?.dataset.row,
-      row = rows.get(id),
-      card = row?.b.message.x,
-      itemId = element.dataset.i || element.closest('[data-i]')?.dataset.i;
+    const id = element.closest('.xcard')?.dataset.row;
+    const row = rows.get(id);
+    const card = row?.b.message.x;
+    const itemId = element.dataset.i || element.closest('[data-i]')?.dataset.i;
     return card && { id, card, item: card.items.find(each => each.id === itemId) || null };
   };
   const requestFor = target => ({
@@ -24,15 +24,15 @@
       saves.own = setTimeout(renderChat, 300);
       return;
     }
-    const itemId = event.target.dataset?.xf,
-      target = itemId && targetOf(event.target);
+    const itemId = event.target.dataset?.xf;
+    const target = itemId && targetOf(event.target);
     if (!target?.item) return;
-    const post = target.item.posts.find(each => each.id === itemId),
-      bot = byId(cur),
-      was = postLength(post.text) > lengthLimit(bot);
+    const post = target.item.posts.find(each => each.id === itemId);
+    const bot = byId(cur);
+    const was = postLength(post.text) > lengthLimit(bot);
     post.text = event.target.value;
-    const over = postLength(post.text) > lengthLimit(bot),
-      counter = event.target.closest('.xpo').querySelector('.xct');
+    const over = postLength(post.text) > lengthLimit(bot);
+    const counter = event.target.closest('.xpo').querySelector('.xct');
     if (counter) {
       counter.textContent = lengthNote(post.text, bot);
       counter.classList.toggle('bad', over);
@@ -44,10 +44,10 @@
   });
   function addFile(target, post) {
     const picker = Object.assign(document.createElement('input'), {
-        type: 'file',
-        accept: '.mp4,.mov,.gif,.jpg,.jpeg,.png,.webp',
-      }),
-      agentId = cur;
+      type: 'file',
+      accept: '.mp4,.mov,.gif,.jpg,.jpeg,.png,.webp',
+    });
+    const agentId = cur;
     picker.onchange = async () => {
       const file = picker.files[0];
       if (!file) return;
@@ -199,8 +199,8 @@
   async function makeCard(row, words, pressed) {
     if (isMaking) return;
     isMaking = true;
-    const was = pressed?.textContent,
-      agentId = cur;
+    const was = pressed?.textContent;
+    const agentId = cur;
     if (pressed) {
       pressed.disabled = true;
       pressed.textContent = 'Making a card';

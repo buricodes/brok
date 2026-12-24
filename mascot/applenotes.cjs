@@ -38,16 +38,25 @@ function run(argv) {
 }`;
 
 function notes(args) {
-  return new Promise((resolve) => {
-    execFile('/usr/bin/osascript', ['-l', 'JavaScript', '-e', SCRIPT, JSON.stringify(args)], { timeout: 60_000, maxBuffer: 20 * 1024 * 1024 }, (err, out, errOut) => {
-      if (err) {
-        const msg = String(errOut || err.message);
-        if (/-1743|not allowed|Not authori/i.test(msg)) return resolve({ denied: true });
-        if (/-1728|Can.t get/i.test(msg)) return resolve({ error: 'That note was not found.' });
-        return resolve({ error: msg.trim().split('\n').pop().slice(0, 300) });
-      }
-      try { resolve(JSON.parse(out)); } catch { resolve({ error: 'Notes gave an unexpected answer.' }); }
-    });
+  return new Promise(resolve => {
+    execFile(
+      '/usr/bin/osascript',
+      ['-l', 'JavaScript', '-e', SCRIPT, JSON.stringify(args)],
+      { timeout: 60_000, maxBuffer: 20 * 1024 * 1024 },
+      (err, out, errOut) => {
+        if (err) {
+          const msg = String(errOut || err.message);
+          if (/-1743|not allowed|Not authori/i.test(msg)) return resolve({ denied: true });
+          if (/-1728|Can.t get/i.test(msg)) return resolve({ error: 'That note was not found.' });
+          return resolve({ error: msg.trim().split('\n').pop().slice(0, 300) });
+        }
+        try {
+          resolve(JSON.parse(out));
+        } catch {
+          resolve({ error: 'Notes gave an unexpected answer.' });
+        }
+      },
+    );
   });
 }
 

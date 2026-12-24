@@ -12,7 +12,10 @@ export function remove(parentId, childId) {
   if (running.get(parentId)?.size === 0) running.delete(parentId);
 }
 export function clearChild(childId) {
-  for (const [parentId, m] of running) { m.delete(childId); if (m.size === 0) running.delete(parentId); }
+  for (const [parentId, m] of running) {
+    m.delete(childId);
+    if (m.size === 0) running.delete(parentId);
+  }
 }
 export function forParent(parentId) {
   return [...(running.get(parentId)?.entries() || [])].map(([childId, v]) => ({ childId, ...v }));

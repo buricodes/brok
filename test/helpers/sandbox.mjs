@@ -13,10 +13,12 @@ export function useSandbox(settings = {}) {
   });
   fs.mkdirSync(process.env.HOME);
   fs.mkdirSync(process.env.BROK_LIBRARY);
-  fs.writeFileSync(path.join(folder, 'config.json'), JSON.stringify({ boxes: false }));
+  const writeConfig = config => fs.writeFileSync(path.join(folder, 'config.json'), JSON.stringify(config));
+  writeConfig({ boxes: false });
   process.on('exit', () => fs.rmSync(folder, { recursive: true, force: true }));
   return {
     folder,
+    writeConfig,
     writeDatabase: data => fs.writeFileSync(path.join(folder, 'brok-db.json'), JSON.stringify(data)),
     addClip: (name, content = 'clip') => {
       const file = path.join(process.env.BROK_LIBRARY, name);

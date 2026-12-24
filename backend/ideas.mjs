@@ -1,6 +1,6 @@
 import { db, save, now } from './store.mjs';
-import * as MEM from './memory.mjs';
-import * as IN from './inbox.mjs';
+import * as Memory from './memory.mjs';
+import * as Inbox from './inbox.mjs';
 import { haiku } from './brain.mjs';
 import { putCard, cleanCard } from './mac.mjs';
 
@@ -8,21 +8,45 @@ const IDEA_HOUR = 8;
 const DAY = 86_400_000;
 let busy = false;
 
-const flat = (s, n) => String(s || '').replace(/^\[voice\]\s*/, '').replace(/\s+/g, ' ').trim().slice(0, n);
+const flat = (s, n) =>
+  String(s || '')
+    .replace(/^\[voice\]\s*/, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, n);
 
 function recentAsks() {
   return Object.values(db.transcripts || {})
-    .flatMap((rows) => rows.filter((r) => r.kind === 'message' && r.body?.role === 'user' && !r.body.fromAgent && r.body.timestampMs > now() - 7 * DAY))
+    .flatMap(rows =>
+      rows.filter(
+        r =>
+          r.kind === 'message' &&
+          r.body?.role === 'user' &&
+          !r.body.fromAgent &&
+          r.body.timestampMs > now() - 7 * DAY,
+      ),
+    )
     .sort((a, b) => a.body.timestampMs - b.body.timestampMs)
-    .map((r) => flat(r.body.content, 200)).filter(Boolean).slice(-40);
+    .map(r => flat(r.body.content, 200))
+    .filter(Boolean)
+    .slice(-40);
 }
 
 async function suggest() {
-  const routines = Object.values(db.routines || {}).filter((r) => r.enabled !== false).map((r) => flat(r.name || r.prompt, 80));
-  const feed = IN.freshFeed(now() - 2 * DAY).slice(0, 30).map((i) => `${i.botName}: ${flat(i.title || i.message, 140)}`);
+  const routines = Object.values(db.routines || {})
+    .filter(r => r.enabled !== false)
+    .map(r => flat(r.name || r.prompt, 80));
+  const feed = Inbox.freshFeed(now() - 2 * DAY)
+    .slice(0, 30)
+    .map(i => `${i.botName}: ${flat(i.title || i.message, 140)}`);
   const context = [
     `What the user asked their assistant this week:\n${recentAsks().join('\n') || '(nothing yet)'}`,
-    `What the assistant remembers about them:\n${MEM.confirmed().slice(-40).map((m) => flat(m.text, 160)).join('\n') || '(nothing yet)'}`,
+    `What the assistant remembers about them:\n${
+      Memory.confirmed()
+        .slice(-40)
+        .map(m => flat(m.text, 160))
+        .join('\n') || '(nothing yet)'
+    }`,
     `Already running on a schedule, so do not suggest these:\n${routines.join('\n') || '(none)'}`,
     `Fresh updates from their Bots:\n${feed.join('\n') || '(none)'}`,
   ].join('\n\n');
@@ -34,24 +58,40 @@ async function suggest() {
   ].join(' ');
   const raw = await haiku(system, context);
   const j = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
-  return (j.ideas || []).map((i) => ({ title: flat(i.title, 70), ask: flat(i.ask, 400) })).filter((i) => i.title && i.ask).slice(0, 3);
+  return (j.ideas || [])
+    .map(i => ({ title: flat(i.title, 70), ask: flat(i.ask, 400) }))
+    .filter(i => i.title && i.ask)
+    .slice(0, 3);
 }
 
 export async function make({ show = true } = {}) {
   if (busy) return { ok: false, reason: 'busy' };
   busy = true;
   try {
-    db.lastIdeasDay = new Date().toDateString(); save();
+    db.lastIdeasDay = new Date().toDateString();
+    save();
     const ideas = await suggest();
     if (!ideas.length) return { ok: false, reason: 'empty' };
     const main = db.settings.mainAgentId;
-    IN.add({ botId: main, section: 'done', title: 'Ideas for today', message: ideas.map((i) => `- **${i.title}**: ${i.ask}`).join('\n'), level: 'info', feed: true });
+    Inbox.add({
+      botId: main,
+      section: 'done',
+      title: 'Ideas for today',
+      message: ideas.map(i => `- **${i.title}**: ${i.ask}`).join('\n'),
+      level: 'info',
+      feed: true,
+    });
     if (show) {
-      const card = { title: 'Three things I could do today', items: ideas.map((i) => ({ text: i.title, do: { label: 'Do it', send: i.ask } })) };
+      const card = {
+        title: 'Three things I could do today',
+        items: ideas.map(i => ({ text: i.title, do: { label: 'Do it', send: i.ask } })),
+      };
       await putCard(cleanCard(card)).catch(() => {});
     }
     return { ok: true, ideas };
-  } finally { busy = false; }
+  } finally {
+    busy = false;
+  }
 }
 
 export function due() {
@@ -59,4 +99,6 @@ export function due() {
   return d.getHours() >= IDEA_HOUR && db.lastIdeasDay !== d.toDateString() && recentAsks().length >= 3;
 }
 
-export const maybe = () => { if (due()) make().catch(() => {}); };
+export const maybe = () => {
+  if (due()) make().catch(() => {});
+};

@@ -11,11 +11,19 @@ Each must move things forward in a different way (go deeper, take the next step,
 If the last message is a plain answer that needs nothing more, or a question only the user can answer with their own facts, return an empty list.
 Reply with JSON only: {"replies":["...","..."]}`;
 
-const textOf = b => b.kind === 'message' ? b.content : b.kind === 'send-message' && b.message?.type === 'text' ? b.message.content : '';
+const textOf = b =>
+  b.kind === 'message'
+    ? b.content
+    : b.kind === 'send-message' && b.message?.type === 'text'
+      ? b.message.content
+      : '';
 
 function lastTurns(agentId) {
   const rows = (db.transcripts[agentId] ?? []).filter(r => textOf(r.body));
-  return rows.slice(-6).map(r => `${r.body.role === 'user' ? 'User' : 'Helper'}: ${String(textOf(r.body)).slice(0, 1500)}`).join('\n\n');
+  return rows
+    .slice(-6)
+    .map(r => `${r.body.role === 'user' ? 'User' : 'Helper'}: ${String(textOf(r.body)).slice(0, 1500)}`)
+    .join('\n\n');
 }
 
 function remember(rowId, replies) {
@@ -30,11 +38,17 @@ export async function forRow(agentId, rowId) {
   const rows = db.transcripts[agentId] ?? [];
   const last = [...rows].reverse().find(r => textOf(r.body));
   if (!last || last.entryId !== rowId || last.body.role === 'user' || last.body.isStreaming) return [];
-  const job = haiku(SYSTEM, lastTurns(agentId)).then(out => {
-    const j = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1));
-    const replies = (Array.isArray(j.replies) ? j.replies : []).map(s => String(s).replace(/[—–]/g, ',').trim()).filter(s => s && s.length <= 80).slice(0, 3);
-    return remember(rowId, replies);
-  }).catch(() => []).finally(() => busy.delete(rowId));
+  const job = haiku(SYSTEM, lastTurns(agentId))
+    .then(out => {
+      const j = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1));
+      const replies = (Array.isArray(j.replies) ? j.replies : [])
+        .map(s => String(s).replace(/[—–]/g, ',').trim())
+        .filter(s => s && s.length <= 80)
+        .slice(0, 3);
+      return remember(rowId, replies);
+    })
+    .catch(() => [])
+    .finally(() => busy.delete(rowId));
   busy.set(rowId, job);
   return job;
 }

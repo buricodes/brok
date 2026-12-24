@@ -11,22 +11,37 @@ const SAMESITE = { 0: 'None', 1: 'Lax', 2: 'Strict' };
 function run(cmd, args, opts = {}) {
   return new Promise((resolve, reject) =>
     execFile(cmd, args, { maxBuffer: 64 << 20, ...opts }, (err, out, stderr) =>
-      err ? reject(new Error(String(stderr || err.message).trim())) : resolve(String(out))));
+      err ? reject(new Error(String(stderr || err.message).trim())) : resolve(String(out)),
+    ),
+  );
 }
 
 export function siteOf(input) {
-  let host = String(input || '').trim().toLowerCase();
-  try { host = new URL(host.includes('://') ? host : 'https://' + host).hostname; } catch {}
+  let host = String(input || '')
+    .trim()
+    .toLowerCase();
+  try {
+    host = new URL(host.includes('://') ? host : 'https://' + host).hostname;
+  } catch {}
   const labels = host.replace(/^\.+/, '').split('.').filter(Boolean);
-  const keep = labels.length > 2 && PUBLIC_SUFFIX_2.test(labels[labels.length - 2]) && labels[labels.length - 1].length === 2 ? 3 : 2;
+  const keep =
+    labels.length > 2 &&
+    PUBLIC_SUFFIX_2.test(labels[labels.length - 2]) &&
+    labels[labels.length - 1].length === 2
+      ? 3
+      : 2;
   return labels.slice(-keep).join('.');
 }
 
 export function profiles() {
   if (!fs.existsSync(CHROME_DIR)) return [];
   let info = {};
-  try { info = JSON.parse(fs.readFileSync(path.join(CHROME_DIR, 'Local State'), 'utf8')).profile?.info_cache ?? {}; } catch {}
-  return fs.readdirSync(CHROME_DIR)
+  try {
+    info =
+      JSON.parse(fs.readFileSync(path.join(CHROME_DIR, 'Local State'), 'utf8')).profile?.info_cache ?? {};
+  } catch {}
+  return fs
+    .readdirSync(CHROME_DIR)
     .filter(dir => fs.existsSync(path.join(CHROME_DIR, dir, 'Cookies')))
     .map(dir => ({ dir, name: info[dir]?.name || dir, email: info[dir]?.user_name || null }));
 }
@@ -34,7 +49,11 @@ export function profiles() {
 let safeStorageKey = null;
 async function chromeKey() {
   if (safeStorageKey) return safeStorageKey;
-  const pass = (await run('/usr/bin/security', ['find-generic-password', '-w', '-s', 'Chrome Safe Storage'], { timeout: 120_000 })).trim();
+  const pass = (
+    await run('/usr/bin/security', ['find-generic-password', '-w', '-s', 'Chrome Safe Storage'], {
+      timeout: 120_000,
+    })
+  ).trim();
   safeStorageKey = crypto.pbkdf2Sync(pass, 'saltysalt', 1003, 16, 'sha1');
   return safeStorageKey;
 }
@@ -42,12 +61,24 @@ async function chromeKey() {
 async function queryCookies(profileDir, site) {
   const db = path.join(CHROME_DIR, profileDir, 'Cookies');
   const host = site.replace(/'/g, '');
-  const sql = `select host_key, name, path, is_secure, is_httponly, expires_utc, samesite, hex(encrypted_value), value ` +
+  const sql =
+    `select host_key, name, path, is_secure, is_httponly, expires_utc, samesite, hex(encrypted_value), value ` +
     `from cookies where host_key = '${host}' or host_key = '.${host}' or host_key like '%.${host}';`;
   const rows = (await run('/usr/bin/sqlite3', ['-separator', '\t', `file:${db}?immutable=1`, sql]))
-    .split('\n').filter(Boolean).map(line => line.split('\t'));
+    .split('\n')
+    .filter(Boolean)
+    .map(line => line.split('\t'));
   let version = 0;
-  try { version = Number((await run('/usr/bin/sqlite3', [`file:${db}?immutable=1`, "select value from meta where key='version';"])).trim()); } catch {}
+  try {
+    version = Number(
+      (
+        await run('/usr/bin/sqlite3', [
+          `file:${db}?immutable=1`,
+          "select value from meta where key='version';",
+        ])
+      ).trim(),
+    );
+  } catch {}
   return { rows, version };
 }
 
@@ -68,8 +99,12 @@ function toCookie(row, key, version, now) {
   const expiry = Number(expires) ? Number(expires) / 1e6 - 11644473600 : undefined;
   if (expiry && expiry < now) return null;
   return {
-    name, value: resolved, domain, path: cookiePath || '/',
-    secure: secure === '1', httpOnly: httpOnly === '1',
+    name,
+    value: resolved,
+    domain,
+    path: cookiePath || '/',
+    secure: secure === '1',
+    httpOnly: httpOnly === '1',
     ...(expiry ? { expires: expiry } : {}),
     ...(SAMESITE[samesite] ? { sameSite: SAMESITE[samesite] } : {}),
   };
@@ -93,7 +128,11 @@ export async function read(siteInput, profileDir) {
   const cookies = [];
   for (const row of best.result.rows) {
     let cookie = null;
-    try { cookie = toCookie(row, key, best.result.version, now); } catch { continue; }
+    try {
+      cookie = toCookie(row, key, best.result.version, now);
+    } catch {
+      continue;
+    }
     if (cookie) cookies.push(cookie);
   }
   return { site, profile: best.profile, cookies };

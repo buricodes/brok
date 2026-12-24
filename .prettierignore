@@ -1,0 +1,9 @@
+node_modules
+design
+vendor
+dist.noindex
+backend/compat
+backend/mermaid.js
+*.html
+*.md
+package-lock.json

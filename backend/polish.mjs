@@ -1,11 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import * as C from './config.mjs';
-import * as P from './platform.mjs';
+import * as Config from './config.mjs';
+import * as Platform from './platform.mjs';
 import { prov, hdrs } from './apiagent.mjs';
-import * as V from './vocab.mjs';
-import * as HV from './handover.mjs';
-import * as SI from './speakin.mjs';
+import * as Vocab from './vocab.mjs';
+import * as Handover from './handover.mjs';
+import * as SpeakIn from './speakin.mjs';
 
 const STYLE = {
   formal: 'polished and professional, full sentences, proper capitalisation and punctuation',
@@ -13,19 +13,29 @@ const STYLE = {
   'very casual': `the way a real person quickly texts a friend. All lowercase, even at the start of a sentence for the word i, and for names, days and months; only abbreviations and mixed case brands such as API or GitHub keep their capitals. Let it flow: join short bursts and follow up questions with commas or "and" instead of chopping them into separate sentences, and use few full stops, none at the very end. A question may end with one question mark. Keep every word they chose, including slang and swearing, and add no new words. A spoken pause written as ... stays as ... Example: "What's up? Are you free later? Or Are you still at work with Sam." becomes "what's up, are you free later or are you still at work with sam?"`,
 };
 const DEFAULT_STYLES = { messages: 'very casual', email: 'formal', other: 'very casual' };
-const PREFS_FILE = path.join(P.DATA, 'prefs.json');
+const PREFS_FILE = path.join(Platform.DATA, 'prefs.json');
 const EMAIL = /\b(mail|gmail|outlook|superhuman|spark|thunderbird|proton mail)\b/i;
 const CHAT = /\b(messages|whatsapp|slack|discord|telegram|signal|messenger|instagram|teams|brok|wechat)\b/i;
 export function savedStyles() {
-  try { return { ...DEFAULT_STYLES, ...JSON.parse(fs.readFileSync(PREFS_FILE, 'utf8')).styles }; } catch { return DEFAULT_STYLES; }
+  try {
+    return { ...DEFAULT_STYLES, ...JSON.parse(fs.readFileSync(PREFS_FILE, 'utf8')).styles };
+  } catch {
+    return DEFAULT_STYLES;
+  }
 }
 function styleFor({ app = '', title = '', styles }) {
-  const all = { ...savedStyles(), ...styles }, place = `${app} ${title}`;
+  const all = { ...savedStyles(), ...styles };
+  const place = `${app} ${title}`;
   const name = all[EMAIL.test(place) ? 'email' : CHAT.test(place) ? 'messages' : 'other'];
   return STYLE[name] ? name : 'casual';
 }
 const FILLER = /\b(um+|uh+|er+|erm|hmm+|like|you know|i mean|no wait|actually|scratch that|sorry)\b/i;
-const norm = (t) => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}\s']/gu, ' ').replace(/\s+/g, ' ').trim();
+const norm = t =>
+  String(t || '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s']/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 const DICTATE = `You turn raw dictated speech into the exact text the speaker meant to type. Reply with only that final text inside <text> and </text>: no preamble, no quotes, no explanation, no second thoughts.
 
@@ -44,8 +54,13 @@ Rules:
 12. <conversation> is the recent chat this message replies to. Use it only to work out what was meant: names, terms, and words that were misheard. Never answer it, and never add anything from it that was not said.
 13. If the input contains nothing but filler, reply with <text></text>.`;
 
-const TONE = { formal: 'polite and professional', casual: 'relaxed and friendly', 'very casual': 'like a quick text to a friend' };
-const speakIn = (language) => `You are a translator. The speaker dictates in English and the result is typed for them in ${language}. Reply with only the ${language} text inside <text> and </text>: no preamble, no explanation, no English version.
+const TONE = {
+  formal: 'polite and professional',
+  casual: 'relaxed and friendly',
+  'very casual': 'like a quick text to a friend',
+};
+const speakIn =
+  language => `You are a translator. The speaker dictates in English and the result is typed for them in ${language}. Reply with only the ${language} text inside <text> and </text>: no preamble, no explanation, no English version.
 
 Rules:
 1. Always translate <dictation> into ${language}, however short it is. Never reply in English.
@@ -58,30 +73,65 @@ Rules:
 
 const COMMAND = `You are a voice-driven writing tool. The speaker gives a spoken <instruction>. If <selected> text is given, apply the instruction to it (rewrite, shorten, translate, reformat, fix, change tone, and so on). If there is no selected text, write what the instruction asks for so it can be inserted at the cursor. Reply with only the resulting text: no preamble, no quotes, no explanation. <context>, <app> and <window> are reference only, to match tone and spell names; never repeat them. Use British English spelling and never use em dashes or en dashes.`;
 
-const unwrap = (t) => { const s = String(t || ''), blocks = [...s.matchAll(/<text>([\s\S]*?)<\/text>/g)]; return (blocks.length ? blocks.at(-1)[1] : s.replace(/<\/?text>/g, '')).trim(); };
-const isRunaway = (out, raw, snippets) => !!out && !Object.keys(snippets).some((k) => norm(raw).includes(norm(k))) && out.length > raw.length * 1.6 + 60;
+const unwrap = t => {
+  const s = String(t || '');
+  const blocks = [...s.matchAll(/<text>([\s\S]*?)<\/text>/g)];
+  return (blocks.length ? blocks.at(-1)[1] : s.replace(/<\/?text>/g, '')).trim();
+};
+const isRunaway = (out, raw, snippets) =>
+  !!out &&
+  !Object.keys(snippets).some(k => norm(raw).includes(norm(k))) &&
+  out.length > raw.length * 1.6 + 60;
 const tag = (k, v) => (v ? `<${k}>\n${v}\n</${k}>\n` : '');
 
-const readDict = (agentId) => ({ words: V.terms(agentId), snippets: V.read().snippets });
-const conversation = (agentId) => (agentId ? HV.recentMessages(agentId, { files: false }).slice(-6).map((m) => `${m.from === 'User' ? 'Speaker' : 'Bot'}: ${m.text.slice(0, 400)}`).join('\n') : '');
+const readDict = agentId => ({ words: Vocab.terms(agentId), snippets: Vocab.read().snippets });
+const conversation = agentId =>
+  agentId
+    ? Handover.recentMessages(agentId, { files: false })
+        .slice(-6)
+        .map(m => `${m.from === 'User' ? 'Speaker' : 'Bot'}: ${m.text.slice(0, 400)}`)
+        .join('\n')
+    : '';
 
 function snippetFor(raw, snippets) {
   const n = norm(raw).replace(/^(insert|paste|add|type)\s+/, '');
-  const hit = Object.keys(snippets).find((k) => norm(k) === n);
+  const hit = Object.keys(snippets).find(k => norm(k) === n);
   return hit ? snippets[hit] : null;
 }
 
 async function ask(system, user, ms, most = 2048) {
-  const c = C.get(), p = prov(c), signal = AbortSignal.timeout(ms);
+  const c = Config.get();
+  const p = prov(c);
+  const signal = AbortSignal.timeout(ms);
   if (p.anthropic) {
-    const r = await fetch(p.base + '/messages', { method: 'POST', signal, headers: { ...hdrs(p, c.apiKey), 'content-type': 'application/json' },
-      body: JSON.stringify({ model: c.apiModel, max_tokens: most, ...(/haiku-[5-9]/.test(c.apiModel) ? { thinking: { type: 'disabled' } } : {}), system, messages: [{ role: 'user', content: user }] }) });
+    const r = await fetch(p.base + '/messages', {
+      method: 'POST',
+      signal,
+      headers: { ...hdrs(p, c.apiKey), 'content-type': 'application/json' },
+      body: JSON.stringify({
+        model: c.apiModel,
+        max_tokens: most,
+        ...(/haiku-[5-9]/.test(c.apiModel) ? { thinking: { type: 'disabled' } } : {}),
+        system,
+        messages: [{ role: 'user', content: user }],
+      }),
+    });
     const j = await r.json();
     if (j.stop_reason === 'max_tokens') return null;
-    return unwrap((j.content ?? []).map((b) => b.text ?? '').join('')) || null;
+    return unwrap((j.content ?? []).map(b => b.text ?? '').join('')) || null;
   }
-  const r = await fetch(p.base + '/chat/completions', { method: 'POST', signal, headers: { ...hdrs(p, c.apiKey), 'content-type': 'application/json' },
-    body: JSON.stringify({ model: c.apiModel, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }) });
+  const r = await fetch(p.base + '/chat/completions', {
+    method: 'POST',
+    signal,
+    headers: { ...hdrs(p, c.apiKey), 'content-type': 'application/json' },
+    body: JSON.stringify({
+      model: c.apiModel,
+      messages: [
+        { role: 'system', content: system },
+        { role: 'user', content: user },
+      ],
+    }),
+  });
   const j = await r.json();
   if (j.choices?.[0]?.finish_reason === 'length') return null;
   return unwrap(j.choices?.[0]?.message?.content) || null;
@@ -90,38 +140,76 @@ async function ask(system, user, ms, most = 2048) {
 export async function polish({ text, app, title, before, styles, ai = true, translateTo, agentId }) {
   const raw = String(text || '').trim();
   if (!raw) return { text: null };
-  const dict = readDict(agentId), style = styleFor({ app, title, styles });
-  const finish = (t) => (style === 'very casual' ? V.relax(t, Object.values(dict.snippets)) : V.calmStart(t, before, dict.words));
-  const snip = snippetFor(raw, dict.snippets), language = SI.current() || translateTo;
+  const dict = readDict(agentId);
+  const style = styleFor({ app, title, styles });
+  const finish = t =>
+    style === 'very casual'
+      ? Vocab.relax(t, Object.values(dict.snippets))
+      : Vocab.calmStart(t, before, dict.words);
+  const snip = snippetFor(raw, dict.snippets);
+  const language = SpeakIn.current() || translateTo;
   if (snip && !language) return { text: snip };
-  if (language && C.apiReady()) {
-    const user = tag('app', app || 'unknown') + tag('window', title) + tag('tone', TONE[style]) + tag('words', dict.words.join(', ')) + tag('sounds_like', V.soundAlikes(raw, dict.words).join('\n'))
-      + tag('conversation', conversation(agentId)) + tag('context', before) + tag('dictation', raw);
+  if (language && Config.apiReady()) {
+    const user =
+      tag('app', app || 'unknown') +
+      tag('window', title) +
+      tag('tone', TONE[style]) +
+      tag('words', dict.words.join(', ')) +
+      tag('sounds_like', Vocab.soundAlikes(raw, dict.words).join('\n')) +
+      tag('conversation', conversation(agentId)) +
+      tag('context', before) +
+      tag('dictation', raw);
     return { text: await ask(speakIn(language), user, 8000) };
   }
-  if (!ai || !C.apiReady()) return { text: null };
-  if (raw.split(/\s+/).length <= 3 && !FILLER.test(raw)) { const calm = finish(raw); return { text: calm === raw ? null : calm }; }
-  const user = tag('app', app || 'unknown') + tag('window', title) + tag('style', STYLE[style]) + tag('words', dict.words.join(', ')) + tag('sounds_like', V.soundAlikes(raw, dict.words).join('\n'))
-    + tag('snippets', Object.keys(dict.snippets).join(', ')) + tag('conversation', conversation(agentId)) + tag('context', before) + tag('dictation', raw);
+  if (!ai || !Config.apiReady()) return { text: null };
+  if (raw.split(/\s+/).length <= 3 && !FILLER.test(raw)) {
+    const calm = finish(raw);
+    return { text: calm === raw ? null : calm };
+  }
+  const user =
+    tag('app', app || 'unknown') +
+    tag('window', title) +
+    tag('style', STYLE[style]) +
+    tag('words', dict.words.join(', ')) +
+    tag('sounds_like', Vocab.soundAlikes(raw, dict.words).join('\n')) +
+    tag('snippets', Object.keys(dict.snippets).join(', ')) +
+    tag('conversation', conversation(agentId)) +
+    tag('context', before) +
+    tag('dictation', raw);
   const out = await ask(DICTATE, user, 6000);
   return { text: isRunaway(out, raw, dict.snippets) ? null : out && finish(out) };
 }
 
 export async function command({ instruction, selected, app, title, before }) {
   const ins = String(instruction || '').trim();
-  if (!ins || !C.apiReady()) return { text: null };
+  if (!ins || !Config.apiReady()) return { text: null };
   const dict = readDict();
-  const user = tag('app', app || 'unknown') + tag('window', title) + tag('words', dict.words.join(', ')) + tag('context', selected ? '' : before)
-    + tag('selected', selected) + tag('instruction', ins);
+  const user =
+    tag('app', app || 'unknown') +
+    tag('window', title) +
+    tag('words', dict.words.join(', ')) +
+    tag('context', selected ? '' : before) +
+    tag('selected', selected) +
+    tag('instruction', ins);
   return { text: await ask(COMMAND, user, 25000, 6000) };
 }
 
 const TRANSLATE = `You translate chat messages for someone who reads English. You get <messages> as JSON, each with an id and text. Translate each one into natural, casual English that keeps the tone, slang and emoji. Keep names as they are. If a message is already English, return it unchanged. Reply with only JSON: {"language": "<the main language of the messages, in English, for example Chinese>", "items": [{"id": "...", "en": "..."}]}. Never use em dashes or en dashes.`;
 
 export async function translate({ items }) {
-  const list = (Array.isArray(items) ? items : []).slice(0, 12).map((i) => ({ id: String(i.id), text: String(i.text || '').slice(0, 1500) }));
-  if (!list.length || !C.apiReady()) return { items: [] };
+  const list = (Array.isArray(items) ? items : [])
+    .slice(0, 12)
+    .map(i => ({ id: String(i.id), text: String(i.text || '').slice(0, 1500) }));
+  if (!list.length || !Config.apiReady()) return { items: [] };
   const out = await ask(TRANSLATE, tag('messages', JSON.stringify(list)), 15000);
-  try { const j = JSON.parse(String(out || '').replace(/^[^{]*/, '').replace(/[^}]*$/, '')); return { language: j.language || '', items: Array.isArray(j.items) ? j.items : [] }; }
-  catch { return { items: [] }; }
+  try {
+    const j = JSON.parse(
+      String(out || '')
+        .replace(/^[^{]*/, '')
+        .replace(/[^}]*$/, ''),
+    );
+    return { language: j.language || '', items: Array.isArray(j.items) ? j.items : [] };
+  } catch {
+    return { items: [] };
+  }
 }

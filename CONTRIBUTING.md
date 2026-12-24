@@ -23,17 +23,21 @@ Then open `http://127.0.0.1:8895/brok/app`. This runs the Bots and the window. T
 
 ## Where things live
 
-* `backend/server.mjs` starts everything. `backend/webapp.mjs` holds the actions the window can call.
+* `backend/server.mjs` starts everything. `backend/routes/` answers the addresses under `/brok/`, one file per subject. `backend/webapp.mjs` holds the actions the window can call.
 * `backend/engine.mjs` runs the Bots, and `backend/mcp.mjs` lists the tools they can use.
-* `backend/app.html` and `backend/app.js` are the window. Each part of it has its own script and stylesheet, such as `tasks.js` and `tasks.css`. There is no build step.
-* `mascot/` is the Mac app in the notch, and `desktop/` is the Linux app.
-* `backend/x/` (posts for X) shows how new features should look: a folder with one job per file, small functions and tests in `test/x/`. Much of the older code is denser than this. Tidying a file you are already changing is welcome, in its own commit.
+* `backend/app.html` is the window and `backend/window/` holds its main scripts: `chat.js` draws a chat, `sidebar.js` the list on the left, `actions.js` handles clicks. Bigger parts have their own script and stylesheet, such as `tasks.js` and `tasks.css`. There is no build step: the scripts load in the order `app.html` lists them and share their top level names.
+* `mascot/` is the Mac app and `mascot/notch/` holds the scripts of the notch. `desktop/` is the Linux app.
+* `backend/x/` (posts for X) and `backend/routes/` show how new code should look: a folder per feature, one job per file, small functions, whole words as names. Some older files still have long functions. Splitting one up is welcome, in its own commit.
 
 ## Tests
 
-Run `npm test` in the main folder. The tests use temporary data and stand in websites, so they never touch your own Brok or a real account. Some need Chrome and are skipped without it. New features need tests, and so does every fixed bug where that is possible.
+Run `npm install` once in the main folder and once in `backend`. Then:
 
-Format new files with `npx prettier@3 --write <file>`. The settings are in `.prettierrc`.
+* `npm test` runs every test. They use temporary data and stand in websites, so they never touch your own Brok or a real account. Some open Chrome and are skipped without it.
+* `npm run lint` finds names that do not exist and code that nothing uses.
+* `npm run format` lays the code out the same way everywhere.
+
+New features need tests, and so does every fixed bug where that is possible.
 
 ## Before you open a pull request
 

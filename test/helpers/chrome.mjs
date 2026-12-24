@@ -11,11 +11,21 @@ const PLACES = [
   '/usr/bin/chromium',
   '/usr/bin/chromium-browser',
 ];
+const UNATTENDED = [
+  '--headless=new',
+  '--use-mock-keychain',
+  '--password-store=basic',
+  '--no-first-run',
+  '--no-default-browser-check',
+  '--disable-background-networking',
+  '--disable-component-update',
+  '--disable-sync',
+];
 export const chromePath = PLACES.find(file => file && fs.existsSync(file));
 
 export async function startChrome(port) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'brok-chrome-'));
-  const options = ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`];
+  const options = [...UNATTENDED, `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`];
   if (process.env.CI) options.push('--no-sandbox');
   const chrome = spawn(chromePath, [...options, 'about:blank'], { stdio: 'ignore' });
   for (let tries = 0; tries < 60; tries++) {

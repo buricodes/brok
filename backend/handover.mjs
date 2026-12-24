@@ -1,5 +1,5 @@
 import { db, save, now } from './store.mjs';
-import * as C from './config.mjs';
+import * as Config from './config.mjs';
 
 export const LIMIT_TOKENS = Number(process.env.BROK_FRESH_TOKENS || 150_000);
 const RETRY_MS = 60 * 60_000;
@@ -34,27 +34,53 @@ export function parse(said = '') {
 }
 
 export function contextOf(usage = {}) {
-  return (usage.input_tokens || 0) + (usage.cache_read_input_tokens || 0) + (usage.cache_creation_input_tokens || 0);
+  return (
+    (usage.input_tokens || 0) +
+    (usage.cache_read_input_tokens || 0) +
+    (usage.cache_creation_input_tokens || 0)
+  );
 }
 
 export function isDue(agent) {
   if (!agent?.sessionId) return false;
   if (agent.wantsFresh) return now() - (agent.handoverTriedAt || 0) > ASKED_RETRY_MS;
-  const only = C.get().freshBots;
+  const only = Config.get().freshBots;
   if (only && !only.includes(agent.id)) return false;
   return (agent.contextTokens || 0) > LIMIT_TOKENS && now() - (agent.handoverTriedAt || 0) > RETRY_MS;
 }
 
 export function recentMessages(agentId, { files = true } = {}) {
   return (db.transcripts[agentId] ?? [])
-    .filter(r => (r.kind === 'message' && r.body.content?.trim()) || (files && r.kind === 'user-attachment' && r.body.file_path))
+    .filter(
+      r =>
+        (r.kind === 'message' && r.body.content?.trim()) ||
+        (files && r.kind === 'user-attachment' && r.body.file_path),
+    )
     .slice(-RECENT_MESSAGES)
-    .map(r => (r.kind === 'message' ? { from: r.body.role === 'user' ? 'User' : 'You', at: r.body.timestampMs, text: r.body.content.trim().slice(0, RECENT_CHARS) }
-      : { from: 'User', at: r.body.timestampMs, text: `(attached ${r.body.folder ? 'folder' : 'file'}: ${r.body.file_path})` }));
+    .map(r =>
+      r.kind === 'message'
+        ? {
+            from: r.body.role === 'user' ? 'User' : 'You',
+            at: r.body.timestampMs,
+            text: r.body.content.trim().slice(0, RECENT_CHARS),
+          }
+        : {
+            from: 'User',
+            at: r.body.timestampMs,
+            text: `(attached ${r.body.folder ? 'folder' : 'file'}: ${r.body.file_path})`,
+          },
+    );
 }
 
 export function complete(agent, note, recent) {
-  agent.pastSessions = [...(agent.pastSessions ?? []), { id: agent.sessionId, at: now(), note: agent.handover && { text: agent.handover.text, at: agent.handover.at } }].slice(-SESSIONS_KEPT);
+  agent.pastSessions = [
+    ...(agent.pastSessions ?? []),
+    {
+      id: agent.sessionId,
+      at: now(),
+      note: agent.handover && { text: agent.handover.text, at: agent.handover.at },
+    },
+  ].slice(-SESSIONS_KEPT);
   agent.handover = { text: note, recent, at: now() };
   delete agent.sessionId;
   delete agent.wantsFresh;
@@ -67,7 +93,8 @@ export function undo(agent) {
   if (!last) return false;
   agent.sessionId = last.id;
   agent.handoverTriedAt = now();
-  if (last.note) agent.handover = last.note; else delete agent.handover;
+  if (last.note) agent.handover = last.note;
+  else delete agent.handover;
   delete agent.contextTokens;
   save();
   return true;
@@ -81,7 +108,10 @@ export function systemNote(agent) {
 export function withRecent(agent, text) {
   const recent = agent.handover?.recent;
   if (agent.sessionId || !recent?.length) return text;
-  return '[Brok system] The last messages of your chat with the user, word for word, for context only. They are already dealt with, so do not answer them again:\n' +
+  return (
+    '[Brok system] The last messages of your chat with the user, word for word, for context only. They are already dealt with, so do not answer them again:\n' +
     recent.map(m => `${m.from} (${new Date(m.at).toLocaleString()}): ${m.text}`).join('\n\n') +
-    '\n\n[Brok system] The new message starts here:\n' + text;
+    '\n\n[Brok system] The new message starts here:\n' +
+    text
+  );
 }

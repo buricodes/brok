@@ -1,13 +1,13 @@
 window.BrokX = (() => {
-  const { esc } = Kit,
-    ui = {},
-    clocks = new Map(),
-    seen = new Set(),
-    HOUR = 3_600_000;
+  const { esc } = Kit;
+  const ui = {};
+  const clocks = new Map();
+  const seen = new Set();
+  const HOUR = 3_600_000;
   const CROSS =
-      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
-    PLUS =
-      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  const PLUS =
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
   const PLAY =
     '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5a.8.8 0 0 0-1.2.7z"/></svg>';
   const TINTS = ['#2a6df4', '#8b4df0', '#c2377e', '#b4531f', '#1b8a5a', '#17808f'];
@@ -15,9 +15,9 @@ window.BrokX = (() => {
   const button = (action, words, className = 'btn', more = '') =>
     `<button type="button" class="${className}" data-xp="${action}"${more}>${words}</button>`;
   const textButton = (action, words, more) => button(action, words, 'xlk', more);
-  const fileUrlOf = p => `/brok/app/file?path=${encodeURIComponent(p)}`,
-    pictureUrl = clip => `/brok/app/look?path=${encodeURIComponent(clip.path)}&v=${clip.at}`,
-    isMovie = p => /\.(mp4|mov)$/i.test(p);
+  const fileUrlOf = p => `/brok/app/file?path=${encodeURIComponent(p)}`;
+  const pictureUrl = clip => `/brok/app/look?path=${encodeURIComponent(clip.path)}&v=${clip.at}`;
+  const isMovie = p => /\.(mp4|mov)$/i.test(p);
   const shortNumber = n =>
     n >= 1e6
       ? `${(n / 1e6).toFixed(n < 1e7 ? 1 : 0).replace('.0', '')}M`
@@ -34,8 +34,8 @@ window.BrokX = (() => {
   };
   const clock = t => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   const dayName = (t, now = new Date()) => {
-    const d = new Date(t),
-      n = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 864e5);
+    const d = new Date(t);
+    const n = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 864e5);
     return n === 0
       ? ''
       : n === 1
@@ -91,17 +91,17 @@ window.BrokX = (() => {
     return `<div class="xst" data-k="s-${post.id}" role="group" aria-label="Clips to choose from">${item.clips.map((clip, n) => `<button type="button" class="${clip.path === post.clip ? 'on' : ''}" style="--i:${n}" data-k="${esc(clip.path)}" data-xp="clip" data-p="${post.id}" data-v="${esc(clip.path)}" aria-pressed="${clip.path === post.clip}" aria-label="${esc(clip.name)}" title="${esc(clip.name)}"><img src="${pictureUrl(clip)}" alt=""></button>`).join('')}<button type="button" class="add" data-k="file" style="--i:${item.clips.length}" data-xp="file" data-p="${post.id}" aria-label="Choose a file from this computer" title="From this computer">${PLUS}</button></div>`;
   }
   function postEditor(item, post, n, bot) {
-    const many = item.posts.length > 1,
-      last = n === item.posts.length - 1,
-      open = uiState(item.id).pick === post.id;
+    const many = item.posts.length > 1;
+    const last = n === item.posts.length - 1;
+    const open = uiState(item.id).pick === post.id;
     return `<div class="xpo${last ? '' : ' cn'}" data-k="p-${post.id}">${ownAvatar()}<div>${n ? '' : ownName(bot)}<div class="xed" data-k="e${item.rev || 0}"><label class="sr-only" for="x-${post.id}">${many ? `Post ${n + 1} of ${item.posts.length}` : `Your ${nameOf(item)}`}</label><textarea id="x-${post.id}" data-xf="${post.id}" rows="1" placeholder="What do you want to say?">${esc(post.text)}</textarea></div>${clipHtml(item, post, true)}${clipChoices(item, post)}
       <div class="xbr">${textButton('pick', open ? 'Hide clips' : post.clip ? 'Try another clip' : 'Add a picture or clip', ` data-p="${post.id}" aria-expanded="${open}"`)}${many ? textButton('less', 'Remove this post', ` data-p="${post.id}"`) : ''}${last && !item.to ? textButton('more', 'Add a post') : ''}<span class="xct${postLength(post.text) > lengthLimit(bot) ? ' bad' : ''}" role="status">${lengthNote(post.text, bot)}</span></div></div></div>`;
   }
 
   const timesToOffer = best => {
-    const n = new Date(),
-      at = (days, hour) => new Date(n.getFullYear(), n.getMonth(), n.getDate() + days, hour).getTime(),
-      evening = best ?? 19;
+    const n = new Date();
+    const at = (days, hour) => new Date(n.getFullYear(), n.getMonth(), n.getDate() + days, hour).getTime();
+    const evening = best ?? 19;
     return [
       ['20', 'In 20 minutes', 0],
       ...(at(0, evening) > Date.now() + 25 * 60000
@@ -114,10 +114,12 @@ window.BrokX = (() => {
   function timeChoices(item, card) {
     const state = uiState(item.id);
     if (!state.later) return '';
-    const choices = timesToOffer(card.best),
-      t = choices.find(o => o[0] === state.t),
-      own = state.t === 'own',
-      local = new Date(Date.now() - new Date().getTimezoneOffset() * 60000 + 36e5).toISOString().slice(0, 16);
+    const choices = timesToOffer(card.best);
+    const t = choices.find(o => o[0] === state.t);
+    const own = state.t === 'own';
+    const local = new Date(Date.now() - new Date().getTimezoneOffset() * 60000 + 36e5)
+      .toISOString()
+      .slice(0, 16);
     return `<div class="xwn" data-k="when"><div class="xtm" role="group" aria-label="When to post">${choices.map(([k, w]) => `<button type="button" class="${state.t === k ? 'on' : ''}" data-xp="time" data-v="${k}" aria-pressed="${state.t === k}">${w}</button>`).join('')}</div>${own ? `<label class="xow"><span class="sr-only">Day and time</span><input type="datetime-local" data-xo value="${esc(state.own || local)}" min="${local.slice(0, 11)}00:00"></label>` : ''}${card.best != null && t && ['eve', 'tom'].includes(state.t) ? '<p class="mcs">Your last posts did best around this time.</p>' : ''}</div>`;
   }
   const plannedTime = (item, card) => {
@@ -130,10 +132,13 @@ window.BrokX = (() => {
   const noteHtml = (title, p, acts) =>
     `<div class="xnt" data-k="note-${esc(title.slice(0, 18))}"><h4 role="status">${title}</h4><p>${p}</p>${acts ? `<div class="acts">${acts}</div>` : ''}</div>`;
   function openFooter(item, card, bot, isList) {
-    const state = uiState(item.id),
-      fault = item.fault,
-      name = esc(bot?.name || 'the Bot'),
-      excess = item.posts.reduce((s, post) => s + Math.max(0, postLength(post.text) - lengthLimit(bot)), 0);
+    const state = uiState(item.id);
+    const fault = item.fault;
+    const name = esc(bot?.name || 'the Bot');
+    const excess = item.posts.reduce(
+      (s, post) => s + Math.max(0, postLength(post.text) - lengthLimit(bot)),
+      0,
+    );
     if (!bot?.xOn)
       return noteHtml(
         `Turn on posting for ${name}?`,
@@ -180,8 +185,8 @@ window.BrokX = (() => {
         'A reply now reaches fewer people.',
         button('anyway', 'Post anyway') + textButton('skip', 'Skip'),
       );
-    const t = plannedTime(item, card),
-      n = nameOf(item);
+    const t = plannedTime(item, card);
+    const n = nameOf(item);
     return `${fault && !state.again ? `<p class="mcbad" role="alert">${esc(fault.text)}</p>` : ''}${timeChoices(item, card)}<div class="acts" data-k="acts">${button('send', state.later && state.t ? `Post ${timePhrase(t)}` : `Post ${n}`, 'btn pri')}${isList && !state.later ? button('skip', 'Skip') : button('late', state.later ? 'Cancel' : 'Post later')}${item.to ? textButton('show', 'Show the post') : ''}${textButton('ask', `Ask ${name} to change it`)}</div>${isList ? '' : `<p class="mcs">${bot.xMe ? `Goes out from @${esc(bot.xMe)}. ` : ''}Nothing is posted until you press Post.</p>`}`;
   }
   const postedWords = (item, bot) =>
@@ -192,10 +197,10 @@ window.BrokX = (() => {
       )
       .join('');
   function closedFooter(item, bot) {
-    const n = nameOf(item),
-      name = esc(bot?.name || 'the Bot'),
-      stats = item.stats,
-      fault = item.fault;
+    const n = nameOf(item);
+    const name = esc(bot?.name || 'the Bot');
+    const stats = item.stats;
+    const fault = item.fault;
     if (item.status === 'wait') {
       if (!clocks.has(item.at))
         clocks.set(item.at, Math.max(0, item.waitMs - Math.max(0, item.at - Date.now())));
@@ -261,28 +266,28 @@ window.BrokX = (() => {
   function listHtml(card, bot, id) {
     const state = uiState(id);
     if (state.open === undefined) state.open = card.items.find(item => item.status === 'edit')?.id || '';
-    const open = card.items.filter(item => item.status === 'edit'),
-      ready = open.filter(item => !isOldPost(item)),
-      done = card.items.length - open.length,
-      wait = card.items.filter(item => ['wait', 'later', 'posting'].includes(item.status)).length;
+    const open = card.items.filter(item => item.status === 'edit');
+    const ready = open.filter(item => !isOldPost(item));
+    const done = card.items.length - open.length;
+    const wait = card.items.filter(item => ['wait', 'later', 'posting'].includes(item.status)).length;
     return `<div class="xrs">${card.items
       .map((item, n) => {
-        const isOpen = state.open === item.id,
-          clip = item.clips.find(o => o.path === item.posts[0].clip),
-          subtitle = item.to
-            ? [
-                item.to.text.split('\n')[0] || `@${item.to.handle}`,
-                item.to.views
-                  ? `${shortNumber(item.to.views)} views${item.to.at ? ` in ${age(item.to.at)}` : ''}`
-                  : item.to.at
-                    ? age(item.to.at)
-                    : '',
-              ]
-                .filter(Boolean)
-                .join(' · ')
-            : item.posts.length > 1
-              ? `Thread, ${item.posts.length} posts`
-              : 'New post';
+        const isOpen = state.open === item.id;
+        const clip = item.clips.find(o => o.path === item.posts[0].clip);
+        const subtitle = item.to
+          ? [
+              item.to.text.split('\n')[0] || `@${item.to.handle}`,
+              item.to.views
+                ? `${shortNumber(item.to.views)} views${item.to.at ? ` in ${age(item.to.at)}` : ''}`
+                : item.to.at
+                  ? age(item.to.at)
+                  : '',
+            ]
+              .filter(Boolean)
+              .join(' · ')
+          : item.posts.length > 1
+            ? `Thread, ${item.posts.length} posts`
+            : 'New post';
         return `<div class="xit" data-k="${item.id}" style="--n:${n}"><button type="button" class="xrw" data-xp="open" data-i="${item.id}" aria-expanded="${isOpen}">${clip ? `<img src="${pictureUrl(clip)}" alt="">` : `<span class="xno">${item.to ? avatar(item.to.name, TINTS[n % TINTS.length]) : ownAvatar()}</span>`}<span class="xrt"><b>${esc(item.posts[0].text || clip?.name || '')}</b><small>${esc(subtitle)}</small></span><span class="xrl">${statusLabel(item) || (isOpen ? '' : 'Open')}</span></button><div class="xfo${isOpen ? ' open' : ''}"><div${isOpen ? '' : ' inert'}>${isOpen || state.was === item.id ? `<div class="xbd" data-i="${item.id}">${itemHtml(item, card, bot, true)}</div>` : ''}</div></div></div>`;
       })
       .join(
@@ -290,11 +295,11 @@ window.BrokX = (() => {
       )}</div><div class="acts" data-k="all">${ready.length > 1 && bot?.xOn ? button('all', `Post ${done ? `the other ${(NUMBER_WORDS[ready.length] || ready.length).toLowerCase()}` : `all ${(NUMBER_WORDS[ready.length] || ready.length).toLowerCase()}`}`, 'btn pri') + `<span class="mcs in">Spread over the next ${ready.length > 3 ? `${Math.round(((ready.length - 1) * 11) / 5) * 5} minutes` : ready.length === 3 ? 'half hour' : 'quarter of an hour'}</span>` : !open.length && wait ? `<p class="mcs in" role="status">${wait} on ${wait === 1 ? 'its' : 'their'} way. Open one to stop it.</p>` : ''}</div>`;
   }
   function rowHtml(row) {
-    const card = row.b.message.x,
-      bot = byId(cur),
-      isList = card.items.length > 1,
-      item = card.items[0],
-      fresh = Date.now() - (row.b.timestampMs || 0) < 5000 && !seen.has(row.id);
+    const card = row.b.message.x;
+    const bot = byId(cur);
+    const isList = card.items.length > 1;
+    const item = card.items[0];
+    const fresh = Date.now() - (row.b.timestampMs || 0) < 5000 && !seen.has(row.id);
     if (fresh) setTimeout(() => seen.add(row.id), 1200);
     const title =
       card.title ||

@@ -1,8 +1,13 @@
-import * as DG from './deepgram.mjs';
-import * as C from './config.mjs';
-import * as API from './apiagent.mjs';
+import * as Deepgram from './deepgram.mjs';
+import * as Config from './config.mjs';
+import * as ApiAgent from './apiagent.mjs';
 
-export class NotEntitled extends Error { constructor() { super('Voice is off: add a Deepgram API key in Brok setup.'); this.connectCode = 'permission_denied'; } }
+export class NotEntitled extends Error {
+  constructor() {
+    super('Voice is off: add a Deepgram API key in Brok setup.');
+    this.connectCode = 'permission_denied';
+  }
+}
 
 function plain(s) {
   return String(s || '')
@@ -24,7 +29,7 @@ function plain(s) {
 function longform(text) {
   const t = String(text || '');
   if (t.length > 500) return true;
-  const listy = t.split('\n').filter((l) => /^\s*([-*+]|\d+\.)\s+/.test(l)).length;
+  const listy = t.split('\n').filter(l => /^\s*([-*+]|\d+\.)\s+/.test(l)).length;
   if (listy >= 3) return true;
   if (/^#{1,6}\s/m.test(t)) return true;
   return false;
@@ -34,8 +39,10 @@ const SUMMARY_SYS = `You turn a chat message into what to say OUT LOUD to the pe
 
 async function summarise(text) {
   try {
-    const out = await API.complete(`${SUMMARY_SYS}\n\n---\n${text.slice(0, 6000)}\n---`);
-    const s = plain(out).replace(/^["']|["']$/g, '').trim();
+    const out = await ApiAgent.complete(`${SUMMARY_SYS}\n\n---\n${text.slice(0, 6000)}\n---`);
+    const s = plain(out)
+      .replace(/^["']|["']$/g, '')
+      .trim();
     if (s) return s.slice(0, 700);
   } catch {}
   const p = plain(text);
@@ -47,18 +54,18 @@ async function summarise(text) {
 
 export async function spoken(text) {
   const raw = String(text || '').trim();
-  return plain(longform(raw) && C.apiReady() ? await summarise(raw) : raw);
+  return plain(longform(raw) && Config.apiReady() ? await summarise(raw) : raw);
 }
 
 export async function speak(text, voiceId) {
-  if (!DG.enabled()) throw new NotEntitled();
-  return DG.speak(plain(String(text || '').trim()), voiceId);
+  if (!Deepgram.enabled()) throw new NotEntitled();
+  return Deepgram.speak(plain(String(text || '').trim()), voiceId);
 }
 
 export async function read(text, voiceId) {
-  if (!DG.enabled()) throw new NotEntitled();
+  if (!Deepgram.enabled()) throw new NotEntitled();
   const raw = String(text || '').trim();
-  if (!longform(raw) || !C.apiReady()) return DG.speak(raw, voiceId);
-  const r = await DG.speak(await summarise(raw), voiceId);
+  if (!longform(raw) || !Config.apiReady()) return Deepgram.speak(raw, voiceId);
+  const r = await Deepgram.speak(await summarise(raw), voiceId);
   return { ...r, charStartMs: [], charEndMs: [] };
 }

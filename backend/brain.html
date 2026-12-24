@@ -1,10 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Brain</title>
 <style>
-@font-face { font-family: XVF; src: url(/brok/font.woff2) format('woff2'); font-weight: 100 900; }
 :root { --text:#f5f5f5; --dim:#f5f5f5a8; --faint:#f5f5f566; --line:#ffffff14; --blue:#1884fc; }
 * { box-sizing: border-box; }
-html,body { margin:0; height:100%; overflow:hidden; background:#121212; color:var(--text); font:14px/20px XVF,-apple-system,system-ui,sans-serif; -webkit-font-smoothing:antialiased; user-select:none; }
+html,body { margin:0; height:100%; overflow:hidden; background:#121212; color:var(--text); font:14px/20px -apple-system,system-ui,sans-serif; -webkit-font-smoothing:antialiased; user-select:none; }
 #sky { position:fixed; inset:0; background:radial-gradient(120% 70% at 50% 120%, #3a2a1a 0%, #1d1915 35%, #121212 70%); }
 canvas { position:fixed; inset:0; width:100%; height:100%; cursor:grab; } canvas.drag { cursor:grabbing; } canvas.point { cursor:pointer; }
 #layer { position:fixed; inset:0; pointer-events:none; }
@@ -165,7 +164,7 @@ function draw(t) {
     if (lit && !focus && glow.has(n.id)) { g.globalAlpha = .35 + .25 * Math.sin(t / 220); g.fillStyle = '#ffd27a'; g.beginPath(); g.arc(x, y, r * 3.2, 0, 7); g.fill(); }
     if (n.born && t - n.born < 2600) { const k = (t - n.born) / 2600; g.globalAlpha = 1 - k; g.strokeStyle = '#ffd27a'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 3 + k * 26, 0, 7); g.stroke(); }
   }
-  g.font = '12px XVF, -apple-system, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top';
+  g.font = '12px -apple-system, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top';
   const show = Math.min(1, Math.max(0, (cam.z - .35) / .3));
   for (const n of nodes) {
     if (!labelled(n) && n !== focus) continue;
@@ -182,7 +181,7 @@ function draw(t) {
     n.el.style.left = x + 'px'; n.el.style.top = y + 'px'; n.el.classList.toggle('on', running.has(n.id)); n.el.style.opacity = near && !near.has(n.id) ? .45 : 1;
   }
   steps = steps.filter(st => t - st.t0 < 7000 && st.bot && byId.get(st.bot.id) === st.bot);
-  g.font = '11px XVF, -apple-system, system-ui, sans-serif'; g.textBaseline = 'middle';
+  g.font = '11px -apple-system, system-ui, sans-serif'; g.textBaseline = 'middle';
   for (const st of steps) {
     const k = (t - st.t0) / 7000, [bx, by] = toScreen(st.bot.x, st.bot.y), d = 34 + 46 * Math.min(1, k * 3);
     const x = bx + Math.cos(st.ang) * d, y = by + Math.sin(st.ang) * d, a = k < .08 ? k / .08 : k > .75 ? (1 - k) / .25 : 1;

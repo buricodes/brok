@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import * as P from '../platform.mjs';
+import * as Platform from '../platform.mjs';
 import * as Files from '../files.mjs';
 import * as Box from '../box.mjs';
 import { rid } from '../store.mjs';
@@ -29,9 +29,9 @@ function newCopyPath(name) {
 }
 
 function locate(agentId, given) {
-  const workFolder = path.join(P.DATA, 'bots', agentId);
+  const workFolder = path.join(Platform.DATA, 'bots', agentId);
   const expanded = String(given)
-    .replace(/^~(?=\/)/, P.HOME)
+    .replace(/^~(?=\/)/, Platform.HOME)
     .replace(/^\/home\/box\/library(?=\/)/, Box.LIBRARY);
   const file = path.resolve(workFolder, expanded);
   const inLibrary = path.join(Box.LIBRARY, String(given));
