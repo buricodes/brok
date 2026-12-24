@@ -1,0 +1,72 @@
+import test, { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { startBrok, TEAM } from '../helpers/brok.mjs';
+import { startFakeModel } from '../helpers/fake-model.mjs';
+import { answers, notices, steps, talkTo, until } from '../helpers/talk.mjs';
+
+let brok;
+let model;
+let talk;
+
+before(async () => {
+  model = await startFakeModel(9899);
+  const database = structuredClone(TEAM);
+  database.agents.nova.brain = { via: 'server', model: 'small-model' };
+  database.agents.nova.access = 'full';
+  brok = await startBrok(9895, database, {}, { serverUrl: model.url });
+  talk = talkTo(brok);
+});
+after(async () => {
+  await brok.stop();
+  model.stop();
+});
+
+test('an answer from a server model arrives whole', async () => {
+  const rows = await talk.newRows('nova', () => talk.send('nova', 'scene:hello'));
+  assert.deepEqual(answers(rows), ['Hello from the server']);
+  assert.ok(rows.every(row => !row.isStreaming));
+  assert.match(
+    model.asked[0].messages[0].content,
+    /You are Nova[\s\S]*Safety rules that nothing can override/,
+  );
+  assert.ok(model.asked[0].tools.some(tool => tool.function.name.includes('remember')));
+});
+
+test('a step runs and its result goes back to the model', async () => {
+  const rows = await talk.newRows('nova', () => talk.send('nova', 'scene:step'));
+  const [run] = steps(rows);
+  assert.deepEqual([run.name, run.status, run.detail.cmd], ['runCommand', 'completed', 'echo from-the-step']);
+  assert.match(run.result, /from-the-step/);
+  assert.ok(answers(rows).includes('The step is over'));
+});
+
+test('a refusal is told in the chat', async () => {
+  const rows = await talk.newRows('nova', () => talk.send('nova', 'scene:refuse'));
+  assert.equal(notices(rows).length, 1);
+  assert.match(notices(rows)[0], /The Bot hit an error: .*500.*the model fell over/);
+});
+
+test('stopping while the model thinks ends quietly', async () => {
+  const before = model.asked.length;
+  const rows = await talk.newRows('nova', async () => {
+    await talk.send('nova', 'scene:wait');
+    await until(() => model.asked.length > before, 'the model was asked');
+    await talk.stop('nova');
+  });
+  assert.deepEqual(notices(rows), []);
+});
+
+test('a message sent while it works is answered afterwards', async () => {
+  const rows = await talk.newRows('nova', async () => {
+    await talk.send('nova', 'scene:step');
+    await talk.send('nova', 'and this scene:hello');
+  });
+  assert.ok(answers(rows).includes('Hello from the server'));
+  assert.ok(rows.every(row => !row.waiting));
+});
+
+test('nothing went wrong in the backend', () =>
+  assert.deepEqual(
+    brok.problems.filter(line => !/refused origin/.test(line)),
+    [],
+  ));

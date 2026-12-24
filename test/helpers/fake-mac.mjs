@@ -1,0 +1,121 @@
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+export const NOTES = { pid: 10, name: 'Notes', bundleId: 'com.apple.Notes' };
+export const BROWSER = { pid: 20, name: 'Brave', bundleId: 'com.brave.Browser' };
+export const PASSWORDS = { pid: 30, name: 'Passwords', bundleId: 'com.apple.Passwords' };
+const BROK = 'local.brok.mascot';
+
+export function fakeMac(program) {
+  const mac = {
+    front: NOTES,
+    running: [NOTES, BROWSER, PASSWORDS],
+    touched: {
+      clicks: 0,
+      keys: 0,
+      escapes: 0,
+      idleMs: 60_000,
+      stillMs: 60_000,
+      click: { seq: 0, x: 0, y: 0 },
+    },
+    items: {
+      1: { role: 'Button', label: 'Save', x: 100, y: 100 },
+      2: { role: 'TextField', label: 'Name', x: 100, y: 200 },
+    },
+    under: { pid: NOTES.pid, role: 'Button', label: 'Save' },
+    refuses: new Set(),
+    trusted: true,
+    clipboard: { text: 'mine' },
+    log: [],
+    marks: [],
+    shown: [],
+    cards: [],
+    pointing: [],
+  };
+  const answers = {
+    front: () => mac.front,
+    running: () => mac.running,
+    touched: ({ reset }) => {
+      if (reset) Object.assign(mac.touched, { clicks: 0, keys: 0 });
+      return mac.touched;
+    },
+    tree: ({ pid }) => ({
+      title: 'Window',
+      window: { x: 0, y: 0, w: 800, h: 600 },
+      items: [1, 2, 3, 4].map(n => ({ n, label: `item ${n}` })),
+      pid,
+    }),
+    where: ({ n }) => mac.items[n] || { error: 'That item is gone.' },
+    at: () => mac.under,
+    focused: () => ({ role: 'TextField', selected: '' }),
+    activate: ({ pid }) => {
+      mac.front = mac.running.find(app => app.pid === pid);
+      return { ok: true };
+    },
+    onScreen: () => ({
+      bundles: mac.running.filter(app => app !== PASSWORDS || mac.passwordsOpen).map(app => app.bundleId),
+    }),
+    windowId: () => ({}),
+    handler: () => ({ bundleId: BROWSER.bundleId }),
+  };
+  const QUIET = new Set([
+    'front',
+    'running',
+    'touched',
+    'tree',
+    'where',
+    'at',
+    'focused',
+    'onScreen',
+    'handler',
+    'windowId',
+    'watch',
+    'warp',
+  ]);
+  const answer = (op, given) => {
+    if (!QUIET.has(op)) mac.log.push([op, given]);
+    if (mac.refuses.has(op)) return { error: op === 'typeInto' ? 'front' : 'refused' };
+    return answers[op]?.(given) ?? { ok: true };
+  };
+  const electron = {
+    screen: { getCursorScreenPoint: () => ({ x: 5, y: 5 }) },
+    desktopCapturer: { getSources: async () => [] },
+    systemPreferences: {
+      isTrustedAccessibilityClient: () => mac.trusted,
+      getMediaAccessStatus: () => 'granted',
+    },
+    clipboard: {
+      availableFormats: () => [],
+      readImage: () => ({ isEmpty: () => true }),
+      readText: () => mac.clipboard.text || '',
+      readHTML: () => mac.clipboard.html || '',
+      readRTF: () => '',
+      write: value => (mac.clipboard = { ...value }),
+      writeText: text => (mac.clipboard = { text }),
+      clear: () => (mac.clipboard = {}),
+    },
+  };
+  const Module = require('node:module');
+  const load = Module._load;
+  Module._load = (name, ...rest) => (name === 'electron' ? electron : load(name, ...rest));
+  for (const file of Object.keys(require.cache)) if (file.includes('/mascot/')) delete require.cache[file];
+  const createHands = require(program);
+  Module._load = load;
+  const realInterval = globalThis.setInterval;
+  globalThis.setInterval = (...given) => realInterval(...given).unref();
+  const hands = createHands({
+    brokkit: {
+      call: (op, given) => JSON.stringify(answer(op, JSON.parse(given))),
+      callAsync: async (op, given) => JSON.stringify(answer(op, JSON.parse(given))),
+    },
+    selfIds: new Set([BROK]),
+    lastOther: () => null,
+    show: value => mac.shown.push(value),
+    mark: value => mac.marks.push(value),
+    panelRect: () => ({ x: 300, y: 0, width: 200, height: 30 }),
+    card: value => mac.cards.push(value),
+    pointing: () => mac.pointing,
+  });
+  globalThis.setInterval = realInterval;
+  return { mac, hands };
+}

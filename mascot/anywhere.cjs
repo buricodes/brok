@@ -1,6 +1,6 @@
 const { BrowserWindow, clipboard, ipcMain, screen } = require('electron');
 const path = require('node:path');
-const { OFF_LIMITS, keepClipboard } = require('./hands.cjs');
+const { OFF_LIMITS, keepClipboard } = require('./hands/index.cjs');
 
 const W = 400;
 const H = 560;

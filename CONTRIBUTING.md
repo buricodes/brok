@@ -24,9 +24,9 @@ Then open `http://127.0.0.1:8895/brok/app`. This runs the Bots and the window. T
 ## Where things live
 
 * `backend/server.mjs` starts everything. `backend/routes/` answers the addresses under `/brok/`, one file per subject. `backend/webapp.mjs` holds the actions the window can call.
-* `backend/engine.mjs` runs the Bots, and `backend/mcp.mjs` lists the tools they can use.
-* `backend/app.html` is the window and `backend/window/` holds its main scripts: `chat.js` draws a chat, `sidebar.js` the list on the left, `actions.js` handles clicks. Bigger parts have their own script and stylesheet, such as `tasks.js` and `tasks.css`. There is no build step: the scripts load in the order `app.html` lists them and share their top level names.
-* `mascot/` is the Mac app and `mascot/notch/` holds the scripts of the notch. `desktop/` is the Linux app.
+* `backend/engine.mjs` decides which Bot works when, `backend/engine/` runs the jobs, and `backend/mcp.mjs` lists the tools they can use.
+* `backend/app.html` is the window and `backend/window/` holds its main scripts: `chat.js` draws a chat, `sidebar.js` the list on the left, `actions.js` and `buttons.js` say what each click does. Bigger parts have their own script and stylesheet, such as `tasks.js` and `tasks.css`. There is no build step: the scripts load in the order `app.html` lists them and share their top level names.
+* `mascot/` is the Mac app and `mascot/notch/` holds the scripts of the notch, `mascot/hands/` uses the Mac for the user and `mascot/pages/` reads websites. `desktop/` is the Linux app.
 * `backend/x/` (posts for X) and `backend/routes/` show how new code should look: a folder per feature, one job per file, small functions, whole words as names. Some older files still have long functions. Splitting one up is welcome, in its own commit.
 
 ## Tests

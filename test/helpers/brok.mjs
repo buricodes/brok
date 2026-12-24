@@ -23,16 +23,18 @@ export const TEAM = {
   },
 };
 
-export async function startBrok(port, database = TEAM) {
+export async function startBrok(port, database = TEAM, settings = {}, config = {}) {
   const sandbox = useSandbox({
     BROK_PORT: String(port),
     BROK_HOOK_PORT: String(port + 1),
     BROK_NOTCH_URL: NOWHERE,
     BROK_CLAUDE: '/usr/bin/false',
+    ...settings,
   });
   process.env.BROK_LOG = path.join(sandbox.folder, 'calls.log');
+  process.env.FAKE_CLAUDE_LOG = path.join(sandbox.folder, 'claude.log');
   sandbox.writeDatabase(database);
-  sandbox.writeConfig({ boxes: false, setupDone: true });
+  sandbox.writeConfig({ boxes: false, setupDone: true, agentMode: 'claude', ...config });
   const child = spawn(process.execPath, ['server.mjs'], {
     cwd: BACKEND,
     stdio: ['ignore', 'ignore', 'pipe'],
