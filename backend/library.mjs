@@ -59,6 +59,8 @@ function sent() {
     if (!db.agents[agentId]) continue;
     for (const r of rows) {
       const m = r.body.message;
+      if (m?.type === 'film-card' && m.film.file)
+        names.set(path.basename(m.film.file), { bot: agentId, at: r.body.timestampMs });
       if (r.body.kind !== 'send-message' || m?.type !== 'attachment' || !m.name) continue;
       names.set(m.name, { bot: agentId, at: r.body.timestampMs });
       const id = /\/files\/sent-([0-9a-f]{16})\//.exec(m.url || '')?.[1];

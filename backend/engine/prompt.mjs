@@ -2,6 +2,7 @@ import { db } from '../store.mjs';
 import * as Apps from '../apps.mjs';
 import * as Background from '../background.mjs';
 import * as BotComputer from '../box.mjs';
+import * as Films from '../film/index.mjs';
 import * as Config from '../config.mjs';
 import * as GoogleFiles from '../gfiles.mjs';
 import * as Handover from '../handover.mjs';
@@ -29,7 +30,8 @@ export function boxPrompt(agentId) {
       : 'Your browser shares website logins with the other Bots: if any teammate is logged into a site, you are too, so open the site before asking anyone to log in. Logging out also logs the team out, so never log out. ') +
     'Your browser remembers sessions. On a login page, first check whether you are already in. If not: ' +
     Signins.promptNote(agentId) +
-    ' If a site needs a human (captcha, a code, payment confirmation), leave the browser on that page and call request_takeover; the user does it on your screen and hands it back.'
+    ' If a site needs a human (captcha, a code, payment confirmation), leave the browser on that page and call request_takeover; the user does it on your screen and hands it back. ' +
+    Films.promptNote(agentId)
   );
 }
 

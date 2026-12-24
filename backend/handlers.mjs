@@ -299,14 +299,15 @@ H('SendUserMessage', req => {
     ...(req.attachmentPaths?.length
       ? { attachments: req.attachmentPaths.map((p, i) => ({ path: p, name: req.attachmentNames[i] })) }
       : {}),
+    ...(req.sent ? { sent: req.sent } : {}),
   });
-  const text = req.text + Files.attachedNote(req.attachmentPaths);
+  const text = req.text + Files.attachedNote(req.attachmentPaths) + (req.sentNote || '');
   AskAgain.heard(req.agentId);
   const onTasksPage = req.sendPage === 1 || !!req.taskId;
   if (onTasksPage) Engine.sendUserMessage(req.agentId, Tasks.fromMessage(req.agentId, text, req.taskId));
   else if (Rooms.isRoom(req.agentId)) Rooms.onUserMessage(req.agentId, text);
-  else if (!Asks.answer(req.agentId, text) && !MacControl.steer(req.agentId, text))
-    Engine.sendUserMessage(req.agentId, text, undefined, { fromUser: true, rowId: urow.entryId });
+  else if (req.sent || (!Asks.answer(req.agentId, text) && !MacControl.steer(req.agentId, text)))
+    Engine.sendUserMessage(req.agentId, text, req.onDone, { fromUser: true, rowId: urow.entryId });
   return { dispatched: true, delivery: 2, mode: 3, workflowId: rid('wf_') };
 });
 Jobs.wire({

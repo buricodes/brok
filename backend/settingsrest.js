@@ -125,6 +125,20 @@
           `Reminders from ${b.name}`,
         ),
       )}
+      ${ln(
+        'Films what it builds',
+        'It uses the page from start to finish and sends you the film',
+        seg(
+          'films',
+          [
+            ['auto', 'When useful'],
+            ['ask', 'When I ask'],
+            ['never', 'Never'],
+          ],
+          b.films || 'auto',
+          `Films from ${b.name}`,
+        ),
+      )}
       ${
         b.posting
           ? ln(
@@ -202,6 +216,11 @@
         mine().again = v;
         draw();
         return setBot({ id: st.bot, again: v });
+      },
+      films: v => {
+        mine().films = v;
+        draw();
+        return setBot({ id: st.bot, films: v });
       },
       foldBot: id => {
         st.bot = st.bot === id ? '' : id;

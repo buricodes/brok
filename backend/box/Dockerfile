@@ -6,6 +6,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       fonts-noto-core fonts-noto-color-emoji ca-certificates curl python3 tini \
     && rm -rf /var/lib/apt/lists/* \
     && useradd -m -s /bin/bash box
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
+LABEL brok.film=1
 COPY start.sh /usr/local/bin/start.sh
 RUN chmod +x /usr/local/bin/start.sh
 USER box

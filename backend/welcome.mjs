@@ -13,7 +13,6 @@ import * as BotComputer from './box.mjs';
 import * as Deepgram from './deepgram.mjs';
 import * as Email from './email.mjs';
 import * as Notes from './notes.mjs';
-import * as Transcript from './transcript.mjs';
 import { mascotGet, mascotPost } from './mascotlink.mjs';
 
 const HERE = Platform.MAC ? 'this Mac' : 'this computer';
@@ -35,95 +34,12 @@ const sh = (bin, args, timeout = 60_000) =>
     ),
   );
 
-export const TEAM = [
-  {
-    id: 'nova',
-    name: 'Nova',
-    color: 'blue',
-    shape: 'pebble',
-    purpose: 'Watches the news in your field',
-    description:
-      "You keep an eye on the news, releases and conversations in the user's field. Report only what matters to them, newest first, each with one line on why it matters and a link. Leave out anything you could not check.",
-  },
-  {
-    id: 'atlas',
-    name: 'Atlas',
-    color: 'violet',
-    shape: 'cloud',
-    purpose: 'Looks things up properly',
-    description:
-      'You are the researcher. Compare several good sources, say how sure you are, and always give the links. Start with the answer in one or two sentences, then the detail.',
-  },
-  {
-    id: 'dash',
-    name: 'Dash',
-    color: 'green',
-    shape: 'square',
-    purpose: 'Uses websites for you',
-    description:
-      'You do things on websites in your own browser: forms, bookings, comparing prices, boring clicking. Show the user the last page before anything is bought, booked or sent, and wait for a yes.',
-  },
-  {
-    id: 'patch',
-    name: 'Patch',
-    color: 'orange',
-    shape: 'heart',
-    purpose: 'Writes and fixes code',
-    description:
-      'You write and fix code. Read what is there first, keep changes small, run it or test it before you say it works, and explain what you changed in plain words.',
-  },
-  {
-    id: 'penny',
-    name: 'Penny',
-    color: 'yellow',
-    shape: 'flower',
-    purpose: 'Looks after your email and calendar',
-    description:
-      "You look after the user's email and calendar. Say what needs an answer, write drafts in their own style, and point out clashes. Never send anything: leave drafts for the user.",
-  },
-];
-
 const bots = () => Object.values(db.agents).filter(a => a.kind !== 2);
 const mainId = () => call('BotService/EnsureDefaultMainAgent').agentId;
 export function fresh() {
   if (db.settings.welcomedAt) return false;
   const main = mainId();
-  return bots().every(a => a.id === main || a.origin === 'welcome');
-}
-
-export function team(keep) {
-  if (!fresh()) return { ok: true };
-  const lead = db.agents[mainId()];
-  lead.avatarShape ||= 'teardrop';
-  lead.faceColor ||= 'magenta';
-  const want = new Set(keep);
-  const have = new Map(bots().map(a => [a.name, a]));
-  for (const t of TEAM) {
-    const a = have.get(t.name);
-    if (want.has(t.id) && !a) {
-      const { agent } = call('BotService/CreateAgent', {
-        name: t.name,
-        purpose: t.purpose,
-        title: t.purpose,
-        description: t.description,
-        avatarShape: t.shape,
-        avatarColor: t.color,
-        origin: 'welcome',
-        introductionSuppressed: true,
-      });
-      Object.assign(db.agents[agent.id], {
-        faceColor: t.color,
-        createdAtMs: lead.createdAtMs - 1 - TEAM.indexOf(t),
-      });
-    }
-    if (!want.has(t.id) && a?.origin === 'welcome' && !(db.transcripts[a.id] ?? []).length) {
-      call('BotService/DeleteAgent', { id: a.id });
-      Transcript.emitRoster(a.id, 3);
-    }
-  }
-  save();
-  for (const a of bots()) Transcript.emitRoster(a.id, 2);
-  return { ok: true };
+  return bots().every(a => a.id === main || ['welcome', 'ready'].includes(a.origin));
 }
 
 export function finish() {
@@ -755,13 +671,6 @@ export async function state({ brain } = {}) {
     local: localPick() && Math.round(sizeOf(localPick())),
     mem: Config.machine().memGB,
     providers: Keys.SERVICES.filter(s => THINKERS.includes(s.id)).map(s => ({ id: s.id, name: s.name })),
-    team: TEAM.map(({ id, name, color, shape }) => ({
-      id,
-      name,
-      color,
-      shape,
-      in: bots().some(a => a.name === name),
-    })),
   };
 }
 
@@ -772,7 +681,6 @@ const jobOf = x => {
 };
 export const OPS = {
   welcome: x => state(x),
-  'welcome-team': x => team(Array.isArray(x.keep) ? x.keep : []),
   'welcome-run': x => start(x.item, x),
   'welcome-answer': x => {
     const j = jobOf(x);

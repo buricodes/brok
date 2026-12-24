@@ -139,6 +139,7 @@ async function openPage(k, opts = {}) {
   }
   if (k === 'settings') return openSettings(opts.path || opts.view);
   if (k === 'tasks') return BrokTasks.open(opts);
+  if (k === 'hire') return BrokHire.open();
   if (k === 'ready') return BrokShare.ready();
   if (k === 'share') return BrokShare.share(opts.id);
   if (k === 'pages') return BrokPages.open(opts);

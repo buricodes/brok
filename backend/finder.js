@@ -49,7 +49,7 @@
         run: () => openAgent(a.id),
       });
     const act = (name, run, note = '', also = '') => out.push({ g: 'Do', name, note, also, icon: PLUS, run });
-    act('New Bot', newBot, '⌘ N', 'hire create');
+    act('New Bot', () => openPage('hire'), '⌘ N', 'hire create');
     act('New room', newRoom, '', 'group create');
     act('Start a meeting', () => openPage('meeting'), '', 'record notes call');
     if (inChat()) {

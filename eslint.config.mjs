@@ -37,7 +37,12 @@ export default [
   { ignores },
   { files: ['**/*.mjs'], languageOptions: { sourceType: 'module', globals: globals.node }, rules },
   {
-    files: ['backend/typelogin.mjs', 'backend/x/page.mjs', 'test/helpers/fake-x.mjs'],
+    files: [
+      'backend/typelogin.mjs',
+      'backend/x/page.mjs',
+      'backend/film/inpage.mjs',
+      'test/helpers/fake-x.mjs',
+    ],
     languageOptions: { globals: { ...globals.browser, brokLook: 'readonly', brokAt: 'readonly' } },
   },
   { files: ['**/*.cjs'], languageOptions: { sourceType: 'commonjs', globals: globals.node }, rules },

@@ -1,3 +1,4 @@
+const ANSWER_MS = 14_000;
 let alertDone = null;
 function dismissAlert() {
   stopAudio();
@@ -15,19 +16,24 @@ async function showAlert(a) {
       r();
     };
   });
-  const spoken = cleanForSpeech(`${a.botName} here. ${a.message}`).slice(0, 240);
-  const run = (async () => {
-    const audio = prepSpeech(spoken);
-    if (!cut) await playSpeech(audio);
-    else audio.then(s => s && s.abort());
-    if (!cut) await new Promise(r => setTimeout(r, 4000));
-  })();
-  await Promise.race([run, over]);
+  if (a.kind === 'answer') await Promise.race([showLongEnough(), over]);
+  else await Promise.race([sayAlert(a, () => cut), over]);
   alertDone = null;
   alerting = false;
   alertNow = null;
   setState('idle');
   setStatus('');
+}
+async function showLongEnough() {
+  const end = Date.now() + ANSWER_MS;
+  while (Date.now() < end || hovering) await new Promise(r => setTimeout(r, 250));
+}
+async function sayAlert(a, isCut) {
+  const spoken = cleanForSpeech(`${a.botName} here. ${a.message}`).slice(0, 240);
+  const audio = prepSpeech(spoken);
+  if (!isCut()) await playSpeech(audio);
+  else audio.then(s => s && s.abort());
+  if (!isCut()) await new Promise(r => setTimeout(r, 4000));
 }
 
 async function pollAlerts() {

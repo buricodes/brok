@@ -6,6 +6,7 @@ const macWorking = () =>
 const brokBusy = () => D.working.some(w => w.id === (D.main || BROK));
 
 function viewName() {
+  if (window.sendKit.showing()) return 'send';
   if (pickHint) return 'closed';
   if (alertNow) return 'done';
   if (macWorking()) return macWaiting() ? 'ask' : hovering ? 'mac' : 'closed';

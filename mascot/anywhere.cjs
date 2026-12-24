@@ -5,6 +5,8 @@ const { OFF_LIMITS, keepClipboard } = require('./hands/index.cjs');
 const W = 400;
 const H = 560;
 const PAD = 60;
+const NOTCH_W = 480;
+const UNDER_NOTCH = 30;
 const POLL_MS = 40;
 const LONGEST = 8000;
 const PUT_BACK_MS = 10 * 60_000;
@@ -39,6 +41,8 @@ module.exports = function createAnywhere({
   translateChat,
   glow,
   saveSnippet,
+  notchDisplay,
+  send,
 }) {
   let win = null;
   let seq = 0;
@@ -97,7 +101,9 @@ module.exports = function createAnywhere({
     win.webContents.focus();
   }
   function hide() {
-    if (alive() && win.isVisible()) win.hide();
+    if (!alive() || !win.isVisible()) return;
+    win.hide();
+    level(false);
   }
 
   async function copied() {
@@ -145,13 +151,14 @@ module.exports = function createAnywhere({
     if (!app.pid) return;
     make();
     const off = OFF_LIMITS.has(app.bundleId);
+    const looked = off ? null : send.look(at, app);
     const title = off ? '' : titleOf();
     const sel = off ? { secure: true, text: '' } : await selection(app, title);
     if (mine !== token) return;
     if (alive() && win.webContents.isLoading())
       await new Promise(r => win.webContents.once('did-finish-load', r));
     const text = sel.text || '';
-    job = { app, title, at, raw: text, box: sel.box || null, editable: sel.editable, by: sel.by };
+    job = { app, title, at, looked, raw: text, box: sel.box || null, editable: sel.editable, by: sel.by };
     win.setBounds(spot(at));
     front(true);
     tell({
@@ -170,6 +177,35 @@ module.exports = function createAnywhere({
     });
     log('right click menu app=' + app.name + ' selected=' + text.length + ' by=' + (sel.by || 'none'));
   }
+
+  function level(inNotch) {
+    win.setAlwaysOnTop(true, inNotch ? 'screen-saver' : 'pop-up-menu', inNotch ? 1 : 0);
+  }
+  function notchSpot() {
+    const b = notchDisplay().bounds;
+    return { x: Math.round(b.x + (b.width - NOTCH_W) / 2), y: b.y + UNDER_NOTCH, width: NOTCH_W, height: H };
+  }
+  async function sendCard(m, at) {
+    make();
+    if (win.webContents.isLoading()) await new Promise(r => win.webContents.once('did-finish-load', r));
+    token++;
+    glow(null);
+    level(m.inNotch);
+    win.setBounds(m.inNotch ? notchSpot() : spot(at));
+    front(true);
+    tell({ kind: 'card', at: origin, ...m });
+  }
+  send.use({
+    card: sendCard,
+    pill: m => pill(m),
+    hide: () => hide(),
+    cardFault: text => tell({ kind: 'fault', text }),
+    sent(m) {
+      if (m.inNotch) return hide();
+      front(false);
+      tell({ kind: 'sent', at: origin, ...m });
+    },
+  });
 
   const pill = m => {
     front(false);
@@ -253,6 +289,8 @@ module.exports = function createAnywhere({
   }
 
   const actions = {
+    ...send.actions,
+    send: () => send.fromMenu({ ...job, at: job.at }),
     better: () => rewrite('better'),
     shorter: () => rewrite('shorter'),
     translate: () => rewrite('translate'),

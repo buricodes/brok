@@ -713,6 +713,71 @@ static id opSelection(NSDictionary *a) {
   return out;
 }
 
+#pragma mark sending things to a Bot
+
+static NSString *linkText(id v) { return [v isKindOfClass:[NSURL class]] ? [(NSURL *)v absoluteString] : text(v); }
+
+static id opUnder(NSDictionary *a) {
+  CGPoint p = CGPointMake([a[@"x"] doubleValue], [a[@"y"] doubleValue]);
+  pid_t owner = topOwnerAt(p);
+  if (!owner || owner == getpid()) return @{};
+  id app = CFBridgingRelease(AXUIElementCreateApplication(owner));
+  AXUIElementRef ax = (__bridge AXUIElementRef)app, hit = NULL;
+  AXUIElementSetMessagingTimeout(ax, 0.5);
+  if ([a[@"wake"] boolValue]) { AXUIElementSetAttributeValue(ax, CFSTR("AXManualAccessibility"), kCFBooleanTrue); AXUIElementSetAttributeValue(ax, CFSTR("AXEnhancedUserInterface"), kCFBooleanTrue); }
+  AXUIElementCopyElementAtPosition(ax, p.x, p.y, &hit);
+  NSMutableDictionary *out = [@{ @"pid": @(owner) } mutableCopy];
+  id at = hit ? CFBridgingRelease(hit) : nil;
+  for (int depth = 0; at && depth < 40; depth++) {
+    AXUIElementRef el = (__bridge AXUIElementRef)at;
+    NSString *role = text(attribute(el, @"AXRole")), *url = linkText(attribute(el, @"AXURL"));
+    if (isSecure(el)) return @{ @"pid": @(owner), @"secure": @YES };
+    if ([role isEqualToString:@"AXApplication"]) break;
+    if ([role isEqualToString:@"AXWindow"]) {
+      CGRect r;
+      if (frameOf(el, &r)) out[@"window"] = @{ @"x": @(r.origin.x), @"y": @(r.origin.y), @"w": @(r.size.width), @"h": @(r.size.height) };
+      break;
+    }
+    if ([role isEqualToString:@"AXWebArea"]) out[@"page"] = @{ @"url": url, @"title": clipped(text(attribute(el, @"AXTitle")), 200) };
+    else if ([url hasPrefix:@"file:"]) { if (!out[@"file"]) out[@"file"] = [NSURL URLWithString:url].path ?: @""; }
+    else if ([role isEqualToString:@"AXLink"] && !out[@"link"] && url.length) out[@"link"] = @{ @"url": url, @"name": describe(el)[@"label"] ?: @"" };
+    else if ([role isEqualToString:@"AXImage"] && !out[@"picture"]) {
+      NSMutableDictionary *picture = [@{ @"url": url, @"name": describe(el)[@"label"] ?: @"" } mutableCopy];
+      CGRect r;
+      if (frameOf(el, &r)) picture[@"frame"] = @{ @"x": @(r.origin.x), @"y": @(r.origin.y), @"w": @(r.size.width), @"h": @(r.size.height) };
+      out[@"picture"] = picture;
+    }
+    at = attribute(el, @"AXParent");
+  }
+  return out;
+}
+
+static NSString *fileIn(AXUIElementRef el, int depth) {
+  NSString *url = linkText(attribute(el, @"AXURL"));
+  if ([url hasPrefix:@"file:"]) return [NSURL URLWithString:url].path;
+  if (depth > 3) return nil;
+  for (id kid in attribute(el, @"AXChildren") ?: @[]) { NSString *found = fileIn((__bridge AXUIElementRef)kid, depth + 1); if (found) return found; }
+  return nil;
+}
+
+static id opChosenFiles(NSDictionary *a) {
+  id app = CFBridgingRelease(AXUIElementCreateApplication([a[@"pid"] intValue]));
+  AXUIElementSetMessagingTimeout((__bridge AXUIElementRef)app, 0.5);
+  id at = attribute((__bridge AXUIElementRef)app, @"AXFocusedUIElement");
+  NSMutableArray *files = [NSMutableArray array];
+  NSArray *chosen = at ? attribute((__bridge AXUIElementRef)at, @"AXSelectedRows") ?: attribute((__bridge AXUIElementRef)at, @"AXSelectedChildren") : nil;
+  for (id one in chosen) { NSString *file = fileIn((__bridge AXUIElementRef)one, 0); if (file && files.count < 60) [files addObject:file]; }
+  return @{ @"files": files };
+}
+
+static id opDragState(NSDictionary *a) {
+  bool down = CGEventSourceButtonState(kCGEventSourceStateCombinedSessionState, kCGMouseButtonLeft);
+  if (!down && ![a[@"count"] boolValue]) return @{ @"down": @NO };
+  NSPasteboard *board = [NSPasteboard pasteboardWithName:NSPasteboardNameDrag];
+  NSArray *kinds = @[ NSPasteboardTypeFileURL, NSPasteboardTypeURL, NSPasteboardTypeString, NSPasteboardTypePNG, NSPasteboardTypeTIFF, @"com.apple.pasteboard.promised-file-url" ];
+  return @{ @"down": @(down), @"count": @(board.changeCount), @"useful": @([board availableTypeFromArray:kinds] != nil) };
+}
+
 #pragma mark noticing the user
 
 static id opWatch(NSDictionary *a) {
@@ -757,6 +822,7 @@ static id opTouched(NSDictionary *a) {
 id handsOp(NSString *op, NSDictionary *args) {
   static NSDictionary *ops = @{
     @"rightTap": [NSValue valueWithPointer:(void *)opRightTap], @"rightHit": [NSValue valueWithPointer:(void *)opRightHit], @"selection": [NSValue valueWithPointer:(void *)opSelection],
+    @"under": [NSValue valueWithPointer:(void *)opUnder], @"chosenFiles": [NSValue valueWithPointer:(void *)opChosenFiles], @"dragState": [NSValue valueWithPointer:(void *)opDragState],
     @"release": [NSValue valueWithPointer:(void *)opRelease], @"onScreen": [NSValue valueWithPointer:(void *)opOnScreen],
     @"tree": [NSValue valueWithPointer:(void *)opTree], @"running": [NSValue valueWithPointer:(void *)opRunning], @"barItems": [NSValue valueWithPointer:(void *)opBarItems], @"press": [NSValue valueWithPointer:(void *)opPress],
     @"focusField": [NSValue valueWithPointer:(void *)opFocusField], @"where": [NSValue valueWithPointer:(void *)opWhere], @"focused": [NSValue valueWithPointer:(void *)opFocused],
@@ -764,7 +830,7 @@ id handsOp(NSString *op, NSDictionary *args) {
     @"scroll": [NSValue valueWithPointer:(void *)opScroll], @"type": [NSValue valueWithPointer:(void *)opType], @"key": [NSValue valueWithPointer:(void *)opKey], @"typeInto": [NSValue valueWithPointer:(void *)opTypeInto], @"scrollIn": [NSValue valueWithPointer:(void *)opScrollIn], @"warp": [NSValue valueWithPointer:(void *)opWarp], @"handler": [NSValue valueWithPointer:(void *)opHandler], @"windowId": [NSValue valueWithPointer:(void *)opWindowId],
     @"menu": [NSValue valueWithPointer:(void *)opMenu], @"activate": [NSValue valueWithPointer:(void *)opActivate], @"watch": [NSValue valueWithPointer:(void *)opWatch], @"touched": [NSValue valueWithPointer:(void *)opTouched], @"scrolled": [NSValue valueWithPointer:(void *)opScrolled],
   };
-  static NSSet *quick = [NSSet setWithArray:@[ @"barItems", @"rightTap", @"rightHit", @"watch", @"touched", @"scrolled", @"running", @"onScreen" ]];
+  static NSSet *quick = [NSSet setWithArray:@[ @"barItems", @"rightTap", @"rightHit", @"watch", @"touched", @"scrolled", @"running", @"onScreen", @"dragState" ]];
   NSValue *f = ops[op];
   std::unique_lock<std::mutex> hold(gLock, std::defer_lock);
   if (f && ![quick containsObject:op]) hold.lock();

@@ -9,7 +9,7 @@ fs.mkdirSync(stage, { recursive: true });
 
 const isAppFile = name => /\.(cjs|js|html|css)$/.test(name);
 const BUILT_ON_THIS_MAC = ['brok.png', 'ptt-tap', 'flow-insert', 'keytap.node', 'brokkit.node'];
-const FOLDERS = ['notch', 'pages', 'hands'];
+const FOLDERS = ['notch', 'pages', 'hands', 'send'];
 const source = path.join(root, 'mascot');
 for (const name of [...fs.readdirSync(source).filter(isAppFile), ...BUILT_ON_THIS_MAC, ...FOLDERS])
   fs.cpSync(path.join(source, name), path.join(stage, name), { recursive: true });

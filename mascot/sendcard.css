@@ -1,0 +1,297 @@
+.sendcard {
+  position: absolute;
+  width: 364px;
+  padding: 16px 18px;
+  border-radius: 22px;
+  background: #0b0b0c;
+  box-shadow:
+    0 0 0 1px #ffffff1c,
+    0 14px 40px #0009,
+    0 3px 10px #0006;
+}
+.sendcard.innotch {
+  width: 460px;
+  padding: 10px 24px 18px;
+  background: none;
+  box-shadow: none;
+}
+.sendcard button {
+  border: 0;
+  color: inherit;
+  font-weight: 600;
+}
+.sendcard .kf,
+.sentpill .kf {
+  display: block;
+}
+.sendcard .kf svg,
+.sentpill .kf svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.shead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.shead h1 {
+  display: flex;
+  gap: 0.3em;
+  min-width: 0;
+  margin: 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  color: #a9a9b2;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.shead h1 b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #fff;
+  font-weight: 600;
+}
+.sendcard .x {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: -4px -6px -4px 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: none;
+  color: #8d8d96;
+}
+.bots {
+  display: flex;
+  justify-content: space-between;
+  margin: 10px -5px 0;
+}
+.bots.many {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  max-height: 168px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.sendcard .bots button {
+  width: 50px;
+  height: 54px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: none;
+}
+.sendcard .bots.many button {
+  width: 100%;
+}
+.bots .kf {
+  width: 30px;
+  height: 30px;
+  opacity: 0.5;
+  transition:
+    scale 0.28s cubic-bezier(0.34, 1.45, 0.5, 1),
+    opacity 0.18s ease;
+}
+.bots .asleep .kf {
+  filter: grayscale(0.7);
+}
+.bots [aria-checked='true'] .kf {
+  opacity: 1;
+  scale: 1.42;
+}
+.it {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  min-height: 56px;
+  margin-top: 12px;
+}
+.it:has(.ex) {
+  display: block;
+}
+.it > div {
+  min-width: 0;
+  flex: 1;
+}
+.it b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 19px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.it .ex {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  margin: 0 0 6px;
+  font:
+    16px/23px ui-serif,
+    'New York',
+    Georgia,
+    serif;
+  color: #f0f0f2;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.it small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: #9a9aa3;
+}
+.it small img {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+.it small span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ph,
+.plain {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 9px;
+}
+.ph {
+  object-fit: cover;
+  object-position: 50% 0;
+  outline: 1px solid #ffffff1a;
+  outline-offset: -1px;
+}
+.plain {
+  display: grid;
+  place-items: center;
+  background: #1a1a1d;
+  color: #a9a9b2;
+}
+.plain img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+.st {
+  display: flex;
+  flex: none;
+}
+.st .ph + .ph {
+  margin-left: -32px;
+  box-shadow: -3px 0 0 #0b0b0c;
+}
+.sendcard input {
+  height: 44px;
+  margin-top: 8px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: inset 0 -1px #ffffff2b;
+  font-size: 15px;
+  outline: 0;
+  transition: box-shadow 0.16s ease;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.sendcard input:focus {
+  box-shadow: inset 0 -1px #ff7fbf;
+}
+.sendcard input:placeholder-shown {
+  text-overflow: ellipsis;
+}
+.sendcard input::placeholder {
+  color: #8d8d96;
+}
+.sg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin-top: 4px;
+}
+.sendcard .sg button {
+  min-height: 34px;
+  padding: 0;
+  background: none;
+  font-weight: 500;
+  color: #c3c3ca;
+}
+.ft {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+.ft small {
+  min-width: 0;
+  font-size: 12.5px;
+  line-height: 17px;
+  color: #8d8d96;
+}
+.ft small.bad {
+  color: #ffb0b0;
+}
+.sendcard .go {
+  flex: none;
+  height: 36px;
+  padding: 0 20px;
+  border-radius: 18px;
+  background: #fff;
+  color: #000;
+  transition: transform 0.16s var(--out);
+}
+.going input,
+.going .sg,
+.going .ft,
+.going .it > div,
+.going .it > small {
+  opacity: 0;
+  transition: opacity 0.14s ease-out;
+}
+.going .it > :first-child {
+  position: relative;
+  z-index: 3;
+}
+.sentpill .kf {
+  width: 26px;
+  height: 26px;
+}
+@media (hover: hover) {
+  .bots button:hover .kf {
+    opacity: 1;
+    scale: 1.2;
+  }
+  .bots [aria-checked='true']:hover .kf {
+    scale: 1.42;
+  }
+  .sendcard .sg button:hover,
+  .sendcard .x:hover {
+    color: #fff;
+  }
+  .sendcard .go:hover {
+    background: #e6e6ea;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bots .kf {
+    transition: opacity 0.18s ease;
+  }
+}

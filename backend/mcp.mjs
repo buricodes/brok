@@ -9,6 +9,7 @@ import * as Tasks from './tasks.mjs';
 import * as Email from './email.mjs';
 import * as MailCards from './mailcards.mjs';
 import { TOOLS as X_POSTS } from './x/index.mjs';
+import { TOOLS as FILMS } from './film/index.mjs';
 import { mascotGet } from './mascotlink.mjs';
 import * as Routines from './routines.mjs';
 import * as Transcript from './transcript.mjs';
@@ -743,6 +744,7 @@ TOOLS.push(
   ...Watch.TOOLS,
   ...Pages.TOOLS,
   ...X_POSTS,
+  ...FILMS,
 );
 if (!Platform.MAC) {
   const macOnly = new Set([

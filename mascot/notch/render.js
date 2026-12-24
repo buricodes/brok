@@ -22,6 +22,7 @@ function render() {
     tr: vTr,
     mac: vMac,
     card: vCard,
+    send: window.sendKit.draw,
     meet: () => window.meetKit.live(),
     meetAsk: () => window.meetKit.ask(faceHtml(brokBot(), 34, 'hop')),
     meetDone: () => window.meetKit.done(faceHtml(brokBot(), 34, 'hop')),
@@ -71,6 +72,7 @@ function render() {
   }
   if (o.html !== before) window.workKit.settle(content, content.classList.contains('fresh'));
   if (v === 'talk') paintWords();
+  if (v === 'send') window.sendKit.paint();
   window.meetKit.fill(content);
   window.topBar.settle(v, D, o.w);
   const h = o.h || Math.ceil(content.scrollHeight);

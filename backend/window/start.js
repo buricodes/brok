@@ -1,5 +1,5 @@
 $('searchBtn').onclick = () => Finder.open();
-$('newBtn').onclick = newBot;
+$('newBtn').onclick = () => openPage('hire');
 $('meBtn').onclick = e => {
   e.stopPropagation();
   $('menu').classList.contains('show') ? closeMenu() : meMenu($('meBtn'));
@@ -71,7 +71,7 @@ addEventListener('keydown', e => {
   }
   if (e.metaKey && e.key === 'n') {
     e.preventDefault();
-    newBot();
+    openPage('hire');
   }
   if (e.metaKey && e.key === ',') {
     e.preventDefault();

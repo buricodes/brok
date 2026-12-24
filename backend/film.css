@@ -1,0 +1,372 @@
+.film {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.film .fbody {
+  flex: 1;
+  min-width: 0;
+  max-width: 620px;
+}
+.film h4 {
+  margin: 4px 0 0;
+  font-size: 15.5px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+.film .fhint {
+  margin: 0;
+  color: var(--t66);
+  font-size: 13.5px;
+  line-height: 20px;
+  text-wrap: pretty;
+}
+.film .fhint b {
+  display: block;
+  color: var(--text);
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 22px;
+}
+.film .fview {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #000;
+  outline: 1px solid #ffffff1a;
+  outline-offset: -1px;
+}
+.film .fview video,
+.film .fview canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.film .fview video {
+  cursor: pointer;
+}
+.film .fview.aim video {
+  cursor: crosshair;
+}
+.film .fview.aim::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 2px #ff2d96;
+  pointer-events: none;
+}
+.film .fplay {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  padding: 0 0 0 3px;
+  border: 0;
+  border-radius: 50%;
+  background: #000000b8;
+  color: #fff;
+  transition:
+    opacity 160ms ease,
+    scale 200ms var(--out),
+    background-color 160ms ease;
+}
+.film .fplay.off {
+  opacity: 0;
+  scale: 0.9;
+  pointer-events: none;
+}
+.film .fplay:active {
+  scale: 0.96;
+}
+.film .fparts {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 4px 8px;
+  margin-top: 10px;
+}
+.film .fparts button {
+  position: relative;
+  min-height: 44px;
+  padding: 10px 0 4px;
+  border: 0;
+  background: none;
+  color: var(--t66);
+  font: 500 13px/18px inherit;
+  font-family: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  transition: color 160ms ease;
+}
+.film .fparts button::before,
+.film .fparts i {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  border-radius: 3px;
+  background: #ffffff24;
+}
+.film .fparts i {
+  background: #ff2d96;
+  transform-origin: 0 50%;
+}
+.film .fparts .on {
+  color: var(--text);
+}
+.film .facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.film .flink {
+  min-height: 36px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--t66);
+  font: 500 13px/18px inherit;
+  font-family: inherit;
+  transition: color 160ms ease;
+}
+.film .fpin {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 50%;
+  background: #ff2d96;
+  color: #fff;
+  box-shadow: 0 0 0 3px #fff;
+  font: 700 13px/26px system-ui;
+  text-align: center;
+  pointer-events: none;
+}
+.film .fpin[hidden] {
+  display: none;
+}
+.film [data-k='point'],
+.film [data-k='sent'] {
+  margin-top: 12px;
+}
+.film .fnote {
+  display: grid;
+  grid-template-columns: 24px 40px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  min-height: 50px;
+  border-bottom: 1px solid var(--line);
+}
+.film .fnote:focus-within {
+  border-color: #ff9fcf;
+}
+.film .fnote > span {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ff2d96;
+  font: 700 12.5px/24px system-ui;
+  text-align: center;
+}
+.film .fnote > button:not(.flink) {
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--t66);
+  font: 500 13px/18px inherit;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+}
+.film .fnote input {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  font: 14px/20px inherit;
+  font-family: inherit;
+}
+.film .fnote input::placeholder {
+  color: var(--t54);
+}
+.film .fmake {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 26px;
+  align-items: start;
+  margin-top: 12px;
+}
+.film .fmake .fview {
+  border-radius: 10px;
+  transition: filter 300ms ease;
+}
+.film .fmake .still .fview {
+  filter: saturate(0.2) brightness(0.6);
+}
+.film .frec {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 9px 0 0;
+  color: var(--t66);
+  font-size: 13px;
+  line-height: 18px;
+}
+.film .frec i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff2d96;
+  flex: none;
+}
+.film .fmake ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.film .fmake li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 7px 0;
+  color: var(--t54);
+  font-size: 14px;
+  line-height: 20px;
+  transition: color 220ms ease;
+}
+.film .fmake li.done,
+.film .fmake li.now,
+.film .fmake li.bad {
+  color: var(--text);
+}
+.film .fmake li svg,
+.film .fmake li i {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+.film .fmake li i {
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.6px #5f5f64;
+}
+.film .fmake li.now i {
+  box-shadow: inset 0 0 0 1.6px #ff2d96;
+}
+.film .fmake li.bad i {
+  background: var(--amber);
+  box-shadow: none;
+}
+.film .fmake li small {
+  display: block;
+  color: var(--amber);
+  font-size: 12.5px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+#filmHow {
+  margin: 10px 4px 0;
+  color: var(--t66);
+  font-size: 12.5px;
+  line-height: 18px;
+}
+#filmHow[hidden] {
+  display: none;
+}
+#filmHow button {
+  min-height: 24px;
+  padding: 0 3px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: #ff9fcf;
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: #ff2d96;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+@media (hover: hover) {
+  .film .fplay:hover {
+    background: #000;
+  }
+  .film .fparts button:hover,
+  .film .flink:hover {
+    color: var(--text);
+  }
+  #filmHow button:hover {
+    background: #ff2d9626;
+    color: #ffc0df;
+  }
+}
+@media (max-width: 760px) {
+  .film .fmake {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .film .fparts {
+    grid-template-columns: repeat(min(2, var(--n)), minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .film .fpin {
+    animation: filmpin 420ms var(--out) both;
+  }
+  .film .fnote {
+    animation: filmrise 300ms var(--out) both;
+  }
+  .film .frec.on i,
+  .film .fmake li.now i {
+    animation: filmpulse 900ms ease-in-out infinite alternate;
+  }
+  .film .fmake li.done svg {
+    animation: filmtick 320ms var(--out) both;
+  }
+  #filmHow button {
+    animation: filmrise 260ms var(--out) both;
+  }
+}
+@keyframes filmpin {
+  0% {
+    opacity: 0;
+    transform: translateY(-26px) scale(1.4);
+  }
+  60% {
+    transform: translateY(2px) scale(0.92);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes filmrise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes filmpulse {
+  to {
+    opacity: 0.25;
+  }
+}
+@keyframes filmtick {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}

@@ -226,4 +226,5 @@ function renderComposer() {
     mb.innerHTML = `<span class="em">${esc(model.brain.name)}</span>${ICON.chev}`;
     mb.setAttribute('aria-label', `Model: ${model.brain.name}. Change it`);
   } else mb.hidden = true;
+  BrokFilm.drawHow();
 }

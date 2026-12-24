@@ -76,7 +76,7 @@ export class Tab {
     this.n = 0;
     this.wait = new Map();
   }
-  static async open(port, page) {
+  static async open(port, page, { isBrowser = false } = {}) {
     const ws = new WebSocket(
       String(page.webSocketDebuggerUrl).replace(/^ws:\/\/[^/]+/, `ws://127.0.0.1:${port}`),
     );
@@ -104,7 +104,7 @@ export class Tab {
       for (const w of tab.wait.values()) w.rej(new Error('The Bot’s browser was closed.'));
       tab.wait.clear();
     };
-    await tab.send('Page.enable');
+    if (!isBrowser) await tab.send('Page.enable');
     return tab;
   }
   send(method, params = {}) {

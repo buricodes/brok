@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('mascot', {
   log: m => ipcRenderer.send('log', String(m).slice(0, 300)),
@@ -44,6 +44,9 @@ contextBridge.exposeInMainWorld('mascot', {
   typeTo: () => ipcRenderer.send('open-bar'),
   onTopBar: fn => ipcRenderer.on('top-bar', (_e, s) => fn(s)),
   topBar: (what, value) => ipcRenderer.send('top-bar-do', { what: String(what), value }),
+  onSendView: fn => ipcRenderer.on('send-view', (_e, view) => fn(view)),
+  dropped: given => ipcRenderer.send('dropped', given),
+  pathOf: file => webUtils.getPathForFile(file),
   setPanel: r => ipcRenderer.send('panel', r),
   quit: () => ipcRenderer.send('quit'),
 });

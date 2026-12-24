@@ -4,6 +4,14 @@ const esc = s =>
     /[&<>"']/g,
     c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
   );
+const cleanForReading = text =>
+  String(text || '')
+    .replace(/```\w*\n?/g, '')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/\*\*|__|`/g, '')
+    .replace(/^#+\s*/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 const botOf = id => D.bots.find(b => b.id === id) || { id, name: 'Brok' };
 const brokBot = () => botOf(D.main || BROK);
 const colorOf = b => {

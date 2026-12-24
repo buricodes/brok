@@ -7,12 +7,13 @@ import * as Day from './day.mjs';
 import * as Inbox from './inbox.mjs';
 import * as Notch from './notch.mjs';
 import * as Plugins from './plugins.mjs';
+import * as Send from './send.mjs';
 import * as Settings from './settings.mjs';
 import * as SignedIn from './signedin.mjs';
 import * as Voice from './voice.mjs';
 import { ANSWERED, sendJson } from './reply.mjs';
 
-const SUBJECTS = [Accounts, Backup, Bots, Brain, Day, Inbox, Notch, Plugins, Settings, Voice];
+const SUBJECTS = [Accounts, Backup, Bots, Brain, Day, Inbox, Notch, Plugins, Send, Settings, Voice];
 export const OPEN = Object.assign({}, ...SUBJECTS.map(subject => subject.open));
 export const POSTS = Object.assign({}, ...SUBJECTS.map(subject => subject.posts));
 

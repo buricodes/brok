@@ -23,6 +23,9 @@ const AW = require('./appwindow.cjs');
 const createHands = require('./hands/index.cjs');
 const createCalls = require('./calls.cjs');
 const createAnywhere = require('./anywhere.cjs');
+const createSend = require('./send/index.cjs');
+const createPictures = require('./send/pictures.cjs');
+const { OFF_LIMITS } = require('./hands/limits.cjs');
 const createPages = require('./pages/index.cjs');
 const { spawn, execFile } = require('node:child_process');
 const path = require('node:path');
@@ -851,7 +854,7 @@ async function dayTick() {
   }
 }
 function takePrefs(p) {
-  for (const k of ['polish', 'sounds', 'rightClick', 'dayTracking'])
+  for (const k of ['polish', 'sounds', 'rightClick', 'dropOnNotch', 'dayTracking'])
     if (typeof p[k] === 'boolean') prefs[k] = p[k];
   Object.assign(prefs.styles, p.styles);
   savePrefs();
@@ -1498,6 +1501,15 @@ function trayMenu() {
       },
     },
     {
+      label: 'Drop things on the notch',
+      type: 'checkbox',
+      checked: prefs.dropOnNotch !== false,
+      click: i => {
+        prefs.dropOnNotch = i.checked;
+        savePrefs();
+      },
+    },
+    {
       label: 'Track my day',
       type: 'checkbox',
       checked: prefs.dayTracking !== false,
@@ -1662,8 +1674,39 @@ app.whenReady().then(() => {
     globalShortcut.register('Control+Shift+Space', () => openBar());
   } catch {}
   setTimeout(makeBar, 3000);
-  if (isMac && brokkit && keytap)
+  if (isMac && brokkit && keytap) {
+    const send = createSend({
+      kit,
+      kitLater,
+      base: BASE,
+      log: insLog,
+      screen,
+      display: targetDisplay,
+      pictures: createPictures({ kit }),
+      isBrowser: id => CHROMIUM.has(id),
+      isOffLimits: id => OFF_LIMITS.has(id),
+      dropEnabled: () => prefs.dropOnNotch !== false,
+      titleOf: () => {
+        try {
+          return keytap.focusContext()?.title || '';
+        } catch {
+          return '';
+        }
+      },
+      notch: view => sendTo(win, 'send-view', view),
+      holdNotch(on) {
+        notchHeld = on;
+        win?.setIgnoreMouseEvents(!(on || wantsMouse), { forward: true });
+      },
+      openChat: bot => showInApp({ bot }),
+    });
+    ipcMain.on('dropped', (event, given) => {
+      if (event.sender === win?.webContents)
+        send.dropped(given || {}).catch(e => insLog('drop: ' + e.message));
+    });
     createAnywhere({
+      send,
+      notchDisplay: targetDisplay,
       kit,
       kitLater,
       keytap,
@@ -1678,6 +1721,7 @@ app.whenReady().then(() => {
       glow: showSelection,
       saveSnippet,
     });
+  }
   startChordWatch();
   startScreenServer();
   topBar?.start();
@@ -1694,8 +1738,11 @@ app.whenReady().then(() => {
 });
 
 ipcMain.on('log', (_e, m) => insLog('voice ' + m));
+let notchHeld = false;
+let wantsMouse = false;
 ipcMain.on('interactive', (_e, yes) => {
-  if (win) win.setIgnoreMouseEvents(!yes, { forward: true });
+  wantsMouse = !!yes;
+  if (win && !notchHeld) win.setIgnoreMouseEvents(!yes, { forward: true });
 });
 
 ipcMain.on('insert-text', (_e, text) => {
@@ -1813,7 +1860,8 @@ function inWindow(w, go) {
   if (!w.webContents.getURL() || w.webContents.isLoading()) w.webContents.once('did-finish-load', run);
   else run();
 }
-ipcMain.on('open-app', (_e, t) => {
+ipcMain.on('open-app', (_e, t) => showInApp(t));
+function showInApp(t) {
   const w = AW.openMain();
   if (!t || !w) return;
   const id = JSON.stringify(String(t.bot || t.takeover || ''));
@@ -1824,7 +1872,7 @@ ipcMain.on('open-app', (_e, t) => {
       ? `openAgent(${id}).then(() => openTakeover(${id}))`
       : `openAgent(${id})`;
   inWindow(w, go);
-});
+}
 ipcMain.on('quit', () => app.quit());
 
 const BAR_W = 620;

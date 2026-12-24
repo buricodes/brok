@@ -21,6 +21,7 @@ import { OPS as SETTINGS } from './settingsops.mjs';
 import { OPS as AUDIO } from './audio.mjs';
 import * as MeetingOps from './meetops.mjs';
 import { OPS as WELCOME } from './welcome.mjs';
+import { OPS as HELPERS } from './helpers/index.mjs';
 import { OPS as APPS } from './apps.mjs';
 import { OPS as SIGNINS } from './signins.mjs';
 import { OPS as GFILES } from './gfiles.mjs';
@@ -32,6 +33,7 @@ import { audioFile } from './meetings.mjs';
 import { OPS as RULES } from './rules.mjs';
 import { OPS as MAIL } from './mailcards.mjs';
 import { OPS as X_POSTS } from './x/index.mjs';
+import { OPS as FILMS, serveFrame } from './film/index.mjs';
 import { OPS as LIBRARY } from './library.mjs';
 import { OPS as SKILLS } from './skills.mjs';
 import * as Looks from './looks.mjs';
@@ -47,6 +49,7 @@ const page = (res, f, type) => {
 };
 
 const agentOut = a => ({
+  films: a.films || 'auto',
   xOn: a.xPosting,
   xMe: a.xHandle || '',
   xLong: !!a.xLong,
@@ -244,6 +247,7 @@ const OPS = {
   ...AUDIO,
   ...MeetingOps.OPS,
   ...WELCOME,
+  ...HELPERS,
   ...APPS,
   ...SIGNINS,
   ...GFILES,
@@ -256,6 +260,7 @@ const OPS = {
   ...RULES,
   ...MAIL,
   ...X_POSTS,
+  ...FILMS,
   ...LIBRARY,
   ...SKILLS,
   ...ROUTINES,
@@ -604,6 +609,7 @@ export async function route(req, res, p, input, isPost) {
       return fs.createReadStream(f).pipe(res);
     }
     if (p === '/brok/app/link-picture') return Links.serve(res, u.searchParams.get('k'));
+    if (p === '/brok/app/film-live') return serveFrame(res, u.searchParams.get('agent'));
     if (p === '/brok/app/page-frame') return Pages.serve(req, res, u);
     if (p === '/brok/app/page-look') return Pages.look(res, u.searchParams.get('id'));
     if (p.startsWith('/brok/app/page-image/'))

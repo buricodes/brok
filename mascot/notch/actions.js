@@ -165,5 +165,10 @@ async function act(a, d, e) {
     dismissAlert();
     return openApp(page ? { page, item } : b ? { bot: b } : null);
   }
+  if (a === 'alert-copy') {
+    window.mascot.copyText(alertNow?.message || '');
+    dismissAlert();
+    return say3('Copied');
+  }
   if (a === 'alert-later') return dismissAlert();
 }

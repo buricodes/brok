@@ -411,12 +411,14 @@ main { position:relative; display:flex; flex-direction:column; min-width:0; min-
 <link rel="stylesheet" href="/brok/meeting.css">
 <link rel="stylesheet" href="/brok/tasks.css">
 <link rel="stylesheet" href="/brok/welcome.css">
+<link rel="stylesheet" href="/brok/week.css"><link rel="stylesheet" href="/brok/hire.css">
 <link rel="stylesheet" href="/brok/apps.css"><link rel="stylesheet" href="/brok/signins.css"><link rel="stylesheet" href="/brok/gfiles.css">
 <link rel="stylesheet" href="/brok/watches.css"><link rel="stylesheet" href="/brok/routineui.css"><link rel="stylesheet" href="/brok/askagain.css"><link rel="stylesheet" href="/brok/botshare.css"><link rel="stylesheet" href="/brok/decks.css">
 <link rel="stylesheet" href="/brok/pages.css">
 <link rel="stylesheet" href="/brok/quotes.css">
 <link rel="stylesheet" href="/brok/markup.css"><link rel="stylesheet" href="/brok/rich.css"><link rel="stylesheet" href="/brok/finder.css">
-<link rel="stylesheet" href="/brok/savings.css"><link rel="stylesheet" href="/brok/mailcard.css"><link rel="stylesheet" href="/brok/xcard.css"><link rel="stylesheet" href="/brok/rules.css"><link rel="stylesheet" href="/brok/skillview.css"><link rel="stylesheet" href="/brok/library.css"><link rel="stylesheet" href="/brok/freshbox.css">
+<link rel="stylesheet" href="/brok/savings.css"><link rel="stylesheet" href="/brok/mailcard.css"><link rel="stylesheet" href="/brok/xcard.css"><link rel="stylesheet" href="/brok/film.css"><link rel="stylesheet" href="/brok/rules.css"><link rel="stylesheet" href="/brok/skillview.css"><link rel="stylesheet" href="/brok/library.css"><link rel="stylesheet" href="/brok/freshbox.css">
+<link rel="stylesheet" href="/brok/savings.css"><link rel="stylesheet" href="/brok/mailcard.css"><link rel="stylesheet" href="/brok/xcard.css"><link rel="stylesheet" href="/brok/sent.css"><link rel="stylesheet" href="/brok/rules.css"><link rel="stylesheet" href="/brok/skillview.css"><link rel="stylesheet" href="/brok/library.css"><link rel="stylesheet" href="/brok/freshbox.css">
 </head>
 <body>
 <div id="app">
@@ -457,6 +459,7 @@ main { position:relative; display:flex; flex-direction:column; min-width:0; min-
           <button class="cb white" id="send" title="Send"></button>
           <span id="voiceSay" class="sr-only" role="status"></span>
         </div>
+        <p id="filmHow" hidden></p>
       </div></div>
     </div>
     <div id="page"></div>
@@ -481,6 +484,7 @@ main { position:relative; display:flex; flex-direction:column; min-width:0; min-
 <script src="/brok/window/core.js"></script>
 <script src="/brok/window/messages.js"></script>
 <script src="/brok/window/replies.js"></script>
+<script src="/brok/window/sent.js"></script>
 <script src="/brok/window/rows.js"></script>
 <script src="/brok/window/work.js"></script>
 <script src="/brok/window/find.js"></script>
@@ -497,9 +501,12 @@ main { position:relative; display:flex; flex-direction:column; min-width:0; min-
 <script src="/brok/window/buttons.js"></script>
 <script src="/brok/window/actions.js"></script>
 <script src="/brok/window/forms.js"></script>
+<script src="/brok/film.js"></script>
 <script src="/brok/window/start.js"></script>
 <script src="/brok/dictate.js"></script>
+<script src="/brok/week.js"></script>
 <script src="/brok/welcome.js"></script>
+<script src="/brok/hire.js"></script>
 <script src="/brok/meetrec.js"></script>
 <script src="/brok/meeting.js"></script>
 <script src="/brok/settings.js"></script>

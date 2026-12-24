@@ -245,6 +245,7 @@ export async function ensure(agentId, mine = false) {
         `${n}-home:/home/box`,
         '-v',
         `${LIBRARY}:/home/box/library`,
+        ...(Platform.MAC ? [] : ['--add-host', 'host.docker.internal:host-gateway']),
         IMAGE,
       ],
       120_000,
@@ -288,11 +289,12 @@ export async function status(agentId, wake) {
   const p = await ports(n);
   return p.novnc ? { state: 'running', vncUrl: vncUrl(p.novnc) } : null;
 }
-export function exec(agentId, args, { input, ms = 60_000 } = {}) {
+export function exec(agentId, args, { input, ms = 60_000, root = false } = {}) {
   return new Promise(res => {
+    const options = [...(input === undefined ? [] : ['-i']), ...(root ? ['-u', '0'] : [])];
     const child = execFile(
       binary(),
-      ['exec', ...(input === undefined ? [] : ['-i']), name(agentId), ...args],
+      ['exec', ...options, name(agentId), ...args],
       { timeout: ms, env: dockerEnv(), maxBuffer: 8e6 },
       (e, out, err) =>
         res({ ok: !e, code: e?.code ?? 0, out: String(out), err: String(err) || (e ? e.message : '') }),
@@ -300,6 +302,16 @@ export function exec(agentId, args, { input, ms = 60_000 } = {}) {
     child.stdin.on('error', () => {});
     if (input !== undefined) child.stdin.end(input);
   });
+}
+export const copyIn = (agentId, from, to) => docker(['cp', from, `${name(agentId)}:${to}`], 120_000);
+export const copyOut = (agentId, from, to) => docker(['cp', `${name(agentId)}:${from}`, to], 120_000);
+export async function imageCanFilm() {
+  const r = await docker(['image', 'ls', '-q', '--filter', 'label=brok.film=1', IMAGE], 10_000);
+  return r.ok && r.out.length > 0;
+}
+export async function restart(agentId) {
+  await sleepBox(name(agentId));
+  return ensure(agentId);
 }
 export const shellPrefix = agentId => `${binary()} exec ${name(agentId)} bash -lc`;
 

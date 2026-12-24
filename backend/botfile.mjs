@@ -347,9 +347,21 @@ function make(b, origin) {
       Routines.update(rt.id, { isEnabled: false });
     } catch {}
   a.freshFrom = origin === 'ready' ? b.id : 'file';
+  if (b.first) a.firstJob = b.first;
   save();
   Transcript.emitRoster(a.id, 2);
   return a;
+}
+export const spokenTo = id => (db.transcripts[id] ?? []).some(r => r.body.kind === 'message');
+export const addReady = r => Object.values(db.agents).find(a => a.freshFrom === r.id) || make(r, 'ready');
+export function undoReady(id) {
+  const a = bot(id);
+  if (!a.freshFrom || spokenTo(a.id))
+    throw new Error(`You already talked to ${a.name}. Delete it from its Details if you do not want it.`);
+  for (const r of Routines.forAgent(a.id)) Routines.remove(r.id);
+  for (const s of Skills.list(a.id)) Skills.remove(a.id, s.id);
+  call('BotService/DeleteAgent', { id: a.id });
+  Transcript.emitRoster(a.id, 3);
 }
 const held = new Map();
 export const OPS = {
@@ -386,7 +398,7 @@ export const OPS = {
     return { id: make(b, 'import').id };
   },
   ready: () => ({
-    list: READY.map(({ instructions, routines, ...r }) => ({
+    list: READY.map(({ instructions, routines, words, topic, ...r }) => ({
       ...r,
       routines: routines.length,
       have: Object.values(db.agents).find(a => a.freshFrom === r.id)?.id || '',
@@ -395,26 +407,19 @@ export const OPS = {
   'ready-add': x => {
     const r = READY.find(b => b.id === x.id);
     if (!r) throw new Error('No such Bot');
-    const old = Object.values(db.agents).find(a => a.freshFrom === r.id);
-    return { id: (old || make(r, 'ready')).id };
+    return { id: addReady(r).id };
   },
   'ready-undo': x => {
-    const a = bot(x.id);
-    if (!a.freshFrom || (db.transcripts[a.id] ?? []).some(r => r.body.kind === 'message'))
-      throw new Error(`You already talked to ${a.name}. Delete it from its Details if you do not want it.`);
-    for (const r of Routines.forAgent(a.id)) Routines.remove(r.id);
-    for (const s of Skills.list(a.id)) Skills.remove(a.id, s.id);
-    call('BotService/DeleteAgent', { id: a.id });
-    Transcript.emitRoster(a.id, 3);
+    undoReady(x.id);
     return { ok: true };
   },
   'ready-hello': x => {
     const a = bot(x.id);
-    const r = READY.find(b => b.id === a.freshFrom);
-    if ((db.transcripts[a.id] ?? []).some(m => m.body.kind === 'message')) return { ok: true };
+    const first = a.firstJob || READY.find(b => b.id === a.freshFrom)?.first;
+    if (spokenTo(a.id)) return { ok: true };
     Engine.sendUserMessage(
       a.id,
-      `[Brok system] The user just added you and came to say hello. Introduce yourself in two short, warm sentences.${r ? ` Then offer your first job: “${r.first}”. If you need an app or email account for it that is not connected yet, say which one.` : ' Then ask what they would like help with first.'} Do not start before they say yes, and do not use any tools now.`,
+      `[Brok system] The user just added you and came to say hello. Introduce yourself in two short, warm sentences.${first ? ` Then offer your first job: “${first}”. If you need an app or email account for it that is not connected yet, say which one.` : ' Then ask what they would like help with first.'} Do not start before they say yes, and do not use any tools now.`,
     );
     return { ok: true };
   },

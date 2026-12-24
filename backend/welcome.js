@@ -1,26 +1,9 @@
 (() => {
   const { paint } = Kit;
   const calm = () => Kit.calm();
-  const TEAM = [
-    [
-      'brok',
-      'Brok',
-      'magenta',
-      'teardrop',
-      'is yours from the start. Say what you need in plain words, and Brok does it or finds a Bot for it.',
-    ],
-    ['nova', 'Nova', 'blue', 'pebble', 'would watch the news in your field and tell you what matters.'],
-    ['atlas', 'Atlas', 'violet', 'cloud', 'would look things up properly and show you the sources.'],
-    ['dash', 'Dash', 'green', 'square', 'would use websites for you: forms, bookings, boring clicking.'],
-    ['patch', 'Patch', 'orange', 'heart', 'would write code, fix it, and check that it works.'],
-    [
-      'penny',
-      'Penny',
-      'yellow',
-      'flower',
-      'would read your email, draft replies and keep an eye on your calendar.',
-    ],
-  ];
+  const ABOUT_BROK =
+    'is yours from the start. Say what you need in plain words, and Brok does it or finds a Bot for it.';
+  const LOOKS = { brok: ['magenta', 'teardrop'], dash: ['green', 'square'], penny: ['yellow', 'flower'] };
   const SET = {
     brain: [
       'A way to think',
@@ -157,8 +140,8 @@
   const face1 = (id, color, shape, cls = '', extra = '') =>
     `<div class="kf ${cls}" data-fk="ob-${id}" data-own="${id}${color}${shape}"${extra} aria-hidden="true">${BrokFaces.svgFor({ id, color, shape })}</div>`;
   const inner = (id, x, y, size) => {
-    const t = TEAM.find(b => b[0] === id);
-    return BrokFaces.svgFor({ id, color: t[2], shape: t[3] }).replace(
+    const [color, shape] = LOOKS[id];
+    return BrokFaces.svgFor({ id, color, shape }).replace(
       '<svg ',
       `<svg class="fc" x="${x}" y="${y}" width="${size}" height="${size}" stroke="none" `,
     );
@@ -240,43 +223,40 @@
   };
 
   const nav = () =>
-    `<div class="top${w.mac && window.brokWindow ? ' lights' : ''}">${s.only || s.scr === 'team' || s.sent ? '' : '<button class="bk" data-w="back"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>Back</button>'}${s.only ? '<button class="skip" data-w="done">Close</button>' : s.scr === 'first' ? '' : '<button class="skip" data-w="skip">Skip</button>'}</div>`;
+    `<div class="top${w.mac && window.brokWindow ? ' lights' : ''}">${s.only || s.scr === home() || (s.scr === 'first' && startsNow()) || s.sent ? '' : '<button class="bk" data-w="back"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>Back</button>'}${s.only ? '<button class="skip" data-w="done">Close</button>' : s.scr === 'first' ? '' : '<button class="skip" data-w="skip">Skip</button>'}</div>`;
   const title = (cls, lines, style = '') =>
     `<h1 class="${cls}"${style}>${lines.map(l => `<span class="ln"><span data-in="rise">${l}</span></span>`).join('')}</h1>`;
+  const home = () => (w.fresh ? 'week' : 'team');
+  const startsNow = () => w.fresh && BrokWeek.showsStart();
   const crew = () =>
-    w.fresh
-      ? TEAM
-      : S.agents
-          .filter(a => !a.room)
-          .sort((a, b) => (b.id === S.main) - (a.id === S.main))
-          .slice(0, 7)
-          .map(a => {
-            const l = BrokFaces.lookOf(a, S.main);
-            return [
-              a.id,
-              a.name,
-              l.color,
-              l.shape,
-              a.id === S.main
-                ? TEAM[0][4]
-                : a.purpose
-                  ? 'is here for this: ' + a.purpose.replace(/\.$/, '').slice(0, 110) + '.'
-                  : 'is on your team.',
-            ];
-          });
+    S.agents
+      .filter(a => !a.room)
+      .sort((a, b) => (b.id === S.main) - (a.id === S.main))
+      .slice(0, 7)
+      .map(a => {
+        const l = BrokFaces.lookOf(a, S.main);
+        return [
+          a.id,
+          a.name,
+          l.color,
+          l.shape,
+          a.id === S.main
+            ? ABOUT_BROK
+            : a.purpose
+              ? 'is here for this: ' + a.purpose.replace(/\.$/, '').slice(0, 110) + '.'
+              : 'is on your team.',
+        ];
+      });
 
   function teamHtml() {
     const list = crew();
     const me = s.bot === 'mine';
     const b = list.find(x => x[0] === s.bot) || list[0];
-    const main = b[0] === (w.fresh ? 'brok' : S.main);
-    const added = !!s.add[b[0]];
-    const idea = id => w.fresh && id !== 'brok' && !s.add[id];
-    return `<main class="scr wel" data-k="team">${title('h1', w.fresh ? ['Hello. I am <em>Brok.</em>'] : ['Hello. We are', 'your <em>team.</em>'])}${w.fresh ? '<p class="lead" data-in="fade">Start with just me, or add a helper now. You can make your own any time.</p>' : ''}
-      <div class="crew" role="group" aria-label="Your Bots">${list.map(([id, name, color, shape]) => `<button data-k="${esc(id)}" class="bot sel${!me && b[0] === id ? ' on' : ''}${idea(id) ? ' idea' : ''}" style="color:${BrokFaces.COLORS[color]}" data-w="bot" data-v="${esc(id)}" aria-pressed="${!me && b[0] === id}"><span class="hopper" data-in="hop">${face1(id, color, shape)}</span><span style="color:${idea(id) ? '#a9a9ab' : '#f5f5f5'}">${esc(name)}</span><small></small></button>`).join('')}
+    return `<main class="scr wel" data-k="team">${title('h1', ['Hello. We are', 'your <em>team.</em>'])}
+      <div class="crew" role="group" aria-label="Your Bots">${list.map(([id, name, color, shape]) => `<button data-k="${esc(id)}" class="bot sel${!me && b[0] === id ? ' on' : ''}" style="color:${BrokFaces.COLORS[color]}" data-w="bot" data-v="${esc(id)}" aria-pressed="${!me && b[0] === id}"><span class="hopper" data-in="hop">${face1(id, color, shape)}</span><span style="color:#f5f5f5">${esc(name)}</span><small></small></button>`).join('')}
         <button data-k="mine" class="bot sel${me ? ' on' : ''}" style="color:#d9d9db" data-w="bot" data-v="mine" aria-pressed="${me}"><span class="hopper" data-in="hop"><svg viewBox="0 0 40 40" aria-hidden="true"><g class="mine" fill="none" stroke="#d9d9db" stroke-width="1.4" stroke-dasharray="4 4" stroke-linecap="round"><path d="M20 5c9 0 15 6 15 15s-6 15-15 15S5 29 5 20 11 5 20 5z"/></g><path d="M20 14v12M14 20h12" stroke="#f5f5f5" stroke-width="1.8" stroke-linecap="round"/></svg></span><span style="color:#f5f5f5">Yours</span><small></small></button></div>
-      <div class="says" aria-live="polite"><p id="obSay"><b>${me ? 'Yours' : esc(b[1])}</b> ${me ? 'are up to you. Pick a face, a name and a job whenever you need one more.' : esc(b[4])}</p>${w.fresh && !me && !main ? `<button class="keep" role="switch" aria-checked="${added}" data-w="keep"><i></i>${added ? 'On your team' : 'Add to my team'}</button>` : ''}</div>
-      <button class="b pri big" data-w="start" data-in="fade">${w.fresh ? 'Get started' : 'Look again'} <svg width="17" height="17" viewBox="0 0 17 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5h11M9.5 4l4.5 4.5L9.5 13"/></svg></button></main>`;
+      <div class="says" aria-live="polite"><p id="obSay"><b>${me ? 'Yours' : esc(b[1])}</b> ${me ? 'are up to you. Pick a face, a name and a job whenever you need one more.' : esc(b[4])}</p></div>
+      <button class="b pri big" data-w="start" data-in="fade">Look again <svg width="17" height="17" viewBox="0 0 17 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5h11M9.5 4l4.5 4.5L9.5 13"/></svg></button></main>`;
   }
 
   const order = () => Object.keys(SET).filter(k => w.items[k]);
@@ -577,8 +557,7 @@
   }
 
   function firstHtml() {
-    const mine = crew().filter(c => !w.fresh || c[0] === 'brok' || s.add[c[0]]);
-    const line = s.sent ? mine : crew();
+    const line = crew();
     const ok = isReady('brain');
     const left = order().filter(k => !isReady(k));
     const foot = !ok
@@ -592,7 +571,7 @@
         : 'Brok has no way to think yet, so there is no one to answer. That is the one thing left to set up.';
     return `<main class="scr fin" data-k="first"><div class="crewline" aria-hidden="true">${line.map(([id, , color, shape], i) => `<span class="hopper${s.sent ? ' bob' : ''}" data-in="hop" style="animation-delay:-${i * 130}ms">${face1(id, color, shape, i ? '' : 'br')}</span>`).join('')}</div>
       ${title('h2', [s.sent ? `${line.length > 1 ? 'They are' : 'Brok is'} <em>on it.</em>` : ok ? 'Now ask for <em>something.</em>' : 'Almost <em>there.</em>'], ' style="font-size:clamp(38px,5.4vw,70px)"')}
-      ${w.fresh && !s.sent ? `<p class="grow" data-in="fade">${mine.length > 1 ? 'Your team has started.' : 'You start with Brok.'} Tell Brok what you need, and your team can grow like this.</p>` : ''}
+      ${w.fresh && !s.sent ? '<p class="grow" data-in="fade">Tell Brok what you need. When a job keeps coming back, Brok suggests a Bot for it.</p>' : ''}
       ${
         s.sent
           ? '<div class="reply" aria-live="polite" data-in="fade"><p>You can close the window whenever you like: the answer will find you.</p><button class="b pri" data-w="done">Open Brok</button></div>'
@@ -609,18 +588,20 @@
     const tour = s.scr === 'tour';
     el.classList.toggle('touring', tour);
     notch();
-    paint(
-      el,
-      tour
-        ? tourHtml()
-        : nav() + (s.scr === 'team' ? teamHtml() : s.scr === 'setup' ? setupHtml() : firstHtml()),
-    );
+    paint(el, tour ? tourHtml() : nav() + (SCREENS[s.scr] || firstHtml)());
   }
+  const SCREENS = {
+    team: teamHtml,
+    setup: setupHtml,
+    week: BrokWeek.html.week,
+    helpers: BrokWeek.html.helpers,
+    first: () => (startsNow() && !s.sent ? BrokWeek.html.start() : firstHtml()),
+  };
   const remember = () => {
     if (!w.welcomed)
       localStorage.setItem(
         KEY,
-        JSON.stringify({ scr: s.scr, t: s.t, add: s.add, item: s.item, meet: s.meet }),
+        JSON.stringify({ scr: s.scr, t: s.t, week: BrokWeek.save(), item: s.item, meet: s.meet }),
       );
   };
   async function look() {
@@ -639,6 +620,7 @@
     poll = setTimeout(async () => {
       await look();
       if (!el) return;
+      if (s.home && isReady(s.item)) return to(s.home);
       if (s.every) {
         const j = w.items[s.item].job;
         if (!j && isReady(s.item)) next();
@@ -683,6 +665,7 @@
     } finally {
       busy = false;
       await look();
+      if (s.home && isReady(s.item)) to(s.home);
       draw();
       watch();
     }
@@ -695,16 +678,9 @@
     });
 
   async function to(scr) {
-    if (s.scr === 'team' && scr !== 'team' && w.fresh) {
-      await api('welcome-team', {
-        keep: TEAM.slice(1)
-          .map(b => b[0])
-          .filter(id => s.add[id]),
-      }).catch(e => toast(e.message));
-      await refresh();
-    }
     s.scr = scr;
     s.from = '';
+    s.home = '';
     s.sent = false;
     s.warn = '';
     geoNow = null;
@@ -721,12 +697,13 @@
       scene();
       look().then(watch);
     }
-    if (scr === 'first') look();
+    if (scr === 'first') look().then(BrokWeek.watch);
     if (scr === 'team') introduce();
-    (el.querySelector('[data-w=start], .r[aria-expanded=true], #obMsg, .fin .b') || el).focus({
-      preventScroll: true,
-    });
+    focus();
   }
+  const FIRST_STOP =
+    '#wkText, [data-w=start], .r[aria-expanded=true], #obMsg, .fin .b, .wkfoot .pri:not(:disabled)';
+  const focus = () => (el?.querySelector(FIRST_STOP) || el)?.focus({ preventScroll: true });
   function introduce() {
     s.hands = false;
     if (calm()) return;
@@ -744,6 +721,7 @@
   async function close() {
     if (!el) return;
     const gone = el;
+    BrokWeek.end();
     el = null;
     notch();
     clearTimeout(poll);
@@ -759,10 +737,13 @@
   }
 
   const DO = {
+    ...BrokWeek.PRESSES,
     to: v => to(v),
     back: () => {
-      if (s.scr === 'setup') return to('team');
-      if (s.from === 'team' || s.from === 'setup') return to(s.from);
+      if (s.home) return to(s.home);
+      if (s.scr === 'helpers') return to('week');
+      if (s.scr === 'setup') return to(w.fresh && s.week.list?.length ? 'helpers' : home());
+      if (s.from) return to(s.from);
       s.t = stops().length - 1;
       to('tour');
     },
@@ -773,7 +754,7 @@
     },
     start: () => to('setup'),
     done: async () => {
-      const ask = s.only && s.meet && isReady('brain') && !w.about.met;
+      const ask = (s.only || (startsNow() && !s.sent)) && s.meet && isReady('brain') && !w.about.met;
       await close();
       if (ask) await interview();
     },
@@ -782,7 +763,6 @@
       put({ bot: v });
       swap($('obSay'));
     },
-    keep: () => put({ add: { ...s.add, [s.bot]: !s.add[s.bot] } }),
     item: v => {
       s.every = false;
       choose(v);
@@ -878,6 +858,7 @@
     },
     later: () => {
       s.later[s.item] = true;
+      if (s.home) return to(s.home);
       if (s.every) return next();
       const ks = order();
       const n = ks[ks.indexOf(s.item) + 1];
@@ -927,6 +908,7 @@
 
   function keys(e) {
     if (!el) return;
+    if (BrokWeek.key(e)) return;
     if (
       s.scr === 'tour' &&
       !e.metaKey &&
@@ -960,10 +942,28 @@
     if (el && s.scr === 'tour') place(false);
   });
 
+  const host = {
+    get state() {
+      return s;
+    },
+    alive: scr => !!el && s.scr === scr,
+    ready: k => !!w.items[k] && isReady(k),
+    draw,
+    enter,
+    focus,
+    title,
+    to,
+    connectMail: async () => {
+      s.item = 'email';
+      await to('setup');
+      s.home = 'first';
+    },
+  };
   async function open({ item } = {}) {
     if (el) return;
     back = document.activeElement;
     w = await api('welcome', {});
+    if (w.fresh) await BrokWeek.begin(host);
     closeModal();
     closeMenu();
     closeSide();
@@ -973,9 +973,10 @@
         was = JSON.parse(localStorage.getItem(KEY));
       } catch {}
     s = {
-      scr: 'team',
-      bot: w.fresh ? 'brok' : S.main,
-      add: {},
+      scr: home(),
+      home: '',
+      bot: S.main,
+      week: BrokWeek.empty(),
       item: 'brain',
       brain: w.brain,
       provider: 'anthropic',
@@ -990,11 +991,9 @@
       meet: false,
       typing: false,
     };
-    if (w.fresh && w.team.some(t => t.in))
-      s.add = Object.fromEntries(w.team.filter(t => t.in).map(t => [t.id, true]));
     if (was)
       Object.assign(s, {
-        add: was.add || {},
+        week: { ...s.week, ...was.week },
         item: w.items[was.item] ? was.item : 'brain',
         t: was.t || 0,
         ...(was.meet && !w.about.met ? { meet: true, msg: INTERVIEW_SUG } : {}),
@@ -1017,13 +1016,12 @@
       const t = e.target.closest('[data-w]');
       if (t && !t.disabled) DO[t.dataset.w]?.(t.dataset.v);
     });
+    el.addEventListener('input', BrokWeek.typed);
     document.body.append(el);
     $('app').inert = true;
-    const scr = s.only
-      ? 'setup'
-      : was?.scr && ['team', 'setup', 'tour', 'first'].includes(was.scr)
-        ? was.scr
-        : 'team';
+    const known = ['setup', 'tour', 'first', ...(w.fresh ? ['week'] : ['team'])];
+    if (w.fresh && s.week.list?.length) known.push('helpers');
+    const scr = s.only ? 'setup' : known.includes(was?.scr) ? was.scr : home();
     if (scr === 'team') {
       draw();
       enter();

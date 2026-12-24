@@ -52,6 +52,7 @@ export async function openTab(chromePort, { before = '', redirect } = {}) {
 
   return {
     errors,
+    send,
     read,
     open: url => send('Page.navigate', { url }),
     until: async (expression, ms = 8000) => {

@@ -13,6 +13,7 @@ import { OK, Refusal } from './reply.mjs';
 const MOST_COMPUTERS = 6;
 const REACH_RULES_MAX = 1200;
 const ROOM = 2;
+const FILM_CHOICES = ['auto', 'ask', 'never'];
 
 export const everyBot = () => Object.values(db.agents).filter(agent => agent.kind !== ROOM);
 
@@ -38,6 +39,7 @@ const settingsOf = agent => ({
   posting: agent.xPosting === undefined ? null : agent.xPosting ? 'on' : 'off',
   reach: agent.reachRules || '',
   again: agent.askAgain || 'once',
+  films: agent.films || 'auto',
 });
 
 function setMostComputers(value) {
@@ -73,6 +75,10 @@ const CHANGES = {
   blockedTools: (agent, tools) => Plugins.setBlocked(agent.id, tools),
   again(agent, again) {
     if (['once', 'daily', 'never'].includes(again)) agent.askAgain = again === 'once' ? undefined : again;
+  },
+  films(agent, how) {
+    requireOneOf(how || 'missing', FILM_CHOICES, 'Unknown setting');
+    agent.films = how === 'auto' ? undefined : how;
   },
   reach(agent, rules) {
     if (typeof rules === 'string') agent.reachRules = rules.trim().slice(0, REACH_RULES_MAX) || undefined;

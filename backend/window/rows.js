@@ -10,12 +10,14 @@ function renderRow(r) {
     const said =
       b.content === INTERVIEW
         ? INTERVIEW_SUG
-        : BrokMarkup.clean(BrokPages.clean(String(b.content || '').replace(/^\[voice\] /, '')));
+        : BrokMarkup.clean(
+            BrokFilm.clean(BrokPages.clean(String(b.content || '').replace(/^\[voice\] /, ''))),
+          );
     const q = splitQuote(said);
     const bubble = said
       ? `<div class="msg">${q ? `${q.quotes.map(t => `<div class="q">${esc(t)}</div>`).join('')}${esc(q.rest)}` : esc(said)}</div>`
       : '';
-    return `<div class="row me">${bubble}${b.waiting && isLive(cur) ? `<div class="waitnote">${esc(a?.name || 'The Bot')} reads this when its current step ends</div>` : ''}</div>`;
+    return `<div class="row me">${b.sent ? sentHtml(b.sent) : bubble}${b.waiting && isLive(cur) ? `<div class="waitnote">${esc(a?.name || 'The Bot')} reads this when its current step ends</div>` : ''}</div>`;
   }
   if (b.kind === 'message')
     return `<div class="row">${a?.room && b.author ? `<div class="who">${esc(b.author.name)}</div>` : ''}${b.aside ? `<div class="who">Quick answer while ${esc(a?.name || 'it')} works</div>` : ''}<div class="msg text${b.isStreaming ? ' caret' : ''}">${b.isStreaming ? md(b.content) : BrokX.mark(md(b.content), b.content, r.id)}</div>${b.isStreaming ? '' : readActs(r.id, b.content, a?.room && b.author ? b.author.name : '')}</div>`;
@@ -23,6 +25,7 @@ function renderRow(r) {
     const m = b.message || {};
     if (m.type === 'mail-card') return BrokMail.rowHtml(r);
     if (m.type === 'x-card') return BrokX.rowHtml(r);
+    if (m.type === 'film-card') return BrokFilm.rowHtml(r);
     if (m.type === 'auto-review-approval') {
       const ask = BrokRules.askHtml(r);
       if (ask) return ask;

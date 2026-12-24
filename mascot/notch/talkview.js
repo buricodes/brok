@@ -18,9 +18,20 @@ function vAsk() {
   };
 }
 
+function vAnswer(a, bot) {
+  return {
+    w: 480,
+    r: 28,
+    sh: 0.6,
+    html: `<div class="answ"><div class="hd">${faceHtml(bot, 34)}<div class="in" style="--d:0"><b>${esc(a.title)}</b><small>${esc(a.about)}</small></div></div>
+      <p class="in" style="--d:1">${esc(cleanForReading(a.message))}</p>
+      <div class="do in" style="--d:2"><button class="btn pri" data-act="alert-open">Open chat</button><button class="btn" data-act="alert-copy">Copy</button><button class="btn" data-act="alert-later">Later</button></div></div>`,
+  };
+}
 function vDone() {
   const a = alertNow;
   const b = a.botId ? botOf(a.botId) : brokBot();
+  if (a.kind === 'answer') return vAnswer(a, b);
   return {
     w: 470,
     r: 30,

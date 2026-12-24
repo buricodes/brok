@@ -33,6 +33,14 @@ export function resume(id) {
   return id ? `${name(id)} is back on.` : 'Every Bot is back on.';
 }
 
+export function wakeOnly(id) {
+  if (ctl().pausedAll) {
+    for (const other of Object.keys(db.agents)) if (other !== id) ctl().paused[other] ??= now();
+    ctl().pausedAll = false;
+  }
+  return resume(id);
+}
+
 const DAY = 24 * 60 * 60_000;
 const startOfDay = () => {
   const d = new Date();
