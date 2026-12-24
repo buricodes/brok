@@ -137,7 +137,7 @@ export function stepsFrom(t, steps, step) {
   return list.map((s, k) => ({ t: s, s: k + 1 < at ? 'done' : k + 1 === at ? 'now' : 'next', ...(k + 1 < at ? { at: old.get(s)?.at || now() } : {}) }));
 }
 
-function question(said) {
+export function question(said) {
   const last = String(said || '').trim().split(/\n\s*\n/).at(-1)?.replace(/[*_`#]/g, '').trim() || '';
   if (!last.endsWith('?')) return '';
   const line = last.split(/(?<=[.!?])\s+/).at(-1);

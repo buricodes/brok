@@ -6,11 +6,8 @@ const copy = (text, done = 'Copied') => async () => { await navigator.clipboard.
 const others = id => S.agents.filter(a => a.id !== id);
 const pickBot = (skip, run) => others(skip).slice(0, 12).map(a => ({ label: a.name, face: a.room || a.avatarUrl ? '' : blob(a), icon: 'chat', run: () => run(a) }));
 const quoteTo = async (a, who, text) => {
-  const flat = String(text).replace(/\s+/g, ' ').trim();
-  await openAgent(a.id);
-  pending = pending.filter(p => !p.quote);
-  pending.unshift({ quote: { who, text: flat.length > 1200 ? flat.slice(0, 1197).trimEnd() + '…' : flat } });
-  drawChips(); renderComposer(); $('input').focus();
+  if (cur !== a.id || view !== 'chat') await openAgent(a.id);
+  addQuote(who, text, 1200);
 };
 const write = text => { $('input').value = text; grow(); renderComposer(); $('input').focus(); };
 const remember = text => ask('remember', { agentId: cur, text }, r => r.text);
@@ -26,6 +23,7 @@ function fileMenu(path, el) {
   const name = path.split('/').filter(Boolean).pop() || path, shown = el.closest('[data-look],img.img');
   return { title: name, items: [
     shown ? { label: 'Look closer', icon: 'search', run: () => shown.click() } : null,
+    shown && !byId(cur)?.room && shown.dataset.kind !== 'video' && /\.(png|jpe?g|webp|gif)$/i.test(name) ? { label: 'Mark it up', icon: 'edit', run: () => BrokMarkup.open(fileUrl(path), name) } : null,
     { label: 'Open', icon: 'open', run: () => api('reveal', { path, agentId: cur, open: true }) },
     { label: 'Show in Finder', icon: 'folder', run: () => api('reveal', { path, agentId: cur }) },
     { label: 'Give it to a Bot', icon: 'chat', sub: () => pickBot('', async a => { await openAgent(a.id); pending.push({ path, name }); drawChips(); renderComposer(); $('input').focus(); }) },
@@ -51,6 +49,7 @@ function messageMenu(r) {
     { label: 'Remember this', icon: 'pin', run: remember(text) },
     { label: 'Send to another Bot', icon: 'chat', sub: () => pickBot(cur, a => quoteTo(a, who, text)) },
     { label: 'Make it a task', icon: 'tick', run: asTask(text) },
+    byId(cur)?.room ? null : { label: 'Make it a post for X', icon: 'edit', run: () => BrokX.make(r.id, '') },
   ] };
 }
 function pickedMenu(text) {
@@ -74,15 +73,50 @@ function botMenu(a, x, y) {
     { label: 'Open the room', icon: 'chat', run: () => openAgent(a.id) },
     { label: 'About', icon: 'info', run: () => there(() => openSide('info')) },
     { label: 'New conversation', icon: 'fresh', risky: true, run: freshChat(a.id) },
+    { label: 'Delete room and its chat', icon: 'trash', risky: true, run: () => dropBot(a) },
   ] };
   return { title: busy ? `${a.name} is working` : a.paused ? `${a.name} is paused` : a.name, items: [
     a.avatarUrl ? null : { label: 'Change its look', icon: 'edit', run: () => editLook(a) },
     { label: busy ? 'Watch what it is doing' : 'Open computer', icon: 'screen', run: () => there(() => openSide('computer')) },
     busy ? { label: 'Stop the job', icon: 'stop', risky: true, run: ask('interrupt', { agentId: a.id }, 'Stopped') } : { label: 'Run a routine now', icon: 'play', run: () => runRoutine(a, x, y) },
     main ? null : a.paused ? { label: 'Resume', icon: 'play', run: ask('bot-pause', { id: a.id, paused: false }, `${a.name} is back on`) } : { label: 'Pause', icon: 'pause', risky: busy, run: ask('bot-pause', { id: a.id, paused: true }, `${a.name} is paused`) },
+    main ? null : a.hidden ? { label: 'Show in the list again', icon: 'hide', run: () => hideBot(a, false) } : { label: 'Hide', icon: 'hide', run: () => hideBot(a, true) },
+    main ? null : { label: `Share ${a.name}`, icon: 'open', run: () => openPage('share', { id: a.id }) },
     { label: 'New conversation', icon: 'fresh', risky: true, run: freshChat(a.id) },
     { label: `About ${a.name}`, icon: 'info', run: () => there(() => openSide('info')) },
+    main ? null : { label: 'Delete Bot and its chat', icon: 'trash', risky: true, run: () => dropBot(a) },
   ] };
+}
+async function dropBot(a) {
+  if (isLive(a.id)) await api('interrupt', { agentId: a.id }).catch(() => {});
+  await api('bot-delete', { id: a.id }); if (cur === a.id) closeSide();
+  await BrokMore.gone(document.querySelector(`#listIn > [data-agent="${CSS.escape(a.id)}"]`));
+  toast(`${a.name} is deleted`); await refresh(); if (cur === a.id) openAgent(S.main);
+}
+const settle = (op, name, what, load) => async () => { await api(op, { id: name }); toast(what); await BrokSettings.load(load); };
+function settingsMenu(t) {
+  const D = BrokSettings.D, rule = t.closest('.rlw'), login = t.closest('.sgr'), app = t.closest('.apr[data-k^="ap-"]'), file = t.closest('.gfr');
+  if (rule) { const r = D.rules?.rules.find(x => x.id === rule.dataset.k); return r && { title: r.does, items: [{ label: 'Delete rule', icon: 'trash', risky: true, run: () => rule.querySelector('[data-do=ruleGone]')?.click() }] }; }
+  if (login) { const l = D.signins?.logins.find(x => x.id === login.dataset.k); return l && { title: l.name, items: [{ label: 'Delete login', icon: 'trash', risky: true, run: settle('signin-remove', l.id, 'Login deleted', 'signins') }] }; }
+  if (app) { const a = D.apps?.apps.find(x => 'ap-' + x.id === app.dataset.k); return a?.state === 'in' ? { title: a.name, items: [{ label: `Disconnect ${a.name}`, icon: 'trash', risky: true, run: settle('app-remove', a.id, `${a.name} is disconnected`, 'apps') }] } : null; }
+  const drop = t.closest('tr[data-k]')?.querySelector('[data-do=manage]') && t.closest('tr[data-k]'), acct = t.closest('.rw[data-k]')?.querySelector('[data-do=dropAcct]');
+  if (drop) { const name = drop.querySelector('th b').textContent; return { title: name, items: [{ label: `Remove the ${name} key`, icon: 'trash', risky: true, run: async () => { await api('key-remove', { id: drop.dataset.k }); toast('Key removed'); BrokSettings.load('media'); await BrokSettings.load('keys'); } }] }; }
+  if (acct) return { title: acct.closest('.rw').querySelector('b').textContent, items: [{ label: 'Sign out and remove', icon: 'trash', risky: true, run: async () => { await post('/brok/accounts/remove', { id: acct.dataset.v }); toast('Account removed'); await BrokSettings.load('accounts'); } }] };
+  return file && { title: 'Google file', items: [{ label: 'Take it away from your Bots', icon: 'trash', risky: true, run: settle('gfiles-remove', file.dataset.k, 'Your Bots can no longer use it', 'gfiles') }] };
+}
+function sideMenu(t) {
+  const note = t.closest('.bg-item')?.querySelector('[data-act=bg-remove]'), see = t.closest('.line.skill')?.querySelector('[data-skill]'), agentId = cur;
+  if (note) return { title: 'Background', items: [{ label: 'Delete', icon: 'trash', risky: true, run: () => note.click() }] };
+  return see && { title: see.closest('.line').querySelector('b').textContent, items: [
+    { label: 'Open', icon: 'open', run: () => BrokSkill.open({ agentId, id: see.dataset.skill }) },
+    { label: 'Delete skill', icon: 'trash', risky: true, run: async () => { await api('skill-remove', { agentId, id: see.dataset.skill }); await BrokMore.gone(see.closest('.line')); toast('Skill deleted'); } },
+  ] };
+}
+const LISTS = [['.meet .rw[data-k]', () => BrokMeet], ['.wt .rt[data-k^="r-"]', () => BrokRoutines], ['.wt .wi', () => BrokWatch], ['.tk .tbody .trow[data-id]:not(.plain)', () => BrokTasks], ['.pgl .pgi', () => BrokPages], ['.lbi[data-lib]', () => BrokLibrary]];
+function rowMenu(t, x, y) {
+  for (const [q, who] of LISTS) { const el = t.closest(q); if (el) return who().menuOf(el); }
+  const id = t.closest('#list [data-agent]')?.dataset.agent;
+  return id && byId(id) ? botMenu(byId(id), x, y) : null;
 }
 function chatMenu() {
   return { title: 'This chat', items: [
@@ -104,10 +138,11 @@ function boxMenu(box) {
 
 function menuFor(t, x, y) {
   const box = t.closest('textarea,input[type=text],input:not([type])'); if (box) return boxMenu(box);
+  const lib = t.closest('[data-lib]'); if (lib) return BrokLibrary.menuOf(lib);
   const path = pathOf(t); if (path) return fileMenu(path, t);
+  const item = rowMenu(t, x, y) || settingsMenu(t) || sideMenu(t); if (item) return item;
   const words = String(getSelection() || '').trim();
   if (words && t.closest('#rows') && getSelection().containsNode(t, true)) return pickedMenu(words);
-  const id = t.closest('#list [data-agent]')?.dataset.agent; if (id && byId(id)) return botMenu(byId(id), x, y);
   if (t.closest('#identBtn') && byId(cur)) return botMenu(byId(cur), x, y);
   if (view !== 'chat' || !t.closest('#chat')) return null;
   let top = t; while (top && top.parentElement?.id !== 'rows') top = top.parentElement;
@@ -122,4 +157,5 @@ addEventListener('contextmenu', e => {
   e.preventDefault(); closeMenu();
   window.CtxMenu.open({ x, y, ...menu, onError: fail });
 });
+BrokMore.watch({ rows: [...LISTS.map(l => l[0]), '#list [data-agent]'].join(','), menu: rowMenu, fail });
 })();

@@ -45,11 +45,12 @@ export function isDue(agent) {
   return (agent.contextTokens || 0) > LIMIT_TOKENS && now() - (agent.handoverTriedAt || 0) > RETRY_MS;
 }
 
-export function recentMessages(agentId) {
+export function recentMessages(agentId, { files = true } = {}) {
   return (db.transcripts[agentId] ?? [])
-    .filter(r => r.kind === 'message' && r.body.content?.trim())
+    .filter(r => (r.kind === 'message' && r.body.content?.trim()) || (files && r.kind === 'user-attachment' && r.body.file_path))
     .slice(-RECENT_MESSAGES)
-    .map(r => ({ from: r.body.role === 'user' ? 'User' : 'You', at: r.body.timestampMs, text: r.body.content.trim().slice(0, RECENT_CHARS) }));
+    .map(r => (r.kind === 'message' ? { from: r.body.role === 'user' ? 'User' : 'You', at: r.body.timestampMs, text: r.body.content.trim().slice(0, RECENT_CHARS) }
+      : { from: 'User', at: r.body.timestampMs, text: `(attached ${r.body.folder ? 'folder' : 'file'}: ${r.body.file_path})` }));
 }
 
 export function complete(agent, note, recent) {

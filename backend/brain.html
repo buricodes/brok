@@ -231,11 +231,16 @@ function showCard(n) {
   const when = n.at ? new Date(n.at).toLocaleString('en-GB', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }) : '';
   const detail = n.type === 'bot' ? (n.purpose || 'Bot') + (running.has(n.id) ? '\nWorking right now.' : '') : n.detail || '';
   card.innerHTML = `<div class="k">${KIND[n.type] || ''}${when ? ' · ' + when : ''} · ${links} link${links === 1 ? '' : 's'}</div><b>${esc(n.name)}</b><div class="d">${esc(detail)}</div>`;
+  if (n.type === 'memory') {
+    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Forget this' }); b.style.marginTop = '10px';
+    b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Click again to be sure'; return; } b.disabled = true; const r = await fetch('/brok/memory', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: n.id, forget: true }) }).then(x => x.json()).catch(() => ({})); if (r.ok) showCard(null); else { b.disabled = false; b.textContent = 'That did not work. Try again'; } };
+    card.append(b);
+  }
   card.style.display = 'block';
 }
 
 let drag = null;
-cv.addEventListener('pointerdown', e => { const n = pickAt(e.clientX, e.clientY); drag = { node:n, x:e.clientX, y:e.clientY, moved:false }; cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); });
+cv.addEventListener('pointerdown', e => { if (e.button) return; const n = pickAt(e.clientX, e.clientY); drag = { node:n, x:e.clientX, y:e.clientY, moved:false }; cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); });
 cv.addEventListener('pointermove', e => {
   if (drag) {
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
@@ -250,6 +255,7 @@ cv.addEventListener('pointerup', e => {
   drag = null; cv.classList.remove('drag');
 });
 cv.addEventListener('pointerleave', () => { hover = null; });
+cv.addEventListener('contextmenu', e => { e.preventDefault(); drag = null; cv.classList.remove('drag'); const n = pickAt(e.clientX, e.clientY); if (n && n.type !== 'bot') { if (voice) cancelVoice(); showCard(n); } });
 cv.addEventListener('wheel', e => {
   e.preventDefault();
   const [wx, wy] = toWorld(e.clientX, e.clientY), z = Math.min(4, Math.max(.3, cam.z * Math.exp(-e.deltaY * .0015)));

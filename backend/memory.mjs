@@ -30,6 +30,12 @@ export function resolve(id, keep) {
   return true;
 }
 
+export function forget(id) {
+  const n = db.memories.length; db.memories = db.memories.filter((m) => m.id !== id);
+  if (db.memories.length === n) return false;
+  save(); refresh(); return true;
+}
+
 export const pendingItems = () => db.memories.filter((m) => m.status === 'proposed').map((m) => ({
   id: m.id, kind: 'memory', botName: db.agents[m.agentId]?.name || 'Brok', botId: m.agentId, summary: m.text, ts: m.createdAt,
 }));

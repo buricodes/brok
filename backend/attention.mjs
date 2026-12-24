@@ -12,7 +12,11 @@ export function pushAlert(a = {}) {
 }
 export function recentAlerts(after) { const t = Number(after) || 0; return alerts.filter(a => a.ts > t); }
 
+const needing = [];
+export const onNeed = fn => needing.push(fn);
+export const needs = botId => { if (botId) for (const fn of needing) fn(botId); };
 export function addPending(p = {}) {
+  needs(p.botId);
   const id = p.id || 'pend_' + (++n);
   pending.set(id, { kind: 'question', botName: 'Brok', summary: '', requestId: '', botId: '', ts: Date.now(), ...p, id });
   return id;

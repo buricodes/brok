@@ -47,7 +47,7 @@ async function brokRoute(req, res, p, body) {
   const input = isPost ? JSON.parse(body.toString() || '{}') : {};
   try {
     if (p === '/brok/app' || p.startsWith('/brok/app/') || (p !== '/brok/dropdown.js' && /^\/brok\/[a-z]+\.(js|css)$/.test(p))) return (await import('./webapp.mjs')).route(req, res, p, input, isPost);
-    if (p === '/brok/apps/back' && req.method === 'GET') { const r = await (await import('./apps.mjs')).landing(new URL(req.url, 'http://x').searchParams); res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'" }); return res.end(fs.readFileSync(new URL('./appback.html', import.meta.url), 'utf8').replace('%STATE%', r.ok ? 'yes' : 'no').replaceAll('%TITLE%', plainText(r.title)).replace('%TEXT%', plainText(r.text))); }
+    if ((p === '/brok/apps/back' || p === '/brok/google/back') && req.method === 'GET') { const r = await (await import(p === '/brok/google/back' ? './gfiles.mjs' : './apps.mjs')).landing(new URL(req.url, 'http://x').searchParams); res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'" }); return res.end(fs.readFileSync(new URL('./appback.html', import.meta.url), 'utf8').replace('%STATE%', r.ok ? 'yes' : 'no').replaceAll('%TITLE%', plainText(r.title)).replace('%TEXT%', plainText(r.text))); }
     if (p === '/brok/status') return json({ ...C.status(), box: await (await import('./box.mjs')).info() });
     if (p === '/brok/setup') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return res.end(fs.readFileSync(new URL('./setup.html', import.meta.url))); }
     if (p === '/brok/dropdown.js') { res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' }); return res.end(fs.readFileSync(new URL('./dropdown.js', import.meta.url))); }
@@ -62,7 +62,7 @@ async function brokRoute(req, res, p, body) {
       const BX = await import('./box.mjs');
       return json({ box: BX.budget(), defaultModel: C.get().botModel || '', main: db.settings.mainAgentId, accounts: await AC.choices(), pausedAll: CTL.pausedAll(), caps: CTL.caps(),
         bots: Object.values(db.agents).filter(a => a.kind !== 2).map(a => ({ id: a.id, name: a.name, purpose: a.purpose || '', color: a.faceColor || a.avatarColor || '', shape: a.avatarShape || '', model: a.model || '', account: a.account || '', access: a.access || '', notify: a.notify || 'all',
-          paused: CTL.pausedIds().includes(a.id), cap: CTL.caps().bots[a.id] || { day: 0, month: 0 }, spent: CTL.botSpent(a.id), blockedTools: a.blockedTools || [], logins: a.privateLogins ? 'private' : 'shared', reach: a.reachRules || '' })) }); }
+          paused: CTL.pausedIds().includes(a.id), cap: CTL.caps().bots[a.id] || { day: 0, month: 0 }, spent: CTL.botSpent(a.id), blockedTools: a.blockedTools || [], logins: a.privateLogins ? 'private' : 'shared', posting: a.xPosting === undefined ? null : a.xPosting ? 'on' : 'off', reach: a.reachRules || '', again: a.askAgain || 'once' })) }); }
     if (p === '/brok/plugins') { const PL = await import('./plugins.mjs'); const GW = await import('./gateway.mjs'); const { db } = await import('./store.mjs');
       const L = PL.launchers();
       return json({ servers: PL.list(), keys: GW.keyState(), bots: Object.values(db.agents).filter(a => a.kind !== 2).map(a => ({ id: a.id, name: a.name })), cli: L.cli, mcp: L.mcp, onPath: L.onPath }); }
@@ -152,6 +152,7 @@ async function brokRoute(req, res, p, body) {
       if (input.paused !== undefined) { const CTL = await import('./control.mjs'); if (a.id === db.settings.mainAgentId) return json({ error: 'Brok stays on so you can talk to it' }, 400); input.paused ? CTL.pause(a.id) : CTL.resume(a.id); }
       if (input.capDay !== undefined || input.capMonth !== undefined) (await import('./control.mjs')).setBotCap(a.id, { day: input.capDay, month: input.capMonth });
       if (input.blockedTools !== undefined) (await import('./plugins.mjs')).setBlocked(a.id, input.blockedTools);
+      if (['once', 'daily', 'never'].includes(input.again)) a.askAgain = input.again === 'once' ? undefined : input.again;
       if (typeof input.reach === 'string') a.reachRules = input.reach.trim().slice(0, 1200) || undefined;
       if (input.logins !== undefined) { if (!['shared', 'private'].includes(input.logins)) return json({ error: 'Unknown setting' }, 400); a.privateLogins = input.logins === 'private' || undefined; if (!a.privateLogins) (await import('./box.mjs')).syncLogins().catch(() => {}); }
       a.updatedAtMs = Date.now(); save(); return json({ ok: true }); }
@@ -182,7 +183,7 @@ async function brokRoute(req, res, p, body) {
       return json({ error: 'unknown' }, 404); }
     if (p === '/brok/card/state') return json({ ok: MAC.cardState(input || {}) });
     if (p === '/brok/ideas/now') return json(await (await import('./ideas.mjs')).make());
-    if (p === '/brok/memory') return json({ ok: (await import('./memory.mjs')).resolve(input.id, !!input.keep) });
+    if (p === '/brok/memory') { const MEM = await import('./memory.mjs'); return json({ ok: input.forget ? MEM.forget(input.id) : MEM.resolve(input.id, !!input.keep) }); }
     if (p === '/brok/approve') return json({ ok: (await import('./approvals.mjs')).resolve(input.requestId, Number(input.resolution) || 1) });
     if (p === '/brok/models') {
       const key = input.key || (input.provider === C.get().apiProvider ? C.get().apiKey : '');
@@ -215,7 +216,7 @@ async function brokRoute(req, res, p, body) {
 
 function onRequest(req, res) {
   if (!G.allowed(req, { openFiles: req.url.startsWith('/files/') })) return G.deny(res);
-  if (MAC.progress() && G.fromBrowser(req) && !req.url.startsWith('/brok/apps/back?')) return G.deny(res);
+  if (MAC.progress() && G.fromBrowser(req) && !/^\/brok\/(apps|google)\/back\?/.test(req.url)) return G.deny(res);
   if (COMPAT?.early(req, res)) return;
   const chunks = []; req.on('data', c => chunks.push(c)); req.on('end', async () => {
     const body = Buffer.concat(chunks);

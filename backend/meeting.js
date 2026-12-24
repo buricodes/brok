@@ -73,8 +73,8 @@ window.BrokMeet = (() => {
   }
   function notesHtml() {
     const m = s.notes, writing = m.state === 'writing', L = m.lines, len = Math.max(m.secs, 1), pos = s.at ?? 0;
-    const legend = m.missing ? 'Brok lost the line for part of this meeting, so some words are missing here. The recording has all of it.' : writing ? 'These are your own words. Brok is adding the rest.' : m.error || `${m.mine.length ? 'White is what you wrote. Grey is what Brok added. ' : ''}${m.audio ? 'Press a time to hear it.' : L.length ? 'Press a time to read what was said.' : ''}`;
-    return `<div class="mlv two${s.fresh ? ' fr' : ''}" data-k="notes"><div class="mlh"><button type="button" class="lnk" data-do="home">All meetings</button><span class="g"></span>${writing ? '<span class="pk w" role="status">Brok is <span class="sf1" style="font-size:16px">writing</span> your notes</span>' : ''}${m.state === 'failed' && !/heard/.test(m.error) ? button('again', 'Try again') : ''}${m.missing && m.state === 'done' ? button('again', 'Write down the rest') : ''}${m.notes ? `${button('copy', s.copied ? 'Copied' : 'Copy')}${button('draft', 'Draft a follow up', { cls: 'pri', more: ` aria-expanded="${!!s.mail}"` })}` : ''}</div>
+    const legend = m.missing ? 'Brok lost the line for part of this meeting, so some words are missing here. The recording has all of it.' : writing ? 'These are your own words. Brok is adding the rest.' : m.fault || `${m.mine.length ? 'White is what you wrote. Grey is what Brok added. ' : ''}${m.audio ? 'Press a time to hear it.' : L.length ? 'Press a time to read what was said.' : ''}`;
+    return `<div class="mlv two${s.fresh ? ' fr' : ''}" data-k="notes"><div class="mlh"><button type="button" class="lnk" data-do="home">All meetings</button><span class="g"></span>${writing ? '<span class="pk w" role="status">Brok is <span class="sf1" style="font-size:16px">writing</span> your notes</span>' : ''}${m.state === 'failed' && !/heard/.test(m.fault) ? button('again', 'Try again') : ''}${m.missing && m.state === 'done' ? button('again', 'Write down the rest') : ''}${m.notes ? `${button('copy', s.copied ? 'Copied' : 'Copy')}${button('draft', 'Draft a follow up', { cls: 'pri', more: ` aria-expanded="${!!s.mail}"` })}` : ''}</div>
       <div class="mtwo wide"><section aria-label="Notes" class="mnotes"><input class="mtitle big" id="ntitle" value="${esc(m.title === 'Meeting' && writing ? '' : m.title)}" placeholder="Meeting" aria-label="Name of this meeting" data-ch="rename" autocomplete="off"><p class="dim num" style="margin-top:4px">${day(m.at)}, ${hour(m.at)}, ${long(m.secs)}${esc(others(m))}</p>
       ${fold(!!s.mail, mailHtml(m))}<div class="mleg"><p class="dim">${esc(legend)}</p>${m.notes && m.mine.length ? seg('only', [['full', 'Full notes'], ['mine', 'Only mine']], s.only, 'Show') : ''}</div>${rowsHtml(m)}
       ${writing ? '' : `<div class="mend">${m.audio ? button('dropAudio', s.sure === 'audio' ? 'Delete the recording' : 'Delete recording', { cls: s.sure === 'audio' ? 'red' : 'no' }) : ''}${button('remove', s.sure === 'all' ? 'Delete notes, words and recording' : 'Delete meeting', { cls: s.sure === 'all' ? 'red' : 'no' })}</div>`}</section>
@@ -209,5 +209,16 @@ window.BrokMeet = (() => {
   }
   setInterval(() => { if (!s.live) return; const t = clock(secsNow()); for (const id of ['mclock', 'mside']) { const el = document.getElementById(id); if (el && el.textContent !== t) el.textContent = t; } }, 500);
   const badge = () => (s.live ? `<span class="mside num"><i class="mrec${s.live.paused ? ' off' : ''}"></i><span id="mside">${clock(secsNow())}</span></span>` : '');
-  return { open, news, badge, boot: () => api('meet-home').then(h => { if (h.live) { adopt(h.live); s.lines = h.live.lines; renderList(); } }).catch(() => {}) };
+  function menuOf(el) {
+    const m = el.dataset.do === 'open' && s.home?.list.find(x => x.id === el.dataset.v), t = !m && s.home?.todo.find(x => `${x.meet}:${x.id}` === el.dataset.k);
+    if (t) return { title: t.task, items: [
+      { label: 'Open the meeting', icon: 'open', run: () => show(t.meet) },
+      { label: 'Take it off the list', icon: 'trash', risky: true, run: async () => { await api('meet-done', { id: t.meet, todo: t.id, done: true }); await BrokMore.gone(el); await loadHome(); BrokMore.back(el); } },
+    ] };
+    return m && { title: m.title, items: [
+      { label: 'Open', icon: 'open', run: () => show(m.id) },
+      { label: 'Delete meeting', icon: 'trash', risky: true, off: m.state === 'writing', run: async () => { await api('meet-delete', { id: m.id }); await BrokMore.gone(el); toast('Meeting deleted'); await loadHome(); BrokMore.back(el); } },
+    ] };
+  }
+  return { open, news, badge, menuOf, boot: () => api('meet-home').then(h => { if (h.live) { adopt(h.live); s.lines = h.live.lines; renderList(); } }).catch(() => {}) };
 })();

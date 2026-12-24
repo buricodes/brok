@@ -4,7 +4,7 @@ import path from 'node:path';
 import * as P from './platform.mjs';
 
 const TOKEN_FILE = path.join(P.DATA, 'mascot.token');
-const BASE = 'http://127.0.0.1:8798';
+const BASE = process.env.BROK_NOTCH_URL || 'http://127.0.0.1:8798';
 
 export async function mascotGet(route, { forbidden, timeoutMs = 15000, method = 'GET', json } = {}) {
   let token = '';
@@ -14,7 +14,7 @@ export async function mascotGet(route, { forbidden, timeoutMs = 15000, method = 
   const headers = { authorization: `Bearer ${token}`, ...(json ? { 'content-type': 'application/json' } : {}) };
   const r = await fetch(BASE + route, { method, headers, body: json ? JSON.stringify(json) : undefined, signal: AbortSignal.timeout(timeoutMs) }).catch(() => { throw down(); });
   if (r.status === 403) throw new Error(forbidden || 'Permission is missing on the Mac.');
-  if (!r.ok) throw new Error(`The notch app could not do that (${r.status}).`);
+  if (!r.ok) throw new Error((await r.json().catch(() => null))?.error || `The notch app could not do that (${r.status}).`);
   return r;
 }
 

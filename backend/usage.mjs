@@ -110,6 +110,12 @@ export function backfill() {
   return n;
 }
 
+export function runCost(agentId, run) {
+  if (!run.finishedAt) return 0;
+  const row = (db.usage ?? []).findLast(u => u.agentId === agentId && u.source === 'automation' && Math.abs(u.at - run.finishedAt) < 20_000);
+  return row?.costUsd || 0;
+}
+
 export function summary(days = 30) {
   const end = dayKey(now()) + DAY, start = end - days * DAY, out = new Map();
   for (let d = start; d < end; d += DAY) out.set(d, { day: d, bots: {}, botRuns: {}, sources: {}, runs: 0, tokens: 0 });

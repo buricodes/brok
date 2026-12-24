@@ -77,6 +77,8 @@ button { font:inherit; color:inherit; border:0; background:none; cursor:pointer;
   <section class="detail" id="detail"></section>
 </div>
 <script src="/brok/faces.js"></script>
+<script src="/brok/ctxmenu.js"></script>
+<script src="/brok/more.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -88,7 +90,7 @@ const FILTERS = [['all', 'Inbox'], ['feed', 'Feed'], ['unread', 'Unread'], ['nee
 const ICON = {
   unread: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/></svg>',
   read: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 4l9 6v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="m3.5 10.5 8.5 6 8.5-6"/></svg>',
-  archive: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></svg>',
+  archive: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.300 11v5M13.700 11v5"/></svg>',
   close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
 };
@@ -175,7 +177,7 @@ function renderDetail() {
     : itemActs(i, name);
   el.innerHTML = `<div class="dv fade">
     <div class="dh"><span class="fc">${faceOf(i.botId)}</span><span class="who"><b>${name}</b><small>${full(i.at)}</small></span>
-      ${n ? '' : `<span class="icons"><button class="ib" data-toggle title="${i.read ? 'Mark unread (U)' : 'Mark read (U)'}">${i.read ? ICON.unread : ICON.read}</button><button class="ib" data-archive title="Archive (E)">${ICON.archive}</button></span>`}<button class="ib" data-close title="Close (Esc)">${ICON.close}</button></div>
+      ${n ? '' : `<span class="icons"><button class="ib" data-toggle title="${i.read ? 'Mark unread (U)' : 'Mark read (U)'}">${i.read ? ICON.unread : ICON.read}</button><button class="ib" data-archive title="Delete (E)" aria-label="Delete">${ICON.archive}</button></span>`}<button class="ib" data-close title="Close (Esc)">${ICON.close}</button></div>
     <h2>${esc(n ? (KIND[n.kind] || 'Waiting on you') : i.title || (i.section === 'errors' ? 'Something went wrong' : 'Update'))}</h2>
     <div class="tags">${tagsFor(i)}</div>
     <div class="body">${md(i.message)}</div>
@@ -235,6 +237,20 @@ document.addEventListener('click', async e => {
   if (t.dataset.res) { t.disabled = true; await rpc('BotService/ResolveAutoReviewApproval', { requestId: i.need.requestId, groupRequestIds: [], resolution: +t.dataset.res }); sel = null; return load(); }
   if (t.dataset.mem) { await post('/brok/memory', { id: i.need.id, keep: t.dataset.mem === '1' }); sel = null; return load(); }
 });
+function menuOf(el) {
+  const i = all().find(x => x.id === el.dataset.id); if (!i) return null;
+  const chat = { label: `Open ${i.botName}'s chat`, icon: 'chat', run: () => parent.postMessage({ brok: 'open-agent', id: i.botId }, location.origin) };
+  const title = i.title || i.message?.split('\n')[0].slice(0, 60) || i.botName;
+  if (i.need) return { title, items: [{ label: 'Open', icon: 'open', run: () => pick(i.id) }, chat] };
+  return { title, items: [
+    { label: 'Open', icon: 'open', run: () => pick(i.id) },
+    { label: i.read ? 'Mark unread' : 'Mark read', icon: 'tick', run: async () => { i.read = !i.read; await post('/brok/inbox/read', { id: i.id, unread: !i.read }); render(); } },
+    chat,
+    { label: 'Delete', icon: 'trash', risky: true, run: async () => { const was = sel; await post('/brok/inbox/remove', { id: i.id }); await BrokMore.gone(el); data.items = data.items.filter(x => x.id !== i.id); if (was === i.id) sel = null; render(); } },
+  ] };
+}
+addEventListener('contextmenu', e => { const el = e.target.closest?.('.row[data-id]'), m = el && menuOf(el); if (!m) return; e.preventDefault(); CtxMenu.open({ x: e.clientX, y: e.clientY, ...m }); });
+BrokMore.watch({ rows: '.row[data-id]', menu: menuOf });
 $('q').addEventListener('input', e => { query = e.target.value; renderRows(); });
 addEventListener('keydown', e => {
   if (e.target.closest('input,textarea')) { if (e.key === 'Escape') e.target.blur(); return; }

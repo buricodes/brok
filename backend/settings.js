@@ -7,20 +7,23 @@ window.BrokSettings = (() => {
     ['keys', 'Accounts and keys', '', 'M11 12l8-8M16 7l3 3M12 15a4 4 0 1 1-8 0 4 4 0 0 1 8 0z'],
     ['usage', 'Usage', '', 'M4 19V11M10 19V5M16 19v-6M22 19H2'],
     ['bots', 'Bots', 'Your Bots', 'M5 9a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM10 11v2M14 11v2'],
+    ['rules', 'Your rules', '', 'M9 4h6l-1 6 3 3v2H7v-2l3-3zM12 15v5'],
     ['voice', 'Voice', '', 'M12 3v11M8 7v4M16 7v4M4 9v1M20 9v1M12 18v3'],
     ['plugins', 'Apps', '', 'M9 3v5M15 3v5M7 8h10v3a5 5 0 0 1-10 0zM12 16v5'],
+    ['logins', 'Logins', '', 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3M12 15v2'],
+    ['google', 'Google files', '', 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5'],
     ['mac', 'This Mac', 'This computer', 'M4 5h16v11H4zM9 20h6M12 16v4'],
     ['backup', 'Backup', '', 'M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6zM9 12l2 2 4-4'],
   ];
-  const FIND = [['Your name', 'general'], ['Spelling', 'general'], ['Send with command and return', 'general'], ['Updates and version', 'general'], ['Let Brok get to know you', 'general'], ['Getting started and set up', 'general'], ['Notes and Obsidian', 'general'],
+  const FIND = [['Your name', 'general'], ['Spelling', 'general'], ['Send with command and return', 'general'], ['Preview of links', 'general'], ['Updates and version', 'general'], ['Let Brok get to know you', 'general'], ['Getting started and set up', 'general'], ['Notes and Obsidian', 'general'],
     ['Model for a Bot', 'models'], ['Model for routines', 'models'], ['Ollama', 'models'], ['Download an open model', 'models'], ['LM Studio address', 'models'], ['When the plan runs out', 'models'],
-    ['Deepgram key', 'keys'], ['Gemini key', 'keys'], ['OpenAI key', 'keys'], ['Claude account', 'keys'], ['Pictures and video', 'keys'], ['Weekly limit', 'usage'], ['Spending limits', 'usage'], ['Usage by Bot', 'usage'],
-    ['Notifications', 'bots'], ['Approvals', 'bots'], ['Pause a Bot', 'bots'], ['Blocked tools', 'bots'], ['Shared logins', 'bots'], ['Microphone', 'voice'], ['Speaker', 'voice'], ['Test your voice', 'voice'], ['Background noise', 'voice'], ["Brok's voice", 'voice'], ['Dictation style', 'voice'], ['Sounds', 'voice'],
+    ['Deepgram key', 'keys'], ['Gemini key', 'keys'], ['OpenAI key', 'keys'], ['Claude account', 'keys'], ['Pictures and video', 'keys'], ['Weekly limit', 'usage'], ['Spending limits', 'usage'], ['Usage by Bot', 'usage'], ['Ways to save', 'usage'], ['What a Bot may do in an app', 'plugins'], ['Passwords for your Bots', 'logins'], ['Sign in to websites', 'logins'], ['Google Sheets, Docs and Slides', 'google'], ['Two accounts for one app', 'plugins'],
+    ['Notifications', 'bots'], ['Approvals', 'bots'], ['Pause a Bot', 'bots'], ['Rules for your Bots', 'rules'], ['What Bots may do without asking', 'rules'], ['Always allowed', 'rules'], ['Blocked tools', 'bots'], ['Shared logins', 'bots'], ['Microphone', 'voice'], ['Speaker', 'voice'], ['Test your voice', 'voice'], ['Background noise', 'voice'], ["Brok's voice", 'voice'], ['Dictation style', 'voice'], ['Sounds', 'voice'],
     ['Permissions', 'mac'], ['Screen recording', 'mac'], ['Bot computers', 'mac'], ['Bots at the same time', 'mac'], ['Speed on this Mac', 'mac'], ['Rules for using my Mac', 'mac'], ['Restore a backup', 'backup'], ['Move in from ChatGPT', 'backup'], ['Connect an app', 'plugins'], ['Notion, Linear, Stripe, Jira', 'plugins'], ['Slack, Gmail and Google Sheets', 'plugins'], ['Plugins and MCP servers', 'plugins'], ['Bot API and team key', 'plugins'], ['Share my team', 'plugins']];
   const OLD = { '/brok/setup': 'models', '/brok/setup?view=accounts': 'keys', '/brok/bots-page': 'bots', '/brok/usage-page': 'usage', '/brok/backup-page': 'backup', '/brok/plugins-page': 'plugins', '/brok/media-page': 'keys', '/brok/permissions-page': 'mac' };
   const SRC = {
-    models: () => api('models'), keys: () => api('keys').then(r => r.keys), accounts: () => get('/brok/accounts'), meters: () => get('/brok/accounts-usage'), week: () => api('usage-week'), paid: () => api('usage-paid'),
-    usage: () => get('/brok/usage-data?days=90'), bots: () => get('/brok/bots'), plugins: () => get('/brok/plugins'), apps: () => api('apps'), perms: () => get('/brok/permissions'), backups: () => get('/brok/backups'), status: () => get('/brok/status'),
+    rules: () => api('rules'), models: () => api('models'), keys: () => api('keys').then(r => r.keys), accounts: () => get('/brok/accounts'), meters: () => get('/brok/accounts-usage'), week: () => api('usage-week'), paid: () => api('usage-paid'),
+    usage: () => get('/brok/usage-data?days=90'), savings: () => api('savings'), bots: () => get('/brok/bots'), blocked: () => api('blocked-sites').then(r => r.sites), plugins: () => get('/brok/plugins'), apps: () => api('apps'), signins: () => api('signins'), gfiles: () => api('gfiles'), perms: () => get('/brok/permissions'), backups: () => get('/brok/backups'), status: () => get('/brok/status'),
     media: () => get('/brok/media'), prefs: () => api('prefs'), voices: () => post('/brok/voice-check', {}).then(r => { if (!r.voices) throw new Error(r.error || 'The voices could not be loaded. Check your Deepgram key.'); return r.voices; }), upd: () => get('/brok/update'),
   };
   const NEAR_LIMIT = 80;
@@ -56,7 +59,7 @@ window.BrokSettings = (() => {
     if (!root?.isConnected) return;
     paint(root.querySelector('.navbox'), navHtml());
     const p = PAGES[st.page];
-    paint(body, `<div class="fade" data-k="${st.page}">${head(p.title(), p.sub)}${p.html()}</div>`);
+    paint(body, `<div class="fade" data-k="${st.page}">${p.bare?.() ? '' : head(p.title(), p.sub)}${p.html()}</div>`);
     p.after?.(body);
   }
   const settle = () => { if (document.activeElement?.matches('input, textarea, select')) document.activeElement.blur(); };
@@ -108,5 +111,6 @@ window.BrokSettings = (() => {
   });
   const page = (id, def) => { PAGES[id] = { needs: [], sub: '', ...def, title: typeof def.title === 'function' ? def.title : () => def.title || navName(id) }; Object.assign(DO, def.does); };
   const draft = (id, fallback = '') => esc(st.drafts[id] ?? fallback);
-  return { open, leave, page, load, draw, go, D, st, problem, draft, navName, calm, at: id => !!root && st.page === id };
+  const places = () => FIND.map(([t, id]) => [t, id, navName(id)]);
+  return { places, open, leave, page, load, draw, go, D, st, problem, draft, navName, calm, at: id => !!root && st.page === id };
 })();

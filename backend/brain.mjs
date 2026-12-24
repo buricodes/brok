@@ -68,7 +68,7 @@ function library() {
 
 const cap = s => String(s || '').replace(/^\w/, c => c.toUpperCase());
 
-function libraryOwner(bots) {
+export function libraryOwner(bots) {
   const score = id => Object.values(db.routines || {}).filter(r => r.agentId === id && /librar|asset|media/i.test(r.prompt || '')).length;
   return [...bots].sort((a, b) => score(b.id) - score(a.id))[0];
 }

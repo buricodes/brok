@@ -1,4 +1,4 @@
-const { app, BrowserWindow, globalShortcut, ipcMain, screen, Tray, Menu, nativeImage, systemPreferences, clipboard, desktopCapturer, powerMonitor, shell } = require('electron');
+const { app, BrowserWindow, globalShortcut, ipcMain, screen, Tray, Menu, nativeImage, session, systemPreferences, clipboard, desktopCapturer, powerMonitor, shell } = require('electron');
 const http = require('node:http');
 const crypto = require('node:crypto');
 const IM = require('./imessage.cjs');
@@ -8,6 +8,7 @@ const AW = require('./appwindow.cjs');
 const createHands = require('./hands.cjs');
 const createCalls = require('./calls.cjs');
 const createAnywhere = require('./anywhere.cjs');
+const createPages = require('./pages.cjs');
 const { spawn, execFile } = require('node:child_process');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -90,9 +91,12 @@ function reposition() {
   }, 250);
 }
 
+let topOffset = null;
 function syncTopOffset() {
   if (!win || win.isDestroyed()) return;
   const offset = Math.max(0, targetDisplay().bounds.y - win.getBounds().y);
+  if (offset === topOffset) return;
+  topOffset = offset;
   win.webContents.send('top-offset', offset);
 }
 
@@ -119,9 +123,11 @@ function createWindow() {
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   win.setIgnoreMouseEvents(true, { forward: true });
   win.loadFile(path.join(__dirname, 'index.html'));
-  win.webContents.on('did-finish-load', () => sendSounds());
+  win.webContents.on('did-finish-load', () => { topOffset = null; syncTopOffset(); sendSounds(); });
   if (isMac) {
     const force = () => { if (!win) return; win.setBounds(computeBounds()); setTimeout(syncTopOffset, 300); };
+    win.on('move', syncTopOffset);
+    win.on('resize', syncTopOffset);
     win.once('ready-to-show', force);
     win.webContents.once('did-finish-load', force);
     setTimeout(force, 400);
@@ -277,7 +283,7 @@ async function serveMail(url, req, res) {
   try {
     if (url.pathname === '/mail/draft' && req.method === 'POST') {
       const err = await AM.draft(await readBody(req));
-      if (err) { insLog('mail draft failed: ' + err); res.writeHead(/not allowed|-1743/i.test(err) ? 403 : 500); return res.end(); }
+      if (err) { insLog('mail draft failed: ' + err); return /not allowed|-1743/i.test(err) ? json({}, 403) : json({ error: /error: ([^\n]*?)\s*\(-?\d+\)/.exec(err)?.[1] || (/^timeout/.test(err) ? 'timeout' : 'Mail could not do that.') }, 500); }
       return json({ ok: true });
     }
     const state = AM.access();
@@ -615,11 +621,20 @@ function permissions() {
     calendar: pim('calendar'), reminders: pim('reminders'), contacts: pim('contacts'),
   };
 }
+let pages = null;
+async function servePage(url, req, res) {
+  let raw = ''; for await (const c of req) raw += c;
+  pages ??= createPages({ BrowserWindow, session, app });
+  const out = await (async () => { const x = JSON.parse(raw); return url.pathname === '/page/signin' ? pages.signIn(x) : url.pathname === '/page/check' ? pages.check(x) : url.pathname === '/page/save' ? pages.save(x) : pages.read(x); })().catch(() => ({ error: 'fail' }));
+  if (res.destroyed) return;
+  res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(out));
+}
 function startScreenServer() {
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x');
     if (req.headers.authorization !== `Bearer ${SCREEN_TOKEN}`) { res.writeHead(404); return res.end(); }
     if (url.pathname === '/messages') return serveMessages(url, res);
+    if (['/page', '/page/signin', '/page/check', '/page/save'].includes(url.pathname) && req.method === 'POST') return servePage(url, req, res);
     if (url.pathname.startsWith('/mail')) return serveMail(url, req, res);
     if (url.pathname === '/pim' && req.method === 'POST') return servePim(req, res);
     if (url.pathname === '/hands' && req.method === 'POST') return serveHands(req, res);
@@ -774,6 +789,7 @@ function trayMenu() {
     { label: 'Polish dictation with AI', type: 'checkbox', checked: prefs.polish, click: (i) => { prefs.polish = i.checked; savePrefs(); } },
     { label: 'Right click anywhere with ⌘', type: 'checkbox', checked: prefs.rightClick !== false, click: (i) => { prefs.rightClick = i.checked; savePrefs(); } },
     { label: 'Track my day', type: 'checkbox', checked: prefs.dayTracking !== false, click: (i) => { prefs.dayTracking = i.checked; savePrefs(); } },
+    { label: 'Status of menu bar icons', type: 'checkbox', checked: prefs.topBar !== false, click: (i) => { prefs.topBar = i.checked; savePrefs(); if (!i.checked) topBar?.hide(); } },
     { label: 'Sounds', type: 'checkbox', checked: prefs.sounds !== false, click: (i) => { prefs.sounds = i.checked; savePrefs(); sendSounds(); } },
     languageMenu(),
     { label: 'Writing style', submenu: [styleMenu('messages', 'Messages and chat'), styleMenu('email', 'Email'), styleMenu('other', 'Everything else')] },
@@ -786,6 +802,15 @@ function trayMenu() {
     { label: 'Quit Brok mascot', click: () => app.quit() },
   ]);
 }
+async function barRow(d, y) {
+  if (systemPreferences.getMediaAccessStatus('screen') !== 'granted') return null;
+  const { width, height } = d.bounds, sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width, height } });
+  const pic = sources.find((x) => x.display_id === String(d.id))?.thumbnail;
+  if (!pic || pic.isEmpty()) return null;
+  const { width: w } = pic.getSize(), line = pic.crop({ x: 0, y, width: w, height: 1 }).toBitmap();
+  return Array.from({ length: Math.floor(line.length / 4) }, (_v, n) => [line[n * 4 + 2], line[n * 4 + 1], line[n * 4]]);
+}
+const topBar = isMac && brokkit ? require('./topbar.cjs')({ ipcMain, screen, shell, kitLater: (op, args) => kitLater(op, args), prefs, savePrefs, win: () => (alive(win) ? win : null), display: targetDisplay, follow: syncTopOffset, barRow }) : null;
 function refreshTray() { tray?.setContextMenu(trayMenu()); }
 function setupTray() {
   const img = nativeImage.createFromPath(path.join(__dirname, 'brok.png')).resize({ width: 18, height: 18 });
@@ -873,6 +898,7 @@ app.whenReady().then(() => {
   });
   startChordWatch();
   startScreenServer();
+  topBar?.start();
   trackFocus();
   const wake = () => fetch(BASE + '/brok/wake', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).catch(() => {});
   for (const ev of ['unlock-screen', 'resume', 'user-did-become-active']) powerMonitor.on(ev, () => setTimeout(wake, 4000));
@@ -938,14 +964,23 @@ function setupDictation() {
   try { systemPreferences.isTrustedAccessibilityClient(true); } catch {}
   setTimeout(() => spawn('open', ['x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility'], { stdio: 'ignore' }).on('error', () => {}), 400);
 }
+app.on('open-file', (e, file) => {
+  e.preventDefault(); if (!/\.brokbot$/i.test(file)) return;
+  app.whenReady().then(() => new Promise((r) => setTimeout(r, Math.max(0, 4500 - (Date.now() - READY_AT))))).then(() => {
+    const text = fs.statSync(file).size > 2e6 ? '' : fs.readFileSync(file, 'utf8'), w = AW.openMain(); if (w) inWindow(w, `BrokShare.openText(${JSON.stringify(text).replace(/\u2028|\u2029/g, ' ')})`);
+  }).catch(() => {});
+});
+function inWindow(w, go) {
+  const js = `(async () => { for (let i = 0; i < 80 && !window.brokReady; i++) await new Promise(r => setTimeout(r, 100)); await ${go}; })()`;
+  const run = () => w.webContents.executeJavaScript(js).catch(() => {});
+  if (!w.webContents.getURL() || w.webContents.isLoading()) w.webContents.once('did-finish-load', run); else run();
+}
 ipcMain.on('open-app', (_e, t) => {
   const w = AW.openMain();
   if (!t || !w) return;
   const id = JSON.stringify(String(t.bot || t.takeover || '')), pg = JSON.stringify(String(t.page || ''));
   const go = t.page ? `openPage(${pg}, { item: ${JSON.stringify(String(t.item || ''))}, view: ${JSON.stringify(String(t.view || ''))} })` : t.takeover ? `openAgent(${id}).then(() => openTakeover(${id}))` : `openAgent(${id})`;
-  const js = `(async () => { for (let i = 0; i < 80 && !window.brokReady; i++) await new Promise(r => setTimeout(r, 100)); await ${go}; })()`;
-  const run = () => w.webContents.executeJavaScript(js).catch(() => {});
-  if (!w.webContents.getURL() || w.webContents.isLoading()) w.webContents.once('did-finish-load', run); else run();
+  inWindow(w, go);
 });
 ipcMain.on('quit', () => app.quit());
 

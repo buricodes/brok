@@ -9,7 +9,7 @@ export const current = agentId => { const h = open.get(agentId); return h ? { re
 
 export function request(agentId, instruction) {
   open.get(agentId)?.finish('superseded');
-  const requestId = rid('ho_');
+  const requestId = rid('ho_'); AT.needs(agentId);
   const row = T.append(agentId, { id: rid('box_'), kind: 'send-message', boxRequestId: requestId, boxInstruction: instruction, message: { type: 'text', content: instruction } });
   const name = db.agents[agentId]?.name || 'Brok';
   AT.pushAlert({ botId: agentId, botName: name, title: 'Your turn on my computer', message: `I need a hand on my computer: ${instruction} Open my chat, press Open computer, and press Done when you're finished. If the browser offers to save a password, click Save so I can log in by myself next time.` });

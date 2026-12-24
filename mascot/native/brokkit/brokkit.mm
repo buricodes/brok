@@ -439,6 +439,22 @@ static id opOcr(NSDictionary *a) {
   return @{ @"lines": out };
 }
 
+static id opTopBar(NSDictionary *a) {
+  CGRect d = CGRectMake([a[@"x"] doubleValue], [a[@"y"] doubleValue], [a[@"w"] doubleValue], [a[@"h"] doubleValue]);
+  BOOL shown = NO, menu = NO, full = NO;
+  double high = 0;
+  for (NSDictionary *w in (NSArray *)CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements, kCGNullWindowID))) {
+    CGRect r;
+    int layer = [w[(id)kCGWindowLayer] intValue];
+    if ([w[(id)kCGWindowOwnerPID] intValue] == getpid() || ![w[(id)kCGWindowAlpha] doubleValue] || !CGRectMakeWithDictionaryRepresentation((CFDictionaryRef)w[(id)kCGWindowBounds], &r) || !CGRectIntersectsRect(r, d)) continue;
+    if (layer == kCGMainMenuWindowLevel && r.size.width >= d.size.width - 2 && r.origin.y + r.size.height > d.origin.y + 1) { shown = YES; high = r.origin.y + r.size.height - d.origin.y; }
+    if (layer == kCGPopUpMenuWindowLevel) menu = YES;
+    if (layer == 0 && r.origin.y <= d.origin.y + 1 && r.size.width >= d.size.width - 1 && r.size.height >= d.size.height - 1) full = YES;
+  }
+  id hides = CFBridgingRelease(CFPreferencesCopyAppValue(CFSTR("_HIHideMenuBar"), kCFPreferencesAnyApplication));
+  return @{ @"hides": @([hides respondsToSelector:@selector(boolValue)] && [hides boolValue]), @"shown": @(shown), @"menu": @(menu), @"full": @(full), @"high": @(high) };
+}
+
 static id runOp(NSString *op, NSDictionary *a) {
   if ([op isEqualToString:@"access"]) return opAccess(a);
   if ([op isEqualToString:@"request"]) return opRequest(a);
@@ -454,6 +470,7 @@ static id runOp(NSString *op, NSDictionary *a) {
   if ([op isEqualToString:@"sound"]) return opSound(a);
   if ([op isEqualToString:@"soundLevel"]) return opSoundLevel(a);
   if ([op isEqualToString:@"screens"]) return opScreens(a);
+  if ([op isEqualToString:@"topBar"]) return opTopBar(a);
   if ([op isEqualToString:@"focus"]) return opFocus(a);
   if ([op isEqualToString:@"lines"]) return opLines(a);
   if ([op isEqualToString:@"ocr"]) return opOcr(a);

@@ -1,10 +1,13 @@
+import { OPS as BOTFILE } from './botfile.mjs';
+import { OPS as ASKAGAIN } from './askagain.mjs';
+import { OPS as ROUTINES } from './routineops.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { call, PORT } from './server.mjs';
-import { db, rid, now } from './store.mjs';
+import { db, rid, now, save } from './store.mjs';
 import * as T from './transcript.mjs';
 import * as F from './files.mjs';
 import * as HO from './handoff.mjs';
@@ -12,18 +15,32 @@ import * as AT from './attention.mjs';
 import * as IN from './inbox.mjs';
 import * as P from './platform.mjs';
 import * as CTL from './control.mjs';
+import * as LATER from './later.mjs';
+import * as LINKS from './links.mjs';
 import { OPS as SETTINGS } from './settingsops.mjs';
 import { OPS as AUDIO } from './audio.mjs';
 import * as MEET from './meetops.mjs';
 import { OPS as WELCOME } from './welcome.mjs';
 import { OPS as APPS } from './apps.mjs';
+import { OPS as SIGNINS } from './signins.mjs';
+import { OPS as GFILES } from './gfiles.mjs';
+import { OPS as WATCH, pictureFile } from './watch.mjs';
+import * as PAGES from './pages.mjs';
+import { OPS as SAVINGS } from './savings.mjs';
+import { OPS as TRICKS } from './tricks.mjs';
 import { audioFile } from './meetings.mjs';
+import { OPS as RULES } from './rules.mjs';
+import { OPS as MAIL } from './mailcards.mjs';
+import { OPS as X_POSTS } from './x/index.mjs';
+import { OPS as LIBRARY } from './library.mjs';
+import { OPS as SKILLS } from './skills.mjs';
+import * as LOOKS from './looks.mjs';
 
 const big = (k, v) => typeof v === 'bigint' ? Number(v) : v;
 const send = (res, o, s = 200) => { res.writeHead(s, { 'content-type': 'application/json' }); res.end(JSON.stringify(o ?? {}, big)); };
 const page = (res, f, type) => { res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' }); res.end(fs.readFileSync(new URL(f, import.meta.url))); };
 
-const agentOut = a => ({ paused: CTL.isPaused(a.id), id: a.id, name: a.name, purpose: a.purpose || a.title || '', description: a.description || '', color: a.faceColor || a.avatarColor || '', shape: a.avatarShape || '',
+const agentOut = a => ({ xOn: a.xPosting, xMe: a.xHandle || '', xLong: !!a.xLong, paused: CTL.isPaused(a.id), hidden: !!a.hidden && a.id !== db.settings.mainAgentId, id: a.id, name: a.name, purpose: a.purpose || a.title || '', description: a.description || '', color: a.faceColor || a.avatarColor || '', shape: a.avatarShape || '',
   avatarUrl: a.avatarUrl || '', room: a.kind === 2, members: a.memberAgentIds || [], createdAt: a.createdAtMs, last: (db.transcripts[a.id] ?? []).at(-1)?.body?.timestampMs || a.createdAtMs });
 const rowOut = r => ({ seq: r.seq, u: r.updatedSeq, id: r.entryId, b: r.body });
 const handoffs = () => Object.fromEntries(Object.keys(db.agents).map(id => [id, HO.current(id)]).filter(([, h]) => h));
@@ -98,10 +115,10 @@ function search(dir, name, depth) {
   return null;
 }
 
-const ASSETS = new Set(['app.js', 'welcome.js', 'welcome.css', 'faces.js', 'ears.js', 'voice.js', 'voicethreads.js', 'voicecheck.js', 'voicecheck.css', 'dictate.js', 'attach.js', 'speaker.js', 'ctxmenu.js', 'rightclick.js', 'trouble.js', 'kit.js', 'kit.css', 'apps.js', 'apps.css', 'applogos.js', 'logos.js', 'settings.js', 'settingsthinking.js', 'settingsusage.js', 'settingsrest.js', 'settings.css', 'meeting.js', 'meetrec.js', 'meeting.css', 'tasks.js', 'tasks.css']);
+const ASSETS = new Set(['app.js', 'xcard.js', 'xcardactions.js', 'xcard.css', 'more.js', 'mailcard.js', 'mailcard.css', 'rules.js', 'rules.css', 'skillview.js', 'skillview.css', 'library.js', 'library.css', 'freshbox.js', 'freshbox.css', 'welcome.js', 'welcome.css', 'faces.js', 'ears.js', 'voice.js', 'voicethreads.js', 'voicecheck.js', 'voicecheck.css', 'dictate.js', 'attach.js', 'speaker.js', 'ctxmenu.js', 'rightclick.js', 'trouble.js', 'kit.js', 'kit.css', 'apps.js', 'apps.css', 'signins.js', 'signins.css', 'gfiles.js', 'gfiles.css', 'watches.js', 'watches.css', 'deckdraw.js', 'decks.js', 'decks.css', 'botshare.js', 'botshare.css', 'askagain.js', 'askagain.css', 'routineui.js', 'routineui.css', 'pages.js', 'pages.css', 'quotes.js', 'quotes.css', 'markup.js', 'markup.css', 'rich.js', 'rich.css', 'finder.js', 'finder.css', 'mermaid.js', 'tricks.js', 'savings.js', 'savings.css', 'applogos.js', 'logos.js', 'settings.js', 'settingsthinking.js', 'settingsusage.js', 'settingsrest.js', 'settings.css', 'meeting.js', 'meetrec.js', 'meeting.css', 'tasks.js', 'tasks.css']);
 
 const OPS = {
-  ...SETTINGS, ...AUDIO, ...MEET.OPS, ...WELCOME, ...APPS,
+  ...SETTINGS, ...AUDIO, ...MEET.OPS, ...WELCOME, ...APPS, ...SIGNINS, ...GFILES, ...WATCH, ...PAGES.OPS, ...LATER.OPS, ...LINKS.OPS, ...SAVINGS, ...TRICKS, ...RULES, ...MAIL, ...X_POSTS, ...LIBRARY, ...SKILLS, ...ROUTINES, ...ASKAGAIN, ...BOTFILE,
   'background': async x => ({ items: (await import('./background.mjs')).list(String(x.agentId || '')) }),
   'background-add': async x => ({ items: (await import('./background.mjs')).add(String(x.agentId || ''), { text: x.text, path: x.path, name: x.name }) }),
   'background-remove': async x => ({ items: (await import('./background.mjs')).remove(String(x.agentId || ''), String(x.id || '')) }),
@@ -110,26 +127,31 @@ const OPS = {
   followups: async x => ({ replies: await (await import('./followups.mjs')).forRow(String(x.agentId || ''), String(x.rowId || '')) }),
   grab: async () => { const { mascotPost } = await import('./mascotlink.mjs'); const r = await mascotPost('/grab', {}, { timeoutMs: 120_000 }).catch(() => null); if (!r) return { error: 'The notch app is not running.' }; return r.json(); },
   point: async () => { const { mascotPost } = await import('./mascotlink.mjs'); const r = await mascotPost('/pick', {}, { timeoutMs: 60_000 }).catch(() => null); if (!r) return { error: 'The notch app is not running.' }; return r.json(); },
-  send: x => call('BotService/SendUserMessage', { agentId: x.agentId, text: String(x.text || ''), messageId: x.messageId || crypto.randomUUID(), sentAtMs: now(),
+  send: async x => !x.attachments?.length && (await import('./approvals.mjs')).answered(x.agentId, x.text) ? { ok: true } : call('BotService/SendUserMessage', { agentId: x.agentId, text: String(x.text || ''), messageId: x.messageId || crypto.randomUUID(), sentAtMs: now(),
     attachmentPaths: (x.attachments || []).map(a => a.path), attachmentNames: (x.attachments || []).map(a => a.name), sendPage: x.taskId ? 1 : 0, taskId: x.taskId || '' }),
   retry: async x => {
     const E = await import('./engine.mjs'), id = String(x.agentId || '');
     if (!db.agents[id] || E.runningIds().includes(id)) return { error: 'It is already working' };
-    const asked = [];
-    for (const r of [...(db.transcripts[id] ?? [])].reverse()) {
-      const b = r.body || r;
-      if (b.kind === 'message' && b.role === 'user' && !b.fromAgent) asked.unshift(b.content);
-      else if (asked.length && b.kind !== 'notice' && b.kind !== 'user-attachment') break;
-    }
-    if (!asked.length) return { error: 'There is nothing to try again' };
-    E.sendUserMessage(id, `[Brok system] Your last attempt stopped because of a technical error. The user pressed Try again. Carry on with what they asked, without repeating steps that already finished. If a later message changes an earlier one, follow the later one. What they asked:\n\n${asked.join('\n\n').slice(-8000)}`);
-    return { ok: true };
+    return LATER.resend(id, 'Your last attempt stopped because of a technical error. The user pressed Try again.');
   },
   interrupt: x => call('BotService/InterruptAgentRun', { agentId: x.agentId }),
   'stop-step': async x => (await import('./engine.mjs')).stopStep(String(x.agentId || '')),
   'live': async x => (await import('./engine.mjs')).liveReading(String(x.agentId || '')),
   fresh: x => call('BotService/StartFreshConversation', { agentId: x.agentId }),
-  approve: x => call('BotService/ResolveAutoReviewApproval', { requestId: x.requestId, groupRequestIds: [], resolution: Number(x.resolution) || 1 }),
+  'rule-keep': async x => (await import('./approvals.mjs')).keepRule(x),
+  'rule-drop': async x => (await import('./approvals.mjs')).dropRule(x),
+  'bot-hide': x => {
+    const a = db.agents[x.id]; if (!a) throw new Error('No such Bot');
+    if (x.id === db.settings.mainAgentId) throw new Error('Brok stays in the list so you can always reach it');
+    a.hidden = !!x.hidden; save(); T.emitRoster(x.id, 2);
+  },
+  'box-plan': async x => (await import('./box.mjs')).plan(String(x.agentId || '')),
+  'box-renew': async x => {
+    const id = String(x.agentId || ''); if (T.isLive(id)) throw new Error(`${db.agents[id]?.name || 'This Bot'} is working. Stop the job first, then start fresh.`);
+    const BX = await import('./box.mjs'); await BX.renew(id, { alone: !!x.alone, onStep: step => T.emitStateChanged(id, ['box:' + step]) });
+    (await import('./engine.mjs')).tellQuietly(id, 'the user gave you a fresh computer. Open pages, downloads and programs you had put on it are gone, and you may have to sign in to some sites again. Your own folder, memories, skills and the Library are as before.');
+  },
+  approve: x => call('BotService/ResolveAutoReviewApproval', { requestId: x.requestId, groupRequestIds: (x.also || []).map(String).slice(0, 50), resolution: Number(x.resolution) || 1 }),
   widget: x => call('BotService/RespondWidget', { agentId: x.agentId, entryId: x.entryId, value: String(x.value) }),
   'widget-dismiss': x => call('BotService/DismissWidget', { agentId: x.agentId, entryId: x.entryId }),
   form: x => call('BotService/SubmitUserForm', { agentId: x.agentId, entryId: x.entryId, values: x.values || {} }),
@@ -166,6 +188,11 @@ const OPS = {
     if (!x.paused && CTL.pausedAll()) throw new Error('Every Bot is paused. Resume them in Settings, Bots.');
     const text = x.paused ? CTL.pause(x.id) : CTL.resume(x.id); T.emitRoster(x.id, 2); return { text };
   },
+  'save-drawing': x => {
+    const data = Buffer.from(String(x.data || ''), 'base64'); if (data.length > 40e6 || data.subarray(0, 8).toString('latin1') !== '\x89PNG\r\n\x1a\n') throw new Error('That is not a picture');
+    const dir = path.join(os.homedir(), 'Downloads'); fs.mkdirSync(dir, { recursive: true });
+    for (let i = 1; ; i++) { const f = path.join(dir, `Brok drawing${i > 1 ? ' ' + i : ''}.png`); try { fs.writeFileSync(f, data, { flag: 'wx' }); return { path: f }; } catch (e) { if (e.code !== 'EEXIST') throw e; } }
+  },
   trash: x => { if (!path.isAbsolute(String(x.path || ''))) throw new Error('Could not find that file'); const abs = findFile(x.path, x.agentId); if (!fs.statSync(abs).isFile()) throw new Error('Only files can go to the Trash from here'); P.trash(abs); return { path: abs }; },
   folder: x => F.folder(String(x.path || '')),
   'upload-begin': x => {
@@ -180,7 +207,7 @@ const OPS = {
     for (const a of Object.values(db.agents)) {
       if (a.kind === 2) continue;
       for (const t of TK.wireList(a.id, true).tasks) tasks.push({ ...t, agentId: a.id });
-      for (const r of R.forAgent(a.id)) routines.push({ ...R.routineWire(r), agentId: a.id, enabled: r.isEnabled, schedule: r.schedule, lastRun: r.runs?.at(-1) || null });
+      for (const r of R.forAgent(a.id)) routines.push({ ...R.routineWire(r), agentId: a.id, enabled: r.isEnabled, schedule: r.schedule, lastRun: r.runs?.at(-1) || null, look: R.look(r) });
     }
     return { tasks, routines };
   },
@@ -210,13 +237,25 @@ const OPS = {
 
 export async function route(req, res, p, input, isPost) {
   try {
-    if (p === '/brok/app') return page(res, './app.html', 'text/html; charset=utf-8');
+    if (p === '/brok/app') { res.setHeader('content-security-policy', `frame-src http://127.0.0.1:*/vnc.html ${['day-page', 'brain-page', 'inbox-page', 'setup', 'app/page-frame'].map(x => `http://${req.headers.host}/brok/${x}`).join(' ')}`); return page(res, './app.html', 'text/html; charset=utf-8'); }
     if (ASSETS.has(p.slice(6))) return page(res, './' + p.slice(6), p.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8');
     const u = new URL(req.url, 'http://x');
     if (p === '/brok/app/notch-picture') return page(res, './notch.webp', 'image/webp');
     if (p === '/brok/app/state') return send(res, state());
     if (p === '/brok/app/events') return events(req, res);
     if (p === '/brok/app/meeting-audio') return serveMeeting(req, res, new URL(req.url, 'http://x').searchParams.get('id'));
+    if (p === '/brok/app/watch-picture') { const f = pictureFile(u.searchParams.get('id')); if (!f) return send(res, { error: 'not found' }, 404); res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=86400' }); return fs.createReadStream(f).pipe(res); }
+    if (p === '/brok/app/link-picture') return LINKS.serve(res, u.searchParams.get('k'));
+    if (p === '/brok/app/page-frame') return PAGES.serve(req, res, u);
+    if (p === '/brok/app/page-look') return PAGES.look(res, u.searchParams.get('id'));
+    if (p.startsWith('/brok/app/page-image/')) return PAGES.image(res, p.slice('/brok/app/page-image/'.length));
+    if (p === '/brok/app/look') {
+      let abs = ''; try { abs = fs.realpathSync(path.resolve(u.searchParams.get('path') || '')); } catch {}
+      const f = abs && ALLOWED.some(d => { try { return abs.startsWith(fs.realpathSync(d) + path.sep); } catch { return false; } }) && fs.statSync(abs).isFile() ? await LOOKS.of(abs) : null;
+      if (!f) return send(res, { error: 'not found' }, 404);
+      res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=86400' }); return fs.createReadStream(f).pipe(res);
+    }
+    if (p === '/brok/app/box-picture') { const b = await (await import('./box.mjs')).picture(String(u.searchParams.get('agent') || '')); if (!b) return send(res, { error: 'not found' }, 404); res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'no-store' }); return res.end(b); }
     if (p === '/brok/app/file') return serveFile(req, res, u.searchParams.get('path'));
     if (p === '/brok/app/rows') {
       const id = u.searchParams.get('agent'), before = Number(u.searchParams.get('before') || 0), limit = Math.min(400, Number(u.searchParams.get('limit') || 120));

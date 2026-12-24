@@ -40,16 +40,34 @@ export function versions(agentId, id) {
   const h = histDir(agentId, id); if (!fs.existsSync(h)) return [];
   return fs.readdirSync(h).filter(n => /^\d+\.md$/.test(n)).map(n => Number(n.slice(0, -3))).sort((a, b) => b - a);
 }
-export function rollback(agentId, id) {
-  const [at] = versions(agentId, id), file = fileOf(agentId, id);
-  if (!at || !fs.existsSync(file)) throw new Error('There is no earlier version of this skill.');
-  const h = histDir(agentId, id), old = path.join(h, at + '.md');
-  const now = Math.max(Date.now(), at + 1);
-  fs.copyFileSync(file, path.join(h, now + '.md'));
-  fs.copyFileSync(old, file); fs.rmSync(old);
-  T.emitStateChanged(agentId, ['skills', 'botSkills']);
-  return { restored: at };
+const textOf = (agentId, id, at) => parse(at ? path.join(histDir(agentId, id), at + '.md') : fileOf(agentId, id)).body.replace(/\r/g, '').trim();
+export function story(agentId, id) {
+  const file = fileOf(agentId, id); if (!fs.existsSync(file)) throw new Error('That skill is not there any more.');
+  const past = versions(agentId, id).slice(0, 40).reverse(), s = parse(file);
+  const list = past.map((at, i) => ({ key: at, at: i ? past[i - 1] : fs.statSync(path.dirname(file)).birthtimeMs || 0, body: textOf(agentId, id, at) }));
+  list.push({ key: 0, at: past.length ? Math.max(past.at(-1), fs.statSync(file).mtimeMs) : fs.statSync(file).mtimeMs, body: textOf(agentId, id, 0) });
+  const kept = list.filter((v, i) => v.key === 0 || v.body !== list[i + 1].body);
+  return { id: slug(id), name: s.name, description: s.description, cut: versions(agentId, id).length > 40, versions: kept.map(v => ({ key: v.key, at: v.at, body: v.body.slice(0, 200_000) })) };
 }
+export function useVersion(agentId, id, key, undo) {
+  const file = fileOf(agentId, id), h = histDir(agentId, id), old = path.join(h, Number(key) + '.md');
+  if (!fs.existsSync(file) || !versions(agentId, id).includes(Number(key))) throw new Error('That version is not kept any more.');
+  const text = fs.readFileSync(old), at = Math.max(Date.now(), (versions(agentId, id)[0] || 0) + 1);
+  if (!undo) fs.copyFileSync(file, path.join(h, at + '.md'));
+  const tmp = file + '.tmp'; fs.writeFileSync(tmp, text); fs.renameSync(tmp, file); if (undo) fs.rmSync(old);
+  T.emitStateChanged(agentId, ['skills', 'botSkills']);
+  return { undo: at };
+}
+export function rollback(agentId, id) {
+  const [at] = versions(agentId, id); if (!at) throw new Error('There is no earlier version of this skill.');
+  useVersion(agentId, id, at); return { restored: at };
+}
+export const OPS = {
+  'skill-story': x => story(String(x.agentId || ''), String(x.id || '')),
+  'skill-open': x => { const f = fileOf(String(x.agentId || ''), String(x.id || '')); if (!fs.existsSync(f)) throw new Error('That skill is not there any more.'); P.open(f); },
+  'skill-remove': x => { remove(String(x.agentId || ''), String(x.id || '')); return { ok: true }; },
+  'skill-use': x => useVersion(String(x.agentId || ''), String(x.id || ''), x.key, !!x.undo),
+};
 export function overview(agentId) {
   return list(agentId).map(s => ({ id: s.id, name: s.name, description: s.description, mtime: s.mtime, path: fileOf(agentId, s.id), earlier: versions(agentId, s.id)[0] || 0 }));
 }

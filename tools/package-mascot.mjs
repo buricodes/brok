@@ -7,7 +7,7 @@ const stage = path.join(root, 'build-mascot');
 fs.rmSync(stage, { recursive: true, force: true });
 fs.mkdirSync(stage, { recursive: true });
 
-for (const f of ['main.cjs', 'imessage.cjs', 'applemail.cjs', 'applenotes.cjs', 'preload.cjs', 'index.html', 'mascot.js', 'brok.png', 'ptt-tap', 'flow-insert', 'keytap.node', 'brokkit.node', 'appwindow.cjs', 'windowpreload.cjs', 'hands.cjs', 'bar.html', 'barpreload.cjs', 'stage.html', 'stage.js', 'stage.css', 'stagepreload.cjs', 'day.js', 'day.css', 'work.js', 'work.css', 'meet.js', 'meet.css', 'calls.cjs', 'anywhere.cjs', 'anywhere.html', 'anywherepreload.cjs']) {
+for (const f of ['main.cjs', 'imessage.cjs', 'applemail.cjs', 'applenotes.cjs', 'preload.cjs', 'index.html', 'mascot.js', 'brok.png', 'ptt-tap', 'flow-insert', 'keytap.node', 'brokkit.node', 'appwindow.cjs', 'windowpreload.cjs', 'hands.cjs', 'pages.cjs', 'bar.html', 'barpreload.cjs', 'stage.html', 'stage.js', 'stage.css', 'stagepreload.cjs', 'day.js', 'day.css', 'work.js', 'work.css', 'peek.js', 'peek.css', 'topbar.js', 'topbar.css', 'topbar.cjs', 'meet.js', 'meet.css', 'calls.cjs', 'anywhere.cjs', 'anywhere.html', 'anywherepreload.cjs']) {
   fs.copyFileSync(path.join(root, 'mascot', f), path.join(stage, f));
 }
 fs.chmodSync(path.join(stage, 'ptt-tap'), 0o755);
@@ -27,6 +27,8 @@ const [appPath] = await packager({
   icon: path.join(root, 'vendor/icon.icns'), appBundleId: 'local.brok.mascot', extraResource: [be], derefSymlinks: true, appCategoryType: 'public.app-category.productivity',
   extendInfo: {
     LSUIElement: true,
+    CFBundleDocumentTypes: [{ CFBundleTypeName: 'Brok Bot', CFBundleTypeRole: 'Viewer', LSHandlerRank: 'Owner', LSItemContentTypes: ['local.brok.bot'] }],
+    UTExportedTypeDeclarations: [{ UTTypeIdentifier: 'local.brok.bot', UTTypeDescription: 'Brok Bot', UTTypeConformsTo: ['public.data'], UTTypeTagSpecification: { 'public.filename-extension': ['brokbot'] } }],
     NSMicrophoneUsageDescription: 'Brok uses the microphone so you can talk to it.',
     NSAudioCaptureUsageDescription: 'Brok listens to the sound of a call when you ask it to take meeting notes.',
     NSCalendarsFullAccessUsageDescription: 'Brok reads and adds events when you ask your Bots about your calendar.',
@@ -34,7 +36,7 @@ const [appPath] = await packager({
     NSRemindersFullAccessUsageDescription: 'Brok reads, adds and ticks off reminders when you ask your Bots.',
     NSRemindersUsageDescription: 'Brok reads, adds and ticks off reminders when you ask your Bots.',
     NSContactsUsageDescription: 'Brok looks up people in your contacts when you ask your Bots.',
-    NSAppleEventsUsageDescription: 'Brok uses Notes and Mail when you ask your Bots to.',
+    NSAppleEventsUsageDescription: 'Brok uses Notes, Mail and your music app when you ask it to.',
   },
 });
 const final = path.join(out, 'Brok.app');

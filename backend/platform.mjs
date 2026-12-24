@@ -16,6 +16,7 @@ export function has(bin) {
 }
 
 export function open(target) {
+  if (process.env.BROK_OPENED) return void fs.appendFileSync(process.env.BROK_OPENED, target + '\n');
   if (MAC) execFile('/usr/bin/open', [target], () => {});
   else if (has('xdg-open')) execFile('xdg-open', [target], () => {});
 }

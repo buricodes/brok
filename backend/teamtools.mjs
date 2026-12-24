@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import { db } from './store.mjs';
+import * as C from './config.mjs';
 import * as CTL from './control.mjs';
 import * as TEAMS from './teams.mjs';
 import * as PL from './plugins.mjs';
@@ -18,6 +19,15 @@ export const TOOLS = [
   { name: 'set_dictation_language', description: 'Choose the language the user\'s dictation is typed in. They hold Option and speak English, and Brok types it in that language in any app, until it is set back to English. Use it whenever the user says they want to dictate, type or write in another language from now on, or that what they say should be converted into it (for example "I will dictate in Chinese now"), and when they want to go back to normal or English. It only changes dictation: keep talking to the user in English. If they did not name a language, ask which one. Afterwards tell them in one short sentence to hold Option and speak English. Not for translating one piece of text.',
     inputSchema: { type: 'object', required: ['language'], properties: { language: str('Language name in English, for example Chinese; English turns it off') } },
     run: (a, x) => { if (!isMain(a)) return leadOnly; const r = SI.pick(x.language); return r.switched ? r.message : `Brok cannot dictate in ${x.language}. Supported: ${SI.supported.join(', ')}.`; } },
+  { name: 'set_voice_speed', description: 'Change how fast your spoken voice talks, when the user asks (“talk slower”, “a bit faster”, “normal speed”). Give change for a step from where it is now, or speed for an exact value. Then answer in one short sentence, so they hear the new speed.',
+    inputSchema: { type: 'object', properties: { change: { type: 'string', enum: ['slower', 'much slower', 'faster', 'much faster', 'normal'] }, speed: { type: 'number', description: '0.8 (slowest) to 1.4 (fastest), 1 is the natural speed of the voice' } } },
+    run: (a, x) => {
+      if (!isMain(a)) return leadOnly;
+      const was = Number(C.get().deepgramSpeed ?? 1.1), step = { slower: -.1, 'much slower': -.25, faster: .1, 'much faster': .25 }[x.change], want = Number.isFinite(x.speed) ? x.speed : x.change === 'normal' ? 1.1 : was + (step ?? 0);
+      const speed = Math.round(Math.min(1.4, Math.max(.8, want)) * 100) / 100;
+      if (speed === was) return `Not changed, it is already ${was >= 1.4 ? 'as fast as it goes' : was <= .8 ? 'as slow as it goes' : `at ${was}`}.`;
+      C.set({ deepgramSpeed: speed }); return `The voice now speaks at ${speed} (it was ${was}). The user can also set it in Settings, Voice.`;
+    } },
   { name: 'pause_bot', description: 'Pause a Bot (stops what it is doing now and keeps it from starting anything, including routines) or every Bot at once, for example when the user wants to save usage or stop all work for now. Brok itself stays on so the user can ask to resume. Only Brok, the team lead, can do this.',
     inputSchema: { type: 'object', properties: { bot: str('Bot name or id; leave out to pause every Bot') } },
     run: (a, x) => { if (!isMain(a)) return leadOnly; if (!x.bot) return CTL.pause(); const b = findBot(x.bot); if (!b) return `No Bot called ${x.bot}.`; if (isMain(b.id)) return 'Brok cannot pause itself.'; return CTL.pause(b.id); } },

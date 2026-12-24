@@ -1,13 +1,19 @@
+import fs from 'node:fs';
 import dns from 'node:dns/promises';
 import { spawnSync, execFile } from 'node:child_process';
 import { ImapFlow } from 'imapflow';
 import { simpleParser } from 'mailparser';
+import nodemailer from 'nodemailer';
 import MailComposer from 'nodemailer/lib/mail-composer/index.js';
+import parseAddresses from 'nodemailer/lib/addressparser/index.js';
 import { db, save, now } from './store.mjs';
 import * as FORM from './forms.mjs';
 import { mascotGet, mascotPost } from './mascotlink.mjs';
 import * as P from './platform.mjs';
 import * as KS from './keystore.mjs';
+import * as MIS from './mishaps.mjs';
+import * as IN from './inbox.mjs';
+import * as AT from './attention.mjs';
 
 const KEYCHAIN = 'Brok Mail';
 const INTERNET_ACCOUNTS = 'x-apple.systempreferences:com.apple.Internet-Accounts-Settings.extension';
@@ -104,7 +110,7 @@ const MX = [
   [/messagingengine\.com$/, 'fastmail'], [/zoho/, 'zoho'], [/protonmail\.ch$/, 'proton'], [/yahoodns\.net$/, 'yahoo'],
 ];
 
-const accounts = () => (db.emailAccounts ??= []);
+export const accounts = () => (db.emailAccounts ??= []);
 const clean = (a) => String(a || '').trim().toLowerCase();
 const open = (target) => P.open(target);
 
@@ -139,7 +145,8 @@ async function withImap(acct, fn, password) {
 
 function remember(entry) {
   const list = accounts().filter((a) => a.address !== entry.address);
-  list.push({ ...entry, connectedAt: now() });
+  list.push({ ...entry, connectedAt: now() }); written.at = 0; lately.clear();
+  if (shut.delete(entry.address)) setTimeout(() => MIS.isBack({ mail: entry.address }), 500);
   db.emailAccounts = list; save();
 }
 
@@ -240,6 +247,7 @@ const pick = (account) => {
 const snippet = (t) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 240);
 const when = (d) => new Date(d).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
+const hasFile = b => !!b && (String(b.disposition || '').toLowerCase() === 'attachment' || (b.childNodes || []).some(hasFile));
 async function recentImap(acct, { hours, unreadOnly, limit }) {
   const since = new Date(Date.now() - hours * 3600_000);
   return withImap(acct, async (c) => {
@@ -247,11 +255,11 @@ async function recentImap(acct, { hours, unreadOnly, limit }) {
     try {
       const uids = (await c.search({ since, ...(unreadOnly ? { seen: false } : {}) }, { uid: true })) || [];
       const out = [];
-      for await (const m of c.fetch(uids.slice(-limit), { uid: true, envelope: true, flags: true, internalDate: true, source: { start: 0, maxLength: 20000 } }, { uid: true })) {
+      for await (const m of c.fetch(uids.slice(-limit), { uid: true, envelope: true, flags: true, internalDate: true, bodyStructure: true, source: { start: 0, maxLength: 20000 } }, { uid: true })) {
         if (m.internalDate < since) continue;
         const parsed = await simpleParser(m.source).catch(() => null);
         const from = m.envelope.from?.[0] || {};
-        out.push({ id: `${acct.address}:${m.uid}`, at: m.internalDate, from: from.name ? `${from.name} <${from.address}>` : from.address, subject: m.envelope.subject || '(no subject)', unread: !m.flags.has('\\Seen'), snippet: snippet(parsed?.text) });
+        out.push({ id: `${acct.address}:${m.uid}`, at: m.internalDate, from: from.name ? `${from.name} <${from.address}>` : from.address, subject: m.envelope.subject || '(no subject)', unread: !m.flags.has('\\Seen'), snippet: snippet(parsed?.text), file: hasFile(m.bodyStructure) });
       }
       return out;
     } finally { lock.release(); }
@@ -263,14 +271,50 @@ async function recentMail(acct, { hours, unreadOnly, limit }) {
   return (await r.json()).filter((m) => !unreadOnly || m.unread).map((m) => ({ ...m, id: `${acct.address}:m${m.id}` }));
 }
 
+const shut = new Set(), refusedIn = (e) => !!e?.authenticationFailed;
+function door(acct, e) {
+  if (!e) { if (shut.delete(acct.address)) MIS.isBack({ mail: acct.address }); return; }
+  if (!refusedIn(e) || shut.has(acct.address)) return;
+  shut.add(acct.address);
+  const message = `${acct.address} does not let Brok in any more, so no Bot can read it. Ask Brok to connect it again.`;
+  IN.add({ botId: db.settings.mainAgentId, section: 'heads', level: 'attention', title: 'An email account signed out', message, key: `mail-out:${acct.address}` });
+  AT.pushAlert({ botId: db.settings.mainAgentId, botName: 'Brok', title: 'An email account signed out', message, level: 'attention' });
+}
+export const signedOut = (account) => { try { return pick(account).map((a) => a.address).find((a) => shut.has(a)) || ''; } catch { return ''; } };
 export async function newSince({ account, since }) {
   let accts; try { accts = pick(account); } catch { return []; }
-  const hours = Math.min(48, Math.max(1, Math.ceil((Date.now() - since) / 3600_000) + 1));
+  const hours = Math.min(168, Math.max(1, Math.ceil((Date.now() - since) / 3600_000) + 1));
   const lists = await Promise.all(accts.map(async (acct) => {
-    try { return (await (acct.route === 'mail' ? recentMail(acct, { hours, unreadOnly: true, limit: 20 }) : recentImap(acct, { hours, unreadOnly: true, limit: 20 })))
-      .filter((m) => +new Date(m.at) > since).map((m) => ({ ...m, account: acct.address })); } catch { return []; }
+    try {
+      const all = await (acct.route === 'mail' ? recentMail(acct, { hours, unreadOnly: true, limit: 40 }) : recentImap(acct, { hours, unreadOnly: true, limit: 40 }));
+      door(acct); return all.filter((m) => +new Date(m.at) > since).map((m) => ({ ...m, account: acct.address }));
+    } catch (e) { door(acct, e); return []; }
   }));
   return lists.flat().sort((a, b) => new Date(a.at) - new Date(b.at));
+}
+const lately = new Map();
+let stand = null;
+if (process.env.BROK_MAIL_STAND) stand = JSON.parse(fs.readFileSync(process.env.BROK_MAIL_STAND, 'utf8'));
+export async function latest(account) {
+  if (stand) return stand.list;
+  const accts = pick(account), key = accts.map((a) => a.address).join(), old = lately.get(key);
+  if (old && Date.now() - old.at < 120_000) return old.list;
+  let fault = null;
+  const list = (await Promise.all(accts.map((acct) => (acct.route === 'mail' ? recentMail(acct, { hours: 336, unreadOnly: false, limit: 25 }) : recentImap(acct, { hours: 336, unreadOnly: false, limit: 25 })).catch((e) => { fault = e; return []; })))).flat().sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 25);
+  if (!list.length && fault) throw new Error(refusedIn(fault) ? 'The email account does not let Brok in any more. Ask Brok to connect it again.' : 'Brok could not read your email just now.');
+  lately.set(key, { at: Date.now(), list }); return list;
+}
+let written = { at: 0, set: null };
+export async function writtenTo() {
+  if (stand) return new Set(stand.known);
+  if (Date.now() - written.at < 6 * 3600_000) return written.set;
+  const set = new Set(); let sure = accounts().length > 0;
+  await Promise.all(accounts().map((acct) => acct.route === 'mail' ? (sure = false) : withImap(acct, async (c) => {
+    const boxes = await c.list(), box = boxes.find((b) => b.specialUse === '\\Sent') || boxes.find((b) => /^sent( (messages|items|mail))?$/i.test(b.name)); if (!box) { sure = false; return; }
+    const lock = await c.getMailboxLock(box.path, { readOnly: true });
+    try { const n = c.mailbox.exists; if (n) for await (const m of c.fetch(`${Math.max(1, n - 799)}:*`, { envelope: true })) for (const p of [...(m.envelope.to || []), ...(m.envelope.cc || [])]) if (p.address) set.add(p.address.toLowerCase()); } finally { lock.release(); }
+  }).catch(() => { sure = false; })));
+  written = { at: sure ? Date.now() : Date.now() - 5.8 * 3600_000, set: sure ? set : null }; return written.set;
 }
 
 export async function read({ account, hours, unread_only: unreadOnly, limit }) {
@@ -320,7 +364,7 @@ export async function openEmail({ id }) {
   ].filter((l, i) => l || i > 5).join('\n');
 }
 
-export async function draft({ account, to, cc, subject, body, reply_to: replyTo }) {
+export async function prepare({ account, to, cc, subject, body, reply_to: replyTo }) {
   let acct, original;
   if (replyTo) { const s = await source(replyTo); acct = s.acct; original = await simpleParser(s.raw); }
   else {
@@ -330,22 +374,108 @@ export async function draft({ account, to, cc, subject, body, reply_to: replyTo 
   }
   const recipient = to || original?.replyTo?.text || original?.from?.text;
   if (!recipient) throw new Error('Who should it go to?');
-  const subj = subject || (original ? (/^re:/i.test(original.subject || '') ? original.subject : `Re: ${original.subject || ''}`) : '');
-  if (acct.route === 'mail') {
-    await mascotPost('/mail/draft', { from: acct.address, to: recipient, cc: cc || '', subject: subj, body: String(body || '') }, { forbidden: 'Brok needs permission to control Mail. Ask the user to allow it when macOS asks, or switch on Mail for "Brok" in System Settings > Privacy & Security > Automation.' });
-    return `Draft opened in Apple Mail from ${acct.address}. It goes out only if the user presses Send there.`;
-  }
-  const refs = original ? [...[].concat(original.references || []), original.messageId].filter(Boolean) : undefined;
-  const raw = await new MailComposer({
-    from: acct.address, to: recipient, cc: cc || undefined, subject: subj, text: String(body || ''),
-    ...(original?.messageId ? { inReplyTo: original.messageId, references: refs } : {}),
+  return {
+    from: acct.address, to: String(recipient), cc: String(cc || ''),
+    subject: subject || (original ? (/^re:/i.test(original.subject || '') ? original.subject : `Re: ${original.subject || ''}`) : ''),
+    body: String(body || ''), files: [],
+    ref: original?.messageId ? { inReplyTo: original.messageId, references: [...[].concat(original.references || []), original.messageId].filter(Boolean).slice(-30) } : null,
+  };
+}
+
+const accountOf = (address) => {
+  const acct = accounts().find((a) => a.address === clean(address));
+  if (!acct) throw new Error(`${address} is not connected any more. Connect it again, then send.`);
+  return acct;
+};
+export function people(text, need) {
+  const list = parseAddresses(String(text || '').replace(/[\r\n;]+/g, ','), { flatten: true }).filter((p) => p.address || p.name);
+  const bad = list.find((p) => !/^[^@\s,<>"]+@[^@\s,<>"]+\.[^@\s,<>".]+$/.test(p.address || ''));
+  if (bad) throw new Error(`“${(bad.address || bad.name).slice(0, 80)}” is not a full email address.`);
+  if (need && !list.length) throw new Error('Add who it goes to first.');
+  if (list.length > 50) throw new Error('That is more than 50 people. Send it from your mail app instead.');
+  return list;
+}
+const oneLine = (s) => String(s || '').replace(/[\r\n]+/g, ' ').trim();
+function compose(mail) {
+  const attachments = (mail.files || []).map((f) => { if (!fs.existsSync(f.path)) throw new Error(`${f.name} is not there any more. Remove it or add it again.`); return { filename: f.name, path: f.path }; });
+  return new MailComposer({
+    from: mail.from, to: people(mail.to, true), cc: people(mail.cc), subject: oneLine(mail.subject), text: mail.body, messageId: mail.messageId, attachments,
+    ...(mail.ref ? { inReplyTo: mail.ref.inReplyTo, references: mail.ref.references } : {}),
   }).compile().build();
-  const folder = await withImap(acct, async (c) => {
+}
+const MAIL_CONTROL = 'Brok needs permission to control Mail. Allow it when macOS asks, or switch on Mail for “Brok” in System Settings, Privacy & Security, Automation.';
+const throughApple = (mail, send) => mascotPost('/mail/draft', { from: mail.from, to: mail.to, cc: mail.cc, subject: oneLine(mail.subject), body: mail.body, files: (mail.files || []).map((f) => f.path), send }, { forbidden: MAIL_CONTROL, timeoutMs: 60_000 });
+
+export async function keep(mail) {
+  const acct = accountOf(mail.from);
+  if (acct.route === 'mail') { await throughApple(mail, false); return { where: 'mail' }; }
+  const raw = await compose(mail);
+  return withImap(acct, async (c) => {
     const boxes = await c.list();
     const box = boxes.find((b) => b.specialUse === '\\Drafts') || boxes.find((b) => /^drafts$/i.test(b.name));
     if (!box) throw new Error('No Drafts folder found on this account.');
     await c.append(box.path, raw, ['\\Draft', '\\Seen']);
-    return box.name;
+    return { where: box.name };
   });
-  return `Draft saved to the ${folder} folder of ${acct.address} (to ${recipient}, "${subj}"). It shows up in their mail app on every device and goes out only if they send it.`;
+}
+
+const SMTP = { 'imap.gmail.com': 'smtp.gmail.com', 'imap.mail.me.com': 'smtp.mail.me.com', 'imap.mail.yahoo.com': 'smtp.mail.yahoo.com', 'imap.aol.com': 'smtp.aol.com', 'imap.fastmail.com': 'smtp.fastmail.com' };
+const family = (host) => String(host).toLowerCase().split('.').slice(-2).join('.');
+async function smtpHosts(acct) {
+  if (acct.smtp) return [acct.smtp];
+  const known = SMTP[acct.host], domain = acct.address.split('@')[1];
+  if (known) return [[known, known === 'smtp.mail.me.com' ? 587 : 465]];
+  const srv = (await Promise.all(['_submissions._tcp', '_submission._tcp'].map((n) => dns.resolveSrv(`${n}.${domain}`).catch(() => [])))).flat();
+  const ours = new Set([family(domain), family(acct.host)]);
+  const names = [...new Set([/^imap/.test(acct.host) ? acct.host.replace(/^imap/, 'smtp') : '', acct.host, `smtp.${domain}`, `mail.${domain}`].filter(Boolean))];
+  return [...srv.filter((s) => s.name && ours.has(family(s.name))).map((s) => [s.name, s.port]), ...names.flatMap((h) => [[h, 465], [h, 587]])];
+}
+export class Unsure extends Error {}
+const BEFORE = /^(CONN|EHLO|HELO|STARTTLS|AUTH|MAIL FROM|RCPT TO)/;
+async function smtpSend(acct, envelope, raw) {
+  const test = process.env.BROK_SMTP?.split(':'), hosts = test ? [[test[0], Number(test[1])]] : await smtpHosts(acct);
+  const pass = keyGet(acct.address); let last;
+  for (const [host, port] of hosts) {
+    let handed = false;
+    const note = (_, line) => { if (/^DATA\b/i.test(String(line))) handed = true; }, quiet = () => {};
+    const t = nodemailer.createTransport({ transactionLog: true, logger: { trace: quiet, debug: note, info: quiet, warn: quiet, error: quiet, fatal: quiet }, host, port, secure: port === 465, requireTLS: !test && port !== 465, ignoreTLS: !!test, auth: { user: acct.address, pass }, connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 60_000 });
+    try {
+      const r = await t.sendMail({ envelope, raw });
+      if (!test && !acct.smtp) { acct.smtp = [host, port]; save(); }
+      return r;
+    } catch (e) {
+      last = e;
+      if (e.code === 'EAUTH' && e.responseCode) throw new Error(`The mail server for ${acct.address} refused the password. Connect the account again, then send.`);
+      if (e.responseCode) throw new Error(`The mail server did not take it: ${oneLine(e.response).slice(0, 200)}`);
+      if (handed || !BEFORE.test(e.command || '')) throw new Unsure('The connection dropped while it was going out, so Brok cannot tell if it arrived. Look in your Sent folder before you send it again.');
+    } finally { t.close(); }
+  }
+  throw new Error(hosts.length > 1 || !last ? `Brok could not find the outgoing mail server for ${acct.address}. Keep it in Drafts and send it from your mail app.` : 'Brok could not reach the mail server. Check your internet connection and try again.');
+}
+async function keepSent(acct, raw, messageId) {
+  if (/gmail\.com$/.test(acct.host)) return;
+  await new Promise((r) => setTimeout(r, 4000));
+  await withImap(acct, async (c) => {
+    const boxes = await c.list(), box = boxes.find((b) => b.specialUse === '\\Sent') || boxes.find((b) => /^sent( (messages|items|mail))?$/i.test(b.name));
+    if (!box) return;
+    const lock = await c.getMailboxLock(box.path); let there;
+    try { there = await c.search({ header: { 'message-id': messageId } }, { uid: true }); } finally { lock.release(); }
+    if (!there?.length) await c.append(box.path, raw, ['\\Seen']);
+  });
+}
+export async function sendNow(mail) {
+  const acct = accountOf(mail.from), to = [...people(mail.to, true), ...people(mail.cc)].map((p) => p.address);
+  if (acct.route === 'mail') {
+    await throughApple(mail, true).catch((e) => { throw /^timeout$/.test(e.message) ? new Unsure('Mail took too long to answer, so Brok cannot tell if it went out. Look in Mail before you send it again.') : e; });
+    return { refused: [] };
+  }
+  const raw = await compose(mail), r = await smtpSend(acct, { from: acct.address, to: [...new Set(to)] }, raw);
+  keepSent(acct, raw, mail.messageId).catch(() => {});
+  return { refused: r.rejected || [] };
+}
+
+export async function draft(x) {
+  const mail = await prepare(x), kept = await keep(mail);
+  return kept.where === 'mail' ? `Draft opened in Apple Mail from ${mail.from}. It goes out only if the user presses Send there.`
+    : `Draft saved to the ${kept.where} folder of ${mail.from} (to ${mail.to}, "${mail.subject}"). It shows up in their mail app on every device and goes out only if they send it.`;
 }

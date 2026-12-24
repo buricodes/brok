@@ -113,7 +113,7 @@
     return `<div class="sec"><h3>Limits</h3>${row('Most your Bots can use', `Used today ${usd(c.spent.day)}, this month ${usd(c.spent.month)}. At the limit they stop until the next day or month. Brok keeps answering you.`, box('capD', 'A day $', c.day) + box('capM', 'A month $', c.month))}${row('Tell me when a Bot uses far more than usual', 'Over $5 in a day and three times its average', toggle('spike', D.paid?.spike, 'Tell me when a Bot uses far more than usual'))}</div>`;
   }
   page('usage', {
-    title: 'Usage', needs: ['week', 'usage', 'paid', 'bots', 'keys', 'models'], html: () => weekHtml() + whoHtml() + paidHtml() + limitsHtml(), leave: () => { u.drawn = true; cancelAnimationFrame(u.raf); },
+    title: 'Usage', needs: ['savings', 'week', 'usage', 'paid', 'bots', 'keys', 'models'], html: () => weekHtml() + BrokSavings.html() + whoHtml() + paidHtml() + limitsHtml(), leave: () => { u.drawn = true; cancelAnimationFrame(u.raf); },
     after: b => {
       if (b._use) return; b._use = 1;
       const off = () => { if (u.wx >= 0 || u.hover >= 0) { u.wx = -1; u.hover = -1; draw(); } };
@@ -127,7 +127,7 @@
       b.addEventListener('pointermove', move); b.addEventListener('pointerleave', off); b.addEventListener('focusin', e => { const h = e.target.closest('[data-hov]'); if (h && BrokSettings.at('usage')) { u.hover = +h.dataset.hov; draw(); } });
     },
     does: {
-      whatIf, range: v => { u.range = +v; u.hover = -1; draw(); }, follow: id => { u.sel = id; draw(); },
+      ...BrokSavings.does, whatIf, range: v => { u.range = +v; u.hover = -1; draw(); }, follow: id => { u.sel = id; draw(); },
       caps: async () => { await post('/brok/bots/caps', { day: document.getElementById('capD').value, month: document.getElementById('capM').value }); delete st.drafts.capD; delete st.drafts.capM; toast('Limits saved'); load('bots'); },
       spike: async (v, el) => { D.paid.spike = !el.classList.contains('on'); draw(); await api('spike', { on: D.paid.spike }); },
     },

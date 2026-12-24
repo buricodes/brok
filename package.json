@@ -4,6 +4,7 @@
   "version": "0.3.2",
   "description": "Brok: a team of AI Bots on your Mac or Linux computer",
   "scripts": {
+    "test": "node --test \"test/**/*.test.mjs\"",
     "build": "node tools/package-mascot.mjs",
     "build:linux": "node tools/package-linux.mjs",
     "dist": "node tools/release.mjs --build-only",

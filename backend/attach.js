@@ -39,15 +39,31 @@ function mediaButton(f) {
   return `<button class="see" data-look="${esc(src)}" data-kind="${kind}" data-name="${esc(f.name)}" aria-label="Open ${esc(f.name)}" title="${esc(f.name)}">${inner}</button>`;
 }
 
+const PASTE_MAX = 10_000, PASTED = /^Pasted text( \d+)?\.txt$/;
+const sheet = () => `<span class="sheet" aria-hidden="true">${[18, 26, 23, 26, 19, 25].map((w, i) => `<i style="top:${10 + i * 6}px;width:${w}px;--i:${i}"></i>`).join('')}</span>`;
+const countWords = t => (t.match(/[\p{L}\p{N}][\p{L}\p{N}'’.-]*/gu) || []).length;
+const sayWords = n => `${n.toLocaleString('en-GB')} ${n === 1 ? 'word' : 'words'}`;
+function addPaste(text) {
+  const n = pending.filter(p => p.pasted).length, item = { name: `Pasted text${n ? ' ' + (n + 1) : ''}.txt`, pasted: text, words: countWords(text), start: text.trim().split(/\s+/).slice(0, 8).join(' ').slice(0, 60) };
+  addFiles([new File([text], item.name, { type: 'text/plain' })], [item]);
+}
+function pasteBack(id) {
+  const p = pending.find(x => x.id === id), t = $('input'); if (!p) return;
+  const text = p.pasted; removeChip(id); t.focus(); t.setRangeText(text, t.selectionStart, t.selectionEnd, 'end'); grow(); renderComposer(); saveDraft();
+}
+function pasteTile(f, remove) {
+  return `<div class="tile paste${Date.now() - f.born < 800 ? ' in' : ''}">${sheet()}<span class="fn"><b>${esc(f.name.replace(/\.txt$/, ''))}</b><small>${sayWords(f.words)}. Starts with “${esc(f.start)}”</small></span><button type="button" class="qk" data-pasteback="${f.id}">Put it back as text</button><i class="ring"></i>${remove}</div>`;
+}
 function pendingTile(f) {
   const remove = `<button class="rm" data-unchip="${f.id}" aria-label="Remove ${esc(f.name)}">${CROSS}</button>`;
+  if (f.pasted) return pasteTile(f, remove);
   if (mediaKind(f)) return `<div class="tile pic">${mediaButton(f)}<i class="ring"></i>${remove}</div>`;
   return `<div class="tile doc"${f.folder ? ` title="${esc(f.path)}"` : ''}>${fileBody(f)}<i class="ring"></i>${remove}</div>`;
 }
 
 function chipHtml(p) {
   const remove = label => `<button data-unchip="${p.id}" aria-label="${label}">${CROSS}</button>`;
-  if (p.quote) return `<span class="chip quote" title="${esc(p.quote.text)}">${ICON.reply}<span>Replying to <b>${esc(p.quote.who)}</b> ${esc(p.quote.text)}</span>${remove('Stop replying')}</span>`;
+  if (p.quote) return `<span class="chip quote" title="${esc(p.quote.text)}"><span><b>${esc(p.quote.who)}</b> ${esc(p.quote.text)}</span>${remove('Remove this quote')}</span>`;
   if (p.spot) return `<span class="chip spot" title="${esc(spotName(p.spot))}">${p.spot.icon ? `<img src="${esc(p.spot.icon)}" alt="">` : ''}<span><b>${esc(p.spot.app)}</b> ${esc(p.spot.label || p.spot.role || '')}</span>${remove('Remove')}</span>`;
   return pendingTile(p);
 }
@@ -99,9 +115,9 @@ async function upload(item, file) {
   drawChips(); renderComposer();
 }
 
-async function addFiles(files) {
-  const added = files.map(file => {
-    const item = { name: file.name || 'pasted.png', size: file.size };
+async function addFiles(files, about = []) {
+  const added = files.map((file, i) => {
+    const item = { name: file.name || 'pasted.png', size: file.size, born: Date.now(), ...about[i] };
     if (mediaKind(item)) item.thumb = URL.createObjectURL(file);
     return { item, file };
   });
@@ -134,6 +150,7 @@ function takeTransfer(transfer) {
 
 function sentFile(f) {
   if (mediaKind(f)) return `<div class="tile pic">${mediaButton(f)}</div>`;
+  if (PASTED.test(f.name || '')) return `<button class="tile paste path" data-path="${esc(f.path)}" title="Click to open">${sheet()}<span class="fn"><b>${esc(f.name.replace(/\.txt$/, ''))}</b><small>${f.words ? sayWords(f.words) : esc(fileMeta(f))}</small></span></button>`;
   return `<button class="tile doc path" data-path="${esc(f.path)}" title="Click to open, Command click to show in Finder">${fileBody(f)}</button>`;
 }
 function sentFiles(list) {
@@ -154,7 +171,7 @@ let lookedFrom = null;
 function look(src, kind, name) {
   lookedFrom = document.activeElement;
   const media = kind === 'video' ? `<video src="${esc(src)}" controls autoplay playsinline></video>` : `<img src="${esc(src)}" alt="${esc(name)}">`;
-  modal(`<figure class="look" role="dialog" aria-modal="true" aria-label="${esc(name || 'Picture')}">${media}<figcaption>${esc(name)}</figcaption><button class="round" data-act="close" aria-label="Close" title="Close">${CROSS}</button></figure>`);
+  modal(`<figure class="look" role="dialog" aria-modal="true" aria-label="${esc(name || 'Picture')}">${media}<figcaption>${esc(name)}${kind === 'image' && view === 'chat' && !byId(cur)?.room ? '<button class="btn" data-markup>Mark it up</button>' : ''}</figcaption><button class="round" data-act="close" aria-label="Close" title="Close">${CROSS}</button></figure>`);
   $('modal').querySelector('.look .round').focus({ focusVisible: false });
 }
 function leaveLook() { lookedFrom?.focus({ focusVisible: false }); lookedFrom = null; $('modal').querySelector('.look video')?.pause(); }
@@ -174,11 +191,11 @@ addEventListener('dragenter', e => { if (carriesFiles(e) && view === 'chat') sho
 addEventListener('dragleave', e => { if (!e.relatedTarget) showDrop(false); });
 addEventListener('dragover', e => {
   e.preventDefault(); if (!carriesFiles(e)) return;
-  e.dataTransfer.dropEffect = view === 'chat' ? 'copy' : 'none';
+  e.dataTransfer.dropEffect = 'copy';
   if (view === 'chat') showDrop(true);
 });
-addEventListener('drop', e => { e.preventDefault(); showDrop(false); if (view === 'chat') takeTransfer(e.dataTransfer); });
-addEventListener('click', e => { const t = e.target.closest?.('[data-look]'); if (t) look(t.dataset.look, t.dataset.kind, t.dataset.name); });
+addEventListener('drop', e => { e.preventDefault(); showDrop(false); const bot = [...(e.dataTransfer?.files || [])].find(BrokShare.isFile); if (bot) return BrokShare.openFile(bot); if (view === 'chat') takeTransfer(e.dataTransfer); });
+addEventListener('click', e => { const b = e.target.closest?.('[data-pasteback]'); if (b) return pasteBack(+b.dataset.pasteback); const t = e.target.closest?.('[data-look]'); if (t) look(t.dataset.look, t.dataset.kind, t.dataset.name); });
 addEventListener('error', e => {
   const src = e.target.closest?.('[data-look]')?.dataset.look; if (!src) return;
   for (const p of pending) if (p.thumb === src || (p.path && fileUrl(p.path) === src)) p.broken = true;

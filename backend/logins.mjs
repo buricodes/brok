@@ -112,5 +112,18 @@ async function pass(boxes) {
   if (dirty || JSON.stringify([...seen]) !== before) store();
 }
 
+export async function shot(port) {
+  const list = await (await fetch(`http://127.0.0.1:${port}/json/list`, { signal: AbortSignal.timeout(5000) })).json(), page = list.find(t => t.type === 'page'); if (!page) return null;
+  const ws = new WebSocket(String(page.webSocketDebuggerUrl).replace(/^ws:\/\/[^/]+/, `ws://127.0.0.1:${port}`));
+  try {
+    return await new Promise((res, rej) => {
+      const t = setTimeout(() => rej(new Error('timeout')), 8000);
+      ws.onerror = () => { clearTimeout(t); rej(new Error('cdp')); };
+      ws.onopen = () => ws.send(JSON.stringify({ id: 1, method: 'Page.captureScreenshot', params: { format: 'jpeg', quality: 80 } }));
+      ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id !== 1) return; clearTimeout(t); m.result?.data ? res(Buffer.from(m.result.data, 'base64')) : rej(new Error('no picture')); };
+    });
+  } finally { ws.close(); }
+}
+
 export const forget = boxName => seen.delete(boxName);
 export const count = () => new Set(Object.values(jar).map(c => c.domain.replace(/^\./, ''))).size;

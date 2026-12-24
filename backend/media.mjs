@@ -24,7 +24,7 @@ const cfg = () => C.get().media || {};
 const model = (p, kind) => cfg().models?.[`${p}.${kind}`] || PROVIDERS[p][kind];
 
 export function state() {
-  return { image: cfg().image || 'auto', video: cfg().video || 'auto',
+  return { canEdit: Object.keys(PROVIDERS).some(id => !!key(id)), image: cfg().image || 'auto', video: cfg().video || 'auto',
     providers: Object.entries(PROVIDERS).map(([id, p]) => ({ id, ...p, hasKey: !!key(id), imageModel: model(id, 'image'), videoModel: model(id, 'video') })) };
 }
 

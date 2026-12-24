@@ -71,7 +71,9 @@ function recent({ account, hours, limit }) {
       LEFT JOIN summaries su ON su.ROWID = m.summary
       WHERE m.date_received > ? AND m.deleted = 0 AND (mb.url LIKE '%/INBOX' OR mb.url LIKE '%/Inbox')
       ORDER BY m.date_received DESC LIMIT 600`).all(since);
+    const files = (id) => { try { return !!db.prepare('SELECT 1 FROM attachments WHERE message = ? LIMIT 1').get(id); } catch { return undefined; } };
     return rows.filter((r) => !account || mailbox(r.url).account === account).slice(0, limit).map((r) => ({
+      file: files(r.id),
       id: r.id, at: new Date(Number(r.t) * 1000).toISOString(), unread: !r.read,
       from: r.name ? `${r.name} <${r.address}>` : r.address || 'unknown', subject: r.subject || '(no subject)',
       snippet: String(r.summary || '').replace(/\s+/g, ' ').trim().slice(0, 240),
@@ -115,9 +117,18 @@ function message(id) {
 }
 
 const DRAFT_SCRIPT = `on run argv
-  set {fromAddr, toList, ccList, subj, bodyText} to argv
+  set {fromAddr, toList, ccList, subj, bodyText, goes} to items 1 thru 6 of argv
+  set fileList to {}
+  if (count of argv) > 6 then set fileList to items 7 thru -1 of argv
   tell application "Mail"
-    set m to make new outgoing message with properties {subject:subj, content:bodyText, visible:true}
+    set m to make new outgoing message with properties {subject:subj, content:bodyText & linefeed, visible:(goes is not "send")}
+    if goes is "send" then
+      set known to false
+      repeat with a in accounts
+        if (email addresses of a) contains fromAddr then set known to true
+      end repeat
+      if not known then error "Mail has no account called " & fromAddr
+    end if
     try
       set sender of m to fromAddr
     end try
@@ -127,7 +138,15 @@ const DRAFT_SCRIPT = `on run argv
     repeat with r in my split(ccList)
       tell m to make new cc recipient at end of cc recipients with properties {address:r}
     end repeat
-    activate
+    repeat with f in fileList
+      tell content of m to make new attachment with properties {file name:(POSIX file (contents of f))} at after the last paragraph
+    end repeat
+    if goes is "send" then
+      if (count of fileList) > 0 then delay 2
+      if not (send m) then error "Mail did not send it"
+    else
+      activate
+    end if
   end tell
 end run
 on split(s)
@@ -138,9 +157,9 @@ on split(s)
   return out
 end split`;
 
-function draft({ from, to, cc, subject, body }) {
+function draft({ from, to, cc, subject, body, files, send }) {
   const bare = (s) => String(s || '').split(',').map((x) => (x.match(/<([^>]+)>/)?.[1] || x).trim()).filter(Boolean).join(',');
-  return new Promise((resolve) => execFile('osascript', ['-e', DRAFT_SCRIPT, from, bare(to), bare(cc), subject || '', body || ''], { timeout: 30000 }, (err, _o, stderr) => resolve(err ? String(stderr || err.message) : null)));
+  return new Promise((resolve) => execFile('osascript', ['-e', DRAFT_SCRIPT, from, bare(to), bare(cc), subject || '', body || '', send ? 'send' : 'keep', ...(Array.isArray(files) ? files.map(String) : [])], { timeout: 50000 }, (err, _o, stderr) => resolve(err ? (err.killed ? 'timeout' : String(stderr || err.message)) : null)));
 }
 
 module.exports = { access, accounts, recent, message, draft };

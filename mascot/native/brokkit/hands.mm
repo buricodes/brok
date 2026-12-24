@@ -206,6 +206,54 @@ static id opOnScreen(NSDictionary *a) {
   return @{ @"bundles": out.allObjects };
 }
 
+static BOOL frameOf(AXUIElementRef el, CGRect *r);
+static id opBarItems(NSDictionary *a) {
+  if (!AXIsProcessTrusted()) return @{ @"items": @[] };
+  static std::mutex lock;
+  static NSArray *owners = nil;
+  static CFAbsoluteTime looked = 0;
+  std::lock_guard<std::mutex> hold(lock);
+  BOOL all = !owners || CFAbsoluteTimeGetCurrent() - looked > 60;
+  NSArray *apps = all ? NSWorkspace.sharedWorkspace.runningApplications : owners;
+  NSMutableArray *items = [NSMutableArray array], *found = [NSMutableArray array];
+  for (NSRunningApplication *app in apps) {
+    if (app.terminated || app.processIdentifier <= 0 || app.processIdentifier == getpid()) continue;
+    id ax = CFBridgingRelease(AXUIElementCreateApplication(app.processIdentifier));
+    AXUIElementSetMessagingTimeout((__bridge AXUIElementRef)ax, 0.15);
+    id extras = attribute((__bridge AXUIElementRef)ax, @"AXExtrasMenuBar");
+    if (!extras) continue;
+    [found addObject:app];
+    for (id kid in attribute((__bridge AXUIElementRef)extras, @"AXChildren") ?: @[]) {
+      AXUIElementRef el = (__bridge AXUIElementRef)kid;
+      CGPoint p = CGPointZero; CGSize s = CGSizeZero;
+      id at = attribute(el, @"AXPosition"), size = attribute(el, @"AXSize");
+      if (at) AXValueGetValue((__bridge AXValueRef)at, (AXValueType)kAXValueCGPointType, &p);
+      if (size) AXValueGetValue((__bridge AXValueRef)size, (AXValueType)kAXValueCGSizeType, &s);
+      if (s.width < 4 || s.height < 4) continue;
+      NSMutableDictionary *one = [@{ @"x": @(p.x), @"w": @(s.width), @"app": app.localizedName ?: @"" } mutableCopy];
+      for (NSString *k in @[ @"AXIdentifier", @"AXDescription", @"AXTitle", @"AXValue" ]) {
+        id v = attribute(el, k);
+        if ([v isKindOfClass:NSString.class] && [v length]) one[[k substringFromIndex:2].lowercaseString] = [v length] > 200 ? [v substringToIndex:200] : v;
+      }
+      [items addObject:one];
+    }
+  }
+  owners = found;
+  if (all) looked = CFAbsoluteTimeGetCurrent();
+  NSMutableArray *menus = [NSMutableArray array];
+  NSRunningApplication *front = NSWorkspace.sharedWorkspace.frontmostApplication;
+  if (front) {
+    id ax = CFBridgingRelease(AXUIElementCreateApplication(front.processIdentifier));
+    AXUIElementSetMessagingTimeout((__bridge AXUIElementRef)ax, 0.15);
+    id bar = attribute((__bridge AXUIElementRef)ax, @"AXMenuBar");
+    for (id kid in bar ? attribute((__bridge AXUIElementRef)bar, @"AXChildren") : @[]) {
+      CGRect r;
+      if (frameOf((__bridge AXUIElementRef)kid, &r) && r.size.width >= 4) [menus addObject:@{ @"x": @(r.origin.x), @"w": @(r.size.width) }];
+    }
+  }
+  return @{ @"items": items, @"menus": menus };
+}
+
 static id opRunning(NSDictionary *a) {
   NSMutableArray *out = [NSMutableArray array];
   for (NSRunningApplication *r in NSWorkspace.sharedWorkspace.runningApplications)
@@ -710,13 +758,13 @@ id handsOp(NSString *op, NSDictionary *args) {
   static NSDictionary *ops = @{
     @"rightTap": [NSValue valueWithPointer:(void *)opRightTap], @"rightHit": [NSValue valueWithPointer:(void *)opRightHit], @"selection": [NSValue valueWithPointer:(void *)opSelection],
     @"release": [NSValue valueWithPointer:(void *)opRelease], @"onScreen": [NSValue valueWithPointer:(void *)opOnScreen],
-    @"tree": [NSValue valueWithPointer:(void *)opTree], @"running": [NSValue valueWithPointer:(void *)opRunning], @"press": [NSValue valueWithPointer:(void *)opPress],
+    @"tree": [NSValue valueWithPointer:(void *)opTree], @"running": [NSValue valueWithPointer:(void *)opRunning], @"barItems": [NSValue valueWithPointer:(void *)opBarItems], @"press": [NSValue valueWithPointer:(void *)opPress],
     @"focusField": [NSValue valueWithPointer:(void *)opFocusField], @"where": [NSValue valueWithPointer:(void *)opWhere], @"focused": [NSValue valueWithPointer:(void *)opFocused],
     @"at": [NSValue valueWithPointer:(void *)opAt], @"click": [NSValue valueWithPointer:(void *)opClick], @"barClick": [NSValue valueWithPointer:(void *)opBarClick], @"drag": [NSValue valueWithPointer:(void *)opDrag],
     @"scroll": [NSValue valueWithPointer:(void *)opScroll], @"type": [NSValue valueWithPointer:(void *)opType], @"key": [NSValue valueWithPointer:(void *)opKey], @"typeInto": [NSValue valueWithPointer:(void *)opTypeInto], @"scrollIn": [NSValue valueWithPointer:(void *)opScrollIn], @"warp": [NSValue valueWithPointer:(void *)opWarp], @"handler": [NSValue valueWithPointer:(void *)opHandler], @"windowId": [NSValue valueWithPointer:(void *)opWindowId],
     @"menu": [NSValue valueWithPointer:(void *)opMenu], @"activate": [NSValue valueWithPointer:(void *)opActivate], @"watch": [NSValue valueWithPointer:(void *)opWatch], @"touched": [NSValue valueWithPointer:(void *)opTouched], @"scrolled": [NSValue valueWithPointer:(void *)opScrolled],
   };
-  static NSSet *quick = [NSSet setWithArray:@[ @"rightTap", @"rightHit", @"watch", @"touched", @"scrolled", @"running", @"onScreen" ]];
+  static NSSet *quick = [NSSet setWithArray:@[ @"barItems", @"rightTap", @"rightHit", @"watch", @"touched", @"scrolled", @"running", @"onScreen" ]];
   NSValue *f = ops[op];
   std::unique_lock<std::mutex> hold(gLock, std::defer_lock);
   if (f && ![quick containsObject:op]) hold.lock();

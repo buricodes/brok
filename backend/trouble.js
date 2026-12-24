@@ -47,9 +47,20 @@
     const again = retry ? `<button class="tb-btn${main === 'retry' ? ' pri' : ''}" data-trouble="retry">${REDO}<span>Try again</span></button>` : '';
     return `<div class="row"><div class="tb${fresh ? ' in' : ''}" role="status"><div class="tb-face" aria-hidden="true">${face}</div><div class="tb-body"><b>${esc(t.title)}</b><p>${esc(t.body)}</p><div class="tb-acts">${main === 'go' ? go + again : again + go}${toggle}</div>${details(text)}</div></div></div>`;
   }
+  const span = ms => { const m = Math.max(1, Math.round(ms / 60_000)), h = Math.floor(m / 60), d = Math.floor(h / 24); const n = (x, one) => `${x} ${one}${x === 1 ? '' : 's'}`; return d ? `${n(d, 'day')}${h % 24 ? ` and ${n(h % 24, 'hour')}` : ''}` : h ? `${n(h, 'hour')}${m % 60 ? ` and ${n(m % 60, 'minute')}` : ''}` : n(m, 'minute'); };
+  const clock = t => { const d = new Date(t), time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }), today = new Date(), next = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1); return d.toDateString() === today.toDateString() ? time : `${time} ${d.toDateString() === next.toDateString() ? 'tomorrow' : 'on ' + d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`; };
+  function limitHtml(l, { id, name, face, open, at }) {
+    const t = clock(l.resetAt), left = l.resetAt - Date.now(), all = Math.max(3600_000, Math.min(5 * 3600_000, l.resetAt - at)), o = l.sentAt ? 0 : Math.max(0, Math.min(100, Math.round(left / all * 100)));
+    const b = (how, text, cls = '') => `<button class="btn ${cls}" data-trouble="limit" data-how="${how}" data-row="${esc(id)}">${text}</button>`;
+    const key = l.key ? b('key', 'Send now with your key') : '';
+    const [title, body, acts] = l.sentAt ? [l.byKey ? 'Sent with your key' : `Sent again at ${clock(l.sentAt)}`, l.byKey ? `This one is billed to your key. Your plan is back at ${t}.` : 'Your plan was back, so the message went out by itself.', '']
+      : l.later ? [`Goes out by itself at ${t}`, 'You can close the window. This computer has to be awake, otherwise it goes out when it wakes.', b('cancel', 'Do not send it') + key]
+      : [`Your plan is used up until ${t}`, `${esc(name)} could not finish your last message. The plan is back in ${span(left)}.`, open ? b('later', `Send it at ${t}`, 'pri') + key + '<button class="tb-link" data-trouble="go" data-go="accounts">Switch account</button>' : ''];
+    return `<div class="row" data-morph="l"><div class="lmt${l.sentAt ? ' sent' : ''}"><div class="clk" aria-hidden="true"><svg viewBox="0 0 36 36"><circle class="r1" cx="18" cy="18" r="15.9"/><circle class="r2" cx="18" cy="18" r="15.9" style="--o:${o}"/></svg>${face}</div><div><b role="status">${title}</b><p>${body}</p>${acts ? `<div class="acts">${acts}</div>` : ''}</div></div></div>`;
+  }
   function more(btn) {
     const box = btn.closest('.tb'), open = box.classList.toggle('open');
     btn.setAttribute('aria-expanded', String(open));
   }
-  window.Trouble = { is, read, html, more };
+  window.Trouble = { is, read, html, limitHtml, more };
 })();

@@ -9,10 +9,10 @@ import path from 'node:path';
 import * as C from './config.mjs';
 import * as P from './platform.mjs';
 import * as LG from './logins.mjs';
-import { db } from './store.mjs';
+import { db, save } from './store.mjs';
 
 const IMAGE = process.env.BROK_BOX_IMAGE || 'brok-box:1';
-const LIBRARY = process.env.BROK_LIBRARY || path.join(os.homedir(), 'Brok/library');
+export const LIBRARY = process.env.BROK_LIBRARY || path.join(os.homedir(), 'Brok/library');
 const SPOTS = ['/usr/local/bin/docker', '/opt/homebrew/bin/docker', '/usr/bin/docker', path.join(P.HOME, '.docker/bin/docker'), '/Applications/Docker.app/Contents/Resources/bin/docker'];
 const binary = () => SPOTS.find(f => fs.existsSync(f)) || 'docker';
 export const installed = () => binary() !== 'docker';
@@ -22,11 +22,11 @@ const GB = 1024 ** 3;
 let isBusy = () => [];
 export const setBusy = fn => { isBusy = fn; };
 const HELD_MS = 2 * 60_000, ROOM_WAIT_MS = 45_000;
-const held = new Map();
+const held = new Map(), renewing = new Map();
 export function hold(agentId) { const n = name(agentId); held.set(n, Date.now()); lastUse.set(n, Date.now()); }
 function busyBoxes(except) {
   const using = [...held].filter(([, at]) => Date.now() - at < HELD_MS).map(([n]) => n);
-  return new Set([...isBusy().filter(id => id !== except).map(name), ...using]);
+  return new Set([...isBusy().filter(id => id !== except).map(name), ...using, ...renewing.keys()]);
 }
 
 export function budget() {
@@ -119,7 +119,8 @@ async function makeRoom(agentId) {
 async function running(n) { const r = await docker(['inspect', '-f', '{{.State.Running}}', n], 10_000); return r.ok ? r.out === 'true' : null; }
 
 // Start (or reuse) the Bot's computer. Returns {novnc, cdp} or null.
-export async function ensure(agentId) {
+export async function ensure(agentId, mine = false) {
+  if (!mine && renewing.has(name(agentId))) await renewing.get(name(agentId)).done.catch(() => {});
   await ensureDocker();
   if (!(await available())) return null;
   const n = name(agentId); lastUse.set(n, Date.now());
@@ -140,6 +141,7 @@ export async function ensure(agentId) {
   }
   return ports(n);
 }
+export async function awake(agentId) { const n = name(agentId); return await running(n) === true ? (await ports(n)).cdp || 0 : 0; }
 const vncUrl = p => `http://127.0.0.1:${p}/vnc.html?autoconnect=1&resize=scale&reconnect=1&show_dot=1&path=websockify`;
 
 // Sandbox status shape: {state, vncUrl}. null => works on this device.
@@ -152,6 +154,13 @@ export async function status(agentId, wake) {
   if (!st) return { state: 'hibernated' };
   const p = await ports(n);
   return p.novnc ? { state: 'running', vncUrl: vncUrl(p.novnc) } : null;
+}
+export function exec(agentId, args, { input, ms = 60_000 } = {}) {
+  return new Promise(res => {
+    const child = execFile(binary(), ['exec', ...(input === undefined ? [] : ['-i']), name(agentId), ...args], { timeout: ms, env: dockerEnv(), maxBuffer: 8e6 }, (e, out, err) => res({ ok: !e, code: e?.code ?? 0, out: String(out), err: String(err) || (e ? e.message : '') }));
+    child.stdin.on('error', () => {});
+    if (input !== undefined) child.stdin.end(input);
+  });
 }
 export const shellPrefix = agentId => `${binary()} exec ${name(agentId)} bash -lc`;
 
@@ -170,6 +179,43 @@ setInterval(() => { if (C.get().boxes !== false) dockerUp(3000).then(up => up &&
 export async function forgetBot(agentId) {
   const n = name(agentId); lastUse.delete(n); held.delete(n); LG.forget(n);
   await docker(['rm', '-f', n]); await docker(['volume', 'rm', n + '-home']);
+}
+
+export async function plan(agentId) {
+  const n = name(agentId), a = db.agents[agentId];
+  if (C.get().boxes === false) return { can: false, why: 'Bot computers are switched off in Settings.' };
+  if (!(await dockerUp(4000)) || !(await available())) return { can: false, why: 'Docker is not running, so there is no computer to clean. Open Docker and try again.' };
+  return { can: true, on: (await running(n)) === true, shared: !a?.privateLogins, step: renewing.get(n)?.step || '' };
+}
+export async function picture(agentId) {
+  const n = name(agentId), p = (await running(n)) === true ? await ports(n) : null; if (!p?.cdp) return null;
+  return LG.shot(p.cdp).catch(() => null);
+}
+export function renew(agentId, { alone = false, onStep = () => {} } = {}) {
+  const n = name(agentId), a = db.agents[agentId];
+  if (!a) throw new Error('That Bot is not there any more.');
+  if (renewing.has(n)) return renewing.get(n).done;
+  const job = { step: 'close' }, at = step => { job.step = step; onStep(step); };
+  renewing.set(n, job);
+  job.done = (async () => {
+    at('close');
+    if (shares(n)) await syncLogins();
+    LG.forget(n);
+    if (alone) a.privateLogins = true;
+    save();
+    await docker(['rm', '-f', n]);
+    if ((await running(n)) !== null) throw new Error('Docker did not close the old computer. Restart Docker and try again.');
+    at('clear');
+    const v = n + '-home';
+    for (let i = 0; i < 5; i++) { await docker(['volume', 'rm', v]); if (!(await docker(['volume', 'inspect', v], 10_000)).ok) break; if (i === 4) throw new Error('The old disk could not be cleared. Restart Docker and try again.'); await new Promise(r => setTimeout(r, 1000)); }
+    at('new');
+    const p = await ensure(agentId, true);
+    if (!p?.novnc) throw new Error(`The old computer is cleared, but a new one did not start. It starts by itself when ${a.name} needs it.`);
+    lastUse.set(n, Date.now());
+    at('done');
+  })().finally(() => renewing.delete(n));
+  job.done.catch(() => {});
+  return job.done;
 }
 
 // ---- setup helpers ---------------------------------------------------------------------------------------

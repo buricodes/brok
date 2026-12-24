@@ -63,7 +63,7 @@ const isRunaway = (out, raw, snippets) => !!out && !Object.keys(snippets).some((
 const tag = (k, v) => (v ? `<${k}>\n${v}\n</${k}>\n` : '');
 
 const readDict = (agentId) => ({ words: V.terms(agentId), snippets: V.read().snippets });
-const conversation = (agentId) => (agentId ? HV.recentMessages(agentId).slice(-6).map((m) => `${m.from === 'User' ? 'Speaker' : 'Bot'}: ${m.text.slice(0, 400)}`).join('\n') : '');
+const conversation = (agentId) => (agentId ? HV.recentMessages(agentId, { files: false }).slice(-6).map((m) => `${m.from === 'User' ? 'Speaker' : 'Bot'}: ${m.text.slice(0, 400)}`).join('\n') : '');
 
 function snippetFor(raw, snippets) {
   const n = norm(raw).replace(/^(insert|paste|add|type)\s+/, '');

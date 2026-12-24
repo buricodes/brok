@@ -21,6 +21,20 @@ BROK_DATA=/tmp/brok-dev BROK_KEYS_FILE=/tmp/brok-dev/keys.json BROK_PORT=8895 BR
 
 Then open `http://127.0.0.1:8895/brok/app`. This runs the Bots and the window. The notch, dictation and Mac control need the packaged Mac app, whose native helpers are built by the maintainer. If you change those, say in the pull request what you could not test.
 
+## Where things live
+
+* `backend/server.mjs` starts everything. `backend/webapp.mjs` holds the actions the window can call.
+* `backend/engine.mjs` runs the Bots, and `backend/mcp.mjs` lists the tools they can use.
+* `backend/app.html` and `backend/app.js` are the window. Each part of it has its own script and stylesheet, such as `tasks.js` and `tasks.css`. There is no build step.
+* `mascot/` is the Mac app in the notch, and `desktop/` is the Linux app.
+* `backend/x/` (posts for X) shows how new features should look: a folder with one job per file, small functions and tests in `test/x/`. Much of the older code is denser than this. Tidying a file you are already changing is welcome, in its own commit.
+
+## Tests
+
+Run `npm test` in the main folder. The tests use temporary data and stand in websites, so they never touch your own Brok or a real account. Some need Chrome and are skipped without it. New features need tests, and so does every fixed bug where that is possible.
+
+Format new files with `npx prettier@3 --write <file>`. The settings are in `.prettierrc`.
+
 ## Before you open a pull request
 
 * Try the change yourself and say what you tested, and on which system. Add a screenshot if it changes something people see.

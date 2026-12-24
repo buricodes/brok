@@ -74,7 +74,7 @@ function allowMedia() {
     const url = String(details?.requestingUrl || wc.getURL());
     const local = url.startsWith(BASE) || /^http:\/\/127\.0\.0\.1:\d+\//.test(url) || url.startsWith(pathToFileURL(__dirname).href);
     const notch = url === pathToFileURL(path.join(__dirname, 'index.html')).href;
-    cb((notch && perm === 'display-capture') || local && ['media', 'clipboard-read', 'clipboard-sanitized-write', 'notifications'].includes(perm));
+    cb((notch && perm === 'display-capture') || local && ['fullscreen', 'media', 'clipboard-read', 'clipboard-sanitized-write', 'notifications'].includes(perm));
   });
 }
 

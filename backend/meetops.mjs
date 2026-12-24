@@ -53,7 +53,7 @@ function nextUp() {
   const e = DAY.upcoming(); if (!e) return null;
   return { ...e, brief: N.briefFor(e.title, e.who) };
 }
-const full = m => ({ ...short(m), kind: m.kind, people: m.people, marks: m.marks, pad: m.pad, mine: N.padLines(m), notes: m.notes, error: m.error || '', mail: m.mail || null, audio: !!M.audioFile(m.id), missing: m.state !== 'writing' && !!m.gaps?.length, lines: M.linesOf(M.readSegments(m.id), m) });
+const full = m => ({ ...short(m), kind: m.kind, people: m.people, marks: m.marks, pad: m.pad, mine: N.padLines(m), notes: m.notes, fault: m.error || '', mail: m.mail || null, audio: !!M.audioFile(m.id), missing: m.state !== 'writing' && !!m.gaps?.length, lines: M.linesOf(M.readSegments(m.id), m) });
 const todoOf = (x, m = M.get(x.id)) => { const t = m.notes?.todo.find(k => k.id === x.todo); if (!t) throw new Error('That is not on the list any more'); return { m, t }; };
 
 function give({ id, todo, botId }) {

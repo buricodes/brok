@@ -17,6 +17,7 @@
       const note = !v ? 'Checking…' : v.available ? `Version ${v.latest} is ready to install` : v.error ? 'Could not check for updates just now' : 'You have the latest version';
       return `<div class="sec"><h3>You</h3>${row('Your name', 'What your Bots call you', field('gname', S.name, { hint: 'Your first name', label: 'Your name', width: '220px', save: 'myName', more: ' maxlength="40"' }))}${row('Let Brok get to know you', 'A short chat, one question at a time. You can see and remove what it learns.', '<button type="button" class="b" data-act="interview">Start</button>')}${row('Getting started', 'What your team needs, and a look round the app.', button('welcome', 'Open'))}</div>
         <div class="sec"><h3>Typing</h3>${pref('spell', true, 'Check spelling while typing', '')}${pref('cmdEnter', false, 'Send with ⌘↵', 'Enter starts a new line instead')}</div>
+        <div class="sec"><h3>Reading</h3>${pref('links', true, 'Show a preview of links', 'Brok opens each linked page once to get its title and picture, so that site sees a visit')}</div>
         <div class="sec"><h3>This version</h3>${row(`Brok ${v?.current || ''}`, note, v?.available ? '<button type="button" class="b pri" data-act="update">Update</button>' : button('checkUpd', st.checking ? 'Checking…' : 'Check for updates', { off: st.checking }))}</div>`;
     },
     does: {
@@ -36,6 +37,8 @@
     const inner = open ? `<div class="bb">
       ${ln('Before it acts', '', seg('access', ACC, acc, `What ${b.name} does before it acts`))}${ln('Tells you about', '', seg('notify', NOT, b.notify || 'all', `What ${b.name} tells you about`))}
       <label class="stk">When it messages you first${field('reach-' + b.id, b.reach, { area: 2, label: `When ${b.name} messages you first`, hint: 'For example: only posts over 50 likes, at most twice a day', save: 'reach', more: ` data-id="${b.id}" maxlength="1200"` })}</label>
+      ${ln('When you go quiet', 'It asks once more if it cannot go on without your answer', seg('again', [['once', 'Remind once'], ['daily', 'Every day'], ['never', 'Never']], b.again || 'once', `Reminders from ${b.name}`))}
+      ${b.posting ? ln('Posts on X', 'Only what you approve in its chat', seg('posting', [['on', 'On'], ['off', 'Off']], b.posting, `Posting on X for ${b.name}`)) : ''}
       ${ln('Model', D.models ? `${esc(D.models.bots.find(x => x.id === b.id)?.brain.name || '')} ${esc(D.models.bots.find(x => x.id === b.id)?.brain.where || '')}` : '', button('go', 'Change', { v: 'models' }))}
       ${lead ? '' : `${ln('Website logins', 'Shared means it is signed in wherever your other Bots are', seg('logins', [['shared', 'Shared'], ['private', 'Only its own']], b.logins, 'Website logins'))}
       ${ln('Spending limit', `Used today ${money(b.spent.day)}, this month ${money(b.spent.month)}`, `<label class="lim">A day $ ${field('cd-' + b.id, b.cap.day || '', { label: 'Limit a day', hint: 'None', width: '72px', save: 'cap', more: ` inputmode="decimal" data-id="${b.id}" data-cap="capDay"` })}</label><label class="lim">A month $ ${field('cm-' + b.id, b.cap.month || '', { label: 'Limit a month', hint: 'None', width: '72px', save: 'cap', more: ` inputmode="decimal" data-id="${b.id}" data-cap="capMonth"` })}</label>`)}
@@ -46,10 +49,12 @@
   const setBot = async patch => { try { await post('/brok/bots/set', patch); } finally { load('bots'); } };
   const mine = () => D.bots.bots.find(b => b.id === st.bot);
   page('bots', {
-    title: 'Bots', sub: 'How much each Bot can do before it asks, and when it speaks up.', needs: ['bots', 'models'],
-    html: () => { const B = D.bots; if (!B) return problem('bots') || later; return `<div style="margin-top:18px">${B.bots.map(b => botHtml(b, B.main)).join('')}</div><div class="sec"><h3>All of them</h3>${row(B.pausedAll ? 'Every Bot is paused' : 'Pause every Bot', B.pausedAll ? 'Routines wait too. Brok still answers you.' : 'Stops their work now and holds their routines. Brok still answers you.', button('pauseAll', B.pausedAll ? 'Resume every Bot' : 'Pause every Bot', { cls: B.pausedAll ? 'pri' : '' }))}</div>`; },
+    title: 'Bots', sub: 'How much each Bot can do before it asks, and when it speaks up.', needs: ['bots', 'models', 'blocked'],
+    html: () => { const B = D.bots; if (!B) return problem('bots') || later; return `<div style="margin-top:18px">${B.bots.map(b => botHtml(b, B.main)).join('')}</div><div class="sec"><h3>All of them</h3>${row(B.pausedAll ? 'Every Bot is paused' : 'Pause every Bot', B.pausedAll ? 'Routines wait too. Brok still answers you.' : 'Stops their work now and holds their routines. Brok still answers you.', button('pauseAll', B.pausedAll ? 'Resume every Bot' : 'Pause every Bot', { cls: B.pausedAll ? 'pri' : '' }))}</div>${D.blocked?.length ? `<div class="sec"><h3>Sites no Bot may open</h3><p>You blocked these after a page tried to give a Bot orders.</p>${D.blocked.map(s => row(s.host, '', button('siteAllow', 'Allow again', { v: s.host, label: `Allow ${s.host} again` }), { key: 'site-' + s.host })).join('')}</div>` : ''}`; },
     does: {
-      foldBot: id => { st.bot = st.bot === id ? '' : id; draw(); }, access: v => { mine().access = v; draw(); return setBot({ id: st.bot, access: v }); }, notify: v => { mine().notify = v; draw(); return setBot({ id: st.bot, notify: v }); }, logins: v => { mine().logins = v; draw(); return setBot({ id: st.bot, logins: v }); },
+      siteAllow: async host => { D.blocked = (await api('site-allow', { host })).sites; draw(); },
+      posting: async v => { mine().posting = v; draw(); try { await api('x-on', { agentId: st.bot, on: v === 'on' }); } finally { load('bots'); refresh(); } },
+      again: v => { mine().again = v; draw(); return setBot({ id: st.bot, again: v }); }, foldBot: id => { st.bot = st.bot === id ? '' : id; draw(); }, access: v => { mine().access = v; draw(); return setBot({ id: st.bot, access: v }); }, notify: v => { mine().notify = v; draw(); return setBot({ id: st.bot, notify: v }); }, logins: v => { mine().logins = v; draw(); return setBot({ id: st.bot, logins: v }); },
       reach: async (v, el) => { await setBot({ id: el.dataset.id, reach: v }); toast('Saved'); }, cap: async (v, el) => { await setBot({ id: el.dataset.id, [el.dataset.cap]: v }); delete st.drafts[el.id]; toast('Limit saved'); },
       blocked: async (v, el) => { await setBot({ id: el.dataset.id, blockedTools: v }); delete st.drafts[el.id]; toast('Saved'); }, pauseBot: id => setBot({ id, paused: !mine().paused }),
       pauseAll: async () => { await post('/brok/bots/pause-all', { paused: !D.bots.pausedAll }); load('bots'); refresh(); },
@@ -101,9 +106,10 @@
     return P.servers.map(s => `<div class="rw" data-k="s-${esc(s.name)}"><div class="logo">${esc(s.name[0].toUpperCase())}</div><div class="g"><b>${esc(s.name)}</b><small class="el">${esc(s.target)}</small></div><select class="fld" aria-label="Who can use ${esc(s.name)}" data-ch="srvBots" data-name="${esc(s.name)}"><option value="">Every Bot</option>${P.bots.map(b => `<option value="${b.id}"${s.bots.length === 1 && s.bots[0] === b.id ? ' selected' : ''}>Only ${esc(b.name)}</option>`).join('')}</select>${button('srvDrop', sure === 'srv' + s.name ? `Remove ${esc(s.name)}` : 'Remove', { v: s.name, cls: sure === 'srv' + s.name ? 'red' : 'no' })}${toggle('srvOn', s.enabled, `Use ${s.name}`, s.name)}</div>`).join('');
   }
   page('plugins', {
-    title: 'Apps', sub: 'What your Bots can work with. They ask you before they change anything.', needs: ['plugins', 'apps'], enter: () => BrokApps.enter(), after: body => BrokApps.after(body), leave: () => { pl.key = null; BrokApps.leave(); },
+    title: 'Apps', sub: 'What your Bots can work with. They ask you before they change anything.', needs: ['plugins', 'apps'], enter: () => BrokApps.enter(), after: body => BrokApps.after(body), bare: () => BrokApps.inside(), leave: () => { pl.key = null; BrokApps.leave(); },
     html: () => {
       const P = D.plugins; if (!P || !D.apps) return problem('plugins') + problem('apps') || later;
+      if (BrokApps.inside()) return BrokApps.html();
       const k = P.keys, plan = pl.plan;
       return `${BrokApps.html()}
         <div class="sec">${row('Your own servers', P.servers.length ? `${P.servers.length} added` : 'For a service that gives you a key or a command', button('foldOwn', st.own ? 'Close' : 'Show', { more: ` aria-expanded="${!!st.own}"` }))}${fold(st.own, `<div style="padding-top:10px"><p class="dim">Paste a link, a <code>claude mcp add</code> command, an npx, uvx or docker line, or JSON. Brok works out how to run it.</p><div style="margin-top:12px">${field('mcp', '', { area: 3, label: 'Link or command', hint: pl.from ? `Paste the link from ${pl.from}` : 'claude mcp add github -- npx -y @modelcontextprotocol/server-github' })}</div>

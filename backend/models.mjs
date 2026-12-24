@@ -70,9 +70,19 @@ async function ready(id, c) {
   return { kind: 'claude', lane: 'claude', account, model: known(c.model) || 'opus', env: AC.envFor(id, account) };
 }
 
+const once = new Map();
+export function useKeyOnce(id) {
+  if (!KEYS.read('anthropic')) throw new Error('Add an Anthropic key first, in Settings, Accounts and keys.');
+  once.set(id, now());
+}
+function onceOf(id) {
+  const at = once.get(id); once.delete(id);
+  return at && now() - at < 15 * 60_000 && KEYS.read('anthropic') ? { via: 'key', provider: 'anthropic', model: known(choiceOf(id).model) || 'sonnet' } : null;
+}
+
 export async function resolve(id, { routine = false } = {}) {
   const wish = wishOf(id, routine);
-  const out = wish.via === 'plan' && AC.isOut(payer(id, wish)) ? standIn() : null;
+  const out = (!routine && once.has(id) && onceOf(id)) || (wish.via === 'plan' && AC.isOut(payer(id, wish)) ? standIn() : null);
   const c = out || wish;
   const run = await ready(id, c), { model, account, ...about } = describe(c);
   return { ...about, ...run, standIn: !!out };

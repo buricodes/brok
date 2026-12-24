@@ -260,7 +260,7 @@ async function permit(step, live) {
   if (c.verdict === 'shell') {
     const d = await waitForUser(() => A.decide(job.agentId, 'Bash', { command: c.line, description: `I want to type “${c.line.slice(0, 300)}” into ${app}` }));
     if (d.behavior !== 'allow') throw new Error(d.message);
-  } else if (!(await waitForUser(() => A.askFirst(job.agentId, { command: `${app}: ${c.what}`, summary: `I want to ${c.what}.`, key: `mac:${c.key}` })))) throw new Error('The user said no to this. Do not try it another way.');
+  } else if (!(await waitForUser(() => A.askFirst(job.agentId, { command: `${app}: ${c.what}`, summary: `I want to ${c.what}.`, key: `mac:${c.key}`, what: `${c.what} in ${app}` })))) throw new Error('The user said no to this. Do not try it another way.');
   return true;
 }
 

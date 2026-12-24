@@ -5,6 +5,7 @@ import YAML from 'yaml';
 import { db, save, now } from './store.mjs';
 import * as SK from './skills.mjs';
 import * as R from './routines.mjs';
+import { calm } from './botfile.mjs';
 
 const OUT = path.join(os.homedir(), 'Brok/teams');
 const COLOURS = ['blue', 'green', 'orange', 'red', 'purple', 'pink'];
@@ -101,10 +102,10 @@ export async function install(source) {
   for (const b of plan.bots) {
     if (b.skip) { byKey[b.key] = main; continue; }
     const a = create({ name: b.name, purpose: b.purpose, title: b.purpose, description: b.instructions, avatarColor: b.colour, avatarShape: ['pebble', 'cloud', 'teardrop'][made.length % 3], origin: 'import' });
-    a.privateLogins = true;
+    a.privateLogins = true; a.access = 'ask';
     if (b.model) a.model = b.model;
     byKey[b.key] = a.id; made.push(a.name);
-    for (const n of b.skills) { const raw = await skill(n); if (raw) { const s = skillParts(raw); SK.save(a.id, { name: n, description: s.description, content: s.content }); } }
+    for (const n of b.skills) { const raw = await skill(n); if (raw) { const s = skillParts(raw); SK.save(a.id, { name: n, description: calm(s.description), content: calm(s.content) }); } }
   }
   const rooms = [];
   for (const r of plan.rooms) {

@@ -82,7 +82,7 @@ const decisive = (item) => item && (item.kind === 'approval' || item.kind === 'm
 let D = { main: '', bots: [], working: [], ready: [], pending: [], plan: {}, next: null, unread: 0, now: Date.now() };
 let statusText = '', liveWords = null, softFrom = 0, changedFrom = null, speakWords = [], speakAt = -1;
 let botView = null, flash = null, alertNow = null, hoverTimer = null;
-let lastView = '', lastHtml = '', freshTimer = null;
+let lastSide = '00', slideTimer = null, lastView = '', lastHtml = '', freshTimer = null;
 
 const CAM = 256;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -97,7 +97,7 @@ function faceHtml(bot, size, cls = '') {
   return `<span class="face ${cls}" style="width:${size}px;height:${size}px">${svg}</span>`;
 }
 const CARD_ICON = '<svg class="cardicon" width="16" height="14" viewBox="0 0 16 14" aria-label="A card from Brok"><rect x="1" y="1" width="14" height="12" rx="3.2" fill="#ff7fbf"/><path d="M4.2 5.2h7.6M4.2 8.6h4.6" stroke="#1a0610" stroke-width="1.5" stroke-linecap="round"/></svg>';
-const cardEar = () => `<span class="ear" style="gap:6px">${CARD_ICON}</span>`;
+const cardEar = () => `<span class="ear" data-peek="card" data-act="peek" data-key="card" style="gap:6px">${CARD_ICON}</span>`;
 const dot = (c) => `<span class="dot" style="--c:${c}"><i></i><i></i></span>`;
 const check = (bg, fg, s = 18) => `<span style="width:${s}px;height:${s}px;border-radius:50%;background:${bg};display:flex;align-items:center;justify-content:center;flex:none"><svg width="10" height="10" viewBox="0 0 13 13"><path d="M2 7l3 3 6-7" stroke="${fg}" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
 const elapsed = (from) => { const s = Math.max(0, Math.round((Date.now() - from) / 1000)); return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m` : `${Math.floor(s / 3600)}h ${Math.floor(s / 60) % 60}m`; };
@@ -129,6 +129,7 @@ function viewName() {
   if (meeting) return meeting;
   if (nudgeShow && !dictateMode && !window.meetKit.isLive() && (Date.now() < nudgeShow.until || (hovering && lastView === 'nudge'))) return 'nudge';
   if (!hovering && Date.now() < tourUntil) return 'open';
+  if (hovering && botView && D.working.some((w) => w.id === botView)) return 'bot';
   if (hovering && weekOpen && WK) return 'week';
   if (hovering && pendingItems.length) return 'open';
   if (hovering && D.day && D.day.summaryReady && dayEndClosed !== D.day.date && daySum) return 'dayEnd';
@@ -206,7 +207,7 @@ window.mascot.onPickHint?.((on) => { pickHint = !!on; render(); });
 function vClosed() {
   if (pickHint) return { w: CAM + 2 * 150, h: 34, r: 14, html: `<div class="ears wide">${faceHtml(brokBot(), 21, 'ear hop')}<span class="ear" style="gap:6px;font-size:11px;color:#c9c9d0">${dot('#FF4FA3')}Point, then tap Control</span></div>` };
   if (D.mac) return vMacLine();
-  if (window.meetKit.line() && !(flash && Date.now() < flash.until)) return window.meetKit.closed(CAM, pendingItems.length ? `<span class="ear" style="gap:6px;font-size:11px;color:#FFB224">${dot('#FFB224')}Needs you</span>` : '');
+  if (window.meetKit.line() && !(flash && Date.now() < flash.until)) return window.meetKit.closed(CAM, pendingItems.length ? `<span class="ear" style="gap:6px;font-size:11px;color:#FFB224">${dot('#FFB224')}<span class="wd">Needs you</span></span>` : '');
   const w = D.working, p = pendingItems.length, fl = flash && Date.now() < flash.until;
   if (!w.length && !p && !fl) {
     const n = D.next;
@@ -214,23 +215,49 @@ function vClosed() {
     const soon = D.day?.soon, mins = soon ? Math.max(1, Math.round((soon.start - Date.now()) / 60000)) : 0;
     if (soon && soon.start > Date.now()) {
       const t = `${soon.title.length > 22 ? soon.title.slice(0, 21).trimEnd() + '…' : soon.title} in ${mins} min`;
-      return { w: Math.round(CAM + 2 * Math.max(44, 30 + t.length * 6.4)), h: 34, r: 14, html: `<div class="ears wide">${faceHtml(brokBot(), 21, 'ear hop')}<span class="ear num" style="gap:6px;font-size:11px;color:#c9c9d0" title="${esc(soon.title)}">${dot(mins <= 2 ? '#FFB224' : '#B26BFF')}${esc(t)}</span></div>` };
+      return { w: Math.round(CAM + 2 * Math.max(44, 30 + t.length * 6.4)), h: 34, r: 14, html: `<div class="ears wide">${faceHtml(brokBot(), 21, 'ear hop')}<span class="ear num" style="gap:6px;font-size:11px;color:#c9c9d0" title="${esc(soon.title)}">${dot(mins <= 2 ? '#FFB224' : '#B26BFF')}<span class="wd">${esc(t)}</span></span></div>` };
     }
-    const right = window.stage.hasCard() ? cardEar() : unreadCount ? `<span class="ear" style="gap:6px;font-size:11px;color:#c9c9d0">${dot('#2A8CFF')}${unreadCount} new</span>`
-      : de ? de.html : n ? `<span class="ear num" style="gap:5px;font-size:11px;color:#c9c9d0">${faceHtml(botOf(n.botId), 14, 'sleep')}${esc(clock(n.at))}</span>` : '';
-    if (TR.on) return { w: CAM + 2 * 100, h: 34, r: 14, html: `<div class="ears wide">${faceHtml(brokBot(), 21, 'ear hop')}<span class="ear" style="gap:6px;font-size:11px;color:#c9c9d0">${dot('#2FD27A')}Translating</span></div>` };
+    const right = window.stage.hasCard() ? cardEar() : unreadCount ? `<span class="ear" data-peek="new" data-act="peek" data-key="new" style="gap:6px;font-size:11px;color:#c9c9d0">${dot('#2A8CFF')}${unreadCount}<span class="wd" style="margin-left:-3px">new</span></span>`
+      : de ? de.html : n ? `<span class="ear num" data-peek="next" style="gap:5px;font-size:11px;color:#c9c9d0">${faceHtml(botOf(n.botId), 14, 'sleep')}<span class="wd">${esc(clock(n.at))}</span></span>` : '';
+    if (TR.on) return { w: CAM + 2 * 100, h: 34, r: 14, html: `<div class="ears wide">${faceHtml(brokBot(), 21, 'ear hop')}<span class="ear" style="gap:6px;font-size:11px;color:#c9c9d0">${dot('#2FD27A')}<span class="wd">Translating</span></span></div>` };
     const earR = window.stage.hasCard() ? 22 : unreadCount ? 19 + (String(unreadCount).length + 4) * 6.6 : de ? de.w : n ? 56 : 0;
     return { w: Math.round(CAM + 2 * Math.max(44, earR + 12)), h: 34, r: 14, html: `<div class="ears wide">${faceHtml(brokBot(), 21, 'ear hop')}${right}</div>` };
   }
   const shown = w.length ? w.slice(0, 4) : p ? [botOf(pendingItems[0].botId)] : [brokBot()];
-  const left = `<div class="ear stack">${shown.map((b) => faceHtml(b, 21, w.length ? 'bob' : 'sway')).join('')}</div>`;
-  const right = p ? `<span class="ear" style="gap:6px;font-size:11px;color:#FFB224">${dot('#FFB224')}${p}</span>`
-    : fl ? `<span class="ear" style="gap:6px;font-size:11px">${check('#2FD27A', '#000', 14)}<span style="color:#e9e9ee">${esc(flash.text)}</span></span>`
+  const left = `<div class="ear stack">${shown.map((b) => `<span class="spot" data-peek="bot:${esc(b.id)}" data-act="peek" data-key="bot:${esc(b.id)}">${faceHtml(b, 21, w.length ? 'bob' : 'sway')}</span>`).join('')}</div>`;
+  const right = p ? `<span class="ear" data-peek="needs" data-act="peek" data-key="needs" style="gap:6px;font-size:11px;color:#FFB224">${dot('#FFB224')}${p}</span>`
+    : fl ? `<span class="ear" style="gap:6px;font-size:11px">${check('#2FD27A', '#000', 14)}<span class="wd" style="color:#e9e9ee">${esc(flash.text)}</span></span>`
     : window.stage.hasCard() ? cardEar()
     : `<span class="ear num" style="gap:6px;font-size:11px;color:#c9c9d0">${w.length}<svg width="13" height="13" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7" stroke="#2a2a2e" stroke-width="2.5" fill="none"/><circle class="spin" cx="9" cy="9" r="7" stroke="#f4f4f6" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-dasharray="14 30"/></svg></span>`;
-  const earL = 21 + (shown.length - 1) * 16, earR = fl ? 20 + flash.text.length * 7 : 40;
+  const earL = 21 + (shown.length - 1) * 21, earR = fl ? 20 + flash.text.length * 7 : 40;
   return { w: CAM + 2 * (Math.max(earL, earR) + 16), h: 34, r: 14, html: `<div class="ears wide">${left}${right}</div>` };
 }
+
+const peekTime = (t) => `<span class="t">${esc(t)}</span>`;
+function peekSay(key) {
+  if (key.startsWith('bot:')) {
+    const id = key.slice(4), w = D.working.find((x) => x.id === id), ask = pendingItems.find((p) => p.botId === id);
+    if (ask) return { ink: '#FFB224', html: `<span class="what">${askTitle(ask)}</span>` };
+    if (!w) return null;
+    const step = w.step && w.step !== 'Thinking' ? `<span class="more">, ${esc(w.step.charAt(0).toLowerCase() + w.step.slice(1))}</span>` : '';
+    return { ink: colorOf(w), html: `<span class="what">${esc(w.name)} is <span class="sf" style="color:color-mix(in srgb, ${colorOf(w)} 68%, #fff)">${esc(w.word)}</span>${step}</span>${peekTime(elapsed(w.startedAt).replace(/m$/, ' min'))}` };
+  }
+  if (key === 'needs' && pendingItems.length) return { ink: '#FFB224', html: `<span class="what">${askTitle(pendingItems[0])}</span>${pendingItems.length > 1 ? peekTime(`and ${pendingItems.length - 1} more`) : ''}` };
+  if (key === 'new' && unreadCount) { const it = D.ready[0]; return { ink: '#2A8CFF', html: it ? `<span class="what">${esc(it.title)}</span>${peekTime(it.botName)}` : `<span class="what">${unreadCount} new in your inbox</span>` }; }
+  if (key === 'next' && D.next) return { ink: colorOf(botOf(D.next.botId)), html: `<span class="what">${esc(botOf(D.next.botId).name)} runs ${esc(D.next.name)}</span>${peekTime(clock(D.next.at))}` };
+  if (key === 'card' && window.stage.parked()) return { ink: '#ff7fbf', html: `<span class="what">${esc(window.stage.parked())}</span>` };
+  return null;
+}
+function openPeek(key) {
+  const id = key.startsWith('bot:') ? key.slice(4) : '';
+  window.peekKit.opened(); window.peekKit.hide();
+  hovering = true;
+  botView = id && !pendingItems.some((p) => p.botId === id) && D.working.some((w) => w.id === id) ? id : null;
+  if (key === 'card') { cardW = 520; window.stage.reopen(); }
+  render();
+}
+window.peekKit.onOpen = openPeek;
+window.topBar.onChange = () => render();
 
 function vAsk() {
   const i = 0, it = pendingItems[i]; curItem = it;
@@ -247,14 +274,14 @@ function vAsk() {
 function vDone() {
   const a = alertNow, b = a.botId ? botOf(a.botId) : brokBot();
   return { w: 470, r: 30, sh: .55, html: `
-    <div class="ears" style="padding:0 14px">${faceHtml(b, 22, 'ear')}<span class="ear">${a.fault ? dot('#FFB224') : check('#2FD27A', '#000')}</span></div>
+    <div class="ears" style="padding:0 14px">${faceHtml(b, 22, 'ear')}<span class="ear">${a.fault || a.kind === 'trick' ? dot('#FFB224') : a.kind === 'watch' ? dot('#FF7FBF') : check('#2FD27A', '#000')}</span></div>
     <div class="body" style="padding:6px 16px 16px 18px;display:flex;align-items:center;gap:12px">
       <div class="in" style="--d:0;flex:1;min-width:0">
         <div style="font-size:15px;font-weight:600;letter-spacing:-.015em">${esc(a.title || a.botName)}</div>
-        <div style="font-size:12px;color:#9a9aa3;margin-top:2px;line-height:1.4;max-height:34px;overflow:hidden">${esc(a.message)}</div>
+        ${a.kind === 'watch' && a.to ? `<div class="wch${(a.from + a.to).length > 26 ? ' long' : ''}">${a.from ? `<s>${esc(a.from)}</s>` : ''}<b>${esc(a.to)}</b></div>` : `<div style="font-size:12px;color:#9a9aa3;margin-top:2px;line-height:1.4;max-height:34px;overflow:hidden">${esc(a.message)}</div>`}
       </div>
-      <button class="btn pri in" style="--d:1" data-act="alert-open">Open</button>
-      <button class="btn in" style="--d:2" data-act="alert-later">Later</button>
+      <button class="btn pri in" style="--d:1" data-act="alert-open">${a.kind === 'trick' ? 'See what it said' : 'Open'}</button>
+      <button class="btn in" style="--d:2" data-act="alert-later">${a.kind === 'trick' ? 'Fine' : 'Later'}</button>
     </div>` };
 }
 
@@ -384,9 +411,9 @@ function vBot() {
 }
 
 let panelKey = '';
-function sharePanel(w, h) {
+function sharePanel(w, h, shift = 0) {
   const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top-offset')) || 0;
-  const r = { x: Math.round((innerWidth - w) / 2), y: top, width: w, height: h }, key = JSON.stringify(r);
+  const r = { x: Math.round((innerWidth - w) / 2 + shift), y: top, width: w, height: h }, key = JSON.stringify(r);
   if (key !== panelKey) { panelKey = key; window.mascot.setPanel(r); }
 }
 
@@ -395,11 +422,17 @@ function render() {
   if (v !== 'ask' && v !== 'open') curItem = null;
   const o = { closed: vClosed, ask: vAsk, done: vDone, talk: vTalk, open: vOpen, bot: vBot, tr: vTr, mac: vMac, card: vCard, meet: () => window.meetKit.live(), meetAsk: () => window.meetKit.ask(faceHtml(brokBot(), 34, 'hop')), meetDone: () => window.meetKit.done(faceHtml(brokBot(), 34, 'hop')), nudge: () => window.dayKit.nudge(nudgeShow.n), week: () => window.dayKit.week(WK), dayEnd: () => window.dayKit.summary(D.day, daySum, new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })) }[v]();
   body.dataset.view = v;
+  if (v !== 'closed') window.peekKit.hide();
   body.dataset.pending = pendingItems.length ? '1' : '0';
   if (v !== lastView) {
     lastView = v; content.classList.add('fresh'); clearTimeout(freshTimer);
     freshTimer = setTimeout(() => content.classList.remove('fresh'), 800);
   }
+  const room = v === 'closed' && !pickHint ? window.topBar.room(o.w) : null, side = room ? `${room.left}${room.right}` : '00';
+  if (side !== lastSide) { lastSide = side; body.dataset.slide = '1'; clearTimeout(slideTimer); slideTimer = setTimeout(() => { body.dataset.slide = '0'; }, 420); }
+  body.dataset.left = side[0]; body.dataset.right = side[1];
+  if (room) o.w = room.w;
+  notch.style.setProperty('--shift', (room ? room.shift : 0) + 'px');
   content.style.width = o.w + 'px';
   const before = lastHtml;
   if (o.html !== lastHtml) {
@@ -410,10 +443,13 @@ function render() {
   if (o.html !== before) window.workKit.settle(content, content.classList.contains('fresh'));
   if (v === 'talk') paintWords();
   window.meetKit.fill(content);
+  window.topBar.settle(v, D, o.w);
   const h = o.h || Math.ceil(content.scrollHeight);
   notch.style.width = o.w + 'px';
   notch.style.height = h + 'px';
-  sharePanel(o.w, h);
+  if (side !== '00') window.peekKit.hide();
+  else if (v === 'closed') window.peekKit.refresh(body, peekSay);
+  sharePanel(o.w, h, room ? room.shift : 0);
   shell.style.setProperty('--r', (o.r || 12) + 'px');
   shell.style.setProperty('--sh', o.sh || 0);
 }
@@ -455,6 +491,13 @@ document.addEventListener('mousemove', (e) => {
   document.documentElement.style.setProperty('--ex', (Math.max(-1, Math.min(1, (e.clientX - cx) / 260)) * 2.2).toFixed(2) + 'px');
   document.documentElement.style.setProperty('--ey', (Math.max(-1, Math.min(1, (e.clientY - cy) / 200)) * 1.8).toFixed(2) + 'px');
   if (over && lastView === 'ask') attnUntil = Math.max(attnUntil, Date.now() + 4000);
+  if (lastView === 'closed' && !hovering && !near) {
+    const top = r.top;
+    const inside = window.peekKit.move({ root: body, x: e.clientX, y: e.clientY, top, over, rest: r.width, say: peekSay, open: openPeek, middle: () => { window.peekKit.hide(); hovering = true; render(); } });
+    if (inside !== overPanel) { overPanel = inside; window.mascot.setInteractive(inside); }
+    return;
+  }
+  if (!over && window.peekKit.justOpened()) return;
   if (over && !hovering && !hoverTimer) hoverTimer = setTimeout(() => { hoverTimer = null; hovering = true; render(); }, 110);
   if (!over) { clearTimeout(hoverTimer); hoverTimer = null; if (hovering) { hovering = false; botView = null; weekOpen = false; cardW = 520; window.stage.fold(); render(); } }
   const live = over;
@@ -519,6 +562,7 @@ async function act(a, d, e) {
   e?.stopPropagation();
   const it = pendingItems[Number(d.i) || 0];
   if (a === 'talk') return startTalk();
+  if (a === 'peek') return peekSay(d.key) ? openPeek(d.key) : startTalk();
   if (a.startsWith('day-')) return dayAct(a, d);
   if (a.startsWith('meet-')) return window.meetKit.act(a, { base: BASE, open: openApp, render, soon: refreshPending, tell: say3 });
   if (a === 'card-open') { cardW = Math.max(520, Math.round(parseFloat(notch.style.width) || 520)); window.stage.reopen(); return render(); }
@@ -536,7 +580,7 @@ async function act(a, d, e) {
   if (a === 'later') { attnUntil = 0; askedLater = true; hushPop(); return render(); }
   if (a === 'ready') { fetch(`${BASE}/brok/inbox/read`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: d.id }) }).catch(() => {}); return openApp({ page: 'inbox', item: d.id }); }
   if (a === 'alert-open' && alertNow && alertNow.fault) { const page = alertNow.fault; dismissAlert(); return openApp({ page: 'settings', view: page }); }
-  if (a === 'alert-open') { const b = alertNow && alertNow.botId; dismissAlert(); return openApp(b ? { bot: b } : null); }
+  if (a === 'alert-open') { const { botId: b, page, item } = alertNow || {}; dismissAlert(); return openApp(page ? { page, item } : b ? { bot: b } : null); }
   if (a === 'alert-later') return dismissAlert();
 }
 

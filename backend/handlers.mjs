@@ -64,7 +64,7 @@ H('UpdateAgent', req => {
   if (req.avatarChange?.case === 'clearAvatar') { a.avatarUrl = ''; a.avatarVersion = (a.avatarVersion ?? 1) + 1; }
   a.updatedAtMs = now(); save(); return { agent: agentOut(a) };
 });
-H('DeleteAgent', req => { if (db.agents[req.id]?.kind !== 2) import('./box.mjs').then(BX => BX.forgetBot(req.id)).catch(() => {}); delete db.agents[req.id]; if (db.settings.mainAgentId === req.id) delete db.settings.mainAgentId; save(); return {}; });
+H('DeleteAgent', req => { if (db.agents[req.id]?.kind !== 2) import('./box.mjs').then(BX => BX.forgetBot(req.id)).catch(() => {}); import('./signins.mjs').then(S => S.forgetBot(req.id)); delete db.agents[req.id]; if (db.settings.mainAgentId === req.id) delete db.settings.mainAgentId; save(); return {}; });
 H('ListDeletedAgentIds', () => ({}));
 H('CreateRoom', req => { const r = ROOMS.create(req, createAgent); T.emitRoster(r.id, 1, agentOut(r)); return { agent: agentOut(r) }; });
 H('SetRoomMembers', req => { const r = ROOMS.setMembers(req.agentId, req.memberAgentIds); if (r) T.emitRoster(r.id, 5, agentOut(r)); return r ? { agent: agentOut(r) } : {}; });
@@ -114,6 +114,7 @@ H('SendUserMessage', req => {
   const urow = T.append(req.agentId, { id: req.messageId || rid('m_'), clientNonce: req.messageId || undefined, kind: 'message', role: 'user', content: req.text, timestampMs: Number(req.sentAtMs) || now(),
     ...(req.attachmentPaths?.length ? { attachments: req.attachmentPaths.map((p, i) => ({ path: p, name: req.attachmentNames[i] })) } : {}) });
   const text = req.text + F.attachedNote(req.attachmentPaths);
+  AG.heard(req.agentId);
   const onTasksPage = req.sendPage === 1 || !!req.taskId;
   if (onTasksPage) E.sendUserMessage(req.agentId, TK.fromMessage(req.agentId, text, req.taskId));
   else if (ROOMS.isRoom(req.agentId)) ROOMS.onUserMessage(req.agentId, text);
@@ -131,6 +132,9 @@ H('InterruptAgentRun', req => { E.interrupt(req.agentId); return {}; });
 H('StartFreshConversation', req => { const a = db.agents[req.agentId]; if (!a) return {}; db.transcripts[req.agentId] = []; delete a.localSession; delete a.laneSeen; if (db.apiHistory) for (const k of [a.id, a.id + ':open']) delete db.apiHistory[k]; if (E.canHandOver(a.id)) { a.wantsFresh = true; E.startHandover(a.id); } else delete a.sessionId; save(); return {}; });
 
 // ---- routines (automations) ------------------------------------------------------------------------
+import * as W from './watch.mjs';
+import * as MC from './mailcards.mjs';
+import * as AG from './askagain.mjs';
 import * as R from './routines.mjs';
 import * as MCP from './mcp.mjs';
 import * as MAC from './mac.mjs';
@@ -146,6 +150,10 @@ H('RunAgentAutomationNow', req => { R.runNow(req.automationId); return {}; });
 H('RerunAgentAutomationFromCard', req => { R.runNow(req.automationId); return {}; });
 
 R.startScheduler(E.runFresh, E.noteRoutine);
+W.begin(E.runFresh, E.noteRoutine);
+MC.setTell(E.tellQuietly); import('./x/index.mjs').then(XPosts => XPosts.setTell(E.tellQuietly)); import('./gfiles.mjs').then(GF => GF.setTell(E.tellQuietly));
+AG.use(E);
+AT.onNeed(id => { const a = db.agents[id]; if (a?.hidden) { a.hidden = false; save(); T.emitRoster(id, 2); } });
 GW.start(E, ROOMS);
 TEAMS.wire(f => { const a = createAgent(f); T.emitRoster(a.id, 1, agentOut(a)); return a; }, f => { const r = ROOMS.create(f, createAgent); T.emitRoster(r.id, 1, agentOut(r)); return r; });
 ROOMS.wire(E.runFresh);
@@ -255,6 +263,7 @@ import * as SEC from './secrets.mjs';
 import * as U from './usage.mjs';
 import * as ACC from './accounts.mjs';
 import * as HO from './handoff.mjs';
+import * as AT from './attention.mjs';
 import * as BK from './backup.mjs';
 import * as ROOMS from './rooms.mjs';
 import * as GW from './gateway.mjs';

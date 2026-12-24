@@ -66,7 +66,7 @@ export async function complete(prompt) {
   const c = C.get(), p = prov(c);
   if (p.anthropic) {
     const r = await fetch(p.base + '/messages', { method: 'POST', headers: { ...hdrs(p, c.apiKey), 'content-type': 'application/json' },
-      body: JSON.stringify({ model: c.apiModel, max_tokens: 400, messages: [{ role: 'user', content: prompt }] }) });
+      body: JSON.stringify({ model: c.apiModel, max_tokens: 400, thinking: { type: 'disabled' }, messages: [{ role: 'user', content: prompt }] }) });
     const j = await r.json(); return (j.content ?? []).map(b => b.text ?? '').join('');
   }
   const r = await fetch(p.base + '/chat/completions', { method: 'POST', headers: { ...hdrs(p, c.apiKey), 'content-type': 'application/json' },
@@ -145,6 +145,7 @@ async function loop(p, c, h, tools) {
         if (!t) throw new Error('No such tool');
         if (!t.brok) { const d = await h.approve(call.name, call.args); if (d.behavior !== 'allow') throw new Error(d.message || 'Denied'); }
         out = t.brok ? await h.callBrok(call.name.slice(5), call.args) : String(await t.run(call.args, h));
+        if (call.name === 'WebFetch') out = h.guard?.(call.name, call.args, out) ?? out;
       } catch (e) { ok = false; out = 'Error: ' + e.message; }
       const { text: said, files } = V.splitImages(out);
       h.onToolDone(handle, ok, said || out);

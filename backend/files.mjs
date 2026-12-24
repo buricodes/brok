@@ -43,7 +43,8 @@ export function describe(file) {
     const stat = fs.statSync(file);
     if (stat.isDirectory()) return { folder: true, items: itemsIn(file) };
     const { width, height } = (/^image\//.test(mime(file)) && P.imageSize(file, { headerOnly: true })) || {};
-    return { size: stat.size, ...(width ? { width, height } : {}) };
+    const words = /^Pasted text( \d+)?\.txt$/.test(path.basename(file)) && stat.size < 4e6 ? (fs.readFileSync(file, 'utf8').match(/[\p{L}\p{N}][\p{L}\p{N}'’.-]*/gu) || []).length : 0;
+    return { size: stat.size, ...(width ? { width, height } : {}), ...(words ? { words } : {}) };
   } catch { return {}; }
 }
 export function attachedNote(paths) {

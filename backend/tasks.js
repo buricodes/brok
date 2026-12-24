@@ -289,5 +289,15 @@
   }
   let newsT = 0;
   const news = () => { clearTimeout(newsT); newsT = setTimeout(refresh, here() ? 60 : 900); };
-  window.BrokTasks = { open, news, last: 0, badge: () => B.needs ? `<span class="count">${B.needs}</span>` : '' };
+  function menuOf(el) {
+    const t = find(el.dataset.id); if (!t) return null; const id = t.id;
+    const move = t.live || t.picking ? null : t.state === 'next' ? { label: 'Do this first', icon: 'play', run: () => act('first', id) } : ['held', 'open'].includes(t.state) ? { label: t.startedAt ? 'Carry on' : 'Start now', icon: 'play', run: () => act('carry', id) } : t.state === 'work' ? { label: 'Stop', icon: 'stop', run: () => act('hold', id) } : null;
+    return { title: t.name, items: [
+      { label: 'Open', icon: 'open', run: () => openOne(id) }, move,
+      t.live ? null : t.state === 'done' ? { label: 'Open again', icon: 'fresh', run: () => act('reopen', id) } : { label: 'Mark as done', icon: 'tick', run: () => does.finish(id) },
+      { label: 'Open the chat', icon: 'chat', run: () => openAgent(t.agentId) },
+      t.live ? null : { label: t.state === 'work' ? 'Stop and delete' : 'Delete task', icon: 'trash', risky: true, run: async () => { if (sel === id) await shut(); await act('remove', id); toast('Task deleted'); } },
+    ] };
+  }
+  window.BrokTasks = { menuOf, open, news, last: 0, badge: () => B.needs ? `<span class="count">${B.needs}</span>` : '' };
 })();

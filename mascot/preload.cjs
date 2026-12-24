@@ -42,6 +42,8 @@ contextBridge.exposeInMainWorld('mascot', {
   onReadOut: (fn) => ipcRenderer.on('read-out', (_e, t) => fn(String(t || ''))),
   onSelection: (fn) => ipcRenderer.on('selection', (_e, b) => fn(b)),
   typeTo: () => ipcRenderer.send('open-bar'),
+  onTopBar: (fn) => ipcRenderer.on('top-bar', (_e, s) => fn(s)),
+  topBar: (what, value) => ipcRenderer.send('top-bar-do', { what: String(what), value }),
   setPanel: (r) => ipcRenderer.send('panel', r),
   quit: () => ipcRenderer.send('quit'),
 });

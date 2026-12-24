@@ -13,6 +13,8 @@ const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const ICON = {
   folder: svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
   file: svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>'),
+  library: svg('<path d="M5 4v16M9 4v16M13 5l5 15"/>'),
+  pages: svg('<rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M3.5 9h17M9 9v11"/>'),
   chev: svg('<path d="m6 9 6 6 6-6"/>'),
   stop: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2.5"/></svg>',
   area: svg('<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/>'),
@@ -40,7 +42,7 @@ const ICON = {
 
 let S = { agents: [], main: null, live: [], handoffs: {}, needs: 0, unread: 0, name: '' };
 let cur = null, view = 'chat', rows = new Map(), order = [], more = false, unseen = new Set(), openTools = new Set(), shownTool = new Set();
-let aboutSel = null, pending = [], picked = {}, sideMode = null, query = '', searchHits = null, model = null;
+let aboutSel = null, pending = [], picked = {}, sideMode = null, model = null;
 const byId = id => S.agents.find(a => a.id === id);
 const isLive = id => S.live.includes(id);
 
@@ -70,7 +72,7 @@ function enterFrame() {
   const p = $('page'), f = p.querySelector('iframe'); if (!f) return;
   f.style.opacity = 0;
   const show = () => { if (f.style.opacity === '') return; f.style.opacity = ''; enter(f); };
-  f.addEventListener('load', show, { once: true }); setTimeout(show, 1200);
+  f.addEventListener('load', () => { show(); try { f.contentWindow.addEventListener('keydown', e => { if (e.metaKey && e.key === 'k') { e.preventDefault(); Finder.open(); } }); } catch {} }, { once: true }); setTimeout(show, 1200);
 }
 const when = t => { const d = new Date(t), now = new Date(), y = new Date(now - 864e5); const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   if (d.toDateString() === now.toDateString()) return 'Today ' + time; if (d.toDateString() === y.toDateString()) return 'Yesterday ' + time;
@@ -79,7 +81,10 @@ const when = t => { const d = new Date(t), now = new Date(), y = new Date(now - 
 function md(src) {
   const blocks = [], keep = h => '\u0000' + (blocks.push(h) - 1) + '\u0000';
   let s = String(src || '').replace(/\r/g, '');
-  s = s.replace(/```([\w+-]*)\n?([\s\S]*?)(```|$)/g, (_, l, code) => keep(`<pre><button class="copy">Copy</button><code>${esc(code.replace(/\n$/, ''))}</code></pre>`));
+  s = s.replace(/```(?:([^\n`]*)\n)?([\s\S]*?)(```|$)/g, (_, info, code, end) => {
+    if (info === undefined && !end && /^[\w+-]*$/.test(code)) { info = code; code = ''; }
+    return keep(/^\s*mermaid\b/i.test(info || '') ? Rich.drawing(code.trim(), !!end) : Rich.code(info, code));
+  });
   const inline = t => {
     const codes = []; t = t.replace(/`([^`\n]+)`/g, (_, c) => '\u0001' + (codes.push(c) - 1) + '\u0001');
     t = esc(t)
@@ -99,10 +104,10 @@ function md(src) {
     if ((m = l.match(/^(#{1,4})\s+(.*)/))) { out.push(`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`); i++; continue; }
     if (/^(-{3,}|\*{3,})\s*$/.test(l)) { out.push('<hr>'); i++; continue; }
     if (/^\|.*\|\s*$/.test(l) && /^\|?\s*:?-{2,}/.test(lines[i + 1] || '')) {
-      const cells = r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
-      const h = cells(l); i += 2; const body = [];
+      const cells = r => r.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(c => c.trim().replaceAll('\\|', '|'));
+      const h = cells(l), align = cells(lines[i + 1]); i += 2; const body = [];
       while (i < lines.length && /^\|.*\|\s*$/.test(lines[i])) body.push(cells(lines[i++]));
-      out.push(`<table><tr>${h.map(c => `<th>${inline(c)}</th>`).join('')}</tr>${body.map(r => `<tr>${r.map(c => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</table>`); continue;
+      out.push(Rich.table(h, align, body, inline)); continue;
     }
     if (/^>\s?/.test(l)) { const q = []; while (i < lines.length && /^>\s?/.test(lines[i])) q.push(lines[i++].replace(/^>\s?/, '')); out.push(`<blockquote>${inline(q.join(' '))}</blockquote>`); continue; }
     if (/^\s*([-*+]|\d+[.)])\s+/.test(l)) {
@@ -131,12 +136,6 @@ function card(r) {
     return `<div class="card"><h4>Your turn on my computer</h4><p>${esc(b.boxInstruction)}</p>${open
       ? `<div class="acts"><button class="btn pri" data-act="computer">Open computer</button><button class="btn" data-act="handoff" data-req="${esc(b.boxRequestId)}">I'm done</button><button class="btn" data-act="handoff" data-req="${esc(b.boxRequestId)}" data-dismiss="1">Skip</button></div>`
       : `<div class="done">${b.boxResolution === 'dismissed' ? 'Skipped' : 'Handed back'}</div>`}</div>`;
-  }
-  if (m.type === 'auto-review-approval') {
-    const a = m.approval || {};
-    const st = { approved: 'Allowed', always: 'Always allowed', denied: 'Denied', expired: 'No longer needed' }[a.status];
-    return `<div class="card"><h4>${esc(a.title || 'Can I do this?')}</h4>${a.cardDescription && a.cardDescription !== a.title ? `<p>${esc(a.cardDescription)}</p>` : ''}${a.command ? `<div class="cmd">${esc(a.command)}</div>` : ''}${st ? `<div class="done">${st}</div>`
-      : `<div class="acts"><button class="btn pri" data-act="approve" data-req="${esc(a.requestId)}" data-res="1">Allow</button><button class="btn" data-act="approve" data-req="${esc(a.requestId)}" data-res="3">Always allow</button><button class="btn red" data-act="approve" data-req="${esc(a.requestId)}" data-res="2">Deny</button></div>`}</div>`;
   }
   if (m.type === 'widget') {
     const w = m.widget || {}, ans = answeredWidget(id);
@@ -189,7 +188,7 @@ function readActs(id, text, who) {
   if (!text || !String(text).trim()) return '';
   sayText.set(id, text); quoteWho.set(id, who || byId(cur)?.name || 'Brok');
   const on = reading?.id === id;
-  return `<div class="msgacts${on ? ' on' : ''}"><button class="mini" data-read="${esc(id)}" aria-label="${on ? 'Stop reading' : 'Read aloud'}">${on ? ICON.stop : ICON.speak}<span>${on ? 'Stop reading' : 'Read aloud'}</span></button><button class="mini" data-quote="${esc(id)}" aria-label="Reply to this message">${ICON.reply}<span>Reply</span></button></div>${followHtml(id)}`;
+  return `<div class="msgacts${on ? ' on' : ''}">${BrokX.offer(id, text)}<button class="mini" data-read="${esc(id)}" aria-label="${on ? 'Stop reading' : 'Read aloud'}">${on ? ICON.stop : ICON.speak}<span>${on ? 'Stop reading' : 'Read aloud'}</span></button><button class="mini" data-quote="${esc(id)}" aria-label="Reply to this message">${ICON.reply}<span>Reply</span></button></div>${followHtml(id)}`;
 }
 
 const follow = new Map();
@@ -218,18 +217,24 @@ function lastReplyId() {
   return '';
 }
 
-function quoteMsg(id) {
-  const text = String(sayText.get(id) || '').replace(/\s+/g, ' ').trim();
-  if (!text) return;
-  pending = pending.filter(p => !p.quote);
-  pending.unshift({ quote: { who: quoteWho.get(id) || 'Brok', text: text.length > 280 ? text.slice(0, 277).trimEnd() + '…' : text } });
+const QUOTES = 6;
+function addQuote(who, words, max = 600) {
+  const flat = String(words || '').replace(/\s+/g, ' ').trim(); if (!flat) return false;
+  const text = flat.length > max ? flat.slice(0, max - 3).trimEnd() + '…' : flat, had = pending.filter(p => p.quote);
+  if (!had.some(p => p.quote.text === text)) {
+    if (had.length >= QUOTES) { toast(`${QUOTES} quotes is the most for one message`); return false; }
+    pending.splice(had.length ? pending.indexOf(had.at(-1)) + 1 : 0, 0, { quote: { who, text } });
+  }
   drawChips(); renderComposer(); $('input').focus();
+  return true;
 }
+const quoteMsg = id => addQuote(quoteWho.get(id) || 'Brok', sayText.get(id), 280);
 function splitQuote(content) {
   const lines = String(content || '').split('\n');
-  let n = 0; while (n < lines.length && lines[n].startsWith('> ')) n++;
-  if (!n) return null;
-  return { quote: lines.slice(0, n).map(l => l.slice(2)).join(' '), rest: lines.slice(n).join('\n').replace(/^\n+/, '') };
+  let n = 0; while (n < lines.length && /^>( |$)/.test(lines[n])) n++;
+  const quotes = lines.slice(0, n).map(l => l.slice(2)).join('\n').split(/\n{2,}/).map(q => q.replace(/\n/g, ' ').trim()).filter(Boolean);
+  if (!quotes.length) return null;
+  return { quotes, rest: lines.slice(n).join('\n').replace(/^\n+/, '') };
 }
 function setReadButton(id, on) {
   const btn = document.querySelector(`[data-read="${CSS.escape(id)}"]`);
@@ -255,22 +260,32 @@ function renderRow(r) {
   if (b.kind === 'message' && b.role === 'user') {
     if (b.replyTo) return '';
     if (b.fromAgent) { const f = byId(b.fromAgent.id); return `<div class="row"><div class="who">${f ? face(f, 's24') : ''}From ${esc(b.fromAgent.name)}</div><div class="msg text">${md(b.content)}</div></div>`; }
-    const said = b.content === INTERVIEW ? INTERVIEW_SUG : String(b.content || '').replace(/^\[voice\] /, ''), q = splitQuote(said);
-    const bubble = said ? `<div class="msg">${q ? `<div class="q">${esc(q.quote)}</div>${esc(q.rest)}` : esc(said)}</div>` : '';
+    const said = b.content === INTERVIEW ? INTERVIEW_SUG : BrokMarkup.clean(BrokPages.clean(String(b.content || '').replace(/^\[voice\] /, ''))), q = splitQuote(said);
+    const bubble = said ? `<div class="msg">${q ? `${q.quotes.map(t => `<div class="q">${esc(t)}</div>`).join('')}${esc(q.rest)}` : esc(said)}</div>` : '';
     return `<div class="row me">${bubble}${b.waiting && isLive(cur) ? `<div class="waitnote">${esc(a?.name || 'The Bot')} reads this when its current step ends</div>` : ''}</div>`;
   }
-  if (b.kind === 'message') return `<div class="row">${a?.room && b.author ? `<div class="who">${esc(b.author.name)}</div>` : ''}${b.aside ? `<div class="who">Quick answer while ${esc(a?.name || 'it')} works</div>` : ''}<div class="msg text${b.isStreaming ? ' caret' : ''}">${md(b.content) || (b.isStreaming ? '' : '')}</div>${b.isStreaming ? '' : readActs(r.id, b.content, a?.room && b.author ? b.author.name : '')}</div>`;
+  if (b.kind === 'message') return `<div class="row">${a?.room && b.author ? `<div class="who">${esc(b.author.name)}</div>` : ''}${b.aside ? `<div class="who">Quick answer while ${esc(a?.name || 'it')} works</div>` : ''}<div class="msg text${b.isStreaming ? ' caret' : ''}">${b.isStreaming ? md(b.content) : BrokX.mark(md(b.content), b.content, r.id)}</div>${b.isStreaming ? '' : readActs(r.id, b.content, a?.room && b.author ? b.author.name : '')}</div>`;
   if (b.kind === 'send-message') {
     const m = b.message || {};
+    if (m.type === 'mail-card') return BrokMail.rowHtml(r);
+    if (m.type === 'x-card') return BrokX.rowHtml(r);
+    if (m.type === 'auto-review-approval') { const ask = BrokRules.askHtml(r); if (ask) return ask; }
     if (m.type === 'auto-review-approval' && m.approval?.status && m.approval.status !== 'pending') {
       const ap = m.approval, st = { approved: 'Allowed once', always: 'Always allowed', denied: 'Denied', expired: 'Expired' }[ap.status] || ap.status;
       return `<div class="row"><div class="chipcard" title="${esc(ap.command || ap.summary || '')}"><span class="ic">${ICON.shield}</span><b>Auto-review</b><span class="d">${esc(st)} · ${esc(ap.cardDescription || ap.summary || '')}</span></div></div>`;
     }
     if (m.type === 'app-ask') return BrokApps.askHtml(r);
+    if (m.type === 'login-ask') return BrokSignins.askHtml(r);
+    if (m.type === 'gfile-change') return BrokGoogle.askHtml(r);
+    if (m.type === 'trick') return BrokTricks.rowHtml(r);
+    if (m.type === 'page-card') return BrokPages.cardHtml(r);
+    if (m.type === 'ask-again') return BrokAskAgain.rowHtml(r);
+    if (m.type === 'watch-ask') return BrokWatch.askHtml(r);
+    if (m.type === 'watch-change') return BrokWatch.changeHtml(r);
     const c = card(r); if (c) return `<div class="row" data-row="${esc(r.id)}">${c}</div>`;
     const who = b.author ? `<div class="who">${byId(b.author.id) ? face(byId(b.author.id), 's24') : ''}${esc(b.author.name)}</div>` : '';
-    if (m.type === 'text') return `<div class="row">${who}<div class="msg text">${md(m.content)}</div>${readActs(r.id, m.content, b.author?.name)}</div>`;
-    if (m.type === 'attachment') return `<div class="row">${who}${attachment(m.url, m.name)}${m.alt && m.alt !== m.name ? `<div class="notice" style="text-align:left;padding-left:4px">${esc(m.alt)}</div>` : ''}</div>`;
+    if (m.type === 'text') return `<div class="row">${who}<div class="msg text">${BrokX.mark(md(m.content), m.content, r.id)}</div>${readActs(r.id, m.content, b.author?.name)}</div>`;
+    if (m.type === 'attachment') return `<div class="row">${who}${attachment(m.url, m.name)}${m.alt && m.alt !== m.name ? `<div class="notice" style="text-align:left;padding-left:4px">${esc(m.alt)}</div>` : ''}${BrokX.offer(r.id, m.alt, m.name)}</div>`;
     return '';
   }
   if (b.kind === 'notice' && b.stall && isLive(cur) && r.id === lastStall()) return `<div class="notice">${esc(b.text || '')}<div class="acts stallacts"><button class="btn" data-act="stall-ask">What's happening?</button><button class="btn" data-act="stop-step">Stop this step</button><button class="btn red" data-act="stop-job">Stop the job</button></div></div>`;
@@ -281,6 +296,11 @@ function renderRow(r) {
 
 const troubleSeen = new Set();
 function troubleRow(r, a) {
+  const lim = r.b.limit, name = a?.name || 'The Bot';
+  if (lim && (lim.later || lim.sentAt || lim.resetAt > Date.now()) && !a?.room) {
+    const rest = order.slice(order.indexOf(r.id) + 1).map(k => rows.get(k)?.b), open = !isLive(cur) && !lim.sentAt && !rest.some(b => (b.kind === 'message' && b.role !== 'user') || b.kind === 'send-message' || b.kind === 'tool-call' || b.limit);
+    return Trouble.limitHtml(lim, { id: r.id, name, face: a ? face(a, 's32') : '', open, when: when(lim.resetAt), at: r.b.timestampMs });
+  }
   const after = order.slice(order.indexOf(r.id) + 1);
   const latest = !isLive(cur) && after.every(k => rows.get(k)?.b.kind === 'notice' && !Trouble.is(rows.get(k).b.text));
   const fresh = Date.now() - (r.b.timestampMs || 0) < 4000 && !troubleSeen.has(r.id);
@@ -292,6 +312,7 @@ async function troubleAct(t) {
   const what = t.dataset.trouble;
   if (what === 'more') return Trouble.more(t);
   if (what === 'copy') { await navigator.clipboard.writeText(t.dataset.raw); return toast('Details copied'); }
+  if (what === 'limit') { t.disabled = true; try { await api('limit-send', { agentId: cur, rowId: t.dataset.row, how: t.dataset.how }); } catch (e) { t.disabled = false; toast(e.message); } return; }
   if (what === 'retry') {
     t.disabled = true; t.lastElementChild.textContent = 'Trying again…';
     const e = await api('retry', { agentId: cur }).then(x => x.error, x => x.message);
@@ -436,7 +457,7 @@ function patchRows(parts, box = $('rows')) {
       const t = document.createElement('template'); t.innerHTML = html;
       const fresh = t.content.childElementCount === 1 ? t.content.firstElementChild : Object.assign(document.createElement('div'), { innerHTML: html });
       fresh._k = k; fresh._h = html;
-      if (el && fresh.dataset.morph && el.dataset.morph) { BrokApps.morph(el, fresh); el._h = html; have.delete(k); if (el === at) at = at.nextSibling; else box.insertBefore(el, at); continue; }
+      if (el && fresh.dataset.morph && el.dataset.morph) { ({ w: BrokWatch, l: Rich, s: BrokMorph }[fresh.dataset.morph] || BrokApps).morph(el, fresh); el._h = html; have.delete(k); if (el === at) at = at.nextSibling; else box.insertBefore(el, at); continue; }
       if (el) { if (el === at) at = fresh; el.replaceWith(fresh); have.delete(k); }
       el = fresh;
     }
@@ -513,15 +534,19 @@ function renderChat() {
     flushFiles();
     if (r.b.kind === 'tool-call') { group.push(r); continue; }
     flush(); parts.push(['r:' + k, renderRow(r)]);
+    const b = r.b, said = b.isStreaming || b.role === 'user' ? '' : b.kind === 'message' ? b.content : b.message?.type === 'text' ? b.message.content : '';
+    const links = said && Rich.linkRow(k, said); if (links) parts.push(['l:' + k, links]);
   }
   flushFiles();
+  const waits = order.map(k => rows.get(k).b.message).filter(m => m?.type === 'auto-review-approval' && m.approval?.status === 'pending').map(m => m.approval.requestId);
+  if (waits.length > 1) { flush(); parts.push(['allowall', `<div class="row"><div class="allask"><span>${waits.length} requests are waiting</span><button class="btn pri" data-act="approve" data-req="${esc(waits[0])}" data-also="${esc(waits.slice(1).join(' '))}" data-res="1">Allow all ${waits.length}</button><button class="btn red" data-act="approve" data-req="${esc(waits[0])}" data-also="${esc(waits.slice(1).join(' '))}" data-res="2">Deny all</button></div></div>`]); }
   flush(isLive(cur));
   if (isLive(cur) && !rows.get(order[order.length - 1])?.b.isStreaming && !group.length && !order.some(k => rows.get(k)?.b.status === 'pending' && rows.get(k)?.b.kind === 'tool-call')) parts.push(['thinking', `<div class="row"><div class="chipcard" style="width:auto;min-height:40px"><span class="spin"></span><span class="d">Thinking</span></div></div>`]);
   const focusEl = document.activeElement, focusForm = focusEl?.closest?.('form'), focusKey = focusForm && (focusForm.dataset.form || focusForm.dataset.secret), focusName = focusEl?.name;
   const formVals = {};
   document.querySelectorAll('#rows form').forEach(f => { formVals[f.dataset.form || f.dataset.secret] = Object.fromEntries([...f.elements].filter(e => e.name).map(e => [e.name, e.type === 'checkbox' ? e.checked : e.value])); });
   const drafts = {}; document.querySelectorAll('#rows [data-draft]').forEach(t => drafts[t.closest('[data-row]').dataset.row] = t.value);
-  patchRows(parts);
+  patchRows(parts); Rich.after();
   document.querySelectorAll('#rows form').forEach(f => { const v = formVals[f.dataset.form || f.dataset.secret]; if (v) for (const e of f.elements) if (e.name in v) e.type === 'checkbox' ? e.checked = v[e.name] : e.value = v[e.name]; });
   document.querySelectorAll('#rows [data-draft]').forEach(t => { const k = t.closest('[data-row]').dataset.row; if (k in drafts) t.value = drafts[k]; });
   if (focusKey && focusName) document.querySelector(`#rows form[data-form="${focusKey}"], #rows form[data-secret="${focusKey}"]`)?.elements[focusName]?.focus();
@@ -567,24 +592,31 @@ function paintList(html) {
   pill.style.transform = `translateY(${on.offsetTop}px)`; pill.style.height = on.offsetHeight + 'px';
   if (first) { pill.offsetWidth; pill.style.transition = ''; }
 }
+let hidOpen = false;
+function hiddenHtml(list) {
+  if (!list.length) return '';
+  return `<button type="button" class="hidn" data-k="hidn" data-act="hidden" aria-expanded="${hidOpen}"><span class="fcs">${list.slice(0, 4).map(a => face(a, 's24', isLive(a.id) ? 'work' : unseen.has(a.id) ? 'new' : '')).join('')}</span>${list.length} hidden</button><div class="hidl${hidOpen ? ' open' : ''}" data-k="hidl"><div${hidOpen ? '' : ' inert'}>${list.map(a => `<div class="hr1" data-k="${a.id}" data-agent="${a.id}"><button type="button" class="nm1" title="Open ${esc(a.name)}">${esc(a.name)}</button><button type="button" class="sh1" data-act="unhide" data-id="${a.id}" aria-label="Show ${esc(a.name)} again">Show again</button></div>`).join('')}</div></div>`;
+}
+async function hideBot(a, hidden) {
+  const el = hidden && !Kit.calm() && document.querySelector(`#listIn > [data-agent="${CSS.escape(a.id)}"]`);
+  if (el) { el.style.overflow = 'hidden'; await el.animate([{ height: el.offsetHeight + 'px', opacity: 1, transform: 'none' }, { height: 0, minHeight: 0, paddingBlock: 0, opacity: 0, transform: 'translateY(40px) scale(.9)' }], { duration: 300, easing: 'cubic-bezier(.2,0,0,1)' }).finished.catch(() => {}); el.style.display = 'none'; }
+  try { await api('bot-hide', { id: a.id, hidden }); a.hidden = hidden; if (!hidden && S.agents.filter(x => x.hidden).length === 0) hidOpen = false; } finally { if (el) { el.style.overflow = ''; el.style.display = ''; } renderList(); }
+  if (hidden) { toast(`${a.name} is hidden. It comes back when it needs you.`); if (cur === a.id && view === 'chat') openAgent(S.main); }
+}
 function renderList() {
-  const q = query.toLowerCase();
   const item = a => {
     const dot = isLive(a.id) ? 'work' : S.handoffs[a.id] ? 'need' : unseen.has(a.id) ? 'new' : '';
     const sub = isLive(a.id) ? 'Working…' : drafts[a.id] ? 'Draft: ' + drafts[a.id].slice(0, 30) : '';
     return `<div class="item${a.id === cur && view === 'chat' ? ' on' : ''}" data-k="${a.id}" data-agent="${a.id}">${face(a, '', dot)}<div class="nm"><b>${esc(a.name)}</b>${sub ? `<small${isLive(a.id) ? ' class="busy"' : ''}>${esc(sub)}</small>` : ''}</div></div>`;
   };
   const nav = (k, icon, label, extra = '') => `<div class="item nav${view === k ? ' on' : ''}" data-k="${k}" data-page="${k}"><span class="ic">${icon}</span><div class="nm">${label}</div>${extra}</div>`;
-  if (searchHits) {
-    paintList(`<div class="results">${searchHits.length ? searchHits.map(h => { const a = byId(h.agentId); return `<div class="item" data-agent="${h.agentId}" style="align-items:flex-start">${face(a)}<div class="nm"><b>${esc(a?.name || 'Bot')}</b><small style="white-space:normal">${esc(h.snippet).replace(new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'ig'), m => `<mark>${m}</mark>`)}</small></div></div>`; }).join('') : '<div class="notice">No matches</div>'}</div>`);
-    return;
-  }
   const n = S.needs + S.unread;
   const bots = S.agents.slice().sort((x, y) => (y.last || 0) - (x.last || 0));
-  paintList(nav('tasks', ICON.tasks, 'Tasks', BrokTasks.badge()) + nav('routines', ICON.clock, 'Routines') + nav('inbox', ICON.inbox, 'Inbox', n ? `<span class="count">${n}</span>` : '')
+  paintList(nav('tasks', ICON.tasks, 'Tasks', BrokTasks.badge()) + nav('routines', ICON.clock, 'Routines') + nav('pages', ICON.pages, 'Pages') + nav('inbox', ICON.inbox, 'Inbox', n ? `<span class="count">${n}</span>` : '')
     + nav('meeting', ICON.meet, 'Meeting notes', BrokMeet.badge())
+    + nav('library', ICON.library, 'Library')
     + nav('day', ICON.day, 'Your day')
-    + '<div class="gap" data-k="gap"></div>' + bots.map(item).join(''));
+    + '<div class="gap" data-k="gap"></div>' + bots.filter(a => !a.hidden).map(item).join('') + hiddenHtml(bots.filter(a => a.hidden)));
   $('meBtn').textContent = (S.name || 'Me').charAt(0).toUpperCase();
 }
 
@@ -610,9 +642,9 @@ async function openAgent(id) {
   const [j, m] = await Promise.all([get(`/brok/app/rows?agent=${encodeURIComponent(id)}&limit=150`), byId(id)?.room ? null : api('model', { agentId: id }).catch(() => null)]).finally(() => { clearTimeout(slow); if (loading === id) loading = null; });
   if (cur !== id) return;
   model = m; more = j.more; for (const r of j.rows) { rows.set(r.id, r); order.push(r.id); }
-  renderChat(); renderComposer(); $('chat').scrollTop = $('chat').scrollHeight;
+  Rich.fresh(); renderChat(); renderComposer(); $('chat').scrollTop = $('chat').scrollHeight;
   if (moved) enter($('rows'));
-  if (sideMode === 'computer') closeSide(); else if (sideMode) openSide(sideMode);
+  if (sideMode === 'computer' || sideMode === 'page') closeSide(); else if (sideMode) openSide(sideMode);
   $('input').focus();
 }
 
@@ -621,10 +653,11 @@ async function older() {
   const j = await get(`/brok/app/rows?agent=${encodeURIComponent(cur)}&before=${first.seq}&limit=150`);
   const chat = $('chat'), h = chat.scrollHeight;
   more = j.more; for (const r of j.rows.reverse()) if (!rows.has(r.id)) { rows.set(r.id, r); order.unshift(r.id); }
-  renderChat(); chat.scrollTop = chat.scrollHeight - h;
+  Rich.fresh(); renderChat(); chat.scrollTop = chat.scrollHeight - h;
 }
 
 function onRows({ agentId, rows: list }) {
+  BrokMarkup.news(agentId, list);
   const a = byId(agentId); if (a) a.last = Date.now();
   if (agentId !== cur || view !== 'chat') {
     if (list.some(r => (r.b.kind === 'message' && r.b.role === 'assistant' && !r.b.isStreaming) || r.b.kind === 'send-message')) unseen.add(agentId);
@@ -642,11 +675,11 @@ function connect() {
     const { agentId, running, handoff } = JSON.parse(e.data);
     S.live = S.live.filter(x => x !== agentId); if (running) S.live.push(agentId);
     if (handoff) S.handoffs[agentId] = handoff; else delete S.handoffs[agentId];
-    renderList(); if (agentId === cur) { renderTop(); renderComposer(); schedule(); } if (agentId === TO.id) drawTakeover();
+    renderList(); if (agentId === cur) { renderTop(); renderComposer(); schedule(); } if (agentId === TO.id) drawTakeover(); BrokPages.live(); BrokMarkup.live(agentId); BrokFresh.live(agentId);
   });
   es.addEventListener('roster', () => refresh());
   es.addEventListener('meeting', e => BrokMeet.news(JSON.parse(e.data)));
-  es.addEventListener('state', e => { const { families } = JSON.parse(e.data); if (families.includes('apps')) BrokApps.news(); if (families.some(f => /task|automation/i.test(f))) { BrokTasks.news(); if (view === 'routines') openPage(view); } });
+  es.addEventListener('state', e => { const { agentId, families } = JSON.parse(e.data); const box = families.find(f => f.startsWith('box:')); if (box) BrokFresh.step(agentId, box.slice(4)); if (families.includes('rules')) BrokRules.news(); if (families.includes('library') || families.includes('pages')) BrokLibrary.news(); if (families.includes('apps')) BrokApps.news(); if (families.includes('signins')) BrokSignins.news(); if (families.includes('gfiles')) BrokGoogle.news(); if (families.includes('watches')) BrokWatch.news(); if (families.includes('pages')) BrokPages.news(); if (families.includes('savings')) BrokSavings.news(); if (families.some(f => /task|automation/i.test(f))) { BrokTasks.news(); if (view === 'routines') openPage(view); } });
   es.addEventListener('ping', e => { const d = JSON.parse(e.data); if (S.needs !== d.needs) BrokTasks.news(); S.needs = d.needs; S.unread = d.unread; renderList(); });
   es.addEventListener('hello', () => { if (connect.seen) { refresh(); if (view === 'chat' && cur) openAgent(cur); } connect.seen = true; });
 }
@@ -666,10 +699,10 @@ async function sendNow() {
   const attachments = pending.filter(p => p.path).map(p => ({ path: p.path, name: p.name }));
   const spots = pending.filter(p => p.spot).map(p => spotName(p.spot));
   Dictate.sent(text);
-  const sentPending = pending, quote = pending.find(p => p.quote)?.quote;
+  const sentPending = pending, quotes = pending.filter(p => p.quote).map(p => `> ${p.quote.who}: ${p.quote.text}`).join('\n>\n');
   box.value = ''; pending = []; delete drafts[cur]; saveDraft(); drawChips(); grow(); renderComposer();
   const said = spots.length ? `${text}${text ? '\n\n' : ''}(Pointing at ${spots.join('; ')})` : text;
-  const full = quote ? `> ${quote.who}: ${quote.text}\n\n${said}` : said;
+  const full = quotes ? `${quotes}\n\n${said}` : said;
   try { await api('send', { agentId: cur, text: full, attachments }); forget(sentPending); return true; } catch (e) { toast(e.message); box.value = text; pending = sentPending; drawChips(); renderComposer(); }
   return false;
 }
@@ -765,7 +798,7 @@ async function openSide(mode) {
     try {
       const st = await api('box', { agentId: cur, wake: true }); if (sideMode !== 'computer' || body.dataset.for !== a.id) return;
       tb.querySelector('.screen').innerHTML = st?.vncUrl ? `<iframe src="${esc(viewUrl(st.vncUrl))}" tabindex="-1"></iframe>` : `<div class="wake"><span>${esc(a.name)} works directly on your computer. Start Docker Desktop to give each Bot its own computer.</span></div>`;
-      if (st?.vncUrl) tb.querySelector('.cap').insertAdjacentHTML('afterend', `<div class="toacts"><button class="btn pri" data-act="takeover">Take over</button></div>`);
+      if (st?.vncUrl) tb.querySelector('.cap').insertAdjacentHTML('afterend', `<div class="toacts"><button class="btn pri" data-act="takeover">Take over</button><button class="btn" data-act="fresh-box">Start fresh</button></div>`);
     } catch (e) { tb.querySelector('.screen').innerHTML = `<div class="wake"><span>${esc(e.message)}</span></div>`; }
     return;
   }
@@ -783,8 +816,8 @@ async function openSide(mode) {
     <div class="field"><label>What it does</label><input id="ePurpose" value="${esc(a.purpose)}"></div>
     ${a.room ? '' : `<div class="field"><label>Instructions</label><textarea id="eDesc">${esc(a.description)}</textarea></div>
     <div class="field"><label>Face</label><div id="aboutPick"></div></div>`}
-    <div style="display:flex;gap:8px;margin:4px 0 22px"><button class="btn pri" data-act="save-bot">Save</button>${a.id === S.main ? '' : `<button class="btn red" data-act="delete-bot">Delete</button>`}</div>
-    ${skills.skills?.length ? `<div class="group"><div class="lbl">Skills</div>${skills.skills.map(s => `<div class="line skill"><div class="nm"><b>${esc(s.name)}</b><small>${esc(s.description)}</small><span class="sk-acts"><button class="mini path" data-path="${esc(s.path)}" title="Click to open, Command click to show in Finder">Open</button>${s.earlier ? `<button class="mini" data-act="skill-back" data-skill="${esc(s.id)}" data-when="${s.earlier}">Roll back</button>` : ''}</span></div></div>`).join('')}</div>` : ''}`;
+    <div style="display:flex;gap:8px;margin:4px 0 22px"><button class="btn pri" data-act="save-bot">Save</button>${a.id === S.main || a.room ? '' : `<button class="btn" data-act="share-bot">Share</button>`}${a.id === S.main ? '' : `<button class="btn red" data-act="delete-bot">Delete</button>`}</div>
+    ${skills.skills?.length ? `<div class="group"><div class="lbl">Skills</div>${skills.skills.map(s => `<div class="line skill"><div class="nm"><b>${esc(s.name)}</b><small>${esc(s.description)}</small><span class="sk-acts"><button class="mini path" data-path="${esc(s.path)}" title="Click to open, Command click to show in Finder">Open</button><button class="mini" data-act="skill-see" data-skill="${esc(s.id)}">${s.earlier ? 'What changed' : 'Read it'}</button></span></div></div>`).join('')}</div>` : ''}`;
   aboutSel = BrokFaces.lookOf(a, S.main);
   const ap = $('aboutPick'); if (ap) { ap.innerHTML = facePicker(aboutSel); ap.onclick = e => { const b = e.target.closest('[data-shape],[data-pick-color]'); if (!b) return; if (b.dataset.shape) aboutSel.shape = b.dataset.shape; else aboutSel.color = b.dataset.pickColor; ap.innerHTML = facePicker(aboutSel); }; }
 }
@@ -826,19 +859,13 @@ function bgFile() {
   };
   pick.click();
 }
-async function skillBack(btn) {
-  const when = new Date(+btn.dataset.when).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  if (!confirm(`Put back the version of this skill from ${when}? The current one is kept, so rolling back again undoes this.`)) return;
-  try { await api('skill-rollback', { agentId: cur, id: btn.dataset.skill }); toast('Skill rolled back'); delete $('sideBody').dataset.for; openSide('info'); }
-  catch (e) { toast(e.message); }
-}
 
 const IDEAS = [
   [8, '8:00', 'every morning', 'Tell me what my day looks like', 'Every morning at 8, send me a short brief: what is in my calendar, anything important in my inbox, and what needs me today.'],
   [9.5, '9:30', 'on weekdays', 'Bring me the news in my field', 'Every weekday at 9:30, look for news in my field and tell me the three things that matter, with links. Ask me first what my field is.'],
   [13, 'Any time', 'when an email arrives', 'Draft a reply for me', 'When an email arrives that needs an answer, draft a reply for me to check. Never send it yourself.'],
   [16, '16:00', 'every Friday', 'Look back at my week', 'Every Friday at 16:00, sum up my week: what got done, what is still open, and what to start with on Monday.'],
-  [18, '18:00', 'every day', 'Watch a page for changes', 'Every day at 18:00, check a web page for me and tell me only when something changed. Ask me first which page.'],
+  [18, '18:00', 'every day', 'Tidy my downloads', 'Every day at 18:00, look at my Downloads folder and tell me what could be sorted or thrown away. Never delete anything yourself.'],
 ];
 const dayAt = h => ((h - 6) / 15 * 100).toFixed(2) + '%';
 function dayIdeas() {
@@ -865,19 +892,14 @@ async function openPage(k, opts = {}) {
   if (k === 'brain' || k === 'inbox') { showPage('frame-page'); p.innerHTML = `<iframe src="${k === 'brain' ? '/brok/brain-page' : '/brok/inbox-page' + (opts.item ? '?open=' + encodeURIComponent(opts.item) : '')}"></iframe>`; if (k === 'brain') view = 'brain'; return enterFrame(); }
   if (k === 'settings') return openSettings(opts.path || opts.view);
   if (k === 'tasks') return BrokTasks.open(opts);
+  if (k === 'ready') return BrokShare.ready();
+  if (k === 'share') return BrokShare.share(opts.id);
+  if (k === 'pages') return BrokPages.open(opts);
+  if (k === 'library') { await BrokLibrary.open(); return; }
   if (k === 'meeting') { BrokMeet.open(opts); return moved && enter(p); }
   showPage();
-  
-  const j = await api('overview').catch(() => ({ tasks: [], routines: [] }));
+  if (k === 'routines') await BrokWatch.open(opts);
   if (view !== k) return;
-  const bot = id => byId(id) || { name: 'Bot' };
-  const groups = (list, fn) => { const by = {}; for (const x of list) (by[x.agentId] ||= []).push(x); return Object.entries(by).map(([id, xs]) => `<div class="group"><div class="lbl" style="display:flex;align-items:center;gap:6px">${face(bot(id), 's24')}${esc(bot(id).name)}</div>${xs.map(fn).join('')}</div>`).join(''); };
-  if (k === 'routines') {
-    const list = opts.agentId ? j.routines.filter(r => r.agentId === opts.agentId) : j.routines;
-    p.innerHTML = `<div class="col"><div class="ph">Routines</div><div class="psub">Jobs your Bots run by themselves: on a schedule, every morning, when an email arrives, or when a web link is called. ${list.length ? 'Ask a Bot to set one up.' : 'Pick one to start with, and change it as you like.'}</div>
-      ${list.length ? groups(list, r => `<div class="line"><div class="nm"><b>${esc(r.name)}</b><small>${esc(r.triggerDescription || '')}${r.lastRun ? ` · last run ${when(r.lastRun.finishedAt || r.lastRun.startedAt)}${r.lastRun.status === 'failed' ? ', failed' : ''}` : ''}</small></div><button class="btn" data-routine-run="${esc(r.automationId)}">Run now</button><button class="toggle${r.enabled ? ' on' : ''}" data-routine="${esc(r.automationId)}" data-on="${r.enabled ? 1 : 0}" title="${r.enabled ? 'On' : 'Off'}"></button></div>`) : dayIdeas()}</div>`;
-    if (!list.length) wireIdeas(p, opts.agentId || S.main);
-  }
   if (moved) enter(p);
 }
 
@@ -952,7 +974,7 @@ function newBot() {
   const sel = { shape: SHAPES[Math.floor(Math.random() * SHAPES.length)], color: colors[Math.floor(Math.random() * colors.length)], name: '' };
   const m = modal(`<form class="card newbot"><div class="nb-head"><b>Create New Bot</b><button type="button" class="round" data-act="close" title="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <div class="nb-body"><div class="nb-preview" id="nbPreview"></div><input class="nb-name" name="name" placeholder="Name your Bot" autocomplete="off" maxlength="40"><div id="nbPick"></div></div>
-    <div class="nb-foot"><button type="button" class="nb-link" data-act="new-room">New group room</button><span style="flex:1"></span><button class="btn" type="button" data-act="close">Cancel</button><button class="btn pri" type="submit" id="nbCreate" disabled>Create</button></div></form>`);
+    <div class="nb-foot"><button type="button" class="nb-link" data-act="ready-bots">Ready made Bots</button><button type="button" class="nb-link" data-act="new-room">New group room</button><span style="flex:1"></span><button class="btn" type="button" data-act="close">Cancel</button><button class="btn pri" type="submit" id="nbCreate" disabled>Create</button></div></form>`);
   const draw = () => { $('nbPreview').innerHTML = `<div class="face" data-fk="newbot" style="width:110px;height:110px">${blob({ id: 'newbot', shape: sel.shape, color: sel.color }, 'nb' + faceN++)}</div>`; $('nbPick').innerHTML = facePicker(sel); };
   draw();
   const name = m.querySelector('.nb-name'); name.focus();
@@ -1021,7 +1043,7 @@ document.addEventListener('click', async e => {
     if (t.matches('img.img')) { return look(t.src, 'image', t.alt); }
     if (t.matches('.copy')) { navigator.clipboard.writeText(t.parentElement.querySelector('code').innerText); t.textContent = 'Copied'; return; }
     if (t.matches('.path')) { try { await api('reveal', { path: t.dataset.path, agentId: cur, open: !(e.metaKey || e.ctrlKey) }); } catch (er) { toast(er.message); } return; }
-    if (t.dataset.agent) { if (searchHits) endSearch(); return openAgent(t.dataset.agent); }
+    if (t.dataset.agent) return openAgent(t.dataset.agent);
     if (t.dataset.openAgent) return openAgent(t.dataset.openAgent);
     if (t.dataset.sug === INTERVIEW_SUG) return interview();
     if (t.dataset.sug) { $('input').value = t.dataset.sug; grow(); return send(); }
@@ -1040,13 +1062,16 @@ document.addEventListener('click', async e => {
     if (t.dataset.routine) { await api('routine-toggle', { id: t.dataset.routine, on: t.dataset.on !== '1' }); return openPage('routines'); }
     if (t.dataset.routineRun) { await api('routine-run', { id: t.dataset.routineRun }); toast('Started'); return; }
         const act = t.dataset.act;
+    if (act === 'hidden') { hidOpen = !hidOpen; return renderList(); }
+    if (act === 'unhide') return hideBot(byId(t.dataset.id), false);
+    if (act === 'skill-see') return BrokSkill.open({ agentId: cur, id: t.dataset.skill });
+    if (act === 'fresh-box') return BrokFresh.open(cur);
     if (act === 'close') return closeModal();
     if (act === 'add-files') { closeMenu(); return $('file').click(); }
     if (act === 'add-folder') return pickFolders();
     if (act === 'bg-add') return bgAdd({ text: $('bgText').value });
     if (act === 'bg-file') return bgFile();
     if (act === 'bg-remove') { await api('background-remove', { agentId: cur, id: t.dataset.bg }).catch(e => toast(e.message)); return drawBackground(byId(cur)); }
-    if (act === 'skill-back') return skillBack(t);
     if (act === 'point-at') return pointAt();
     if (act === 'finish-setup') { closeMenu(); return BrokWelcome.open({ item: setupLeft[0] }); }
     if (act === 'interview') return interview();
@@ -1058,11 +1083,13 @@ document.addEventListener('click', async e => {
     if (act === 'stop-job') { await api('interrupt', { agentId: cur }).catch(e => toast(e.message)); return; }
     if (act === 'stall-ask') { $('input').value = "What's happening right now?"; grow(); return send(); }
     if (act === 'new-room') return newRoom();
+    if (act === 'ready-bots') { closeModal(); return openPage('ready'); }
+    if (act === 'share-bot') return openPage('share', { id: cur });
     if (act === 'computer' || act === 'takeover') return openTakeover(cur);
     if (act === 'takeover-end') return endTakeover();
     if (act === 'takeover-stop') { await api('interrupt', { agentId: TO.id }); return; }
     if (act === 'fresh') { if (confirm('Start a new conversation? The Bot keeps its personality, habits, memories and skills, but this chat is cleared.')) { await api('fresh', { agentId: cur }); openAgent(cur); } return; }
-    if (act === 'approve') { t.disabled = true; try { await api('approve', { requestId: t.dataset.req, resolution: +t.dataset.res }); } catch (e) { t.disabled = false; throw e; } return; }
+    if (act === 'approve') { t.disabled = true; try { await api('approve', { requestId: t.dataset.req, also: (t.dataset.also || '').split(' ').filter(Boolean), resolution: +t.dataset.res }); } catch (e) { t.disabled = false; throw e; } return; }
     if (act === 'answer') { await api('widget', { agentId: cur, entryId: row, value: t.dataset.val }); return; }
     if (act === 'pick') { const s = picked[row] ||= []; const v = t.dataset.val; s.includes(v) ? s.splice(s.indexOf(v), 1) : s.push(v); t.classList.toggle('picked'); return; }
     if (act === 'answer-multi') { const v = (picked[row] || []).join(', '); if (!v) return toast('Pick at least one'); await api('widget', { agentId: cur, entryId: row, value: v }); return; }
@@ -1092,9 +1119,7 @@ document.addEventListener('submit', async e => {
   } catch (er) { toast(er.message); }
 });
 
-function startSearch() { $('sh').classList.add('searching'); $('q').focus(); }
-function endSearch() { $('sh').classList.remove('searching'); $('q').value = ''; query = ''; searchHits = null; renderList(); }
-$('searchBtn').onclick = startSearch;
+$('searchBtn').onclick = () => Finder.open();
 $('newBtn').onclick = newBot;
 $('meBtn').onclick = e => { e.stopPropagation(); $('menu').classList.contains('show') ? closeMenu() : meMenu($('meBtn')); };
 $('connectBtn').onclick = () => openSettings('plugins');
@@ -1106,24 +1131,16 @@ $('sideClose').onclick = closeSide;
 $('sideWide').onclick = () => $('side').classList.toggle('wide');
 $('input').addEventListener('input', () => { grow(); renderComposer(); clearTimeout(saveDraft.t); saveDraft.t = setTimeout(() => { saveDraft(); renderList(); }, 600); });
 $('input').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && (!prefOn('cmdEnter', false) || e.metaKey || e.ctrlKey)) { e.preventDefault(); if ($('input').value.trim() || pending.length) send(); } });
-$('input').addEventListener('paste', e => { if (e.clipboardData?.files.length && takeTransfer(e.clipboardData)) e.preventDefault(); });
+$('input').addEventListener('paste', e => { if (e.clipboardData?.files.length && takeTransfer(e.clipboardData)) return e.preventDefault(); const text = e.clipboardData?.getData('text/plain') || ''; if (text.length > PASTE_MAX && !dictating()) { e.preventDefault(); addPaste(text); } });
 addEventListener('keydown', e => {
   if (e.key === 'Escape' && TO.id) return;
   if (e.key === 'Escape' && find.open && e.target.closest?.('#findbar')) return closeFind();
-  if (e.key === 'Escape') { if ($('modal').classList.contains('show')) closeModal(); else if ($('menu').classList.contains('show')) closeMenu(); else if (searchHits || query) endSearch(); else if (sideMode) closeSide(); }
-  if (e.metaKey && e.key === 'k') { e.preventDefault(); startSearch(); }
+  if (e.key === 'Escape') { if ($('modal').classList.contains('show')) closeModal(); else if ($('menu').classList.contains('show')) closeMenu(); else if (sideMode) closeSide(); }
+  if (e.metaKey && e.key === 'k') { e.preventDefault(); Finder.open(); }
   if (e.metaKey && e.key === 'f' && view === 'chat') { e.preventDefault(); openFind(); }
   if (e.metaKey && e.key === 'n') { e.preventDefault(); newBot(); }
   if (e.metaKey && e.key === ',') { e.preventDefault(); openPage('settings'); }
 });
-$('q').addEventListener('blur', () => { if (!$('q').value.trim()) setTimeout(endSearch, 150); });
-let qt = 0;
-$('q').addEventListener('input', e => {
-  query = e.target.value.trim(); clearTimeout(qt);
-  if (!query) { searchHits = null; return renderList(); }
-  qt = setTimeout(async () => { const j = await api('search', { q: query }).catch(() => ({})); searchHits = j.messageMatches || []; renderList(); }, 220);
-});
-
 (async () => {
   if (document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true }));
   applyPrefs();
