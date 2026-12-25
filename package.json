@@ -1,7 +1,7 @@
 {
   "name": "brok",
   "private": true,
-  "version": "0.3.2",
+  "version": "0.4.0",
   "description": "Brok: a team of AI Bots on your Mac or Linux computer",
   "scripts": {
     "test": "npm run build:window && npm run build:mac-app && npm run test:parts && npm run test:brok && npm run test:journeys",
