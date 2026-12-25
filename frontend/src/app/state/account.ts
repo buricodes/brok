@@ -9,7 +9,11 @@ interface AccountState {
   update: NewsOfUpdate | null;
 }
 
+const FOLLOW_EVERY_MS = 1000;
+
 class AccountStore extends Store<AccountState> {
+  #following: ReturnType<typeof setTimeout> | undefined;
+
   constructor() {
     super({ name: '', percent: 0, setUpLeft: [], update: null });
   }
@@ -23,8 +27,14 @@ class AccountStore extends Store<AccountState> {
   loadSetUpLeft = () =>
     this.#load(async () => ({ setUpLeft: (await callBrok('welcome-left', {}, setUpLeftSchema)).left }));
 
-  loadUpdate = () =>
-    this.#load(async () => ({ update: await getFromBrok('/brok/update', newsOfUpdateSchema) }));
+  loadUpdate = async () => {
+    clearTimeout(this.#following);
+    await this.#load(async () => ({ update: await getFromBrok('/brok/update', newsOfUpdateSchema) }));
+    clearTimeout(this.#following);
+    const { progress } = this.state.update ?? {};
+    if (progress && progress.phase !== 'failed')
+      this.#following = setTimeout(() => void this.loadUpdate(), FOLLOW_EVERY_MS);
+  };
 
   async #load(read: () => Promise<Partial<AccountState>>) {
     const part = await read().catch(() => ({}));

@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { inBackend } from '../../lib/backendFolder.ts';
 import * as Platform from '../../lib/platform.ts';
 
@@ -25,20 +26,45 @@ function installerScript() {
   return fs.readFileSync(file, 'utf8');
 }
 
-function installerSettings(app: string) {
+export function publicKey() {
+  const key = /-----BEGIN PUBLIC KEY-----[^']+-----END PUBLIC KEY-----/.exec(installerScript());
+  if (!key) throw new Error('The installer has no key to check downloads with.');
+  return key[0];
+}
+
+export function packageName() {
+  if (Platform.MAC) return 'Brok-mac.zip';
+  return `Brok-linux-${process.arch === 'arm64' ? 'arm64' : 'x64'}.tar.gz`;
+}
+
+export const packageAddress = (version: string) =>
+  `https://github.com/${REPO}/releases/download/v${version}/${packageName()}`;
+
+function installerSettings(app: string, file: string) {
   const settings: NodeJS.ProcessEnv = {
     ...process.env,
     BROK_REPO: REPO,
     BROK_UPDATE: '1',
+    BROK_ZIP_URL: pathToFileURL(file).href,
     BROK_DEST: Platform.MAC ? path.dirname(app) : app,
   };
   delete settings.ELECTRON_RUN_AS_NODE;
   return settings;
 }
 
-export function runInstaller() {
-  const env = installerSettings(installedApp()!);
+export function runInstaller(file: string, onFailed: () => void) {
+  const env = installerSettings(installedApp()!, file);
   fs.mkdirSync(Platform.LOGS, { recursive: true });
   const log = fs.openSync(path.join(Platform.LOGS, 'update.log'), 'a');
-  spawn('/bin/bash', ['-c', installerScript()], { env, detached: true, stdio: ['ignore', log, log] }).unref();
+  const installer = spawn('/bin/bash', ['-c', installerScript()], {
+    env,
+    detached: true,
+    stdio: ['ignore', log, log],
+  });
+  installer.on('error', onFailed);
+  installer.on('exit', code => {
+    if (code !== 0) onFailed();
+  });
+  installer.unref();
+  fs.closeSync(log);
 }

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Icon } from '@/components/Icon.tsx';
 import { Footer, Sidebar, type SidebarBot } from '@/features/sidebar/index.ts';
-import type { Bot } from '@shared/window.ts';
+import type { Bot, NewsOfUpdate } from '@shared/window.ts';
 import { shortcutName } from '@/lib/commandKey.ts';
 import { useStore } from '@/lib/Store.ts';
 import { showBotAgain } from '../actions/bots.tsx';
@@ -11,7 +11,7 @@ import { toggleAccountMenu } from '../actions/menus.tsx';
 import { openFinder } from '../actions/overlays.ts';
 import { openPlace } from '../actions/places.ts';
 import { openSettings } from '../actions/settings.ts';
-import { showUpdate } from '../actions/updates.tsx';
+import { actOnUpdate } from '../actions/updates.tsx';
 import { account } from '../state/account.ts';
 import { chatStore } from '../state/chatStore.ts';
 import { drafts } from '../state/drafts.ts';
@@ -90,19 +90,26 @@ function Bots() {
   );
 }
 
+function rowOfUpdate(update: NewsOfUpdate | null) {
+  if (!update) return null;
+  const progress = update.progress ?? null;
+  if (update.available || progress) return { version: update.latest ?? '', progress, isDone: false };
+  return update.updatedAt ? { version: update.current ?? '', progress, isDone: true } : null;
+}
+
 function OwnFooter() {
   const { name } = useStore(team);
   const { update } = useStore(account);
   const news = {
     initial: (name || 'Me').charAt(0).toUpperCase(),
-    update: update?.available ? { version: update.latest ?? '', isInstalling: !!update.installing } : null,
+    update: rowOfUpdate(update),
   };
   return (
     <Footer
       news={news}
       onAccount={toggleAccountMenu}
       onConnectApps={() => openSettings('plugins')}
-      onUpdate={showUpdate}
+      onUpdate={actOnUpdate}
     />
   );
 }

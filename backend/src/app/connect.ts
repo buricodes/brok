@@ -9,11 +9,13 @@ import { Rooms, Roster, Teams } from '../modules/bots/index.ts';
 import * as Subagents from '../modules/engine/subagents.ts';
 import * as Gateway from '../modules/gateway/index.ts';
 import * as GoogleFiles from '../modules/google/index.ts';
+import * as Meetings from '../modules/meetings/index.ts';
 import * as MacControl from '../modules/mac/index.ts';
 import * as Routines from '../modules/routines/index.ts';
 import * as Jobs from '../modules/tasks/index.ts';
 import * as Mcp from '../modules/tools/index.ts';
 import * as Watches from '../modules/watches/index.ts';
+import * as Updates from '../modules/updates/index.ts';
 import * as XPosts from '../modules/x/index.ts';
 import type { Agent } from '../types/data.ts';
 import { hire } from './calls/bots.ts';
@@ -103,8 +105,14 @@ function connectTasks() {
   });
 }
 
+function whoIsBusy() {
+  const bots = Engine.runningIds().flatMap(id => db.agents[id]?.name ?? []);
+  return Meetings.liveNews() ? [...bots, 'your meeting'] : bots;
+}
+
 export function connectModules() {
   connectTasks();
+  Updates.useBusy(whoIsBusy);
   MacControl.onUnheard(text => Engine.sendUserMessage(db.settings.mainAgentId!, text));
   Routines.startScheduler(Engine.runFresh, Engine.noteRoutine);
   Watches.begin(Engine.runFresh, Engine.noteRoutine);

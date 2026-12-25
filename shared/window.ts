@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { ChatRow } from './chat.ts';
 import { liveMeetingSchema } from './meetings.ts';
 import { brainSchema } from './models.ts';
+import { updateProgressSchema } from './update.ts';
 
 export const botSchema = z.object({
   id: z.string(),
@@ -57,7 +58,8 @@ export const newsOfUpdateSchema = z.looseObject({
   current: z.string().nullish(),
   latest: z.string().nullish(),
   available: z.boolean().nullish(),
-  installing: z.unknown().optional(),
+  progress: updateProgressSchema.nullish(),
+  updatedAt: z.number().nullish(),
   notes: z.string().nullish(),
   url: z.string().nullish(),
   canInstall: z.unknown().optional(),

@@ -131,3 +131,10 @@ test('a refused update says why and can be tried again', async () => {
   expect(update.onStarted).not.toHaveBeenCalled();
   expect(isOff('Update now')).toBe(false);
 });
+
+test('after an update the news has nothing left to install', () => {
+  render(<UpdateDialog {...update} isInstalled />);
+  expect(screen.getByText('What is new in Brok 0.3.2')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Update now' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy();
+});

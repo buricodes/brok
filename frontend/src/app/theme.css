@@ -944,6 +944,18 @@
       transform: rotate(360deg);
     }
   }
+  --animate-arriving: arriving 1.6s var(--ease-out) infinite;
+  @keyframes arriving {
+    0% {
+      opacity: 0.35;
+      transform: translateY(-3px);
+    }
+    45%,
+    100% {
+      opacity: 1;
+      transform: none;
+    }
+  }
   --text-update-notes: 13px;
   --text-update-notes--line-height: 19px;
   --shadow-around: 0 0 0 2.5px var(--around, var(--color-side));

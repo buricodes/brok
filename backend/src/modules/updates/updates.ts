@@ -2,7 +2,9 @@ import * as Platform from '../../lib/platform.ts';
 import { db, now, save } from '../../lib/store.ts';
 import { Attention } from '../approvals/index.ts';
 import * as Inbox from '../inbox/index.ts';
-import { canInstall, REPO, runInstaller } from './installer.ts';
+import { canInstall, REPO } from './installer.ts';
+import * as Job from './job.ts';
+import * as Progress from './progress.ts';
 import type { UpdateNews } from './types.ts';
 import { newer, VERSION } from './version.ts';
 
@@ -16,7 +18,8 @@ interface Release {
 const FIRST_LOOK_MS = 20_000;
 const LOOK_EVERY_MS = 6 * 60 * 60_000;
 const ANSWER_MS = 15_000;
-const INSTALL_MS = 10 * 60_000;
+const TELL_DONE_MS = 24 * 60 * 60_000;
+const RESTART_MS = 90_000;
 const LONGEST_NOTES = 4000;
 
 const saved = () => (db.update ??= {});
@@ -36,7 +39,9 @@ export function state() {
     publishedAt: news.publishedAt || null,
     checkedAt: news.checkedAt || null,
     available: !!news.latest && newer(news.latest, VERSION),
-    installing: !!news.installing,
+    installing: Progress.isUnderWay(),
+    progress: Progress.progress(),
+    updatedAt: news.updatedAt && now() - news.updatedAt < TELL_DONE_MS ? news.updatedAt : null,
     canInstall: canInstall(),
     error: news.error || null,
   };
@@ -105,23 +110,53 @@ export function install() {
     throw new Error(
       'This copy of Brok was not installed with the installer, so update it the way you set it up.',
     );
-  const { installing } = saved();
-  if (installing && now() - installing < INSTALL_MS) return state();
-  remember({ installing: now() });
-  runInstaller();
+  if (Progress.isUnderWay()) return state();
+  if (!state().available) throw new Error('You already have the latest version.');
+  Progress.enter('download');
+  void check({ quiet: true }).then(() => Job.run(saved().latest!));
   return state();
+}
+
+export function restartNow() {
+  Job.stopWaiting();
+  return state();
+}
+
+export function seen() {
+  delete saved().updatedAt;
+  save();
+  return state();
+}
+
+function wasOlder({ lastVersion, toldFor }: UpdateNews) {
+  if (lastVersion) return newer(VERSION, lastVersion);
+  return !!toldFor && !newer(toldFor, VERSION);
+}
+
+function finishUpdate() {
+  const news = saved();
+  delete news.installing;
+  delete news.stage;
+  delete news.toldFor;
+  news.updatedAt = now();
+  Job.tidy();
+}
+
+function carryOn({ installing, stage }: UpdateNews) {
+  if (!installing) return;
+  if (stage === 'download' && state().available && canInstall()) {
+    install();
+    return;
+  }
+  Progress.enter('restart');
+  setTimeout(() => Job.giveUp('stopped'), RESTART_MS);
 }
 
 export function start() {
   const news = saved();
-  if (news.installing) {
-    delete news.installing;
-    save();
-  }
-  if (news.latest && !newer(news.latest, VERSION)) {
-    delete news.toldFor;
-    save();
-  }
+  if (wasOlder(news)) finishUpdate();
+  else carryOn(news);
+  remember({ lastVersion: VERSION });
   setTimeout(() => check(), FIRST_LOOK_MS);
   setInterval(() => check(), LOOK_EVERY_MS);
 }

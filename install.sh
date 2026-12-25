@@ -36,6 +36,24 @@ claude_step() {
   fi
 }
 
+brok_app_runs() { pgrep -f "^$1/Brok.app/Contents/MacOS/Brok( --.*)?$" >/dev/null 2>&1; }
+
+close_brok() {
+  pkill -x Brok 2>/dev/null || true
+  for _ in 1 2 3 4 5 6 7 8 9 10; do sleep 1; brok_app_runs "$1" || return 0; done
+  pkill -9 -f "^$1/Brok.app/Contents/MacOS/Brok( --.*)?$" 2>/dev/null || true
+  sleep 1
+}
+
+open_brok() {
+  for _ in 1 2 3 4 5; do
+    open "$1/Brok.app" 2>/dev/null || true
+    sleep 2
+    brok_app_runs "$1" && return 0
+  done
+  echo "Brok did not open by itself. Open it from your Applications folder."
+}
+
 install_mac() {
   local URL="${BROK_ZIP_URL:-https://github.com/$REPO/releases/latest/download/Brok-mac.zip}"
   local DEST="${BROK_DEST:-$HOME/Applications}"
@@ -45,13 +63,13 @@ install_mac() {
   /usr/bin/ditto -x -k "$TMP/Brok.zip" "$TMP"
   say "Installing Brok into $DEST"
   mkdir -p "$DEST"
-  if [[ "$DEST" == "$HOME/Applications" || -n "$BROK_UPDATE" ]]; then pkill -x Brok 2>/dev/null || true; sleep 1; fi
+  if [[ "$DEST" == "$HOME/Applications" || -n "$BROK_UPDATE" ]]; then close_brok "$DEST"; fi
   rm -rf "$DEST/Brok.app"
   mv "$TMP/Brok.app" "$DEST/Brok.app"
   xattr -dr com.apple.quarantine "$DEST/Brok.app" 2>/dev/null || true
   if [[ -n "$BROK_UPDATE" ]]; then
     launchctl kickstart -k "gui/$(id -u)/local.brok.backend" >/dev/null 2>&1 || true
-    sleep 2; open "$DEST/Brok.app"; echo "Brok is up to date."; exit 0
+    sleep 2; open_brok "$DEST"; echo "Brok is up to date."; exit 0
   fi
   claude_step
   if ! command -v docker >/dev/null 2>&1 && [[ ! -d /Applications/Docker.app ]]; then

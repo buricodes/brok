@@ -49,6 +49,8 @@ test('before the first look nothing is known', () => {
     checkedAt: null,
     available: false,
     installing: false,
+    progress: null,
+    updatedAt: null,
     canInstall: false,
     error: null,
   });
@@ -102,15 +104,41 @@ test('a copy that no installer made is never replaced', () => {
   assert.equal('installing' in db.update, false);
 });
 
-test('starting clears what an update left behind and looks again every six hours', async () => {
-  mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
-  answer = () => release(`v${Updates.VERSION}`);
-  db.update = { installing: 5, latest: '0.0.1', toldFor: '0.0.1' };
+test('from here on the clock is ours', () => mock.timers.enable({ apis: ['setTimeout', 'setInterval'] }));
+
+test('a finished update is told once, also after a version that did not note it', () => {
+  for (const before of [
+    { latest: Updates.VERSION, toldFor: Updates.VERSION },
+    { latest: Updates.VERSION, lastVersion: '0.0.1', installing: 5, stage: 'restart' },
+  ]) {
+    db.update = before;
+    Updates.start();
+    assert.ok(Updates.state().updatedAt);
+    assert.equal(Updates.state().installing, false);
+    assert.equal(Updates.seen().updatedAt, null);
+    Updates.start();
+    assert.equal(Updates.state().updatedAt, null);
+  }
+  db.update = {};
   Updates.start();
-  assert.deepEqual(db.update, { latest: '0.0.1' });
+  assert.equal(Updates.state().updatedAt, null);
+});
+
+test('an old Brok that starts during an update says when it did not work', () => {
+  answer = () => release('v99.0.0');
+  db.update = { installing: 5, stage: 'restart', latest: '99.0.0', lastVersion: Updates.VERSION };
+  Updates.start();
+  assert.equal(Updates.state().progress.phase, 'restart');
+  mock.timers.tick(90_000);
+  assert.equal(Updates.state().progress.trouble, 'stopped');
+  assert.equal('installing' in db.update, false);
+});
+
+test('starting looks again every six hours', async () => {
+  answer = () => release(`v${Updates.VERSION}`);
+  Updates.start();
   mock.timers.tick(19_999);
   assert.equal(asked.length, 0);
   mock.timers.tick(1);
   assert.equal(asked.length, 1);
-  mock.timers.reset();
 });

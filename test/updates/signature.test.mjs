@@ -14,7 +14,25 @@ const script = fs
   .readFileSync(INSTALLER, 'utf8')
   .replace(/PUBLIC_KEY='[^']+'/, `PUBLIC_KEY='${publicKey.export({ type: 'spki', format: 'pem' }).trim()}'`);
 
-function install(signWith) {
+const STAND_INS = {
+  pkill: 'exit 0',
+  pgrep: 'test -f "$HOME/is-open"',
+  launchctl: 'exit 0',
+  sleep: 'exit 0',
+  open: 'if [ -f "$HOME/tried" ]; then touch "$HOME/is-open"; else touch "$HOME/tried"; fi',
+};
+
+function useStandIns(folder) {
+  const tools = path.join(folder, 'tools');
+  fs.mkdirSync(tools);
+  for (const [name, action] of Object.entries(STAND_INS))
+    fs.writeFileSync(path.join(tools, name), `#!/bin/bash\necho "${name} $*" >> "$HOME/calls"\n${action}\n`, {
+      mode: 0o755,
+    });
+  return `${tools}:${process.env.PATH}`;
+}
+
+function install(signWith, more = {}) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'brok-install-'));
   try {
     fs.mkdirSync(path.join(folder, 'made/Brok.app'), { recursive: true });
@@ -25,11 +43,12 @@ function install(signWith) {
     execFileSync('/usr/bin/ditto', ['-c', '-k', '--keepParent', path.join(folder, 'made/Brok.app'), zip]);
     if (signWith) fs.writeFileSync(`${zip}.sig`, crypto.sign('sha256', fs.readFileSync(zip), signWith));
     const env = {
-      PATH: process.env.PATH,
+      PATH: useStandIns(folder),
       HOME: folder,
       BROK_ZIP_URL: `file://${zip}`,
       BROK_DEST: path.join(folder, 'Apps'),
       BROK_NO_OPEN: '1',
+      ...more,
     };
     const { status, stdout } = spawnSync('/bin/bash', ['-c', script], {
       env,
@@ -38,7 +57,10 @@ function install(signWith) {
       timeout: 20_000,
       detached: true,
     });
-    return { status, stdout, installed: fs.readdirSync(path.join(folder, 'Apps/Brok.app')) };
+    const calls = fs.existsSync(path.join(folder, 'calls'))
+      ? fs.readFileSync(path.join(folder, 'calls'), 'utf8').split('\n')
+      : [];
+    return { status, stdout, calls, installed: fs.readdirSync(path.join(folder, 'Apps/Brok.app')) };
   } finally {
     fs.rmSync(folder, { recursive: true, force: true });
   }
@@ -60,4 +82,13 @@ test('a download without a signature is not installed', { skip }, () => {
 
 test('a download signed by Brok is installed', { skip }, () => {
   assert.deepEqual(install(privateKey).installed, ['new']);
+});
+
+test('an update opens Brok again, also when the first try does nothing', { skip }, () => {
+  const { status, stdout, calls, installed } = install(privateKey, { BROK_UPDATE: '1' });
+  assert.equal(status, 0);
+  assert.deepEqual(installed, ['new']);
+  assert.match(stdout, /up to date/);
+  assert.equal(calls.filter(call => call.startsWith('open ')).length, 2);
+  assert.doesNotMatch(stdout, /did not open/);
 });

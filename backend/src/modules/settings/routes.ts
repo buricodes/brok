@@ -81,5 +81,7 @@ export const posts = {
   '/brok/models': modelsOf,
   '/brok/update/check': () => Updates.check({ quiet: true }),
   '/brok/update/install': () => Updates.install(),
+  '/brok/update/restart': () => Updates.restartNow(),
+  '/brok/update/seen': () => Updates.seen(),
   '/brok/media/set': ({ input }: { input: Parameters<typeof Media.setPrefs>[0] }) => Media.setPrefs(input),
 };
