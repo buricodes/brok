@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { splitQuotes } from '@/features/chat/index.ts';
 import type { MenuItem } from '@/components/contextMenu/ContextMenus.ts';
 import { callBrok } from '@/lib/api.ts';
+import { shortcutName } from '@/lib/commandKey.ts';
 import { macBridge } from '@/lib/macBridge.ts';
 import { clearChat, openedBot } from '../actions/chat.ts';
 import { addFiles } from '../actions/files.ts';
@@ -100,7 +101,7 @@ export function pickedWordsMenu(words: string): Menu {
 export const wholeChatMenu = (): Menu => ({
   title: 'This chat',
   items: [
-    { label: 'Find in this chat', icon: 'search', hint: '⌘F', run: findStore.open },
+    { label: 'Find in this chat', icon: 'search', hint: shortcutName('F'), run: findStore.open },
     !!macBridge() && { label: 'Point at something', icon: 'point', run: messageBox.pointAt },
     { label: 'Add files', icon: 'folder', run: addFiles },
     newConversation(chatStore.state.botId),

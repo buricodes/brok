@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { isCommandPress } from '@/lib/commandKey.ts';
 import { openFinder } from '../actions/overlays.ts';
 import { openPlace } from '../actions/places.ts';
 import { openSettings } from '../actions/settings.ts';
@@ -24,7 +25,7 @@ const SHORTCUTS: Record<string, () => void> = {
 
 function press(event: KeyboardEvent) {
   if (event.key === 'Escape') return closeTopmost();
-  if (!event.metaKey) return;
+  if (!isCommandPress(event)) return;
   const isFind = event.key === 'f' && isChatOpen();
   const shortcut = isFind ? findStore.open : SHORTCUTS[event.key];
   if (!shortcut) return;

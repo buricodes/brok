@@ -1,3 +1,4 @@
+import '../helpers/as-mac.mjs';
 import test, { beforeEach } from 'node:test';
 import path from 'node:path';
 import { settle } from '../helpers/fake-clock.mjs';

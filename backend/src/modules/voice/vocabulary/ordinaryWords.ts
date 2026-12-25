@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { commonWords } from './commonWords.ts';
 
 const WORD_LISTS = [
   '/usr/share/dict/words',
@@ -15,7 +16,7 @@ let ordinaryWords: Set<string> | null = null;
 
 function loadOrdinaryWords() {
   const file = WORD_LISTS.find(list => fs.existsSync(list));
-  if (!file) return new Set<string>();
+  if (!file) return commonWords();
   const words = fs.readFileSync(file, 'utf8').split('\n');
   return new Set(words.filter(word => word === word.toLowerCase()));
 }

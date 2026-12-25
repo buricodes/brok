@@ -1,4 +1,5 @@
 import { useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { isCommandPress } from '@/lib/commandKey.ts';
 import { FinderIcon } from './FinderIcon.tsx';
 import { Results } from './Results.tsx';
 import type { FinderActions, Thing } from './things.ts';
@@ -28,7 +29,7 @@ export function Finder({ onChoose, onClose, ...actions }: FinderProps) {
     else if (event.key === 'ArrowUp') move(-1);
     else if (event.key === 'Enter') {
       if (chosen) onChoose(chosen);
-    } else if (event.key === 'Escape' || (event.metaKey && event.key === 'k')) onClose();
+    } else if (event.key === 'Escape' || (isCommandPress(event) && event.key === 'k')) onClose();
     else if (event.key !== 'Tab') return;
     event.preventDefault();
     event.stopPropagation();

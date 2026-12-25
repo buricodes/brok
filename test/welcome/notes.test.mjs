@@ -8,6 +8,7 @@ import { until } from '../helpers/talk.mjs';
 useSandbox();
 const home = fs.realpathSync(process.env.HOME);
 const data = path.join(home, 'data');
+delete process.env.XDG_CONFIG_HOME;
 Object.assign(process.env, { HOME: home, BROK_DATA: data });
 const Notes = await import('../../backend/src/modules/welcome/index.ts');
 const { db } = await import('../../backend/src/lib/store.ts');

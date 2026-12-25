@@ -23,6 +23,7 @@ export const TEAM = {
   },
 };
 
+const ONE_USE = { connection: 'close' };
 const isTaken = port =>
   fetch(`http://127.0.0.1:${port}`).then(
     () => true,
@@ -58,11 +59,11 @@ export async function startBrok(port, database = TEAM, settings = {}, config = {
   return {
     url,
     problems,
-    get: address => fetch(url + address),
+    get: address => fetch(url + address, { headers: ONE_USE }),
     post: (address, body = {}) =>
       fetch(url + address, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { ...ONE_USE, 'content-type': 'application/json' },
         body: JSON.stringify(body),
       }),
     stop: async () => {

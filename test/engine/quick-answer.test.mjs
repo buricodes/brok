@@ -1,3 +1,4 @@
+import '../helpers/as-mac.mjs';
 import test, { after, before } from 'node:test';
 import path from 'node:path';
 import { startFakeClock, pass, stopFakeClock } from '../helpers/fake-clock.mjs';

@@ -38,7 +38,8 @@ let chrome;
 let tabsAtStart;
 
 before(async () => {
-  if (!skip) chrome = await startChrome(CHROME_PORT);
+  if (skip) return;
+  chrome = await startChrome(CHROME_PORT);
   tabsAtStart = (await chrome.pages()).length;
 });
 after(() => chrome?.close());

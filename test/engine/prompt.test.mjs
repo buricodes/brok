@@ -1,3 +1,4 @@
+import '../helpers/as-mac.mjs';
 import test, { after, before } from 'node:test';
 import path from 'node:path';
 import { startFakeClock, stopFakeClock } from '../helpers/fake-clock.mjs';
@@ -10,17 +11,19 @@ const { db, Config } = {
   ...stage,
   Config: await import('../../backend/src/config/config.ts'),
 };
-const record = useRecording(path.join(import.meta.dirname, 'prompt-recorded.json'), stage.steady);
+const steady = text =>
+  stage
+    .steady(text)
+    .replaceAll(new Date(HANDED_OVER).toLocaleString(), '1/6/2031, 10:00:00 am')
+    .replace(/run: \S*docker exec/g, 'run: /usr/local/bin/docker exec');
+const record = useRecording(path.join(import.meta.dirname, 'prompt-recorded.json'), steady);
 const Prompt = await import('../../backend/src/modules/engine/prompt/index.ts');
 const LOCAL = { via: 'local', lane: 'local', name: 'gpt-oss', where: 'on this Mac' };
 const PLAN = { via: 'plan', lane: 'claude', name: 'Claude Opus', where: '' };
-const mac = process.platform;
+const HANDED_OVER = Date.UTC(2031, 5, 1, 9);
 
 before(() => startFakeClock(Date.UTC(2031, 5, 3, 9)));
-after(() => {
-  stopFakeClock();
-  Object.defineProperty(process, 'platform', { value: mac });
-});
+after(stopFakeClock);
 
 const onSystem = platform => Object.defineProperty(process, 'platform', { value: platform });
 
@@ -56,7 +59,7 @@ test('everything a Bot has grown is in its place', () => {
     description: 'Be brief.',
     persona: 'Dry humour.',
     reachRules: 'Only on weekdays.',
-    handover: { text: 'I was reading.', at: Date.UTC(2031, 5, 1, 9), recent: [] },
+    handover: { text: 'I was reading.', at: HANDED_OVER, recent: [] },
   });
   record('grown', Prompt.systemPrompt(db.agents.kim).split('\n\n'));
   record('grown: fresh', Prompt.systemPrompt(db.agents.kim, true).includes('I was reading.'));

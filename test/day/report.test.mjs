@@ -218,7 +218,9 @@ test('limits of the settings', async () => {
   assert.deepEqual([saved().goal, saved().nudgeAfter], [240, 50]);
 });
 
-test('Brok tells the same story through its tool', async () => {
+const onlyOnMac = { skip: process.platform === 'darwin' ? false : 'Your day is only kept on a Mac' };
+
+test('Brok tells the same story through its tool', onlyOnMac, async () => {
   const talk = talkTo(brok);
   const given = JSON.stringify({ day: BUSY, week: true });
   await talk.newRows('brok', () => talk.send('brok', `scene:use brok_my_day ${given}`));

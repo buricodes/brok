@@ -1,5 +1,6 @@
 import type { Around, Thing } from '@/features/finder/index.ts';
 import type { Bot } from '@shared/window.ts';
+import { shortcutName } from '@/lib/commandKey.ts';
 import { SETTING_NAMES } from '../settings/places.ts';
 import { chatStore } from '../state/chatStore.ts';
 import { findStore } from '../state/find.ts';
@@ -52,7 +53,7 @@ function inOpenChat(bot: Bot): Thing[] {
   const canPause = !bot.room && bot.id !== team.mainBot;
   const pause = `${bot.paused ? 'Resume' : 'Pause'} ${bot.name}`;
   return [
-    toDo('Find in this chat', 'search', findStore.open, '⌘ F'),
+    toDo('Find in this chat', 'search', findStore.open, shortcutName('F', ' ')),
     toDo('Add files', 'attach upload', addFiles),
     ...aboutOpenBot(bot),
     toDo(`New conversation with ${bot.name}`, 'clear fresh', () => startFresh(bot.id)),
@@ -73,7 +74,7 @@ export function readThings(): Around {
   const bot = isChatOpen() ? openedBot() : undefined;
   const things: Thing[] = [
     ...everyBot(),
-    toDo('New Bot', 'hire create', () => openPlace('hire'), '⌘ N'),
+    toDo('New Bot', 'hire create', () => openPlace('hire'), shortcutName('N', ' ')),
     toDo('New room', 'group create', makeRoom),
     toDo('Start a meeting', 'record notes call', () => openPlace('meeting')),
     ...(bot ? inOpenChat(bot) : []),

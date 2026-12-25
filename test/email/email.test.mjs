@@ -165,7 +165,7 @@ test('a refused password connects nothing', async () => {
       ['server', 'Incoming mail server (optional)', 'text'],
     ],
   );
-  assert.equal(saved().emailAccounts, undefined);
+  assert.deepEqual(saved().emailAccounts ?? [], []);
 });
 
 test('the right password connects the account and never reaches the chat or the database', async () => {
@@ -174,7 +174,7 @@ test('the right password connects the account and never reaches the chat or the 
     said,
     `Connected ${ME} (email). The password is in the macOS Keychain, never shown to any bot. Inbox: 3 emails, 2 unread.`,
   );
-  await until(() => saved().emailAccounts, 'the account is saved');
+  await until(() => saved().emailAccounts?.length, 'the account is saved');
   const [{ connectedAt, ...account }] = saved().emailAccounts;
   assert.ok(connectedAt > Date.now() - 60_000);
   assert.deepEqual(account, {

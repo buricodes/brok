@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Icon } from '@/components/Icon.tsx';
 import { Footer, Sidebar, type SidebarBot } from '@/features/sidebar/index.ts';
 import type { Bot } from '@shared/window.ts';
+import { shortcutName } from '@/lib/commandKey.ts';
 import { useStore } from '@/lib/Store.ts';
 import { showBotAgain } from '../actions/bots.tsx';
 import { showChat } from '../actions/chat.ts';
@@ -31,7 +32,7 @@ export function OwnSidebar() {
         <button
           type="button"
           onClick={openFinder}
-          title="Find anything (⌘K)"
+          title={`Find anything (${shortcutName('K')})`}
           aria-label="Find anything"
           className={ROUND}
         >
@@ -40,7 +41,7 @@ export function OwnSidebar() {
         <button
           type="button"
           onClick={() => openPlace('hire')}
-          title="New Bot (⌘N)"
+          title={`New Bot (${shortcutName('N')})`}
           aria-label="New Bot"
           data-tour="new-bot"
           className={ROUND}

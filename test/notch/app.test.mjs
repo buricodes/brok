@@ -6,13 +6,11 @@ import { pathToFileURL } from 'node:url';
 import { startMacApp } from '../helpers/mac-process.mjs';
 import { useSandbox } from '../helpers/sandbox.mjs';
 import { ROOT } from '../../tools/mac-app/bundle.mjs';
-import { buildMacApp } from '../../tools/mac-app/build.mjs';
 
 const MASCOT = path.join(ROOT, 'mascot');
 const BROK = 'http://127.0.0.1:8799';
 const { folder } = useSandbox();
 fs.writeFileSync(path.join(folder, 'window.key'), 'the-key');
-await buildMacApp();
 Object.defineProperty(process, 'platform', { value: 'darwin' });
 const mac = await startMacApp(path.join(MASCOT, 'dist/main.cjs'), { folder });
 const since = async work => {

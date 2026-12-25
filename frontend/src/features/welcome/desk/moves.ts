@@ -1,4 +1,5 @@
 import { callBrok } from '@/lib/api.ts';
+import { isCommandPress } from '@/lib/commandKey.ts';
 import { doneSchema } from '@/lib/saving.ts';
 import { showStop } from '../tour/moves.ts';
 import { stopsFor } from '../tour/stops.ts';
@@ -80,5 +81,5 @@ export function pressKey(desk: Desk, event: KeyboardEvent) {
     void finish(desk);
     return;
   }
-  if (event.key === 'Escape' || (event.metaKey && 'kfn,'.includes(event.key))) swallow(event);
+  if (event.key === 'Escape' || (isCommandPress(event) && 'kfn,'.includes(event.key))) swallow(event);
 }
