@@ -1,0 +1,54 @@
+{
+  "whole page": "Home\nKettle blue\nIn stock: 4\nFree delivery\nFree returns\n£20.00\nSteel\nTwo litres\nwith lid\nBold item\nDeep words\nIn stock: 4\nTerms",
+  "a page without a body": "Only this",
+  "tidy": "a b\nc",
+  "at ": [
+    "Home\nKettle blue\nIn stock: 4\nFree delivery\nFree returns\n£20.00\nSteel\nTwo litres\nwith lid\nBold item\nDeep words\nIn stock: 4\nTerms",
+    "body",
+    "body"
+  ],
+  "at #price": ["£20.00", "span.price.sale", "#price"],
+  "at #main>ul:1>li:2": ["Two litres\nwith lid", "li", "#main>ul:1>li:2"],
+  "at body>div:1": [
+    "Kettle blue\nIn stock: 4\nFree delivery\nFree returns\n£20.00\nSteel\nTwo litres\nwith lid\nBold item\nDeep words\nIn stock: 4",
+    "div",
+    "#main"
+  ],
+  "at body>footer:1>p:9": null,
+  "at #gone": null,
+  "at #item-12345": ["Bold item", "li", "#main>ul:1>li:3"],
+  "#price span.price undefined": null,
+  "#price span.old-price true": ["#price", "£20.00"],
+  "#gone span.price.sale true": ["#price", "£20.00"],
+  "#gone p.twice undefined": null,
+  "#main>p:1 p false": ["#main>p:1", "In stock: 4"],
+  "#main>p:1 p true": ["#main>p:1", "In stock: 4"],
+  " p undefined": [
+    "body",
+    "Home\nKettle blue\nIn stock: 4\nFree delivery\nFree returns\n£20.00\nSteel\nTwo litres\nwith lid\nBold item\nDeep words\nIn stock: 4\nTerms"
+  ],
+  "#main>meta:1 meta@price undefined": ["#main>meta:1", ""],
+  "parts": [
+    { "path": "#main>h1:1", "sig": "h1", "text": "Kettle blue", "tag": "h1" },
+    { "path": "#main>p:1", "sig": "p", "text": "In stock: 4", "tag": "p" },
+    { "path": "#main>p:2", "sig": "p.twice", "text": "Free delivery", "tag": "p" },
+    { "path": "#main>p:3", "sig": "p.twice", "text": "Free returns", "tag": "p" },
+    { "path": "#price", "sig": "span.price.sale", "text": "£20.00", "tag": "span" },
+    { "path": "#main>div:1", "sig": "div", "text": "", "tag": "div" },
+    { "path": "#main>ul:1>li:1", "sig": "li", "text": "Steel", "tag": "li" },
+    { "path": "#main>ul:1>li:2", "sig": "li", "text": "Two litres with lid", "tag": "li" },
+    { "path": "#main>ul:1>li:3", "sig": "li", "text": "Bold item", "tag": "li" },
+    { "path": "#main>div:3>div:1>span:1", "sig": "span", "text": "Deep words", "tag": "span" }
+  ],
+  "few parts": [
+    { "path": "body>p:1", "sig": "p", "text": "One", "tag": "p" },
+    { "path": "#main>h1:1", "sig": "h1", "text": "Kettle blue", "tag": "h1" },
+    { "path": "#main>p:1", "sig": "p", "text": "In stock: 4", "tag": "p" },
+    { "path": "#main>p:2", "sig": "p.twice", "text": "Free delivery", "tag": "p" }
+  ],
+  "og title": "The & shop of Ada",
+  "plain title": "A title!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
+  "no title": "",
+  "no password": false,
+  "a password": true
+}

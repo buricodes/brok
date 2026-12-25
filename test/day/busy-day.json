@@ -1,0 +1,343 @@
+{
+  "date": "2026-11-03",
+  "rows": 960,
+  "now": null,
+  "first": 540,
+  "last": 779.9,
+  "active": 200,
+  "away": 20,
+  "byCat": {
+    "build": 90,
+    "watch": 60,
+    "talk": 35,
+    "away": 20,
+    "other": 15
+  },
+  "byApp": {
+    "VS Code": 90,
+    "YouTube": 60,
+    "Slack": 20,
+    "Zoom": 15,
+    "Tea Shop": 15
+  },
+  "onScreen": {
+    "YouTube": 90
+  },
+  "focus": 90,
+  "focusGoal": 240,
+  "blocks": [
+    {
+      "start": 540,
+      "end": 630,
+      "main": "VS Code",
+      "apps": {
+        "VS Code": 90
+      }
+    }
+  ],
+  "longest": {
+    "start": 540,
+    "end": 630,
+    "main": "VS Code",
+    "apps": {
+      "VS Code": 90
+    }
+  },
+  "switches": 5,
+  "switchesByHour": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  "pairs": [
+    {
+      "a": "Slack",
+      "b": "YouTube",
+      "n": 2
+    },
+    {
+      "a": "VS Code",
+      "b": "YouTube",
+      "n": 1
+    },
+    {
+      "a": "YouTube",
+      "b": "Zoom",
+      "n": 1
+    },
+    {
+      "a": "Tea Shop",
+      "b": "Zoom",
+      "n": 1
+    }
+  ],
+  "videos": [],
+  "meetings": [
+    {
+      "start": 750,
+      "end": 765,
+      "title": "Zoom"
+    }
+  ],
+  "stretches": [
+    {
+      "app": "YouTube",
+      "cat": "watch",
+      "start": 630,
+      "end": 660
+    },
+    {
+      "app": "YouTube",
+      "cat": "watch",
+      "start": 720,
+      "end": 750
+    }
+  ],
+  "paused": [
+    {
+      "start": 700,
+      "end": 720
+    }
+  ],
+  "runs5": [
+    {
+      "cat": "build",
+      "start": 540,
+      "end": 630
+    },
+    {
+      "cat": "watch",
+      "start": 630,
+      "end": 660
+    },
+    {
+      "cat": "talk",
+      "start": 660,
+      "end": 680
+    },
+    {
+      "cat": "away",
+      "start": 680,
+      "end": 700
+    },
+    {
+      "cat": "other",
+      "start": 700,
+      "end": 720,
+      "paused": true
+    },
+    {
+      "cat": "watch",
+      "start": 720,
+      "end": 750
+    },
+    {
+      "cat": "talk",
+      "start": 750,
+      "end": 765
+    },
+    {
+      "cat": "other",
+      "start": 765,
+      "end": 780
+    }
+  ],
+  "segments": [
+    {
+      "start": 540,
+      "end": 630,
+      "app": "VS Code",
+      "cat": "build",
+      "title": "plan.ts",
+      "display": "Desk"
+    },
+    {
+      "start": 630,
+      "end": 660,
+      "app": "YouTube",
+      "cat": "watch",
+      "title": "(3) How bees sleep - YouTube",
+      "display": "Desk"
+    },
+    {
+      "start": 660,
+      "end": 680,
+      "app": "Slack",
+      "cat": "talk",
+      "title": "general",
+      "display": "Desk"
+    },
+    {
+      "start": 680,
+      "end": 700,
+      "app": null,
+      "cat": "away"
+    },
+    {
+      "start": 700,
+      "end": 720,
+      "app": null,
+      "cat": "other",
+      "paused": true
+    },
+    {
+      "start": 720,
+      "end": 750,
+      "app": "YouTube",
+      "cat": "watch",
+      "title": "(3) How bees sleep - YouTube",
+      "display": "Desk"
+    },
+    {
+      "start": 750,
+      "end": 765,
+      "app": "Zoom",
+      "cat": "talk",
+      "title": "Standup"
+    },
+    {
+      "start": 765,
+      "end": 779.9,
+      "app": "Tea Shop",
+      "cat": "other",
+      "title": "Prices - Tea Shop"
+    }
+  ],
+  "lanes": [
+    {
+      "id": "Desk",
+      "name": "Desk",
+      "segments": [
+        {
+          "start": 540,
+          "end": 630,
+          "app": "VS Code",
+          "cat": "build",
+          "title": "plan.ts",
+          "display": "Desk"
+        },
+        {
+          "start": 630,
+          "end": 660,
+          "app": "YouTube",
+          "cat": "watch",
+          "title": "(3) How bees sleep - YouTube",
+          "display": "Desk"
+        },
+        {
+          "start": 660,
+          "end": 680,
+          "app": "Slack",
+          "cat": "talk",
+          "title": "general",
+          "display": "Desk"
+        },
+        {
+          "start": 720,
+          "end": 750,
+          "app": "YouTube",
+          "cat": "watch",
+          "title": "(3) How bees sleep - YouTube",
+          "display": "Desk"
+        }
+      ]
+    },
+    {
+      "id": "Side",
+      "name": "Side",
+      "segments": [
+        {
+          "start": 540,
+          "end": 630,
+          "app": "YouTube",
+          "cat": "watch",
+          "title": "(3) How bees sleep - YouTube",
+          "display": "Side",
+          "onscreen": true
+        }
+      ]
+    }
+  ],
+  "apps": {
+    "VS Code": {
+      "name": "VS Code",
+      "cat": "build",
+      "catBy": "brok"
+    },
+    "YouTube": {
+      "name": "YouTube",
+      "cat": "watch",
+      "catBy": "brok"
+    },
+    "Slack": {
+      "name": "Slack",
+      "cat": "talk",
+      "catBy": "brok"
+    },
+    "Zoom": {
+      "name": "Zoom",
+      "cat": "talk",
+      "catBy": "brok"
+    },
+    "Tea Shop": {
+      "name": "Tea Shop",
+      "cat": "other",
+      "catBy": "brok"
+    }
+  },
+  "runs3": [
+    {
+      "cat": "build",
+      "start": 540,
+      "end": 630
+    },
+    {
+      "cat": "watch",
+      "start": 630,
+      "end": 660
+    },
+    {
+      "cat": "talk",
+      "start": 660,
+      "end": 681
+    },
+    {
+      "cat": "away",
+      "start": 681,
+      "end": 699
+    },
+    {
+      "cat": "other",
+      "start": 699,
+      "end": 720,
+      "paused": true
+    },
+    {
+      "cat": "watch",
+      "start": 720,
+      "end": 750
+    },
+    {
+      "cat": "talk",
+      "start": 750,
+      "end": 765
+    },
+    {
+      "cat": "other",
+      "start": 765,
+      "end": 780
+    }
+  ],
+  "usual": {
+    "days": 2,
+    "active": 120,
+    "focus": 120,
+    "switches": 0,
+    "byCat": {
+      "build": 120,
+      "watch": 0,
+      "learn": 0,
+      "admin": 0,
+      "talk": 0,
+      "social": 0,
+      "other": 0,
+      "away": 0
+    }
+  }
+}

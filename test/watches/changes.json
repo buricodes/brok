@@ -1,0 +1,1004 @@
+{
+  "“£1,099.00”": [1099, true],
+  "“1.099,00 €”": [1099, true],
+  "“EUR 1.099”": [1099, true],
+  "“now 1.099 only”": [1.099, false],
+  "“1.099.500”": [1099500, false],
+  "“12,5”": [12.5, false],
+  "“1,23,456”": [123456, false],
+  "“CHF 1'200.50”": [1200.5, true],
+  "“Rs. 500 for 3”": [500, true],
+  "“3 for £2”": [2, true],
+  "“1 299 kr”": [1299, false],
+  "“none”": [null, false],
+  "“”": [null, false],
+  "“was $20 now $15”": [20, true],
+  "{\"is\":\"any\"} £120 to £90 false": {
+    "gone": ["£120"],
+    "added": ["£90"],
+    "moved": true,
+    "met": false,
+    "tell": true
+  },
+  "{\"is\":\"any\"} £120 to £90 true": {
+    "gone": ["£120"],
+    "added": ["£90"],
+    "moved": true,
+    "met": false,
+    "tell": true
+  },
+  "{\"is\":\"any\"} £90 to £120 false": {
+    "gone": ["£90"],
+    "added": ["£120"],
+    "moved": true,
+    "met": false,
+    "tell": true
+  },
+  "{\"is\":\"any\"} £90 to £120 true": {
+    "gone": ["£90"],
+    "added": ["£120"],
+    "moved": true,
+    "met": false,
+    "tell": true
+  },
+  "{\"is\":\"any\"} £120 to £120 false": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"any\"} £120 to £120 true": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"any\"} £120 to Sold out false": {
+    "gone": ["£120"],
+    "added": ["Sold out"],
+    "moved": true,
+    "met": false,
+    "tell": true
+  },
+  "{\"is\":\"any\"} £120 to Sold out true": {
+    "gone": ["£120"],
+    "added": ["Sold out"],
+    "moved": true,
+    "met": false,
+    "tell": true
+  },
+  "{\"is\":\"any\"} Sold out to £5 false": {
+    "gone": ["Sold out"],
+    "added": ["£5"],
+    "moved": true,
+    "met": false,
+    "tell": true
+  },
+  "{\"is\":\"any\"} Sold out to £5 true": {
+    "gone": ["Sold out"],
+    "added": ["£5"],
+    "moved": true,
+    "met": false,
+    "tell": true
+  },
+  "{\"is\":\"any\"} a\nb 1 to a\nb 2 false": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"any\"} a\nb 1 to a\nb 2 true": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"any\"}  to xxxxxxxxxxxxxxxxxxxx false": {
+    "gone": [],
+    "added": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ],
+    "moved": true,
+    "met": false,
+    "tell": true
+  },
+  "{\"is\":\"any\"}  to xxxxxxxxxxxxxxxxxxxx true": {
+    "gone": [],
+    "added": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ],
+    "moved": true,
+    "met": false,
+    "tell": true
+  },
+  "{\"is\":\"big\"} £120 to £90 false": {
+    "gone": ["£120"],
+    "added": ["£90"],
+    "moved": true,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"big\"} £120 to £90 true": {
+    "gone": ["£120"],
+    "added": ["£90"],
+    "moved": true,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"big\"} £90 to £120 false": {
+    "gone": ["£90"],
+    "added": ["£120"],
+    "moved": true,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"big\"} £90 to £120 true": {
+    "gone": ["£90"],
+    "added": ["£120"],
+    "moved": true,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"big\"} £120 to £120 false": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"big\"} £120 to £120 true": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"big\"} £120 to Sold out false": {
+    "gone": ["£120"],
+    "added": ["Sold out"],
+    "moved": true,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"big\"} £120 to Sold out true": {
+    "gone": ["£120"],
+    "added": ["Sold out"],
+    "moved": true,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"big\"} Sold out to £5 false": {
+    "gone": ["Sold out"],
+    "added": ["£5"],
+    "moved": true,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"big\"} Sold out to £5 true": {
+    "gone": ["Sold out"],
+    "added": ["£5"],
+    "moved": true,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"big\"} a\nb 1 to a\nb 2 false": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"big\"} a\nb 1 to a\nb 2 true": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"big\"}  to xxxxxxxxxxxxxxxxxxxx false": {
+    "gone": [],
+    "added": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ],
+    "moved": true,
+    "met": false,
+    "tell": true
+  },
+  "{\"is\":\"big\"}  to xxxxxxxxxxxxxxxxxxxx true": {
+    "gone": [],
+    "added": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ],
+    "moved": true,
+    "met": false,
+    "tell": true
+  },
+  "{\"is\":\"lower\"} £120 to £90 false": {
+    "gone": ["£120"],
+    "added": ["£90"],
+    "moved": true,
+    "met": false,
+    "blind": false,
+    "tell": true
+  },
+  "{\"is\":\"lower\"} £120 to £90 true": {
+    "gone": ["£120"],
+    "added": ["£90"],
+    "moved": true,
+    "met": false,
+    "blind": false,
+    "tell": true
+  },
+  "{\"is\":\"lower\"} £90 to £120 false": {
+    "gone": ["£90"],
+    "added": ["£120"],
+    "moved": true,
+    "met": false,
+    "blind": false,
+    "tell": false
+  },
+  "{\"is\":\"lower\"} £90 to £120 true": {
+    "gone": ["£90"],
+    "added": ["£120"],
+    "moved": true,
+    "met": false,
+    "blind": false,
+    "tell": false
+  },
+  "{\"is\":\"lower\"} £120 to £120 false": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": false,
+    "blind": false,
+    "tell": false
+  },
+  "{\"is\":\"lower\"} £120 to £120 true": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": false,
+    "blind": false,
+    "tell": false
+  },
+  "{\"is\":\"lower\"} £120 to Sold out false": {
+    "gone": ["£120"],
+    "added": ["Sold out"],
+    "moved": true,
+    "met": false,
+    "blind": true,
+    "tell": false
+  },
+  "{\"is\":\"lower\"} £120 to Sold out true": {
+    "gone": ["£120"],
+    "added": ["Sold out"],
+    "moved": true,
+    "met": false,
+    "blind": true,
+    "tell": false
+  },
+  "{\"is\":\"lower\"} Sold out to £5 false": {
+    "gone": ["Sold out"],
+    "added": ["£5"],
+    "moved": true,
+    "met": false,
+    "blind": false,
+    "tell": false
+  },
+  "{\"is\":\"lower\"} Sold out to £5 true": {
+    "gone": ["Sold out"],
+    "added": ["£5"],
+    "moved": true,
+    "met": false,
+    "blind": false,
+    "tell": false
+  },
+  "{\"is\":\"lower\"} a\nb 1 to a\nb 2 false": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": false,
+    "blind": false,
+    "tell": false
+  },
+  "{\"is\":\"lower\"} a\nb 1 to a\nb 2 true": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": false,
+    "blind": false,
+    "tell": false
+  },
+  "{\"is\":\"lower\"}  to xxxxxxxxxxxxxxxxxxxx false": {
+    "gone": [],
+    "added": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ],
+    "moved": true,
+    "met": false,
+    "blind": true,
+    "tell": false
+  },
+  "{\"is\":\"lower\"}  to xxxxxxxxxxxxxxxxxxxx true": {
+    "gone": [],
+    "added": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ],
+    "moved": true,
+    "met": false,
+    "blind": true,
+    "tell": false
+  },
+  "{\"is\":\"higher\"} £120 to £90 false": {
+    "gone": ["£120"],
+    "added": ["£90"],
+    "moved": true,
+    "met": false,
+    "blind": false,
+    "tell": false
+  },
+  "{\"is\":\"higher\"} £120 to £90 true": {
+    "gone": ["£120"],
+    "added": ["£90"],
+    "moved": true,
+    "met": false,
+    "blind": false,
+    "tell": false
+  },
+  "{\"is\":\"higher\"} £90 to £120 false": {
+    "gone": ["£90"],
+    "added": ["£120"],
+    "moved": true,
+    "met": false,
+    "blind": false,
+    "tell": true
+  },
+  "{\"is\":\"higher\"} £90 to £120 true": {
+    "gone": ["£90"],
+    "added": ["£120"],
+    "moved": true,
+    "met": false,
+    "blind": false,
+    "tell": true
+  },
+  "{\"is\":\"higher\"} £120 to £120 false": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": false,
+    "blind": false,
+    "tell": false
+  },
+  "{\"is\":\"higher\"} £120 to £120 true": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": false,
+    "blind": false,
+    "tell": false
+  },
+  "{\"is\":\"higher\"} £120 to Sold out false": {
+    "gone": ["£120"],
+    "added": ["Sold out"],
+    "moved": true,
+    "met": false,
+    "blind": true,
+    "tell": false
+  },
+  "{\"is\":\"higher\"} £120 to Sold out true": {
+    "gone": ["£120"],
+    "added": ["Sold out"],
+    "moved": true,
+    "met": false,
+    "blind": true,
+    "tell": false
+  },
+  "{\"is\":\"higher\"} Sold out to £5 false": {
+    "gone": ["Sold out"],
+    "added": ["£5"],
+    "moved": true,
+    "met": false,
+    "blind": false,
+    "tell": false
+  },
+  "{\"is\":\"higher\"} Sold out to £5 true": {
+    "gone": ["Sold out"],
+    "added": ["£5"],
+    "moved": true,
+    "met": false,
+    "blind": false,
+    "tell": false
+  },
+  "{\"is\":\"higher\"} a\nb 1 to a\nb 2 false": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": false,
+    "blind": false,
+    "tell": true
+  },
+  "{\"is\":\"higher\"} a\nb 1 to a\nb 2 true": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": false,
+    "blind": false,
+    "tell": true
+  },
+  "{\"is\":\"higher\"}  to xxxxxxxxxxxxxxxxxxxx false": {
+    "gone": [],
+    "added": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ],
+    "moved": true,
+    "met": false,
+    "blind": true,
+    "tell": false
+  },
+  "{\"is\":\"higher\"}  to xxxxxxxxxxxxxxxxxxxx true": {
+    "gone": [],
+    "added": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ],
+    "moved": true,
+    "met": false,
+    "blind": true,
+    "tell": false
+  },
+  "{\"is\":\"below\",\"value\":100} £120 to £90 false": {
+    "gone": ["£120"],
+    "added": ["£90"],
+    "moved": true,
+    "met": true,
+    "tell": true
+  },
+  "{\"is\":\"below\",\"value\":100} £120 to £90 true": {
+    "gone": ["£120"],
+    "added": ["£90"],
+    "moved": true,
+    "met": true,
+    "tell": false
+  },
+  "{\"is\":\"below\",\"value\":100} £90 to £120 false": {
+    "gone": ["£90"],
+    "added": ["£120"],
+    "moved": true,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"below\",\"value\":100} £90 to £120 true": {
+    "gone": ["£90"],
+    "added": ["£120"],
+    "moved": true,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"below\",\"value\":100} £120 to £120 false": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"below\",\"value\":100} £120 to £120 true": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"below\",\"value\":100} £120 to Sold out false": {
+    "gone": ["£120"],
+    "added": ["Sold out"],
+    "moved": true,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"below\",\"value\":100} £120 to Sold out true": {
+    "gone": ["£120"],
+    "added": ["Sold out"],
+    "moved": true,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"below\",\"value\":100} Sold out to £5 false": {
+    "gone": ["Sold out"],
+    "added": ["£5"],
+    "moved": true,
+    "met": true,
+    "tell": true
+  },
+  "{\"is\":\"below\",\"value\":100} Sold out to £5 true": {
+    "gone": ["Sold out"],
+    "added": ["£5"],
+    "moved": true,
+    "met": true,
+    "tell": false
+  },
+  "{\"is\":\"below\",\"value\":100} a\nb 1 to a\nb 2 false": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": true,
+    "tell": true
+  },
+  "{\"is\":\"below\",\"value\":100} a\nb 1 to a\nb 2 true": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": true,
+    "tell": false
+  },
+  "{\"is\":\"below\",\"value\":100}  to xxxxxxxxxxxxxxxxxxxx false": {
+    "gone": [],
+    "added": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ],
+    "moved": true,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"below\",\"value\":100}  to xxxxxxxxxxxxxxxxxxxx true": {
+    "gone": [],
+    "added": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ],
+    "moved": true,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"above\",\"value\":100} £120 to £90 false": {
+    "gone": ["£120"],
+    "added": ["£90"],
+    "moved": true,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"above\",\"value\":100} £120 to £90 true": {
+    "gone": ["£120"],
+    "added": ["£90"],
+    "moved": true,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"above\",\"value\":100} £90 to £120 false": {
+    "gone": ["£90"],
+    "added": ["£120"],
+    "moved": true,
+    "met": true,
+    "tell": true
+  },
+  "{\"is\":\"above\",\"value\":100} £90 to £120 true": {
+    "gone": ["£90"],
+    "added": ["£120"],
+    "moved": true,
+    "met": true,
+    "tell": false
+  },
+  "{\"is\":\"above\",\"value\":100} £120 to £120 false": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": true,
+    "tell": true
+  },
+  "{\"is\":\"above\",\"value\":100} £120 to £120 true": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": true,
+    "tell": false
+  },
+  "{\"is\":\"above\",\"value\":100} £120 to Sold out false": {
+    "gone": ["£120"],
+    "added": ["Sold out"],
+    "moved": true,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"above\",\"value\":100} £120 to Sold out true": {
+    "gone": ["£120"],
+    "added": ["Sold out"],
+    "moved": true,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"above\",\"value\":100} Sold out to £5 false": {
+    "gone": ["Sold out"],
+    "added": ["£5"],
+    "moved": true,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"above\",\"value\":100} Sold out to £5 true": {
+    "gone": ["Sold out"],
+    "added": ["£5"],
+    "moved": true,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"above\",\"value\":100} a\nb 1 to a\nb 2 false": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"above\",\"value\":100} a\nb 1 to a\nb 2 true": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"above\",\"value\":100}  to xxxxxxxxxxxxxxxxxxxx false": {
+    "gone": [],
+    "added": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ],
+    "moved": true,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"above\",\"value\":100}  to xxxxxxxxxxxxxxxxxxxx true": {
+    "gone": [],
+    "added": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ],
+    "moved": true,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"has\",\"value\":\"Sold\"} £120 to £90 false": {
+    "gone": ["£120"],
+    "added": ["£90"],
+    "moved": true,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"has\",\"value\":\"Sold\"} £120 to £90 true": {
+    "gone": ["£120"],
+    "added": ["£90"],
+    "moved": true,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"has\",\"value\":\"Sold\"} £90 to £120 false": {
+    "gone": ["£90"],
+    "added": ["£120"],
+    "moved": true,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"has\",\"value\":\"Sold\"} £90 to £120 true": {
+    "gone": ["£90"],
+    "added": ["£120"],
+    "moved": true,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"has\",\"value\":\"Sold\"} £120 to £120 false": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"has\",\"value\":\"Sold\"} £120 to £120 true": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"has\",\"value\":\"Sold\"} £120 to Sold out false": {
+    "gone": ["£120"],
+    "added": ["Sold out"],
+    "moved": true,
+    "met": true,
+    "tell": true
+  },
+  "{\"is\":\"has\",\"value\":\"Sold\"} £120 to Sold out true": {
+    "gone": ["£120"],
+    "added": ["Sold out"],
+    "moved": true,
+    "met": true,
+    "tell": false
+  },
+  "{\"is\":\"has\",\"value\":\"Sold\"} Sold out to £5 false": {
+    "gone": ["Sold out"],
+    "added": ["£5"],
+    "moved": true,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"has\",\"value\":\"Sold\"} Sold out to £5 true": {
+    "gone": ["Sold out"],
+    "added": ["£5"],
+    "moved": true,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"has\",\"value\":\"Sold\"} a\nb 1 to a\nb 2 false": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"has\",\"value\":\"Sold\"} a\nb 1 to a\nb 2 true": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"has\",\"value\":\"Sold\"}  to xxxxxxxxxxxxxxxxxxxx false": {
+    "gone": [],
+    "added": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ],
+    "moved": true,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"has\",\"value\":\"Sold\"}  to xxxxxxxxxxxxxxxxxxxx true": {
+    "gone": [],
+    "added": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ],
+    "moved": true,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"lacks\",\"value\":\"sold\"} £120 to £90 false": {
+    "gone": ["£120"],
+    "added": ["£90"],
+    "moved": true,
+    "met": true,
+    "tell": true
+  },
+  "{\"is\":\"lacks\",\"value\":\"sold\"} £120 to £90 true": {
+    "gone": ["£120"],
+    "added": ["£90"],
+    "moved": true,
+    "met": true,
+    "tell": false
+  },
+  "{\"is\":\"lacks\",\"value\":\"sold\"} £90 to £120 false": {
+    "gone": ["£90"],
+    "added": ["£120"],
+    "moved": true,
+    "met": true,
+    "tell": true
+  },
+  "{\"is\":\"lacks\",\"value\":\"sold\"} £90 to £120 true": {
+    "gone": ["£90"],
+    "added": ["£120"],
+    "moved": true,
+    "met": true,
+    "tell": false
+  },
+  "{\"is\":\"lacks\",\"value\":\"sold\"} £120 to £120 false": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": true,
+    "tell": true
+  },
+  "{\"is\":\"lacks\",\"value\":\"sold\"} £120 to £120 true": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": true,
+    "tell": false
+  },
+  "{\"is\":\"lacks\",\"value\":\"sold\"} £120 to Sold out false": {
+    "gone": ["£120"],
+    "added": ["Sold out"],
+    "moved": true,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"lacks\",\"value\":\"sold\"} £120 to Sold out true": {
+    "gone": ["£120"],
+    "added": ["Sold out"],
+    "moved": true,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"lacks\",\"value\":\"sold\"} Sold out to £5 false": {
+    "gone": ["Sold out"],
+    "added": ["£5"],
+    "moved": true,
+    "met": true,
+    "tell": true
+  },
+  "{\"is\":\"lacks\",\"value\":\"sold\"} Sold out to £5 true": {
+    "gone": ["Sold out"],
+    "added": ["£5"],
+    "moved": true,
+    "met": true,
+    "tell": false
+  },
+  "{\"is\":\"lacks\",\"value\":\"sold\"} a\nb 1 to a\nb 2 false": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": true,
+    "tell": true
+  },
+  "{\"is\":\"lacks\",\"value\":\"sold\"} a\nb 1 to a\nb 2 true": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": true,
+    "tell": false
+  },
+  "{\"is\":\"lacks\",\"value\":\"sold\"}  to xxxxxxxxxxxxxxxxxxxx false": {
+    "gone": [],
+    "added": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ],
+    "moved": true,
+    "met": true,
+    "tell": true
+  },
+  "{\"is\":\"lacks\",\"value\":\"sold\"}  to xxxxxxxxxxxxxxxxxxxx true": {
+    "gone": [],
+    "added": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ],
+    "moved": true,
+    "met": true,
+    "tell": false
+  },
+  "{\"is\":\"new\"} £120 to £90 false": {
+    "gone": ["£120"],
+    "added": ["£90"],
+    "moved": true,
+    "met": false,
+    "tell": true
+  },
+  "{\"is\":\"new\"} £120 to £90 true": {
+    "gone": ["£120"],
+    "added": ["£90"],
+    "moved": true,
+    "met": false,
+    "tell": true
+  },
+  "{\"is\":\"new\"} £90 to £120 false": {
+    "gone": ["£90"],
+    "added": ["£120"],
+    "moved": true,
+    "met": false,
+    "tell": true
+  },
+  "{\"is\":\"new\"} £90 to £120 true": {
+    "gone": ["£90"],
+    "added": ["£120"],
+    "moved": true,
+    "met": false,
+    "tell": true
+  },
+  "{\"is\":\"new\"} £120 to £120 false": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"new\"} £120 to £120 true": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"new\"} £120 to Sold out false": {
+    "gone": ["£120"],
+    "added": ["Sold out"],
+    "moved": true,
+    "met": false,
+    "tell": true
+  },
+  "{\"is\":\"new\"} £120 to Sold out true": {
+    "gone": ["£120"],
+    "added": ["Sold out"],
+    "moved": true,
+    "met": false,
+    "tell": true
+  },
+  "{\"is\":\"new\"} Sold out to £5 false": {
+    "gone": ["Sold out"],
+    "added": ["£5"],
+    "moved": true,
+    "met": false,
+    "tell": true
+  },
+  "{\"is\":\"new\"} Sold out to £5 true": {
+    "gone": ["Sold out"],
+    "added": ["£5"],
+    "moved": true,
+    "met": false,
+    "tell": true
+  },
+  "{\"is\":\"new\"} a\nb 1 to a\nb 2 false": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"new\"} a\nb 1 to a\nb 2 true": {
+    "gone": [],
+    "added": [],
+    "moved": false,
+    "met": false,
+    "tell": false
+  },
+  "{\"is\":\"new\"}  to xxxxxxxxxxxxxxxxxxxx false": {
+    "gone": [],
+    "added": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ],
+    "moved": true,
+    "met": false,
+    "tell": true
+  },
+  "{\"is\":\"new\"}  to xxxxxxxxxxxxxxxxxxxx true": {
+    "gone": [],
+    "added": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ],
+    "moved": true,
+    "met": false,
+    "tell": true
+  },
+  "new": { "moved": true, "tell": true, "added": ["Issue 2"], "gone": [], "met": false },
+  "nothing new": { "moved": false, "tell": false, "added": [], "gone": [], "met": false },
+  "any, seen before": { "gone": [], "added": ["Issue 2"], "moved": true, "met": false, "tell": true },
+  "any, never seen": {
+    "moved": true,
+    "tell": true,
+    "added": ["Issue 1", "Issue 2"],
+    "gone": [],
+    "met": false
+  },
+  "noise": ["time #:#", "visitors #"],
+  "no noise": [],
+  "starts below": true,
+  "starts any": false,
+  "plain": [
+    2,
+    [
+      { "key": "1", "text": "One" },
+      { "key": "2", "text": "Two" }
+    ]
+  ],
+  "deep": [1, [{ "key": "A-1", "text": " Fix it " }]],
+  "nearest": [1, [{ "key": "1", "text": "" }]],
+  "nested": [1, [{ "key": "boxed", "text": "x" }]],
+  "empty": [0, []],
+  "mostly unnamed": null,
+  "words": null,
+  "broken words": null,
+  "nothing": null,
+  "long": [
+    500,
+    [
+      {
+        "key": "0",
+        "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      {
+        "key": "1",
+        "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    ]
+  ]
+}

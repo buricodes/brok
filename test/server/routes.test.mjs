@@ -32,24 +32,32 @@ for (const name of READABLE)
     assert.ok(!(await response.json()).error);
   });
 
-for (const name of ['app', 'setup', 'day-page', 'brain-page', 'inbox-page'])
-  test(`the page ${name} opens`, async () => {
-    const response = await brok.get(`/brok/${name}`);
-    assert.equal(response.status, 200);
-    assert.match(response.headers.get('content-type'), /text\/html/);
-  });
+test('the window opens', async () => {
+  const response = await brok.get('/brok/app');
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /text\/html/);
+});
 
 test('every script and style the window asks for exists', async () => {
   const html = await (await brok.get('/brok/app')).text();
-  const files = [...html.matchAll(/(?:src|href)="(\/brok\/[\w/-]+\.(?:js|css))"/g)].map(match => match[1]);
-  assert.ok(files.length > 50);
+  const files = [...html.matchAll(/(?:src="|href="|url\(")(\/brok\/[\w/-]+\.(?:js|css))"/g)].map(
+    match => match[1],
+  );
+  assert.deepEqual(files.sort(), ['/brok/web/brok.css', '/brok/web/brok.js']);
   const missing = [];
   for (const file of files) if ((await brok.get(file)).status !== 200) missing.push(file);
   assert.deepEqual(missing, []);
 });
 
 test('only scripts and styles are served as files', async () => {
-  for (const file of ['engine.mjs', 'package.json', 'window/../engine.mjs', 'nothing.js', 'x/index.mjs'])
+  for (const file of [
+    'engine.ts',
+    'server.mjs',
+    'package.json',
+    'window/../engine.ts',
+    'nothing.js',
+    'x/index.ts',
+  ])
     assert.notEqual((await brok.get(`/brok/${file}`)).status, 200, file);
 });
 

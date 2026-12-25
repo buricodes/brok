@@ -5,9 +5,10 @@ import path from 'node:path';
 export function useSandbox(settings = {}) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'brok-test-'));
   Object.assign(process.env, {
-    HOME: path.join(folder, 'home'),
+    HOME: `${folder}-home`,
     BROK_DATA: folder,
-    BROK_LIBRARY: path.join(folder, 'library'),
+    BROK_LIBRARY: `${folder}-library`,
+    BROK_WITHOUT_KEY: '1',
     BROK_KEYS_FILE: path.join(folder, 'keys.json'),
     ...settings,
   });
@@ -15,7 +16,10 @@ export function useSandbox(settings = {}) {
   fs.mkdirSync(process.env.BROK_LIBRARY);
   const writeConfig = config => fs.writeFileSync(path.join(folder, 'config.json'), JSON.stringify(config));
   writeConfig({ boxes: false });
-  process.on('exit', () => fs.rmSync(folder, { recursive: true, force: true }));
+  process.on('exit', () => {
+    for (const place of [folder, `${folder}-home`, `${folder}-library`])
+      fs.rmSync(place, { recursive: true, force: true });
+  });
   return {
     folder,
     writeConfig,

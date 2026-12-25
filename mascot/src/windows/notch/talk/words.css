@@ -1,0 +1,84 @@
+@layer components {
+  .words {
+    position: relative;
+    font-size: 20px;
+    line-height: 1.38;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    min-height: 28px;
+    max-height: 110px;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    scroll-behavior: smooth;
+    color: #fff;
+  }
+  .words.over {
+    -webkit-mask-image: linear-gradient(#0000, #000 26px);
+    mask-image: linear-gradient(#0000, #000 26px);
+  }
+  .words .w {
+    border-radius: 4px;
+    transition:
+      color 0.2s ease-out,
+      background-color 0.2s ease-out,
+      box-shadow 0.2s ease-out;
+  }
+  .words .w.new {
+    animation: word 0.22s ease-out backwards;
+  }
+
+  .words .soft {
+    color: #b4b4bc;
+  }
+  .words .ahead {
+    color: #6a6a72;
+  }
+  .words .at {
+    background: #d0207c;
+    box-shadow:
+      2px 0 #d0207c,
+      -2px 0 #d0207c;
+  }
+  .words[data-mode='note'] {
+    color: #8d8d96;
+  }
+  .words[data-mode='hear']::after {
+    content: '';
+    display: inline-block;
+    width: 2px;
+    height: 20px;
+    border-radius: 2px;
+    background: #ff7fbf;
+    vertical-align: -4px;
+    animation: caret 1.1s ease-in-out infinite;
+  }
+
+  .words[data-mode='tidy'],
+  .words[data-mode='wait'] {
+    color: transparent;
+    background: linear-gradient(90deg, #8d8d96 35%, #fff 50%, #8d8d96 65%) 100% 0 / 250% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    animation: tidy 1.1s linear infinite;
+  }
+  .words[data-mode='tidy'] .w {
+    color: inherit;
+    transition: none;
+  }
+}
+@keyframes word {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+  }
+}
+@keyframes caret {
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes tidy {
+  to {
+    background-position: -50% 0;
+  }
+}

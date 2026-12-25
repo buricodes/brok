@@ -7,6 +7,23 @@ say() { printf '\n\033[1m%s\033[0m\n' "$1"; }
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
+PUBLIC_KEY='-----BEGIN PUBLIC KEY-----
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEQiROVnTpOBUBw/y6hfZWsXWUF+CI
+uR2GltCKnAahMYERjH1ARBPccvAWyVfhoCjTEcLEnpSsfPWBKzsggxYPHA==
+-----END PUBLIC KEY-----'
+
+download() {
+  local URL="$1" FILE="$2"
+  curl -fL --progress-bar "$URL" -o "$FILE"
+  curl -fsSL "$URL.sig" -o "$FILE.sig" || { echo "This download has no signature, so it was not installed."; exit 1; }
+  printf '%s\n' "$PUBLIC_KEY" > "$TMP/brok.pem"
+  local OPENSSL=openssl; [[ -x /usr/bin/openssl ]] && OPENSSL=/usr/bin/openssl
+  if ! command -v "$OPENSSL" >/dev/null 2>&1; then echo "Install openssl first, so Brok can check the download."; exit 1; fi
+  if ! "$OPENSSL" dgst -sha256 -verify "$TMP/brok.pem" -signature "$FILE.sig" "$FILE" >/dev/null 2>&1; then
+    echo "This download was not signed by Brok, so it was not installed."; exit 1
+  fi
+}
+
 claude_step() {
   [[ -n "$BROK_UPDATE" ]] && return 0
   if ! command -v claude >/dev/null 2>&1 && [[ ! -x "$HOME/.local/bin/claude" ]]; then
@@ -24,7 +41,7 @@ install_mac() {
   local DEST="${BROK_DEST:-$HOME/Applications}"
   if [[ "$ARCH" != arm64 ]]; then echo "Brok needs a Mac with Apple silicon (M1 or newer)."; exit 1; fi
   say "Downloading Brok"
-  curl -fL --progress-bar "$URL" -o "$TMP/Brok.zip"
+  download "$URL" "$TMP/Brok.zip"
   /usr/bin/ditto -x -k "$TMP/Brok.zip" "$TMP"
   say "Installing Brok into $DEST"
   mkdir -p "$DEST"
@@ -52,7 +69,7 @@ install_linux() {
   local DEST="${BROK_DEST:-${XDG_DATA_HOME:-$HOME/.local/share}/brok-app}"
   local BIN="$HOME/.local/bin" APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications" ICONS="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/512x512/apps"
   say "Downloading Brok"
-  curl -fL --progress-bar "$URL" -o "$TMP/brok.tar.gz"
+  download "$URL" "$TMP/brok.tar.gz"
   tar -xzf "$TMP/brok.tar.gz" -C "$TMP"
   say "Installing Brok into $DEST"
   pkill -f "$DEST/brok" 2>/dev/null || true; sleep 1

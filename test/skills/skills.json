@@ -1,0 +1,151 @@
+{
+  "saving: none": [[], [], []],
+  "saving: names": [
+    "find-hotels",
+    "skill",
+    "skill",
+    "skill",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  ],
+  "saving: saved": {
+    "name": "find-hotels",
+    "description": "Finds hotels: \"good\" ones",
+    "content": "Look here",
+    "sourcePath": "/folder/bots/nova/.claude/skills/find-hotels/SKILL.md"
+  },
+  "saving: file": "---\nname: find-hotels\ndescription: Finds hotels: \"good\" ones\n---\n\nLook here\n",
+  "saving: told": [["nova", ["skills", "botSkills"]]],
+  "saving: second file": "---\nname: find-hotels\ndescription: Does it\n---\n\nLook there\n",
+  "saving: empty": {
+    "name": "empty",
+    "description": "",
+    "sourcePath": "/folder/bots/nova/.claude/skills/empty/SKILL.md"
+  },
+  "saving: empty file": "---\nname: empty\ndescription: \n---\n\nundefined\n",
+  "saving: list": [
+    { "id": "empty", "name": "empty", "description": "", "body": "\nundefined\n", "mtime": 1 },
+    {
+      "id": "find-hotels",
+      "name": "find-hotels",
+      "description": "Does it",
+      "body": "\nLook there\n",
+      "mtime": 1
+    },
+    { "id": "odd", "name": "Odd one", "description": "a: b", "body": "Body\n---\nmore", "mtime": 1 },
+    { "id": "plain", "name": "plain", "description": "", "body": "Only words", "mtime": 1 }
+  ],
+  "saving: overview": [
+    {
+      "id": "empty",
+      "name": "empty",
+      "description": "",
+      "mtime": 1,
+      "path": "/folder/bots/nova/.claude/skills/empty/SKILL.md",
+      "earlier": 0
+    },
+    {
+      "id": "find-hotels",
+      "name": "find-hotels",
+      "description": "Does it",
+      "mtime": 1,
+      "path": "/folder/bots/nova/.claude/skills/find-hotels/SKILL.md",
+      "earlier": 1
+    },
+    {
+      "id": "odd",
+      "name": "Odd one",
+      "description": "a: b",
+      "mtime": 1,
+      "path": "/folder/bots/nova/.claude/skills/odd/SKILL.md",
+      "earlier": 0
+    },
+    {
+      "id": "plain",
+      "name": "plain",
+      "description": "",
+      "mtime": 1,
+      "path": "/folder/bots/nova/.claude/skills/plain/SKILL.md",
+      "earlier": 0
+    }
+  ],
+  "saving: where": "/folder/bots/nova/.claude/skills/odd-one/SKILL.md",
+  "a long name cut right after a dash: files": [
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-/.history",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-/.history/time.md",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-/SKILL.md"
+  ],
+  "a long name cut right after a dash: overview": [
+    {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-",
+      "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-",
+      "description": "Does it",
+      "mtime": 1,
+      "path": "/folder/bots/nova/.claude/skills/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/SKILL.md",
+      "earlier": 0
+    }
+  ],
+  "earlier versions: no earlier one": { "error": "There is no earlier version of this skill." },
+  "earlier versions: versions": [4000, 3000, 2000, 1000],
+  "earlier versions: story": {
+    "id": "trip",
+    "name": "trip",
+    "description": "Does it",
+    "cut": false,
+    "versions": [
+      { "key": 1000, "at": 1, "body": "One" },
+      { "key": 3000, "at": 2000, "body": "Two" },
+      { "key": 4000, "at": 3000, "body": "Three" },
+      { "key": 0, "at": 1, "body": "Four" }
+    ]
+  },
+  "earlier versions: earlier in the overview": [
+    {
+      "id": "trip",
+      "name": "trip",
+      "description": "Does it",
+      "mtime": 1,
+      "path": "/folder/bots/nova/.claude/skills/trip/SKILL.md",
+      "earlier": 4000
+    }
+  ],
+  "earlier versions: gone": { "error": "That skill is not there any more." },
+  "earlier versions: no version 5": { "error": "That version is not kept any more." },
+  "earlier versions: no version x": { "error": "That version is not kept any more." },
+  "earlier versions: no version ../../SKILL": { "error": "That version is not kept any more." },
+  "earlier versions: no version undefined": { "error": "That version is not kept any more." },
+  "earlier versions: told": [["nova", ["skills", "botSkills"]]],
+  "earlier versions: after undo": [
+    "trip",
+    "trip/.history",
+    "trip/.history/1000.md",
+    "trip/.history/2000.md",
+    "trip/.history/3000.md",
+    "trip/.history/4000.md",
+    "trip/.history/notes.md",
+    "trip/SKILL.md"
+  ],
+  "earlier versions: rolled back": { "restored": 4000 },
+  "earlier versions: undo lies after the newest": 5,
+  "earlier versions: many": [true, 40, 0],
+  "what the window asks for: open what is gone": { "error": "That skill is not there any more." },
+  "what the window asks for: nothing given": { "error": "That skill is not there any more." },
+  "what the window asks for: remove": { "ok": true },
+  "the steps of recent work: the tool": {
+    "name": "recall_steps",
+    "description": "List the exact steps (tools used, with their inputs and whether they worked) from your recent work, so you can turn a job you just did into a skill with save_skill and repeat it reliably next time. Use it when the user says \"save how you did that\", \"remember these steps\" or \"do it the same way every time\".",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "turns": { "type": "number", "description": "How many of your recent tasks to include, default 1" }
+      }
+    }
+  },
+  "the steps of recent work: none": "No recent steps found.",
+  "the steps of recent work: without a message": "1. early\n\nNow write the working path as a skill with save_skill: skip failed attempts and dead ends, keep the steps that worked, and note anything to check along the way.",
+  "the steps of recent work: the last": "\nTask: Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second\n1. readFile: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (failed)\n2. writeFile\n\nNow write the working path as a skill with save_skill: skip failed attempts and dead ends, keep the steps that worked, and note anything to check along the way.",
+  "the steps of recent work: two": "\nTask: First\n1. webSearch: hotels\n\nTask: Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second\n2. readFile: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (failed)\n3. writeFile\n\nNow write the working path as a skill with save_skill: skip failed attempts and dead ends, keep the steps that worked, and note anything to check along the way.",
+  "the steps of recent work: too many": "\nTask: First\n1. webSearch: hotels\n\nTask: Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second\n2. readFile: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (failed)\n3. writeFile\n\nNow write the working path as a skill with save_skill: skip failed attempts and dead ends, keep the steps that worked, and note anything to check along the way.",
+  "the steps of recent work: odd number": "\nTask: Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second\n1. readFile: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (failed)\n2. writeFile\n\nNow write the working path as a skill with save_skill: skip failed attempts and dead ends, keep the steps that worked, and note anything to check along the way.",
+  "the steps of recent work: while asking": "\nTask: Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second Second\n1. readFile: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (failed)\n2. writeFile\n\nTask: Save that\n\nNow write the working path as a skill with save_skill: skip failed attempts and dead ends, keep the steps that worked, and note anything to check along the way."
+}

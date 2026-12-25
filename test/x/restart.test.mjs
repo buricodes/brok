@@ -20,14 +20,14 @@ const items = [
   item('soon', 'later', { at: Date.now() + HOUR }),
 ];
 sandbox.writeDatabase({
-  agents: { bot: { id: 'bot', name: 'Scout', kind: 1, xPosting: true } },
+  agents: { bot: { id: 'bot', name: 'Scone', kind: 1, xPosting: true } },
   settings: { mainAgentId: 'bot' },
   transcripts: {
     bot: [chatRow('card1', { kind: 'send-message', message: { type: 'x-card', x: { id: 'card1', items } } })],
   },
 });
-const { OPS } = await import('../../backend/x/index.mjs');
-const { findCard } = await import('../../backend/x/cards.mjs');
+const { OPS } = await import('../../backend/src/modules/x/index.ts');
+const { findCard } = await import('../../backend/src/modules/x/cards.ts');
 const statuses = () =>
   Object.fromEntries(findCard('bot', 'card1').card.items.map(each => [each.id, each.status]));
 

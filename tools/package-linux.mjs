@@ -2,16 +2,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { buildLinuxApp } from './mac-app/build.mjs';
 import { stageBackend } from './stage-backend.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arches = (process.argv[2] || 'x64,arm64').split(',');
 const stage = path.join(root, 'build-linux');
+const built = await buildLinuxApp();
 fs.rmSync(stage, { recursive: true, force: true });
 fs.mkdirSync(stage, { recursive: true });
-fs.copyFileSync(path.join(root, 'desktop/main.cjs'), path.join(stage, 'main.cjs'));
-for (const f of ['appwindow.cjs', 'windowpreload.cjs'])
-  fs.copyFileSync(path.join(root, 'mascot', f), path.join(stage, f));
+fs.cpSync(built, path.join(stage, 'dist'), { recursive: true });
 for (const f of ['icon.png', 'tray.png']) fs.copyFileSync(path.join(root, 'desktop', f), path.join(stage, f));
 fs.writeFileSync(
   path.join(stage, 'package.json'),
@@ -21,7 +21,7 @@ fs.writeFileSync(
       version: JSON.parse(fs.readFileSync(path.join(root, 'package.json'))).version,
       productName: 'Brok',
       description: 'Your team of AI Bots',
-      main: 'main.cjs',
+      main: 'dist/main.cjs',
     },
     null,
     2,
@@ -29,10 +29,8 @@ fs.writeFileSync(
 );
 
 const be = stageBackend(root);
-const pk = ['node_modules', 'shell/node_modules']
-  .map(d => path.join(root, d, '@electron/packager/dist/index.js'))
-  .find(f => fs.existsSync(f));
-if (!pk) throw new Error('Run npm install in the Brok folder first');
+const pk = path.join(root, 'node_modules/@electron/packager/dist/index.js');
+if (!fs.existsSync(pk)) throw new Error('Run npm install in the Brok folder first');
 const { packager } = await import(pk);
 const out = path.join(root, 'dist.noindex');
 

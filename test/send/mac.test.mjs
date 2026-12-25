@@ -1,12 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
+import { loadPart } from '../helpers/mac-app.mjs';
 
-const require = createRequire(import.meta.url);
-const itemFromDrop = require('../../mascot/send/dropped.cjs');
-const createDragWatch = require('../../mascot/send/drag.cjs');
-const createUnder = require('../../mascot/send/under.cjs');
+const { itemFromDrop } = await loadPart('main/send/dropped.ts');
+const { createDragWatch } = await loadPart('main/send/drag.ts');
+const { createUnder } = await loadPart('main/send/under.ts');
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const SHOP = 'https://bakery.example/loaf.jpg';

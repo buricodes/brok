@@ -1,7 +1,7 @@
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-export async function until(check, what) {
-  for (let tries = 0; tries < 120; tries++) {
+export async function until(check, what, most = 120) {
+  for (let tries = 0; tries < most; tries++) {
     const found = await check();
     if (found) return found;
     await pause(50);

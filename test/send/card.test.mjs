@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { startBrok, TEAM } from '../helpers/brok.mjs';
 import { chromePath, startChrome } from '../helpers/chrome.mjs';
 import { chatRow } from '../helpers/sandbox.mjs';
+import { openNotch } from '../helpers/notch-page.mjs';
 import { openTab } from '../helpers/tab.mjs';
 
 const CHROME_PORT = 9952;
@@ -12,7 +13,7 @@ const REAL_BROK = 'http://127.0.0.1:8799';
 const PICTURES = process.env.BROK_TEST_PICTURES;
 const skip = chromePath ? false : 'Chrome is not installed';
 const FAKE = fileURLToPath(new URL('../helpers/fake-claude.mjs', import.meta.url));
-const page = name => new URL(`../../mascot/${name}`, import.meta.url).href;
+const PAGE = new URL('../../mascot/dist/windows/anywhere.html', import.meta.url).href;
 const BOTS = [
   { id: 'brok', name: 'Brok', main: true, shape: '', color: '' },
   { id: 'nova', name: 'Nova', shape: 'cloud', color: 'violet' },
@@ -35,12 +36,6 @@ const CROWD = Array.from({ length: 23 }, (_, n) => ({ id: `b${n}`, name: n ? `Bo
 const STAND_IN = `
   window.did = [];
   window.anywhere = { on: fn => (window.show = fn), send: (what, data) => window.did.push([what, data]) };
-  window.heard = {};
-  window.mascot = new Proxy({}, { get: (_, name) => (...given) => {
-    if (/^on[A-Z]/.test(name)) window.heard[name] = given[0];
-    else if (name === 'dropped') window.did.push(['dropped', given[0]]);
-    return name === 'pathOf' ? '/files/loaf.jpg' : Promise.resolve(null);
-  } });
 `;
 let brok;
 let chrome;
@@ -58,6 +53,8 @@ const show = (offer = {}, more = {}) =>
   card.read(
     `did.length = 0; show(${JSON.stringify({ kind: 'card', view: 1, at: { x: 60, y: 60 }, offer: { ...OFFER, ...offer }, ...more })})`,
   );
+const write = text =>
+  `Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(words, '${text}'); words.dispatchEvent(new Event('input', { bubbles: true }))`;
 const did = tab => tab.read(`JSON.parse(JSON.stringify(did))`);
 const rest = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -88,12 +85,10 @@ before(async () => {
     startChrome(CHROME_PORT),
   ]);
   const setup = { before: STAND_IN, redirect: { from: REAL_BROK, to: brok.url } };
-  [card, notch] = await Promise.all([openTab(CHROME_PORT, setup), openTab(CHROME_PORT, setup)]);
+  [card, notch] = await Promise.all([openTab(CHROME_PORT, setup), openNotch(CHROME_PORT)]);
   await Promise.all([size(card, 400, 560), size(notch, 1000, 460)]);
-  await Promise.all([card.open(page('anywhere.html')), notch.open(page('index.html'))]);
-  await card.until(`window.BrokFaces && window.CtxMenu && window.show`);
-  await notch.until(`window.BrokFaces && typeof D === 'object' `);
-  await notch.read(`Object.assign(D, { main: 'brok', bots: ${JSON.stringify(BOTS)} }); render()`);
+  await card.open(PAGE);
+  await card.until(`window.show`);
 });
 after(async () => {
   await chrome?.close();
@@ -106,7 +101,9 @@ test('the menu starts with Send to a Bot', { skip }, async () => {
     `show({ kind: 'menu', view: 1, at: { x: 60, y: 60 }, app: 'Safari', text: 'Hello', some: true })`,
   );
   assert.match(await card.read(`document.body.innerText`), /Send to a Bot\s+Write it better/);
-  await card.read(`CtxMenu.close()`);
+  await card.read(
+    `document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`,
+  );
 });
 
 test('the card fits, and choosing a Bot changes the words', { skip }, async () => {
@@ -126,7 +123,9 @@ test('the card fits, and choosing a Bot changes the words', { skip }, async () =
 
 test('Return sends it once, and a failure keeps the words', { skip }, async () => {
   await show();
-  await card.read(`words.value = 'Sum it up'; words.form.requestSubmit(); words.form.requestSubmit()`);
+  await card.read(
+    `${write('Sum it up')}; setTimeout(() => { words.form.requestSubmit(); words.form.requestSubmit(); })`,
+  );
   await card.until(`did.some(([what]) => what === 'sendGo')`);
   assert.deepEqual(
     (await did(card)).filter(([what]) => what === 'sendGo'),
@@ -142,7 +141,7 @@ test('Return sends it once, and a failure keeps the words', { skip }, async () =
 
 test('clicking away keeps typed words, Escape closes', { skip }, async () => {
   await show();
-  await card.read(`words.value = 'half a thou'; show({ kind: 'blur' })`);
+  await card.read(`${write('half a thou')}; setTimeout(() => show({ kind: 'blur' }))`);
   assert.ok(await card.read(`!!document.querySelector('.sendcard')`));
   await card.read(`words.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
   assert.deepEqual((await did(card)).at(-1)[0], 'sendClose');
@@ -189,7 +188,7 @@ test('the notch takes a drop only while it is open for one', { skip }, async () 
   await notch.send('Page.bringToFront');
   await rest(300);
   assert.equal(await notch.read(sendEvent('dragover', 500, 60)), false);
-  await notch.read(`heard.onSendView({ mode: 'drop' })`);
+  await notch.say('onSendView', { mode: 'drop' });
   await rest(700);
   const spot = await notch.read(
     `(() => { const r = document.querySelector('[data-give="nova"]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + 40 }; })()`,
@@ -200,35 +199,22 @@ test('the notch takes a drop only while it is open for one', { skip }, async () 
   assert.equal(await notch.read(`document.querySelector('.give h2').textContent`), 'Give it to Nova');
   await notch.read(sendEvent('drop', spot.x, spot.y));
   await notch.until(`did.some(([what]) => what === 'dropped')`);
-  const [[, given]] = await did(notch);
+  const [[given]] = await notch.did('dropped');
   assert.equal(given.botId, 'nova');
   assert.deepEqual(given.paths, ['/files/loaf.jpg']);
 });
 
 test('the notch grows for the card, says who has it, then closes', { skip }, async () => {
-  await notch.read(`heard.onSendView({ mode: 'card', height: 300 })`);
+  await notch.say('onSendView', { mode: 'card', height: 300 });
   await rest(600);
   assert.equal(await notch.read(`Math.round(notch.getBoundingClientRect().height)`), 330);
-  await notch.read(`heard.onSendView({ mode: 'dropEnd' })`);
-  assert.equal(await notch.read(`viewName()`), 'send', 'the end of the drag does not close the card');
-  await notch.read(`heard.onSendView({ mode: 'sent', bot: D.bots[1] })`);
+  await notch.say('onSendView', { mode: 'dropEnd' });
+  await notch.sees('send');
+  await notch.say('onSendView', { mode: 'sent', bot: BOTS[1] });
   await rest(600);
   await picture(notch, 'notch-sent');
-  await notch.read(`heard.onSendView(null)`);
-  assert.equal(await notch.read(`viewName()`), 'closed');
-});
-
-test('an answer is shown, not spoken', { skip }, async () => {
-  await notch.read(
-    `alertNow = { kind: 'answer', botId: 'nova', title: 'Nova answered', about: 'You sent “The bakers who sell out by nine”', message: '**Mostly true.** Ordering ahead cuts waste, but the shops in the article also bake less.' }; render()`,
-  );
-  await rest(700);
-  await picture(notch, 'notch-answer');
-  assert.match(
-    await notch.read(`content.innerText`),
-    /Nova answered[\s\S]*Mostly true\. Ordering[\s\S]*Open chat\s+Copy\s+Later/,
-  );
-  await notch.read(`act('alert-copy', {})`);
+  await notch.say('onSendView', null);
+  await notch.sees('closed');
   assert.deepEqual(notch.errors, []);
 });
 
@@ -236,15 +222,14 @@ test('the chat shows what was sent and where it came from', { skip }, async () =
   const chat = await openTab(CHROME_PORT);
   await size(chat, 1100, 700);
   await chat.open(`${brok.url}/brok/app`);
-  await chat.until(
-    `typeof openAgent === 'function' && typeof agents !== 'undefined' || document.querySelector('[data-agent]')`,
-  );
+  await chat.until(`!!document.querySelector('[data-agent]')`);
   await chat.read(`openAgent('nova')`);
-  await chat.until(`document.querySelectorAll('.sent-from').length === 2`);
-  await chat.until(`document.querySelector('.setup')`);
-  await chat.read(`closeModal()`);
+  await chat.until(`document.querySelectorAll('[data-message=own] img').length === 2`);
   await rest(600);
   await picture(chat, 'chat');
-  assert.equal(await chat.read(`document.querySelector('.sent-link').textContent`), 'What <b>people</b> pay');
+  assert.equal(
+    await chat.read(`document.querySelector('[data-message=own] > a').textContent`),
+    'What <b>people</b> pay',
+  );
   assert.deepEqual(chat.errors, []);
 });

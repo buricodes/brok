@@ -13,6 +13,7 @@ const PLACES = [
 ];
 const UNATTENDED = [
   '--headless=new',
+  '--mute-audio',
   '--use-mock-keychain',
   '--password-store=basic',
   '--no-first-run',
@@ -23,14 +24,25 @@ const UNATTENDED = [
 ];
 export const chromePath = PLACES.find(file => file && fs.existsSync(file));
 
+const isTaken = port =>
+  fetch(`http://127.0.0.1:${port}/json/version`).then(
+    () => true,
+    () => false,
+  );
+
+const endCleanly = () => process.exit(1);
+
 export async function startChrome(port) {
+  if (await isTaken(port)) throw new Error(`Another Chrome still runs on port ${port}. Close it first.`);
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'brok-chrome-'));
   const options = [...UNATTENDED, `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`];
   if (process.env.CI) options.push('--no-sandbox');
   const chrome = spawn(chromePath, [...options, 'about:blank'], { stdio: 'ignore' });
+  const closeWithTest = () => chrome.kill();
+  process.once('exit', closeWithTest);
+  process.once('SIGTERM', endCleanly);
   for (let tries = 0; tries < 60; tries++) {
-    const answers = await fetch(`http://127.0.0.1:${port}/json/version`).catch(() => null);
-    if (answers) break;
+    if (await isTaken(port)) break;
     await new Promise(resolve => setTimeout(resolve, 150));
   }
   return {
@@ -38,9 +50,11 @@ export async function startChrome(port) {
       (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).filter(p => p.type === 'page'),
     close: async () => {
       const ended = new Promise(resolve => chrome.once('exit', resolve));
+      process.off('exit', closeWithTest);
+      process.off('SIGTERM', endCleanly);
       chrome.kill();
       await ended;
-      fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+      await fs.promises.rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     },
   };
 }

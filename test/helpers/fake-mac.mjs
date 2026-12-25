@@ -1,6 +1,5 @@
-import { createRequire } from 'node:module';
+import { loadFresh } from './mac-app.mjs';
 
-const require = createRequire(import.meta.url);
 export const NOTES = { pid: 10, name: 'Notes', bundleId: 'com.apple.Notes' };
 export const BROWSER = { pid: 20, name: 'Brave', bundleId: 'com.brave.Browser' };
 export const PASSWORDS = { pid: 30, name: 'Passwords', bundleId: 'com.apple.Passwords' };
@@ -95,12 +94,7 @@ export function fakeMac(program) {
       clear: () => (mac.clipboard = {}),
     },
   };
-  const Module = require('node:module');
-  const load = Module._load;
-  Module._load = (name, ...rest) => (name === 'electron' ? electron : load(name, ...rest));
-  for (const file of Object.keys(require.cache)) if (file.includes('/mascot/')) delete require.cache[file];
-  const createHands = require(program);
-  Module._load = load;
+  const { createHands } = loadFresh(program, electron);
   const realInterval = globalThis.setInterval;
   globalThis.setInterval = (...given) => realInterval(...given).unref();
   const hands = createHands({

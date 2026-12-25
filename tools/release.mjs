@@ -2,6 +2,7 @@ import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { signRelease } from './signrelease.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const run = cmd => execSync(cmd, { cwd: root, stdio: 'inherit' });
@@ -23,11 +24,12 @@ function buildAll() {
   fs.rmSync(zip, { force: true });
   run(`/usr/bin/ditto -c -k --sequesterRsrc --keepParent "${app}" "${zip}"`);
   run('node tools/package-linux.mjs x64,arm64');
-  return [
+  const files = [
     zip,
     path.join(root, 'dist.noindex/Brok-linux-x64.tar.gz'),
     path.join(root, 'dist.noindex/Brok-linux-arm64.tar.gz'),
   ];
+  return files.flatMap(file => [file, signRelease(file)]);
 }
 
 if (build) {

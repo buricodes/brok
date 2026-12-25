@@ -1,0 +1,23 @@
+{
+"shape": [{"error":"That does not look like an Anthropic API key. It starts with sk-ant-."},{"error":"That does not look like an Anthropic API key. It starts with sk-ant-."},{"error":"That does not look like an Anthropic API key. It starts with sk-ant-."},[]],
+"refused: 401": {"error":"Anthropic did not accept that key."},
+"refused: 403": {"error":"Anthropic did not accept that key."},
+"refused: null": {"error":"Could not reach Anthropic to check the key. Try again."},
+"kept when the check itself broke": {"answer":"key_id"},
+"twice": {"error":"That key is already saved."},
+"second": {"answer":"key_id"},
+"kept": [{"meta":[{"id":"key_id","label":"Work","last4":"1111","addedAt":1},{"id":"key_id","label":"A label that is a good deal longer than ","last4":"2222","addedAt":1}],"keys":{"Brok Claude Key/key_id":"ends 2222"}},["api.anthropic.com/v1/models?limit=1 x-api-key ends 1111, anthropic-version 2023-06-01","api.anthropic.com/v1/models?limit=1 x-api-key ends 1111, anthropic-version 2023-06-01","api.anthropic.com/v1/models?limit=1 x-api-key ends 1111, anthropic-version 2023-06-01","api.anthropic.com/v1/models?limit=1 x-api-key ends 1111, anthropic-version 2023-06-01","api.anthropic.com/v1/models?limit=1 x-api-key ends 2222, anthropic-version 2023-06-01"]],
+"one Bot": ["key_id",{"CLAUDE_CONFIG_DIR":"/data/claude-accounts/key_id","ANTHROPIC_API_KEY":"1111"},{},true,false,false,false,true,false],
+"every Bot": [{"answer":{"copied":0}},"key_id","default",{"CLAUDE_CONFIG_DIR":"/data/claude-accounts/key_id","ANTHROPIC_API_KEY":"1111"},{"kind":"key","limits":[]},{"name":"API key ending 1111","percent":0,"out":false}],
+"named": [{"name":"Shop","percent":0,"out":false},{"accounts":[{"id":"default","current":false,"label":null,"usdToday":0,"limit":null,"kind":"default","status":{"loggedIn":true,"email":"sam@example.com","org":null,"plan":null,"method":null}},{"id":"key_id","current":true,"label":"Shop","usdToday":0,"limit":null,"kind":"key","last4":"1111","status":{"loggedIn":true,"method":"API key"}}],"mode":"claude","plan":"local","signingIn":[]},[{"id":"default","current":false,"short":"sam","name":"Subscription, sam@example.com"},{"id":"key_id","current":true,"short":"Shop","name":"API key Shop ending 1111"}]],
+"in use": {"error":"Switch the bots to another account first"},
+"removed": [{},{"meta":[],"labels":{},"keys":{}},false],
+"removed: folder": false,
+"lost": [{"error":"That key is missing from the Keychain"},{"error":"That key is missing from the Keychain"},{"id":"key_lost","current":false,"label":null,"usdToday":0,"limit":null,"kind":"key","last4":"9999","status":{"loggedIn":false,"method":"API key"}},{"CLAUDE_CONFIG_DIR":"/data/claude-accounts/key_lost"}],
+"same account": true,
+"not swapped": {"meta":[{"id":"key_id","label":null,"last4":"1111","addedAt":1}],"keys":{"Brok Claude Key/key_id":"ends 1111"}},
+"swapped": [{"meta":[{"id":"key_id","label":null,"last4":"2222","addedAt":1}],"keys":{"Brok Claude Key/key_id":"ends 2222"}},true],
+"dropped: still in use": {"meta":[{"id":"key_id","label":null,"last4":"2222","addedAt":1}],"keys":{"Brok Claude Key/key_id":"ends 2222"}},
+"dropped: another one": {"meta":[{"id":"key_id","label":null,"last4":"2222","addedAt":1}],"keys":{"Brok Claude Key/key_id":"ends 2222"}},
+"dropped": {"meta":[],"keys":{}}
+}

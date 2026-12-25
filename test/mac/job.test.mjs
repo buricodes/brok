@@ -1,0 +1,507 @@
+import test, { after, before, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { act, finish, useFakeClaudeApi } from '../helpers/fake-claude-api.mjs';
+import { fakeHands } from '../helpers/fake-hands.mjs';
+import { startFakeNotch } from '../helpers/fake-notch.mjs';
+import { useRecording } from '../helpers/recording.mjs';
+import { useSandbox } from '../helpers/sandbox.mjs';
+import { until } from '../helpers/talk.mjs';
+
+const NOTCH_PORT = 9680;
+const sandbox = useSandbox({ BROK_NOTCH_URL: `http://127.0.0.1:${NOTCH_PORT}` });
+const home = process.env.HOME;
+const CONFIG = {
+  boxes: false,
+  apiProvider: 'anthropic',
+  apiModel: 'claude-haiku-5-5',
+  macRules: 'Never use Safari.',
+};
+sandbox.writeConfig(CONFIG);
+fs.writeFileSync(process.env.BROK_KEYS_FILE, JSON.stringify({ 'Brok Settings/apiKey': 'made-up-key' }));
+sandbox.writeDatabase({
+  agents: {
+    brok: { id: 'brok', name: 'Brok', kind: 1, access: 'ask' },
+    nova: { id: 'nova', name: 'Nova', kind: 1 },
+  },
+  settings: { mainAgentId: 'brok' },
+  transcripts: { brok: [], nova: [] },
+});
+const api = useFakeClaudeApi();
+const { db } = await import('../../backend/src/lib/store.ts');
+const Config = await import('../../backend/src/config/config.ts');
+const Approvals = await import('../../backend/src/modules/approvals/index.ts');
+const { Attention } = await import('../../backend/src/modules/approvals/index.ts');
+const Mac = await import('../../backend/src/modules/mac/index.ts');
+const toolNamed = name => Mac.TOOLS.find(tool => tool.name === name);
+const useMac = goal => toolNamed('use_mac').run('brok', { goal });
+
+let notch;
+let hands;
+
+const steady = text =>
+  text
+    .replaceAll(home, '<home>')
+    .replace(/screen_[0-9a-f]{6}/g, 'screen_tag')
+    .replace(/Today is .*?\)\./g, 'Today is <now>.')
+    .replace(/captures\/[\dT-]+/g, 'captures/<time>')
+    .replace(/"\d{13}:\d+"/g, '"<line>"')
+    .replace(/after \d+ rounds/g, 'after <n> rounds');
+const compare = useRecording(path.join(import.meta.dirname, 'job-recorded.json'), steady);
+
+const lastQuestion = () => {
+  const { system, tools, ...rest } = api.asked.at(-1);
+  return rest;
+};
+const withoutWatching = asked => asked.filter(([op]) => op !== 'touched');
+
+async function record(name, goal = 'Tidy the note') {
+  const report = await useMac(goal);
+  const rows = db.transcripts.brok
+    .splice(0)
+    .map(row => row.body.message?.approval)
+    .filter(Boolean)
+    .map(({ status, surface, command, summary }) => ({ status, surface, command, summary }));
+  compare(name, {
+    report,
+    hands: withoutWatching(hands.asked),
+    model: lastQuestion(),
+    rows,
+  });
+  return report;
+}
+
+async function answerNext(resolution) {
+  const asked = await until(() => Attention.listPending()[0], 'Brok asks');
+  Approvals.resolve(asked.id, resolution);
+  return asked;
+}
+
+const done = finish('All done.');
+const failedStep = () => JSON.stringify(api.asked.at(-1).messages);
+const doneSteps = () => hands.asked.filter(([op]) => op === 'act').map(([, step]) => step.kind);
+
+before(async () => {
+  notch = await startFakeNotch(NOTCH_PORT, sandbox.folder);
+  notch.answers['/hands'] = given => hands.answer(given);
+  notch.answers['/focus'] = () => ({ app: 'Notes', url: 'https://example.com/a', text: 'all of the text' });
+});
+beforeEach(() => {
+  hands = fakeHands();
+  api.reset();
+});
+after(() => notch.stop());
+
+test('the instructions and the tools of the driver stay as they are', async () => {
+  api.script.push(done);
+  await useMac('Look');
+  const { system, tools } = api.asked[0];
+  compare('instructions', { system, tools });
+});
+
+test('a job reads the window, does its steps and reports', async () => {
+  hands.instead.pointed = () => ({
+    app: 'Notes',
+    selected: 'milk',
+    selectedIn: 'Notes',
+    document: '/tmp/a.txt',
+    documentIn: 'Notes',
+    during: [{ role: 'Button', label: 'Send', app: 'Notes' }],
+  });
+  api.script.push(
+    act(
+      'Writing the list',
+      { kind: 'open', target: 'example.com/list' },
+      { kind: 'open', target: 'Notes' },
+      { kind: 'press', n: 1 },
+      { kind: 'press', n: 1, count: 2, right: true },
+      { kind: 'focus', n: 4 },
+      { kind: 'type', n: 4, text: 'Food\r\n\u0007and more', replace: true },
+      {
+        kind: 'type',
+        text: '# Big\n- **one**\n- [two](https://example.com)\n1. three\nplain `code` *soft*',
+        rich: true,
+      },
+      { kind: 'key', keys: 'cmd+l' },
+      { kind: 'menu', path: ['File', 'Export'] },
+      { kind: 'scroll', dy: -300 },
+      { kind: 'scroll', n: 2 },
+      { kind: 'point', n: 1, label: 'here' },
+      { kind: 'point', n: 1 },
+      { kind: 'wait', ms: 5 },
+      { kind: 'press', n: 7 },
+    ),
+    finish('Wrote it down.'),
+  );
+  assert.equal(await record('steps'), 'Done.\n\nWrote it down.');
+});
+
+test('pictures, reading and showing', async () => {
+  api.script.push(
+    act(
+      'Looking',
+      { kind: 'look' },
+      { kind: 'read' },
+      { kind: 'capture', label: 'The Note!' },
+      { kind: 'capture' },
+    ),
+    act(
+      'Showing',
+      { kind: 'click', x: 5, y: 6 },
+      { kind: 'drag', x: 1, y: 1, toX: 3, toY: 3 },
+      { kind: 'drag', x: 1, y: 1, toX: 30, toY: 3 },
+      { kind: 'draw', mark: 'arrow', n: 1, label: 'press this', color: 'blue' },
+      { kind: 'draw', mark: 'circle', text: 'buy bread', color: 'mud', say: ' this  is it ' },
+      { kind: 'say', text: 'Nearly there' },
+      { kind: 'show', n: 1, label: 'Click here' },
+      {
+        kind: 'fill',
+        fields: [{ n: 4, text: 'Bread' }, { n: 2, text: 'Milk' }, { n: 'x', text: 'no' }, null],
+      },
+    ),
+    done,
+  );
+  const report = await record('pictures');
+  assert.match(report, /Files saved on this Mac:\n.*01-the-note\.jpg\n.*02-screen\.jpg/);
+});
+
+const REFUSED = {
+  'a number that is not there': [{ kind: 'press', n: 99 }],
+  'a press without a number': [{ kind: 'press' }],
+  'a click without a picture': [{ kind: 'click', x: 1, y: 2 }],
+  'nothing to type': [{ kind: 'type', text: '\u0007' }],
+  'no menu': [{ kind: 'menu' }],
+  'text that is not on the screen': [{ kind: 'draw', text: 'nowhere' }],
+  'nothing to draw on': [{ kind: 'draw' }],
+  'an empty line to say': [{ kind: 'say', text: ' ' }],
+  'an empty form': [{ kind: 'fill', fields: [] }],
+  'Brok’s own page': [{ kind: 'open', target: 'http://localhost:8799/' }],
+};
+for (const [name, steps] of Object.entries(REFUSED))
+  test(`refused: ${name}`, async () => {
+    api.script.push(act('Trying', ...steps, { kind: 'wait' }), done);
+    await record(`refused: ${name}`);
+    assert.match(failedStep(), /1\. failed: .*The steps after it were not done/);
+    assert.deepEqual(doneSteps(), []);
+  });
+
+test('sending waits for a yes and looks again before it presses', async () => {
+  api.script.push(act('Sending', { kind: 'press', n: 3 }), done);
+  const [asked] = await Promise.all([answerNext(1), record('send, yes')]);
+  assert.equal(asked.summary, 'I want to press “Send” in Notes.');
+  assert.deepEqual(doneSteps(), ['press']);
+  const order = hands.asked.map(([op]) => op).filter(op => ['live', 'settle', 'act'].includes(op));
+  assert.deepEqual(order, ['live', 'settle', 'live', 'act']);
+});
+
+test('a no means the step is not done', async () => {
+  api.script.push(act('Sending', { kind: 'press', n: 3 }, { kind: 'wait' }), done);
+  await Promise.all([answerNext(2), record('send, no')]);
+  assert.deepEqual(doneSteps(), []);
+  assert.match(failedStep(), /The user said no to this/);
+});
+
+test('a yes does not count when the screen changed while Brok waited', async () => {
+  api.script.push(act('Sending', { kind: 'press', n: 3 }), done);
+  const changing = answerNext(1).then(() => {
+    hands.focused = { role: 'TextField', label: 'Somewhere else' };
+  });
+  await Promise.all([changing, record('send, changed')]);
+  assert.deepEqual(doneSteps(), []);
+  assert.match(failedStep(), /The screen changed before that step/);
+});
+
+test('Run everything skips small questions but never the final ones', async () => {
+  db.agents.brok.access = 'full';
+  hands.app = { name: 'Finder', bundleId: 'com.apple.finder', pid: 10 };
+  api.script.push(
+    act('Looking', { kind: 'look' }),
+    act('Moving', { kind: 'drag', x: 1, y: 1, toX: 40, toY: 40 }, { kind: 'press', n: 3 }),
+    done,
+  );
+  await Promise.all([answerNext(1), record('run everything')]);
+  assert.deepEqual(doneSteps(), ['drag', 'press']);
+  db.agents.brok.access = 'ask';
+});
+
+test('a terminal line is judged as a command and Return needs exactly that line', async () => {
+  hands.app = { name: 'Terminal', bundleId: 'com.apple.Terminal', pid: 11 };
+  hands.focused = { role: 'TextArea', label: 'shell', tail: 'sam@mac ~ % brew install made-up' };
+  api.script.push(
+    act(
+      'Typing',
+      { kind: 'type', text: 'brew install ' },
+      { kind: 'type', text: 'made-up' },
+      { kind: 'key', keys: 'return' },
+    ),
+    act('Again', { kind: 'key', keys: 'return' }),
+    done,
+  );
+  const answers = (async () => {
+    for (let times = 0; times < 3; times++) await answerNext(1);
+  })();
+  await Promise.all([answers, record('terminal')]);
+  assert.deepEqual(doneSteps(), ['type', 'type', 'key', 'key']);
+});
+
+test('a line that was cut short is forgotten, so Return asks', async () => {
+  hands.app = { name: 'Terminal', bundleId: 'com.apple.Terminal', pid: 11 };
+  hands.focused = { role: 'TextArea', label: 'shell', tail: '% brew install made-up' };
+  hands.instead.act = ({ kind }) =>
+    kind === 'type' ? { cut: true, error: 'The user typed.' } : { ok: true };
+  api.script.push(
+    act('Typing', { kind: 'type', text: 'brew install made-up' }),
+    act('Return', { kind: 'key', keys: 'return' }),
+    done,
+  );
+  await Promise.all([answerNext(1).then(() => answerNext(2)), record('terminal, cut')]);
+  assert.deepEqual(doneSteps(), ['type']);
+});
+
+const CHANGES = {
+  'another app came forward': {
+    live: () => ({ app: { name: 'Mail', pid: 77 }, target: { label: 'New note' } }),
+  },
+  'the button has another name now': {
+    live: () => ({ app: { name: 'Notes', pid: 10 }, target: { label: 'Delete' } }),
+  },
+  'the button is gone': {
+    live: () => ({ app: { name: 'Notes', pid: 10 }, target: { error: 'That item is gone.' } }),
+  },
+  'a password app is in front': { live: () => ({ app: { name: 'Passwords', pid: 10 }, offLimits: true }) },
+  'the user never pauses': { quiet: () => ({ error: 'They never paused.' }) },
+  'a password box': { act: () => ({ error: 'secure' }) },
+};
+for (const [name, instead] of Object.entries(CHANGES))
+  test(`stopped at the last moment: ${name}`, async () => {
+    hands.instead = instead;
+    const step = instead.quiet ? { kind: 'menu', path: ['File'] } : { kind: 'press', n: 1 };
+    api.script.push(act('Pressing', step), done);
+    await record(`last moment: ${name}`);
+    assert.equal(doneSteps().length, instead.act ? 1 : 0);
+    assert.match(failedStep(), /1\. failed/);
+  });
+
+test('a click on something else than expected is checked under its real name', async () => {
+  hands.under = { role: 'Button', label: 'Delete' };
+  api.script.push(
+    act('Looking', { kind: 'look' }),
+    act('Clicking', { kind: 'click', x: 1, y: 1, label: 'Cancel' }),
+    done,
+  );
+  const [asked] = await Promise.all([answerNext(2), record('click, other name')]);
+  assert.match(asked.summary, /press “Delete”/);
+  assert.deepEqual(doneSteps(), []);
+});
+
+test('Brok’s own window is never clicked', async () => {
+  hands.under = { own: true };
+  api.script.push(act('Looking', { kind: 'look' }), act('Clicking', { kind: 'click', x: 1, y: 1 }), done);
+  await record('click, own window');
+  assert.deepEqual(doneSteps(), []);
+});
+
+test('something that covers the button is checked by itself', async () => {
+  const covered = { role: 'Button', label: 'Buy now' };
+  hands.instead.act = ({ agreed }) => (agreed.includes('Buy now') ? { ok: true } : { covered });
+  api.script.push(act('Pressing', { kind: 'press', n: 1 }), act('Pressing', { kind: 'press', n: 1 }), done);
+  await Promise.all([answerNext(1).then(() => answerNext(2)), record('covered')]);
+  assert.deepEqual(doneSteps(), ['press', 'press', 'press']);
+});
+
+test('what the user says while Brok works is heard, and stop stops it', async () => {
+  api.script.push(
+    () => {
+      assert.equal(Mac.steer('brok', '[voice] use the blue one'), true);
+      return act('One', { kind: 'wait' });
+    },
+    () => {
+      assert.equal(Mac.steer('brok', 'and be quick'), true);
+      return finish('Finished too early');
+    },
+    () => {
+      Mac.steer('brok', 'Never mind!');
+      return act('Two', { kind: 'wait' });
+    },
+  );
+  const report = await record('steered');
+  assert.match(report, /^Not finished\.\n\nThe user stopped you\. Got as far as: One/);
+  assert.equal(Mac.steer('brok', 'hello'), false);
+  assert.equal(Mac.progress(), null);
+});
+
+test('Escape stops a job in the middle of its steps', async () => {
+  hands.instead.act = () => ({ stopped: 'escape' });
+  api.script.push(act('One', { kind: 'wait' }, { kind: 'wait' }));
+  assert.match(await record('escape'), /pressed Escape twice/);
+  assert.equal(doneSteps().length, 1);
+});
+
+test('Escape also stops it while the model thinks', async () => {
+  let asks = 0;
+  hands.instead.touched = () => (++asks > 1 ? { stopped: 'escape' } : {});
+  api.script.push(
+    () => new Promise(resolve => setTimeout(() => resolve(act('Late', { kind: 'wait' })), 1200)),
+  );
+  assert.match(await useMac('Think long'), /pressed Escape twice/);
+});
+
+test('words said too late go back to the chat', async () => {
+  const late = [];
+  Mac.onUnheard(words => late.push(words));
+  hands.instead.end = () => {
+    Mac.steer('brok', 'one more thing');
+    return { ok: true };
+  };
+  api.script.push(done);
+  await useMac('Look');
+  assert.deepEqual(late, ['one more thing']);
+});
+
+test('teach mode waits for the user and says when they click elsewhere', async () => {
+  const answers = [{ ok: true }, { elsewhere: { x: 1, y: 2 } }, { timeout: true }, { stopped: 'escape' }];
+  hands.instead.teach = () => answers.shift();
+  const show = act('Teaching', { kind: 'show', n: 1, label: 'Click here' });
+  api.script.push(show, show, show, show);
+  assert.match(await record('teach'), /pressed Escape twice/);
+});
+
+test('an app with passwords is never read or pictured', async () => {
+  hands.screen = { offLimits: true, items: [] };
+  hands.app = { name: 'Passwords', bundleId: 'com.apple.Passwords', pid: 30 };
+  hands.instead.live = () => ({ app: hands.app, offLimits: true });
+  api.script.push(
+    act('Looking', { kind: 'look' }),
+    act('Reading', { kind: 'read' }),
+    act('Saving', { kind: 'capture' }),
+    done,
+  );
+  await record('passwords');
+  assert.equal(
+    hands.asked.some(([op]) => op === 'shot'),
+    false,
+  );
+});
+
+test('missing permissions are explained', async () => {
+  hands.instead.shot = () => ({ error: 'screen' });
+  api.script.push(act('Looking', { kind: 'look' }), done);
+  await record('no screen recording');
+  hands = fakeHands();
+  hands.instead.begin = () => ({ error: 'accessibility' });
+  assert.match(await useMac('Look'), /needs Accessibility permission/);
+  assert.deepEqual(
+    hands.asked.map(([op]) => op),
+    ['begin', 'end'],
+  );
+  hands.instead = { see: () => ({ error: 'accessibility' }) };
+  await assert.rejects(useMac('Look'), /needs Accessibility permission/);
+  assert.equal(Mac.progress(), null);
+});
+
+test('only the last screens are kept for the model', async () => {
+  const look = act('Looking', { kind: 'look' });
+  api.script.push(look, look, look, { text: 'I think that is it.' });
+  assert.equal(await record('older screens'), 'Done.\n\nI think that is it.');
+  assert.match(failedStep(), /an older screen, gone now/);
+});
+
+test('a job that goes on for ever ends', async () => {
+  for (let round = 0; round < 41; round++) api.script.push(act('Again', { kind: 'say', text: 'still here' }));
+  const report = await useMac('Go on');
+  assert.match(
+    report,
+    /^Not finished\.\n\nRan out of time after 40 rounds\. Last thing: Again\. Again; Again; Again; Again$/,
+  );
+});
+
+test('a model that stumbles is asked once more', async () => {
+  api.script.push({ status: 529 }, { status: 529 }, done);
+  assert.equal(await useMac('Look'), 'Done.\n\nAll done.');
+  api.script.push({ status: 401, body: 'bad key' });
+  await assert.rejects(useMac('Look'), /401: bad key/);
+  assert.equal(Mac.progress(), null);
+});
+
+test('new downloads are part of the report, half finished ones are not', async () => {
+  fs.mkdirSync(path.join(home, 'Downloads'), { recursive: true });
+  api.script.push(() => {
+    for (const name of ['bill.pdf', 'film.crdownload', '.hidden'])
+      fs.writeFileSync(path.join(home, 'Downloads', name), 'x');
+    return done;
+  });
+  const report = await useMac('Get the bill');
+  assert.equal(steady(report), 'Done.\n\nAll done.\n\nFiles saved on this Mac:\n<home>/Downloads/bill.pdf');
+});
+
+test('what a job costs is written down', () => {
+  const last = db.usage.at(-1);
+  assert.equal(last.agentId, 'brok');
+  assert.equal(last.source, 'user');
+  assert.equal(last.account, 'api');
+  assert.deepEqual(
+    [last.input, last.cacheRead, last.cacheWrite, last.output, last.ok],
+    [100, 20, 10, 7, true],
+  );
+});
+
+test('only one job runs at a time and the notch can follow it', async () => {
+  api.script.push(async () => {
+    assert.match(await useMac('Another'), /Already using the Mac/);
+    assert.match(
+      await toolNamed('ask_for_mac_step').run('nova', { goal: 'x' }),
+      /something else right now|only works on a Mac/,
+    );
+    const { id, startedAt, ...rest } = Mac.progress();
+    assert.equal(id, String(startedAt));
+    compare('progress', rest);
+    return act('Talking', { kind: 'say', text: 'Hello there' });
+  });
+  api.script.push(() => {
+    compare('progress later', { ...Mac.progress(), id: 0, startedAt: 0 });
+    return done;
+  });
+  await useMac('Look');
+});
+
+test('only Brok may use the Mac, and it needs a goal and a key', async () => {
+  assert.match(await toolNamed('use_mac').run('nova', { goal: 'x' }), /^Only Brok can use/);
+  assert.equal(await toolNamed('use_mac').run('brok', { goal: ' ' }), 'Say what to do.');
+  assert.equal(Mac.able(), true);
+  Config.set({ apiProvider: 'ollama' });
+  Config.set({ apiKey: '' });
+  if (!Mac.able()) assert.match(await useMac('Look'), /^This is not switched on/);
+  Config.set({ apiKey: 'made-up-key', apiProvider: 'anthropic' });
+});
+
+test(
+  'another Bot asks the user before Brok does a step for it',
+  { skip: process.platform !== 'darwin' },
+  async () => {
+    const ask = toolNamed('ask_for_mac_step').run;
+    assert.equal(await ask('brok', { goal: 'x' }), 'Use use_mac yourself.');
+    assert.equal(await ask('nova', {}), 'Say what to do.');
+    const refused = ask('nova', { goal: 'Get the bill', why: 'I need  it.' });
+    const { said } = await answerNext(2);
+    assert.equal(
+      said,
+      'Hey, Nova would like me to do something on your Mac for it. I need it. Is that okay?',
+    );
+    assert.match(await refused, /^The user said no/);
+    api.script.push(done);
+    const allowed = ask('nova', { goal: 'Get the bill' });
+    await answerNext(1);
+    assert.equal((await allowed).split('\n')[0], 'Done.');
+    assert.match(JSON.stringify(api.asked[0]), /Nova asked for this, and the user agreed: Get the bill/);
+  },
+);
+
+test('warming up asks for one word, and not again within minutes', async () => {
+  api.script.push({ text: 'Yes' });
+  assert.equal(Mac.warm(), true);
+  assert.equal(Mac.warm(), false);
+  await until(() => api.asked.length, 'the question');
+  const { system, tools, ...rest } = api.asked[0];
+  compare('warm', rest);
+});

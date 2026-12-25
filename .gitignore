@@ -8,6 +8,7 @@ dist/
 dist.noindex/
 build/
 build-mascot/
+backend/public/web/
 
 # machine config, secrets, local data
 dev.env

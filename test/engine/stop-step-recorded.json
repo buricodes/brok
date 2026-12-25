@@ -1,0 +1,5 @@
+{
+"answer": {"ok":true,"stopped":["npm test"]},
+"heard": ["scene:forever","[The user stopped the command you were running (`npm test`). Do not start it again unless they ask. Tell them in one line where things stand and what you will do next.]"],
+"rows": [{"kind":"tool-call","name":"runCommand","summary":"sleep 600","toolCallId":"step1","status":"completed","detail":{"cmd":"sleep 600"}},{"kind":"notice","text":"You stopped `npm test`. Nova carries on with the job."},{"kind":"message","role":"assistant","content":"Hello from Nova","isStreaming":false}]
+}

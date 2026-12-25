@@ -1,0 +1,11 @@
+export { accounts } from './repository.ts';
+export { list } from './accounts.ts';
+export { connect, disconnect, lookUp, signIn, throughMail } from './connect.ts';
+export { latest, newSince } from './recent.ts';
+export { writtenTo } from './writtenTo.ts';
+export { signedOut } from './signedOut.ts';
+export { openEmail, read } from './read.ts';
+export { people, prepare } from './compose.ts';
+export { draft, keep, sendNow } from './send.ts';
+export { Unsure } from './smtp.ts';
+export { OPS, propose, setTell } from './cards.ts';

@@ -23,7 +23,14 @@ export const TEAM = {
   },
 };
 
+const isTaken = port =>
+  fetch(`http://127.0.0.1:${port}`).then(
+    () => true,
+    () => false,
+  );
+
 export async function startBrok(port, database = TEAM, settings = {}, config = {}) {
+  if (await isTaken(port)) throw new Error(`Another Brok still runs on port ${port}. Close it first.`);
   const sandbox = useSandbox({
     BROK_PORT: String(port),
     BROK_HOOK_PORT: String(port + 1),
@@ -33,7 +40,7 @@ export async function startBrok(port, database = TEAM, settings = {}, config = {
   });
   process.env.BROK_LOG = path.join(sandbox.folder, 'calls.log');
   process.env.FAKE_CLAUDE_LOG = path.join(sandbox.folder, 'claude.log');
-  sandbox.writeDatabase(database);
+  sandbox.writeDatabase(typeof database === 'function' ? database() : database);
   sandbox.writeConfig({ boxes: false, setupDone: true, agentMode: 'claude', ...config });
   const child = spawn(process.execPath, ['server.mjs'], {
     cwd: BACKEND,
@@ -41,8 +48,10 @@ export async function startBrok(port, database = TEAM, settings = {}, config = {
   });
   const problems = [];
   child.stderr.on('data', data => problems.push(String(data)));
+  const ended = new Promise(resolve => child.once('exit', resolve));
   const url = `http://127.0.0.1:${port}`;
   for (let tries = 0; tries < 100; tries++) {
+    if (child.exitCode !== null) throw new Error(`Brok did not start on port ${port}: ${problems.join('')}`);
     if (await fetch(`${url}/brok/providers`).catch(() => null)) break;
     await new Promise(resolve => setTimeout(resolve, 100));
   }
@@ -57,7 +66,6 @@ export async function startBrok(port, database = TEAM, settings = {}, config = {
         body: JSON.stringify(body),
       }),
     stop: async () => {
-      const ended = new Promise(resolve => child.once('exit', resolve));
       child.kill();
       await ended;
     },

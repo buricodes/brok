@@ -1,0 +1,111 @@
+@import '../theme.css';
+
+@layer components {
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    font:
+      15px/20px -apple-system,
+      system-ui,
+      sans-serif;
+    letter-spacing: normal;
+    user-select: auto;
+  }
+  .ask-bar {
+    position: absolute;
+    inset: 10px 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 8px 0 18px;
+    background: #0c0c0d;
+    border: 0.5px solid #ffffff21;
+    border-radius: 26px;
+    box-shadow:
+      0 14px 40px #0009,
+      0 2px 8px #0006;
+  }
+  .ask-dot {
+    width: 9px;
+    height: 9px;
+    flex: none;
+    border-radius: 50%;
+    background: #ff7fbf;
+    box-shadow: 0 0 10px #ff7fbf99;
+  }
+  .ask-about {
+    flex: none;
+    max-width: 210px;
+    padding: 5px 10px;
+    border-radius: 10px;
+    background: #2a1520;
+    color: #ffb8dc;
+    font-size: 12px;
+    line-height: 16px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ask-bar input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    background: none;
+    border: 0;
+    outline: none;
+    color: #f5f5f5;
+    font: inherit;
+    caret-color: #ff7fbf;
+  }
+  .ask-bar input::placeholder {
+    color: #f5f5f566;
+  }
+  .ask-bar kbd {
+    flex: none;
+    font:
+      500 11px/1 -apple-system,
+      system-ui,
+      sans-serif;
+    color: #f5f5f580;
+    background: #ffffff0f;
+    border-radius: 6px;
+    padding: 5px 7px;
+  }
+  .ask-bar button {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: #f5f5f5;
+    color: #0c0c0d;
+    transition:
+      transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
+      opacity 160ms;
+  }
+  .ask-bar button:active {
+    transform: scale(0.94);
+  }
+  .ask-bar button:disabled {
+    opacity: 0.25;
+    cursor: default;
+  }
+  .ask-bar button svg {
+    width: 16px;
+    height: 16px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .ask-about {
+      animation: ask-about 0.3s cubic-bezier(0.34, 1.4, 0.5, 1);
+    }
+  }
+}
+@keyframes ask-about {
+  from {
+    opacity: 0;
+    transform: translateX(-10px) scale(0.92);
+  }
+}

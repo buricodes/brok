@@ -1,0 +1,33 @@
+@layer components {
+  .cardbtn {
+    position: relative;
+    color: #ff9fcf;
+  }
+  .cardbtn i {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #ff2d96;
+    box-shadow: 0 0 0 2px #000;
+    animation: cardin 0.32s cubic-bezier(0.34, 1.4, 0.5, 1) both;
+  }
+  @media (hover: hover) {
+    .cardbtn:hover {
+      background: #2a1520;
+      color: #ffb8dc;
+    }
+  }
+  .cardicon {
+    display: block;
+    animation: cardin 0.32s cubic-bezier(0.34, 1.4, 0.5, 1) both;
+  }
+}
+@keyframes cardin {
+  from {
+    opacity: 0;
+    transform: scale(0.7) translateY(-2px);
+  }
+}

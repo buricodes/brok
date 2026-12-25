@@ -1,0 +1,10 @@
+@import '../theme.css';
+@import '../drawing/drawing.css';
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+  }
+}

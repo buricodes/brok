@@ -1,0 +1,72 @@
+import { logCheck } from './checkLog.ts';
+import { describeAction } from './describeAction.ts';
+import { modeWith, READ_ONLY, RUN_EVERYTHING } from './modes.ts';
+import { obviouslySafe } from './obviouslySafe.ts';
+import { refusalOf } from './refusals.ts';
+import { accessOf, alwaysAllowed } from './repository.ts';
+import { askFirst } from './requests/index.ts';
+import { review } from './review.ts';
+import * as Rules from './rules/index.ts';
+import type { Action, AppAction, Decision, Offer, Rule, ToolInput, Verdict } from './types.ts';
+
+const IN_READ_ONLY =
+  'Brok is in read-only mode. Ask the user to switch approvals to Auto-review or Run everything.';
+const DENIED = 'The user denied this action. Do not retry it; ask them what they would like instead.';
+const JUST_ASK: Verdict = { verdict: 'ask', reason: '' };
+
+const deny = (message: string): Decision => ({ behavior: 'deny', message });
+const forbiddenBy = (rule: Rule) =>
+  `The user has a rule against this: ${Rules.sentence(rule)}. Do not try another way. Carry on without it, or tell the user what you could not do.`;
+
+function needsNoQuestion({ app }: Action, mode: number, isSafe: boolean) {
+  if (app) return app.rule === 'always' && (app.reads || mode !== READ_ONLY);
+  return mode === RUN_EVERYTHING || isSafe;
+}
+function wasAlwaysAllowed({ tool, input, app }: Action) {
+  if (app) return false;
+  return tool === 'Bash' ? Rules.oldCovers(input.command) : alwaysAllowed().includes(tool);
+}
+function offerFor({ agentId, tool, input, app }: Action): Offer | null | undefined {
+  if (!app) return Rules.offer(agentId, tool, input);
+  if (!app.set) return undefined;
+  const does = `${app.does.charAt(0).toLowerCase()}${app.does.slice(1)}`;
+  return { what: [{ text: `${does} in ${app.name}` }], how: Rules.LEVELS, set: app.set };
+}
+const askUser = (action: Action, { reason, said }: Verdict) =>
+  askFirst(action.agentId, {
+    ...describeAction(action),
+    reason,
+    said,
+    shell: action.tool === 'Bash',
+    offer: offerFor(action),
+  });
+
+export async function decide(
+  agentId: string,
+  tool: string,
+  input: ToolInput,
+  app: AppAction | null = null,
+): Promise<Decision> {
+  logCheck('check', tool);
+  const action: Action = { agentId, tool, input, app };
+  const allow: Decision = { behavior: 'allow', updatedInput: input };
+  const access = accessOf(agentId);
+  const mode = modeWith(access);
+  const refusal = refusalOf(action);
+  if (refusal) return deny(refusal);
+
+  const isSafe = app ? !!app.reads : obviouslySafe(agentId, tool, input);
+  const hit = await Rules.check(agentId, tool, input, { app, safe: isSafe });
+  if (hit) logCheck('rule', hit.level, hit.rule.id);
+  if (hit?.level === 'never') return deny(forbiddenBy(hit.rule));
+  const mustAsk = hit?.level === 'ask';
+  if (!mustAsk && needsNoQuestion(action, mode, isSafe)) return allow;
+  if (mode === READ_ONLY) return deny(IN_READ_ONLY);
+  if (hit?.level === 'free') return allow;
+  if (!mustAsk && wasAlwaysAllowed(action)) return allow;
+
+  const verdict = access === 'ask' && !mustAsk ? JUST_ASK : await review(action);
+  logCheck('verdict', verdict.verdict);
+  if (verdict.verdict === 'allow' && !app && !mustAsk) return allow;
+  return (await askUser(action, verdict)) ? allow : deny(DENIED);
+}

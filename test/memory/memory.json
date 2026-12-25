@@ -1,0 +1,623 @@
+{
+  "remembering: nothing": "Nothing to remember.",
+  "remembering: suggested": "Suggested to the user. It becomes a memory once they keep it. Carry on, no need to wait or mention it.",
+  "remembering: suggested again": "Already suggested, waiting for the user.",
+  "remembering: asked for": "Remembered.",
+  "remembering: told": [
+    ["brok", ["memories"]],
+    ["nova", ["memories"]],
+    ["atlas", ["memories"]],
+    ["room", ["memories"]]
+  ],
+  "remembering: asked for again": "Already remembered.",
+  "remembering: waiting": [
+    {
+      "id": "mem_ID",
+      "kind": "memory",
+      "botName": "Nova",
+      "botId": "nova",
+      "summary": "Likes tea",
+      "ts": 1780272000000
+    }
+  ],
+  "remembering: known": [
+    { "id": "mem_ID", "text": "Has a cat", "agentId": "nova", "createdAt": 1780272000000 }
+  ],
+  "remembering: kept": [
+    { "id": "mem_ID", "text": "Likes tea", "agentId": "nova", "createdAt": 1780272001000 },
+    { "id": "mem_ID", "text": "Has a cat", "agentId": "nova", "createdAt": 1780272000000 }
+  ],
+  "remembering: from a Bot that is gone": [
+    {
+      "id": "mem_ID",
+      "kind": "memory",
+      "botName": "Brok",
+      "botId": "gone",
+      "summary": "Snores",
+      "ts": 1780272001000
+    }
+  ],
+  "remembering: refused": [
+    [
+      { "id": "mem_ID", "text": "Likes tea", "agentId": "nova", "createdAt": 1780272001000 },
+      { "id": "mem_ID", "text": "Has a cat", "agentId": "nova", "createdAt": 1780272000000 }
+    ],
+    ["Snores"]
+  ],
+  "remembering: suggested after a no": "The user already chose not to remember this. Do not suggest it again.",
+  "what happens now: since then": {
+    "now": 1780272001005,
+    "running": ["nova"],
+    "ver": "0:0:0:0:4",
+    "events": [{ "at": 1780272001005, "from": "nova", "to": "atlas" }],
+    "steps": [
+      {
+        "at": 1780272001005,
+        "botId": "nova",
+        "name": "runCommand",
+        "summary": "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
+        "kind": "test"
+      },
+      { "at": 1780272001005, "botId": "nova", "name": "", "summary": "", "kind": "other" }
+    ]
+  },
+  "what happens now: since now": {
+    "now": 1780272001005,
+    "running": [],
+    "ver": "0:0:0:0:4",
+    "events": [],
+    "steps": []
+  },
+  "what happens now: kept": [200, "b10", 200, "10"],
+  "a quick question: answer": "An answer",
+  "a quick question: asked": [
+    {
+      "address": "http://127.0.0.1:1/v1/chat/completions",
+      "headers": { "authorization": "Bearer made-up", "content-type": "application/json" },
+      "question": {
+        "model": "small-writer",
+        "messages": [
+          { "role": "system", "content": "Rules" },
+          { "role": "user", "content": "Question" }
+        ]
+      }
+    }
+  ],
+  "a quick question: no answer": "",
+  "a quick question: answer of Anthropic": "An answer",
+  "a quick question: asked at Anthropic": {
+    "address": "https://api.anthropic.com/v1/messages",
+    "headers": {
+      "x-api-key": "made-up",
+      "anthropic-version": "2023-06-01",
+      "content-type": "application/json"
+    },
+    "question": {
+      "model": "small-writer",
+      "max_tokens": 800,
+      "thinking": { "type": "disabled" },
+      "system": "Rules",
+      "messages": [{ "role": "user", "content": "Question" }]
+    }
+  },
+  "the map of everything: nearly empty": {
+    "nodes": [
+      {
+        "id": "brok",
+        "type": "bot",
+        "name": "Brok",
+        "purpose": "",
+        "main": true,
+        "color": "pink",
+        "shape": ""
+      },
+      {
+        "id": "nova",
+        "type": "bot",
+        "name": "Nova",
+        "purpose": "News",
+        "main": false,
+        "color": "red",
+        "shape": "egg"
+      },
+      {
+        "id": "atlas",
+        "type": "bot",
+        "name": "Atlas",
+        "purpose": "",
+        "main": false,
+        "color": "",
+        "shape": ""
+      },
+      { "id": "room", "type": "room", "name": "Launch", "detail": "A group chat" },
+      {
+        "id": "hub:you",
+        "type": "hub",
+        "name": "About you",
+        "detail": "0 things Brok remembers about you",
+        "quiet": false
+      }
+    ],
+    "links": [
+      { "source": "brok", "target": "nova", "kind": "team" },
+      { "source": "brok", "target": "atlas", "kind": "team" },
+      { "source": "room", "target": "nova", "kind": "hub" },
+      { "source": "room", "target": "brok", "kind": "hub" },
+      { "source": "room", "target": "nova", "kind": "hub" },
+      { "source": "brok", "target": "hub:you", "kind": "hub" }
+    ],
+    "main": "brok"
+  },
+  "the map of everything: without clips": {
+    "nodes": [
+      {
+        "id": "brok",
+        "type": "bot",
+        "name": "Brok",
+        "purpose": "",
+        "main": true,
+        "color": "pink",
+        "shape": ""
+      },
+      {
+        "id": "nova",
+        "type": "bot",
+        "name": "Nova",
+        "purpose": "News",
+        "main": false,
+        "color": "red",
+        "shape": "egg"
+      },
+      {
+        "id": "atlas",
+        "type": "bot",
+        "name": "Atlas",
+        "purpose": "",
+        "main": false,
+        "color": "",
+        "shape": ""
+      },
+      { "id": "room", "type": "room", "name": "Launch", "detail": "A group chat" },
+      {
+        "id": "hub:you",
+        "type": "hub",
+        "name": "About you",
+        "detail": "2 things Brok remembers about you",
+        "quiet": false
+      },
+      { "id": "m1", "type": "memory", "name": "Memory", "detail": "Likes green tea gardens", "at": 1 },
+      { "id": "m3", "type": "memory", "name": "Memory", "detail": "Old", "at": 3 },
+      {
+        "id": "hub:routines:atlas",
+        "type": "hub",
+        "name": "Atlas's routines",
+        "detail": "Atlas's scheduled work",
+        "quiet": true
+      },
+      { "id": "r1", "type": "routine", "name": "Gather media", "detail": "@morning", "at": 9 },
+      {
+        "id": "hub:routines:nova",
+        "type": "hub",
+        "name": "Nova's routines",
+        "detail": "Nova's scheduled work",
+        "quiet": true
+      },
+      { "id": "r2", "type": "routine", "name": "Tea news", "detail": "Paused. " },
+      {
+        "id": "hub:inbox",
+        "type": "hub",
+        "name": "Inbox",
+        "detail": "2 recent updates from the team",
+        "quiet": false
+      },
+      {
+        "id": "i1",
+        "type": "note",
+        "name": "Gardens open",
+        "detail": "Green gardens",
+        "at": 1,
+        "section": "heads"
+      },
+      { "id": "i2", "type": "note", "name": "Gone", "detail": "Tea", "at": 2, "section": "done" },
+      {
+        "id": "hub:email",
+        "type": "hub",
+        "name": "Email",
+        "detail": "3 connected mailboxes",
+        "quiet": false
+      },
+      { "id": "mail:0", "type": "item", "name": "Mailbox", "detail": "sam@example.com" },
+      { "id": "mail:1", "type": "item", "name": "Mailbox", "detail": "iCloud" },
+      { "id": "mail:2", "type": "item", "name": "Mailbox", "detail": "Email account" },
+      {
+        "id": "hub:tasks:nova",
+        "type": "hub",
+        "name": "Nova's tasks",
+        "detail": "Nova's tasks",
+        "quiet": true
+      },
+      { "id": "t1", "type": "item", "name": "Plant gardens", "detail": "" }
+    ],
+    "links": [
+      { "source": "brok", "target": "nova", "kind": "team" },
+      { "source": "brok", "target": "atlas", "kind": "team" },
+      { "source": "room", "target": "nova", "kind": "hub" },
+      { "source": "room", "target": "brok", "kind": "hub" },
+      { "source": "room", "target": "nova", "kind": "hub" },
+      { "source": "brok", "target": "hub:you", "kind": "hub" },
+      { "source": "hub:you", "target": "m1", "kind": "leaf" },
+      { "source": "nova", "target": "m1", "kind": "leaf" },
+      { "source": "hub:you", "target": "m3", "kind": "leaf" },
+      { "source": "atlas", "target": "hub:routines:atlas", "kind": "hub" },
+      { "source": "hub:routines:atlas", "target": "r1", "kind": "leaf" },
+      { "source": "atlas", "target": "r1", "kind": "own" },
+      { "source": "nova", "target": "hub:routines:nova", "kind": "hub" },
+      { "source": "hub:routines:nova", "target": "r2", "kind": "leaf" },
+      { "source": "nova", "target": "r2", "kind": "own" },
+      { "source": "brok", "target": "hub:inbox", "kind": "hub" },
+      { "source": "nova", "target": "i1", "kind": "leaf" },
+      { "source": "hub:inbox", "target": "i2", "kind": "leaf" },
+      { "source": "brok", "target": "hub:email", "kind": "hub" },
+      { "source": "hub:email", "target": "mail:0", "kind": "leaf" },
+      { "source": "hub:email", "target": "mail:1", "kind": "leaf" },
+      { "source": "hub:email", "target": "mail:2", "kind": "leaf" },
+      { "source": "nova", "target": "hub:tasks:nova", "kind": "hub" },
+      { "source": "hub:tasks:nova", "target": "t1", "kind": "leaf" },
+      { "source": "m1", "target": "m3", "kind": "weave" },
+      { "source": "i1", "target": "m1", "kind": "weave" },
+      { "source": "mail:0", "target": "mail:1", "kind": "weave" },
+      { "source": "mail:1", "target": "mail:2", "kind": "weave" },
+      { "source": "mail:2", "target": "mail:0", "kind": "weave" },
+      { "source": "t1", "target": "m1", "kind": "weave" }
+    ],
+    "main": "brok"
+  },
+  "the map of everything: with clips": {
+    "nodes": [
+      {
+        "id": "brok",
+        "type": "bot",
+        "name": "Brok",
+        "purpose": "",
+        "main": true,
+        "color": "pink",
+        "shape": ""
+      },
+      {
+        "id": "nova",
+        "type": "bot",
+        "name": "Nova",
+        "purpose": "News",
+        "main": false,
+        "color": "red",
+        "shape": "egg"
+      },
+      {
+        "id": "atlas",
+        "type": "bot",
+        "name": "Atlas",
+        "purpose": "",
+        "main": false,
+        "color": "",
+        "shape": ""
+      },
+      { "id": "room", "type": "room", "name": "Launch", "detail": "A group chat" },
+      {
+        "id": "hub:you",
+        "type": "hub",
+        "name": "About you",
+        "detail": "2 things Brok remembers about you",
+        "quiet": false
+      },
+      { "id": "m1", "type": "memory", "name": "Memory", "detail": "Likes green tea gardens", "at": 1 },
+      { "id": "m3", "type": "memory", "name": "Memory", "detail": "Old", "at": 3 },
+      {
+        "id": "hub:library",
+        "type": "hub",
+        "name": "Library",
+        "detail": "20 saved clips and images",
+        "quiet": false
+      },
+      { "id": "hub:t:cat", "type": "hub", "name": "Cats", "detail": "3 library items about Cats" },
+      { "id": "hub:t:ai", "type": "hub", "name": "AI", "detail": "2 library items about AI" },
+      { "id": "hub:t:iphone", "type": "hub", "name": "iPhone", "detail": "1 library items about iPhone" },
+      { "id": "hub:t:topic0", "type": "hub", "name": "Topic0", "detail": "1 library items about Topic0" },
+      { "id": "hub:t:topic1", "type": "hub", "name": "Topic1", "detail": "1 library items about Topic1" },
+      { "id": "hub:t:topic2", "type": "hub", "name": "Topic2", "detail": "1 library items about Topic2" },
+      { "id": "hub:t:topic3", "type": "hub", "name": "Topic3", "detail": "1 library items about Topic3" },
+      { "id": "hub:t:topic4", "type": "hub", "name": "Topic4", "detail": "1 library items about Topic4" },
+      { "id": "hub:t:topic5", "type": "hub", "name": "Topic5", "detail": "1 library items about Topic5" },
+      { "id": "hub:t:topic6", "type": "hub", "name": "Topic6", "detail": "1 library items about Topic6" },
+      { "id": "hub:t:topic7", "type": "hub", "name": "Topic7", "detail": "1 library items about Topic7" },
+      { "id": "hub:t:topic8", "type": "hub", "name": "Topic8", "detail": "1 library items about Topic8" },
+      {
+        "id": "lib:0",
+        "type": "item",
+        "name": "a.mp4",
+        "detail": "one · two · Cats · cat · general",
+        "kind": "video",
+        "file": "/x/a.mp4"
+      },
+      {
+        "id": "lib:1",
+        "type": "item",
+        "name": "b.png",
+        "detail": "cat  · ai",
+        "kind": "file",
+        "file": "/x/b.png"
+      },
+      {
+        "id": "lib:2",
+        "type": "item",
+        "name": "c.png",
+        "detail": "AI · iPhone",
+        "kind": "file",
+        "file": "/x/c.png"
+      },
+      {
+        "id": "lib:3",
+        "type": "item",
+        "name": "d.png",
+        "detail": "general",
+        "kind": "file",
+        "file": "/x/d.png"
+      },
+      { "id": "lib:4", "type": "item", "name": "item", "detail": "", "kind": "file" },
+      { "id": "lib:5", "type": "item", "name": "item", "detail": "", "kind": "file" },
+      {
+        "id": "lib:6",
+        "type": "item",
+        "name": "many0.png",
+        "detail": "topic0",
+        "kind": "file",
+        "file": "/x/many0.png"
+      },
+      {
+        "id": "lib:7",
+        "type": "item",
+        "name": "many1.png",
+        "detail": "topic1",
+        "kind": "file",
+        "file": "/x/many1.png"
+      },
+      {
+        "id": "lib:8",
+        "type": "item",
+        "name": "many2.png",
+        "detail": "topic2",
+        "kind": "file",
+        "file": "/x/many2.png"
+      },
+      {
+        "id": "lib:9",
+        "type": "item",
+        "name": "many3.png",
+        "detail": "topic3",
+        "kind": "file",
+        "file": "/x/many3.png"
+      },
+      {
+        "id": "lib:10",
+        "type": "item",
+        "name": "many4.png",
+        "detail": "topic4",
+        "kind": "file",
+        "file": "/x/many4.png"
+      },
+      {
+        "id": "lib:11",
+        "type": "item",
+        "name": "many5.png",
+        "detail": "topic5",
+        "kind": "file",
+        "file": "/x/many5.png"
+      },
+      {
+        "id": "lib:12",
+        "type": "item",
+        "name": "many6.png",
+        "detail": "topic6",
+        "kind": "file",
+        "file": "/x/many6.png"
+      },
+      {
+        "id": "lib:13",
+        "type": "item",
+        "name": "many7.png",
+        "detail": "topic7",
+        "kind": "file",
+        "file": "/x/many7.png"
+      },
+      {
+        "id": "lib:14",
+        "type": "item",
+        "name": "many8.png",
+        "detail": "topic8",
+        "kind": "file",
+        "file": "/x/many8.png"
+      },
+      {
+        "id": "lib:15",
+        "type": "item",
+        "name": "many9.png",
+        "detail": "topic9",
+        "kind": "file",
+        "file": "/x/many9.png"
+      },
+      {
+        "id": "lib:16",
+        "type": "item",
+        "name": "many10.png",
+        "detail": "topic10",
+        "kind": "file",
+        "file": "/x/many10.png"
+      },
+      {
+        "id": "lib:17",
+        "type": "item",
+        "name": "many11.png",
+        "detail": "topic11",
+        "kind": "file",
+        "file": "/x/many11.png"
+      },
+      {
+        "id": "lib:18",
+        "type": "item",
+        "name": "many12.png",
+        "detail": "topic12",
+        "kind": "file",
+        "file": "/x/many12.png"
+      },
+      {
+        "id": "lib:19",
+        "type": "item",
+        "name": "many13.png",
+        "detail": "topic13",
+        "kind": "file",
+        "file": "/x/many13.png"
+      },
+      {
+        "id": "hub:routines:atlas",
+        "type": "hub",
+        "name": "Atlas's routines",
+        "detail": "Atlas's scheduled work",
+        "quiet": true
+      },
+      { "id": "r1", "type": "routine", "name": "Gather media", "detail": "@morning", "at": 9 },
+      {
+        "id": "hub:routines:nova",
+        "type": "hub",
+        "name": "Nova's routines",
+        "detail": "Nova's scheduled work",
+        "quiet": true
+      },
+      { "id": "r2", "type": "routine", "name": "Tea news", "detail": "Paused. " },
+      {
+        "id": "hub:inbox",
+        "type": "hub",
+        "name": "Inbox",
+        "detail": "2 recent updates from the team",
+        "quiet": false
+      },
+      {
+        "id": "i1",
+        "type": "note",
+        "name": "Gardens open",
+        "detail": "Green gardens",
+        "at": 1,
+        "section": "heads"
+      },
+      { "id": "i2", "type": "note", "name": "Gone", "detail": "Tea", "at": 2, "section": "done" },
+      {
+        "id": "hub:email",
+        "type": "hub",
+        "name": "Email",
+        "detail": "3 connected mailboxes",
+        "quiet": false
+      },
+      { "id": "mail:0", "type": "item", "name": "Mailbox", "detail": "sam@example.com" },
+      { "id": "mail:1", "type": "item", "name": "Mailbox", "detail": "iCloud" },
+      { "id": "mail:2", "type": "item", "name": "Mailbox", "detail": "Email account" },
+      {
+        "id": "hub:tasks:nova",
+        "type": "hub",
+        "name": "Nova's tasks",
+        "detail": "Nova's tasks",
+        "quiet": true
+      },
+      { "id": "t1", "type": "item", "name": "Plant gardens", "detail": "" }
+    ],
+    "links": [
+      { "source": "brok", "target": "nova", "kind": "team" },
+      { "source": "brok", "target": "atlas", "kind": "team" },
+      { "source": "room", "target": "nova", "kind": "hub" },
+      { "source": "room", "target": "brok", "kind": "hub" },
+      { "source": "room", "target": "nova", "kind": "hub" },
+      { "source": "brok", "target": "hub:you", "kind": "hub" },
+      { "source": "hub:you", "target": "m1", "kind": "leaf" },
+      { "source": "nova", "target": "m1", "kind": "leaf" },
+      { "source": "hub:you", "target": "m3", "kind": "leaf" },
+      { "source": "atlas", "target": "hub:library", "kind": "hub" },
+      { "source": "hub:library", "target": "hub:t:cat", "kind": "hub" },
+      { "source": "hub:library", "target": "hub:t:ai", "kind": "hub" },
+      { "source": "hub:library", "target": "hub:t:iphone", "kind": "hub" },
+      { "source": "hub:library", "target": "hub:t:topic0", "kind": "hub" },
+      { "source": "hub:library", "target": "hub:t:topic1", "kind": "hub" },
+      { "source": "hub:library", "target": "hub:t:topic2", "kind": "hub" },
+      { "source": "hub:library", "target": "hub:t:topic3", "kind": "hub" },
+      { "source": "hub:library", "target": "hub:t:topic4", "kind": "hub" },
+      { "source": "hub:library", "target": "hub:t:topic5", "kind": "hub" },
+      { "source": "hub:library", "target": "hub:t:topic6", "kind": "hub" },
+      { "source": "hub:library", "target": "hub:t:topic7", "kind": "hub" },
+      { "source": "hub:library", "target": "hub:t:topic8", "kind": "hub" },
+      { "source": "hub:t:cat", "target": "lib:0", "kind": "leaf" },
+      { "source": "hub:t:cat", "target": "lib:1", "kind": "leaf" },
+      { "source": "hub:t:ai", "target": "lib:2", "kind": "leaf" },
+      { "source": "hub:library", "target": "lib:3", "kind": "leaf" },
+      { "source": "hub:library", "target": "lib:4", "kind": "leaf" },
+      { "source": "hub:library", "target": "lib:5", "kind": "leaf" },
+      { "source": "hub:t:topic0", "target": "lib:6", "kind": "leaf" },
+      { "source": "hub:t:topic1", "target": "lib:7", "kind": "leaf" },
+      { "source": "hub:t:topic2", "target": "lib:8", "kind": "leaf" },
+      { "source": "hub:t:topic3", "target": "lib:9", "kind": "leaf" },
+      { "source": "hub:t:topic4", "target": "lib:10", "kind": "leaf" },
+      { "source": "hub:t:topic5", "target": "lib:11", "kind": "leaf" },
+      { "source": "hub:t:topic6", "target": "lib:12", "kind": "leaf" },
+      { "source": "hub:t:topic7", "target": "lib:13", "kind": "leaf" },
+      { "source": "hub:t:topic8", "target": "lib:14", "kind": "leaf" },
+      { "source": "hub:library", "target": "lib:15", "kind": "leaf" },
+      { "source": "hub:library", "target": "lib:16", "kind": "leaf" },
+      { "source": "hub:library", "target": "lib:17", "kind": "leaf" },
+      { "source": "hub:library", "target": "lib:18", "kind": "leaf" },
+      { "source": "hub:library", "target": "lib:19", "kind": "leaf" },
+      { "source": "atlas", "target": "hub:routines:atlas", "kind": "hub" },
+      { "source": "hub:routines:atlas", "target": "r1", "kind": "leaf" },
+      { "source": "atlas", "target": "r1", "kind": "own" },
+      { "source": "nova", "target": "hub:routines:nova", "kind": "hub" },
+      { "source": "hub:routines:nova", "target": "r2", "kind": "leaf" },
+      { "source": "nova", "target": "r2", "kind": "own" },
+      { "source": "brok", "target": "hub:inbox", "kind": "hub" },
+      { "source": "nova", "target": "i1", "kind": "leaf" },
+      { "source": "hub:inbox", "target": "i2", "kind": "leaf" },
+      { "source": "brok", "target": "hub:email", "kind": "hub" },
+      { "source": "hub:email", "target": "mail:0", "kind": "leaf" },
+      { "source": "hub:email", "target": "mail:1", "kind": "leaf" },
+      { "source": "hub:email", "target": "mail:2", "kind": "leaf" },
+      { "source": "nova", "target": "hub:tasks:nova", "kind": "hub" },
+      { "source": "hub:tasks:nova", "target": "t1", "kind": "leaf" },
+      { "source": "m1", "target": "m3", "kind": "weave" },
+      { "source": "lib:0", "target": "lib:3", "kind": "weave" },
+      { "source": "i1", "target": "m1", "kind": "weave" },
+      { "source": "mail:0", "target": "mail:1", "kind": "weave" },
+      { "source": "mail:1", "target": "mail:2", "kind": "weave" },
+      { "source": "mail:2", "target": "mail:0", "kind": "weave" },
+      { "source": "t1", "target": "m1", "kind": "weave" }
+    ],
+    "main": "brok"
+  },
+  "the map of everything: who keeps the clips": { "id": "atlas", "name": "Atlas", "kind": 1 },
+  "the map of everything: nobody": "nobody",
+  "asking the map: answer Well: {\"answer\":\" You like tea. \",\"ids\":[0,\"1\",999,\"x\"]} ": {
+    "answer": "You like tea.",
+    "ids": ["brok", "nova"]
+  },
+  "asking the map: answer {\"answer\":\"\",\"ids\":3}": {
+    "answer": "{\"answer\":\"\",\"ids\":3}",
+    "ids": []
+  },
+  "asking the map: answer Only words": { "answer": "Only words", "ids": [] },
+  "asking the map: answer ": { "answer": "I could not work that out.", "ids": [] },
+  "asking the map: asked": {
+    "model": "small-writer",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are Brok, the user's team lead, looking at the map of everything the user's Bots know. Answer the question from the map below in one to three short spoken sentences, warm and direct, UK English, never use dashes. If the map does not cover it, say so plainly. Then pick the map entries that matter most for the answer (at most 25). Reply with JSON only: {\"answer\": \"...\", \"ids\": [numbers]}"
+      },
+      {
+        "role": "user",
+        "content": "Map entries (index|type|name|detail):\n0|bot|Brok|\n1|bot|Nova|News\n2|bot|Atlas|\n3|room|Launch|A group chat\n4|hub|About you|2 things Brok remembers about you\n5|memory|Memory|Likes green tea gardens\n6|memory|Memory|Old\n7|hub|Library|20 saved clips and images\n8|hub|Cats|3 library items about Cats\n9|hub|AI|2 library items about AI\n10|hub|iPhone|1 library items about iPhone\n11|hub|Topic0|1 library items about Topic0\n12|hub|Topic1|1 library items about Topic1\n13|hub|Topic2|1 library items about Topic2\n14|hub|Topic3|1 library items about Topic3\n15|hub|Topic4|1 library items about Topic4\n16|hub|Topic5|1 library items about Topic5\n17|hub|Topic6|1 library items about Topic6\n18|hub|Topic7|1 library items about Topic7\n19|hub|Topic8|1 library items about Topic8\n20|item|a.mp4|one · two · Cats · cat · general\n21|item|b.png|cat · ai\n22|item|c.png|AI · iPhone\n23|item|d.png|general\n24|item|item|\n25|item|item|\n26|item|many0.png|topic0\n27|item|many1.png|topic1\n28|item|many2.png|topic2\n29|item|many3.png|topic3\n30|item|many4.png|topic4\n31|item|many5.png|topic5\n32|item|many6.png|topic6\n33|item|many7.png|topic7\n34|item|many8.png|topic8\n35|item|many9.png|topic9\n36|item|many10.png|topic10\n37|item|many11.png|topic11\n38|item|many12.png|topic12\n39|item|many13.png|topic13\n40|hub|Atlas's routines|Atlas's scheduled work\n41|routine|Gather media|@morning\n42|hub|Nova's routines|Nova's scheduled work\n43|routine|Tea news|Paused. \n44|hub|Inbox|2 recent updates from the team\n45|note|Gardens open|Green gardens\n46|note|Gone|Tea\n47|hub|Email|3 connected mailboxes\n48|item|Mailbox|sam@example.com\n49|item|Mailbox|iCloud\n50|item|Mailbox|Email account\n51|hub|Nova's tasks|Nova's tasks\n52|item|Plant gardens|\n\nQuestion: What do I like?"
+      }
+    ]
+  }
+}

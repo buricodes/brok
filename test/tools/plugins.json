@@ -1,0 +1,321 @@
+{
+  "a link": {
+    "answer": { "added": ["northwind"] },
+    "stored": {
+      "northwind": { "type": "http", "url": "https://mcp.northwind.example/v1", "enabled": true, "bots": [] }
+    },
+    "shown": [
+      {
+        "name": "northwind",
+        "enabled": true,
+        "bots": [],
+        "kind": "http",
+        "target": "https://mcp.northwind.example/v1",
+        "env": {},
+        "headers": {}
+      }
+    ]
+  },
+  "a link in a sentence": {
+    "answer": { "added": ["add"] },
+    "stored": {
+      "add": {
+        "command": "please",
+        "args": ["add", "https://mcp.northwind.example"],
+        "enabled": true,
+        "bots": []
+      }
+    },
+    "shown": [
+      {
+        "name": "add",
+        "enabled": true,
+        "bots": [],
+        "kind": "command",
+        "target": "please add https://mcp.northwind.example",
+        "env": {},
+        "headers": {}
+      }
+    ]
+  },
+  "a command": {
+    "answer": { "added": ["github"] },
+    "stored": {
+      "github": {
+        "command": "npx",
+        "args": ["-y", "@modelcontextprotocol/server-github@latest"],
+        "enabled": true,
+        "bots": []
+      }
+    },
+    "shown": [
+      {
+        "name": "github",
+        "enabled": true,
+        "bots": [],
+        "kind": "command",
+        "target": "npx -y @modelcontextprotocol/server-github@latest",
+        "env": {},
+        "headers": {}
+      }
+    ]
+  },
+  "a command with a key": {
+    "answer": { "added": ["weather"] },
+    "stored": {
+      "weather": {
+        "command": "uvx",
+        "args": ["weather-mcp-server", "--units", "metric system"],
+        "env": { "API_KEY": "abc123" },
+        "enabled": true,
+        "bots": []
+      }
+    },
+    "shown": [
+      {
+        "name": "weather",
+        "enabled": true,
+        "bots": [],
+        "kind": "command",
+        "target": "uvx weather-mcp-server --units metric system",
+        "env": { "API_KEY": "•••123" },
+        "headers": {}
+      }
+    ]
+  },
+  "a docker image": {
+    "answer": { "added": ["shop"] },
+    "stored": {
+      "shop": {
+        "command": "docker",
+        "args": ["run", "-i", "--rm", "ghcr.io/northwind/shop-mcp:2"],
+        "enabled": true,
+        "bots": []
+      }
+    },
+    "shown": [
+      {
+        "name": "shop",
+        "enabled": true,
+        "bots": [],
+        "kind": "command",
+        "target": "docker run -i --rm ghcr.io/northwind/shop-mcp:2",
+        "env": {},
+        "headers": {}
+      }
+    ]
+  },
+  "a company package": {
+    "answer": { "added": ["northwind"] },
+    "stored": { "northwind": { "command": "npx", "args": ["@northwind/mcp"], "enabled": true, "bots": [] } },
+    "shown": [
+      {
+        "name": "northwind",
+        "enabled": true,
+        "bots": [],
+        "kind": "command",
+        "target": "npx @northwind/mcp",
+        "env": {},
+        "headers": {}
+      }
+    ]
+  },
+  "claude mcp add": {
+    "answer": { "added": ["tides"] },
+    "stored": {
+      "tides": {
+        "command": "node",
+        "args": ["my server.js", "--port", "1"],
+        "env": { "TOKEN": "a=b" },
+        "enabled": true,
+        "bots": []
+      }
+    },
+    "shown": [
+      {
+        "name": "tides",
+        "enabled": true,
+        "bots": [],
+        "kind": "command",
+        "target": "node my server.js --port 1",
+        "env": { "TOKEN": "•••a=b" },
+        "headers": {}
+      }
+    ]
+  },
+  "claude mcp add for a link": {
+    "answer": { "added": ["tides"] },
+    "stored": {
+      "tides": {
+        "type": "sse",
+        "url": "https://tides.example/sse",
+        "headers": { "Authorization": "Bearer x1y2z3" },
+        "enabled": true,
+        "bots": []
+      }
+    },
+    "shown": [
+      {
+        "name": "tides",
+        "enabled": true,
+        "bots": [],
+        "kind": "sse",
+        "target": "https://tides.example/sse",
+        "env": {},
+        "headers": { "Authorization": "•••2z3" }
+      }
+    ]
+  },
+  "claude mcp add with nothing": {
+    "answer": { "error": "That command has no server to run" },
+    "stored": {},
+    "shown": []
+  },
+  "claude mcp add-json": {
+    "answer": { "added": ["tides"] },
+    "stored": { "tides": { "command": "tides", "args": ["1"], "enabled": true, "bots": [] } },
+    "shown": [
+      {
+        "name": "tides",
+        "enabled": true,
+        "bots": [],
+        "kind": "command",
+        "target": "tides 1",
+        "env": {},
+        "headers": {}
+      }
+    ]
+  },
+  "one server as JSON": {
+    "answer": { "added": ["notes"] },
+    "stored": { "notes": { "command": "npx", "args": ["-y", "notes-mcp"], "enabled": true, "bots": [] } },
+    "shown": [
+      {
+        "name": "notes",
+        "enabled": true,
+        "bots": [],
+        "kind": "command",
+        "target": "npx -y notes-mcp",
+        "env": {},
+        "headers": {}
+      }
+    ]
+  },
+  "several as JSON": {
+    "answer": { "added": ["one", "brok-mcp"] },
+    "stored": {
+      "one": { "type": "http", "url": "https://one.example", "enabled": true, "bots": [] },
+      "brok-mcp": { "command": "two", "args": [], "enabled": true, "bots": [] }
+    },
+    "shown": [
+      {
+        "name": "one",
+        "enabled": true,
+        "bots": [],
+        "kind": "http",
+        "target": "https://one.example",
+        "env": {},
+        "headers": {}
+      },
+      {
+        "name": "brok-mcp",
+        "enabled": true,
+        "bots": [],
+        "kind": "command",
+        "target": "two",
+        "env": {},
+        "headers": {}
+      }
+    ]
+  },
+  "servers as JSON": {
+    "answer": { "added": ["three"] },
+    "stored": { "three": { "type": "sse", "url": "https://three.example", "enabled": true, "bots": [] } },
+    "shown": [
+      {
+        "name": "three",
+        "enabled": true,
+        "bots": [],
+        "kind": "sse",
+        "target": "https://three.example",
+        "env": {},
+        "headers": {}
+      }
+    ]
+  },
+  "a key that is missing": { "answer": { "needs": ["KEY"], "name": "four" }, "stored": {}, "shown": [] },
+  "a header that is missing": {
+    "answer": { "needs": ["Authorization"], "name": "five" },
+    "stored": {},
+    "shown": []
+  },
+  "a server without anything": {
+    "answer": { "error": "A server needs a command or a link" },
+    "stored": {},
+    "shown": []
+  },
+  "a wrong link": {
+    "answer": { "error": "The server link must start with http:// or https://" },
+    "stored": {},
+    "shown": []
+  },
+  "no words": { "answer": { "error": "Paste a server link, command or JSON" }, "stored": {}, "shown": [] },
+  "only keys": { "answer": { "error": "Could not read that command" }, "stored": {}, "shown": [] },
+  "lines that go on": {
+    "answer": { "added": ["long"] },
+    "stored": {
+      "long": { "command": "npx", "args": ["long-server", "--fast"], "enabled": true, "bots": [] }
+    },
+    "shown": [
+      {
+        "name": "long",
+        "enabled": true,
+        "bots": [],
+        "kind": "command",
+        "target": "npx long-server --fast",
+        "env": {},
+        "headers": {}
+      }
+    ]
+  },
+  "changed servers": [
+    {
+      "name": "one",
+      "enabled": true,
+      "bots": ["nova"],
+      "kind": "http",
+      "target": "https://one.example",
+      "env": {},
+      "headers": {}
+    },
+    {
+      "name": "brok-mcp",
+      "enabled": false,
+      "bots": [],
+      "kind": "command",
+      "target": "two",
+      "env": {},
+      "headers": {}
+    }
+  ],
+  "added again": [
+    {
+      "name": "one",
+      "enabled": true,
+      "bots": ["nova"],
+      "kind": "http",
+      "target": "https://one.example",
+      "env": {},
+      "headers": {}
+    },
+    {
+      "name": "brok-mcp",
+      "enabled": true,
+      "bots": [],
+      "kind": "command",
+      "target": "two",
+      "env": {},
+      "headers": {}
+    }
+  ]
+}

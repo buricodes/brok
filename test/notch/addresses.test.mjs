@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
+import { loadPart } from '../helpers/mac-app.mjs';
 
-const { createGate, isPrivate } = createRequire(import.meta.url)('../../mascot/pages/address.cjs');
+const { createGate, isPrivate } = await loadPart('main/pages/address.ts');
 const session = {
   resolveHost: async host => {
     if (host === 'unknown.example') throw new Error('not found');

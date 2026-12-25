@@ -1,0 +1,118 @@
+@layer components {
+  #dip {
+    position: absolute;
+    top: var(--top-offset, 0px);
+    left: 0;
+    right: 0;
+    height: 80px;
+    pointer-events: none;
+    visibility: hidden;
+  }
+  #dip[data-on='1'] {
+    visibility: visible;
+  }
+  #dip > svg {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 80px;
+    overflow: visible;
+    filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.16));
+  }
+  #dip .inside {
+    position: absolute;
+    inset: 0;
+  }
+  #dip .hang {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: var(--hang, 34px);
+    height: 36px;
+    overflow: hidden;
+  }
+  #dip .tint {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 300px;
+    height: 32px;
+    opacity: 0;
+    color: #2a8cff;
+    transition: color 0.22s ease-out 0.06s;
+  }
+  #dip .tint i {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(50% 100% at 50% 0, currentColor, transparent);
+    opacity: 0.42;
+  }
+  #dip .tint i::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent 4%, currentColor 50%, transparent 96%);
+  }
+  #dip .ln {
+    position: absolute;
+    top: 4.5px;
+    left: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    white-space: nowrap;
+    font-size: 11.5px;
+    line-height: 17px;
+    font-weight: 500;
+    opacity: 0;
+    visibility: hidden;
+    transform: translate(-50%, -20px);
+    transition:
+      transform 0.13s ease-out,
+      opacity 0.11s ease-out,
+      visibility 0s 0.13s;
+  }
+  #dip .ln.on {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+    pointer-events: auto;
+    cursor: default;
+    transition:
+      transform 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.09s,
+      opacity 0.24s ease-out 0.11s,
+      visibility 0s;
+  }
+  #dip .ln .what {
+    display: block;
+    max-width: 270px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #dip .ln .sf {
+    font-size: 13.5px;
+  }
+  #dip .ln .more {
+    color: #a2a2ab;
+  }
+  #dip .ln .t {
+    font-size: 10.5px;
+    color: #b9b9c1;
+    font-variant-numeric: tabular-nums;
+  }
+  body[data-peek='1'] #shell {
+    box-shadow: none !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #dip .ln,
+    #dip .ln.on,
+    #dip .tint {
+      transition: opacity 0.12s linear;
+      transform: translate(-50%, 0);
+    }
+  }
+}

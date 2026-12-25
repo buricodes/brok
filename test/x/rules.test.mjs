@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { useSandbox } from '../helpers/sandbox.mjs';
 
 useSandbox();
-const { postLength } = await import('../../backend/x/length.mjs');
-const { htmlToText, parsePostLink, postLinksIn, postedAt } = await import('../../backend/x/links.mjs');
-const { readAnswer } = await import('../../backend/x/answer.mjs');
-const { firstFreeSlot, usualViews } = await import('../../backend/x/schedule.mjs');
-const { guess, wordsToPost } = await import('../../backend/x/convert.mjs');
+const { postLength } = await import('../../backend/src/modules/x/length.ts');
+const { htmlToText, parsePostLink, postLinksIn, postedAt } =
+  await import('../../backend/src/modules/x/links.ts');
+const { readAnswer } = await import('../../backend/src/modules/x/answer.ts');
+const { firstFreeSlot, usualViews } = await import('../../backend/src/modules/x/schedule/index.ts');
+const { guess, wordsToPost } = await import('../../backend/src/modules/x/convert.ts');
 
 test('length is counted the way X counts it', () => {
   assert.equal(postLength('hello'), 5);

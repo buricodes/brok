@@ -1,0 +1,63 @@
+import { now } from '../../lib/store.ts';
+import { recordedSecs } from './audio.ts';
+import * as Live from './live/index.ts';
+import { listMeetings, saveMeetings, savedAt } from './repository.ts';
+import type { LiveMeeting, Meeting } from './types.ts';
+import { writeUp } from './writeUp.ts';
+
+const CALL_GONE_MS = 30_000;
+const QUIET_MS = 60_000;
+const STILL_ON_MS = 5 * 60_000;
+const LOST_MS = 5 * 60_000;
+const CHECK_LOST_MS = 30_000;
+
+let finishing: Promise<Meeting> | null = null;
+let ending: NodeJS.Timeout | null = null;
+
+export const isEnding = () => !!ending;
+export function keepGoing() {
+  clearTimeout(ending!);
+  ending = null;
+}
+
+async function stopAndWrite() {
+  keepGoing();
+  const meeting = await Live.stop();
+  writeUp(meeting.id);
+  return meeting;
+}
+
+export function finish() {
+  finishing ??= stopAndWrite().finally(() => {
+    finishing = null;
+  });
+  return finishing;
+}
+
+export function endWhenQuiet(live: LiveMeeting) {
+  ending = setTimeout(() => {
+    if (Live.current() !== live) return;
+    if (live.paused || now() - live.heardAt < QUIET_MS) endWhenQuiet(live);
+    else finish().catch(() => {});
+  }, CALL_GONE_MS);
+}
+
+function recoverOne(meeting: Meeting) {
+  const { id, state } = meeting;
+  if (state === 'live' && !Live.current() && now() - savedAt(id) < STILL_ON_MS) {
+    Live.resume(meeting);
+    return;
+  }
+  if (state === 'live') meeting.secs = Math.round(recordedSecs(id));
+  meeting.state = 'writing';
+  writeUp(id);
+}
+
+export function recover() {
+  for (const meeting of listMeetings())
+    if (meeting.state === 'live' || meeting.state === 'writing') recoverOne(meeting);
+  saveMeetings();
+  setInterval(() => {
+    if (Live.silentFor() > LOST_MS) finish().catch(() => {});
+  }, CHECK_LOST_MS);
+}

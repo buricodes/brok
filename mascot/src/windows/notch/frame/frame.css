@@ -1,0 +1,63 @@
+@layer components {
+  #notch {
+    position: absolute;
+    top: var(--top-offset, 0px);
+    left: 50%;
+    transform: translateX(calc(-50% + var(--shift, 0px)));
+    width: 300px;
+    height: 32px;
+    transition:
+      width 0.5s cubic-bezier(0.32, 1.15, 0.5, 1),
+      height 0.5s cubic-bezier(0.32, 1.15, 0.5, 1);
+  }
+  #notch::before,
+  #notch::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    width: 12px;
+    height: 12px;
+  }
+  #notch::before {
+    left: -12px;
+    background: radial-gradient(circle at 0 100%, transparent 11.5px, #000 12px);
+  }
+  #notch::after {
+    right: -12px;
+    background: radial-gradient(circle at 100% 100%, transparent 11.5px, #000 12px);
+  }
+  #shell {
+    position: absolute;
+    inset: 0;
+    background: #000;
+    border-radius: 0 0 var(--r, 12px) var(--r, 12px);
+    overflow: hidden;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, var(--sh, 0));
+    transition:
+      border-radius 0.45s cubic-bezier(0.23, 1, 0.32, 1),
+      box-shadow 0.4s;
+  }
+  #notch::before,
+  #notch::after {
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #notch::before {
+    transform-origin: 100% 0;
+  }
+  #notch::after {
+    transform-origin: 0 0;
+  }
+  body[data-left='1'] #notch::before,
+  body[data-right='1'] #notch::after {
+    transform: scale(0);
+  }
+  body[data-slide='1'] #notch {
+    transition:
+      width 0.34s cubic-bezier(0.32, 0.72, 0, 1),
+      height 0.34s cubic-bezier(0.32, 0.72, 0, 1),
+      transform 0.34s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  body[data-slide='1'] #content {
+    transition: width 0.34s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+}

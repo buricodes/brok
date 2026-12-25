@@ -1,0 +1,173 @@
+@layer components {
+  #drop {
+    position: absolute;
+    top: var(--top-offset, 0px);
+    left: 0;
+    right: 0;
+    height: 80px;
+    z-index: 3;
+    pointer-events: none;
+    visibility: hidden;
+    color: #f4f4f6;
+  }
+  #drop[data-on='1'] {
+    visibility: visible;
+  }
+  #drop > svg {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 80px;
+    overflow: visible;
+    filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.2));
+  }
+  #drop .inside {
+    position: absolute;
+    inset: 0;
+  }
+  #drop .hang {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 36px;
+    overflow: hidden;
+  }
+  #drop .tint {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 300px;
+    height: 32px;
+    opacity: 0;
+    transition: color 0.22s ease-out 0.06s;
+  }
+  #drop .tint i {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(50% 50% at 50% 50%, currentColor, transparent);
+    opacity: 0.34;
+  }
+  #drop .ln {
+    position: absolute;
+    top: 2px;
+    left: 0;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: 22px;
+    white-space: nowrap;
+    font-size: 12px;
+    line-height: 17px;
+    cursor: default;
+    opacity: 0;
+    visibility: hidden;
+    transform: translate(-50%, -20px);
+    transition:
+      transform 0.13s ease-out,
+      opacity 0.11s ease-out,
+      visibility 0s 0.13s;
+  }
+  #drop .ln.on {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+    pointer-events: auto;
+    transition:
+      transform 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.09s,
+      opacity 0.24s ease-out 0.11s,
+      visibility 0s;
+  }
+  #drop .t {
+    font-size: 11px;
+    color: #b9b9c1;
+    font-variant-numeric: tabular-nums;
+  }
+  #drop .more {
+    color: #a2a2ab;
+  }
+  #drop .tl b {
+    font-weight: 600;
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #drop .tl .art {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    flex: none;
+    object-fit: cover;
+    background: linear-gradient(135deg, #e0559a, #f6b36a);
+  }
+  #drop .tl .grp {
+    display: flex;
+  }
+  #drop .tl .ib {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    display: grid;
+    place-items: center;
+    color: #e6e6ea;
+    background: none;
+    transition:
+      background-color 0.15s,
+      transform 0.15s ease-out;
+  }
+  #drop .tl .ib:active {
+    transform: scale(0.94);
+  }
+  #drop .tl .sb {
+    height: 19px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 6px;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #f4f4f6;
+    background: rgba(255, 255, 255, 0.13);
+  }
+  @media (hover: hover) {
+    #drop .tl .ib:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+    #drop .tl .sb:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+  }
+  #drop .tl input {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 104px;
+    height: 20px;
+    margin: 0;
+    background: none;
+    cursor: pointer;
+  }
+  #drop .tl input::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #fff var(--v), rgba(255, 255, 255, 0.24) var(--v));
+  }
+  #drop .tl input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 12px;
+    height: 12px;
+    margin-top: -4px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #drop .ln,
+    #drop .ln.on {
+      transform: translate(-50%, 0);
+      transition:
+        opacity 0.12s linear,
+        visibility 0s;
+    }
+  }
+}

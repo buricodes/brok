@@ -1,0 +1,29 @@
+import { db, save, now } from '../../lib/store.ts';
+import * as KeyStore from '../../lib/keystore.ts';
+import type { EmailAccount, ImapAccount, MailServer, NewAccount } from './types.ts';
+
+const KEYCHAIN = 'Brok Mail';
+
+export const accounts = (): EmailAccount[] => (db.emailAccounts ??= []);
+
+function replaceAccounts(list: EmailAccount[]) {
+  db.emailAccounts = list;
+  save();
+}
+export const addAccount = (account: NewAccount) =>
+  replaceAccounts([
+    ...accounts().filter(({ address }) => address !== account.address),
+    { ...account, connectedAt: now() },
+  ]);
+export const removeAccount = (address: string) =>
+  replaceAccounts(accounts().filter(account => account.address !== address));
+
+export function rememberOutgoingServer(account: ImapAccount, server: MailServer) {
+  account.smtp = server;
+  save();
+}
+
+export const writePassword = (address: string, password: string) =>
+  KeyStore.write(KEYCHAIN, address, password);
+export const readPassword = (address: string) => KeyStore.read(KEYCHAIN, address);
+export const removePassword = (address: string) => KeyStore.remove(KEYCHAIN, address);

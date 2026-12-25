@@ -1,0 +1,316 @@
+@import '../theme.css';
+@import '../../../../frontend/src/components/contextMenu/contextMenu.css';
+@import './sendCard/sendCard.css';
+@source './**/*.tsx';
+@source '../../../../frontend/src/components/contextMenu';
+@source '../../../../frontend/src/components/Face.tsx';
+
+@layer components {
+  :root {
+    --out: cubic-bezier(0.23, 1, 0.32, 1);
+    --spring: cubic-bezier(0.34, 1.45, 0.5, 1);
+  }
+  * {
+    box-sizing: border-box;
+  }
+  html,
+  body {
+    margin: 0;
+    height: 100%;
+    background: transparent;
+    overflow: hidden;
+    font:
+      500 13px/18px -apple-system,
+      system-ui,
+      sans-serif;
+    color: #f4f4f6;
+    letter-spacing: normal;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+  .anywhere {
+    position: fixed;
+  }
+  .pill,
+  .panel {
+    position: absolute;
+    background: #0b0b0c;
+    box-shadow:
+      0 0 0 1px #ffffff1c,
+      0 14px 40px #0009,
+      0 3px 10px #0006;
+  }
+  .pill {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: 40px;
+    padding: 0 14px 0 8px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+  .pill .f {
+    position: relative;
+    width: 26px;
+    height: 26px;
+    flex: none;
+  }
+  .f svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .pill .bad {
+    color: #ffb0b0;
+  }
+  .pill button {
+    height: 28px;
+    margin-right: -8px;
+    padding: 0 11px;
+    border: 0;
+    border-radius: 14px;
+    background: #26262b;
+    color: #f4f4f6;
+    font-size: 12px;
+    font-weight: 600;
+    transition:
+      transform 0.16s var(--out),
+      background-color 0.15s ease;
+  }
+  button:active {
+    transform: scale(0.96);
+  }
+  .f svg.tick {
+    position: absolute;
+    right: -4px;
+    bottom: -3px;
+    width: 14px;
+    height: 14px;
+    padding: 1px;
+    border-radius: 50%;
+    background: #2fd27a;
+    box-shadow: 0 0 0 2px #0b0b0c;
+  }
+  .tick path {
+    stroke: #000;
+    stroke-width: 2;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+  }
+  .panel {
+    width: 300px;
+    padding: 14px;
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .panel h1 {
+    margin: 0;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 600;
+    text-wrap: balance;
+  }
+  .panel .text {
+    max-height: 220px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: 0 -4px;
+    padding: 0 4px;
+    font-size: 14px;
+    line-height: 1.5;
+    font-weight: 400;
+    color: #d6d6dc;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .acts {
+    display: flex;
+    gap: 8px;
+  }
+  .acts button {
+    height: 32px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 10px;
+    background: #26262b;
+    color: #f4f4f6;
+    font-size: 12px;
+    font-weight: 600;
+    transition:
+      transform 0.16s var(--out),
+      background-color 0.15s ease;
+  }
+  .acts .main {
+    background: #fff;
+    color: #000;
+  }
+  label {
+    font-size: 12px;
+    color: #9a9aa3;
+  }
+  input {
+    width: 100%;
+    height: 38px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 11px;
+    background: #1d1d21;
+    box-shadow: inset 0 0 0 1px #6b6b75;
+    color: #fff;
+    font: inherit;
+    font-size: 14px;
+    caret-color: #ff7fbf;
+  }
+  :focus-visible {
+    outline: 2px solid #ff7fbf;
+    outline-offset: 2px;
+  }
+  @media (hover: hover) {
+    .pill button:hover,
+    .acts button:hover {
+      background: #34343a;
+    }
+    .acts .main:hover {
+      background: #e6e6ea;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .pill {
+      animation: pill 0.36s var(--spring);
+    }
+
+    .busy .f .fb {
+      transform-box: fill-box;
+      transform-origin: 50% 100%;
+      animation: munch 0.62s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+    }
+
+    .done .f .fb {
+      transform-box: fill-box;
+      transform-origin: 50% 100%;
+      animation: cheer 0.6s var(--spring);
+    }
+
+    .tick {
+      animation: tick 0.34s 0.16s var(--spring) backwards;
+    }
+    .tick path {
+      animation: ink 0.3s 0.32s var(--out) backwards;
+    }
+    .busy .say {
+      background: linear-gradient(90deg, #a5a5ae 35%, #fff 50%, #a5a5ae 65%) 130% 0 / 250% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: shim 1.5s linear infinite;
+    }
+
+    .pill.swap {
+      animation: none;
+    }
+    .swap .say {
+      animation: say 0.26s var(--out);
+    }
+    .swap button {
+      animation: say 0.28s 0.1s var(--out) backwards;
+    }
+    .wrong .f {
+      animation: no 0.36s ease-out;
+    }
+    .panel {
+      animation: panel 0.32s var(--spring);
+    }
+    .text span {
+      animation: word 0.3s var(--out) backwards;
+    }
+    .leave {
+      opacity: 0;
+      transform: scale(0.88);
+      filter: blur(3px);
+      transition:
+        opacity 0.16s ease-out,
+        transform 0.16s var(--out),
+        filter 0.16s ease-out;
+      animation: none;
+    }
+  }
+}
+@keyframes pill {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+@keyframes munch {
+  0%,
+  100% {
+    transform: scale(1.07, 0.93) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-2.5px) scale(0.95, 1.06) rotate(3deg);
+  }
+}
+@keyframes cheer {
+  0% {
+    transform: scale(1.18, 0.8);
+  }
+  40% {
+    transform: translateY(-7px) scale(0.93, 1.09) rotate(8deg);
+  }
+  72% {
+    transform: scale(1.08, 0.92);
+  }
+}
+@keyframes tick {
+  from {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+}
+@keyframes ink {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes shim {
+  to {
+    background-position: -30% 0;
+  }
+}
+@keyframes say {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+    filter: blur(3px);
+  }
+}
+@keyframes no {
+  25% {
+    transform: translateX(-4px);
+  }
+  50% {
+    transform: translateX(4px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+}
+@keyframes panel {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+}
+@keyframes word {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+  }
+}

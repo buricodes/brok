@@ -1,0 +1,69 @@
+@layer base, theme, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@import '../../../frontend/src/app/empty-theme.css';
+
+@theme {
+  --spacing: 1px;
+  --color-white: #fff;
+  --color-black: #000;
+  --color-words: #f4f4f6;
+  --color-bright: #e9e9ee;
+  --color-pale: #c9c9d0;
+  --color-soft: #9a9aa3;
+  --color-quiet: #8d8d96;
+  --color-dim: #6e6e76;
+  --color-faint: #5c5c63;
+  --color-summary: #b4b4bc;
+  --color-pink: #ff7fbf;
+  --color-rose: #ff9fcf;
+  --color-magenta: #ff2d96;
+  --color-amber: #ffb224;
+  --color-green: #2fd27a;
+  --color-blue: #2a8cff;
+  --color-tile: #161618;
+  --color-trouble: #ffc06b;
+  --text-10: 10px;
+  --text-11: 11px;
+  --text-12: 12px;
+  --text-13: 13px;
+  --text-14: 14px;
+  --text-15: 15px;
+  --text-16: 16px;
+  --text-22: 22px;
+  --text-24: 24px;
+  --text-26: 26px;
+  --text-28: 28px;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --tracking-body: -0.01em;
+  --tracking-head: -0.015em;
+  --tracking-title: -0.02em;
+  --tracking-normal: 0;
+  --leading-tight: 1.1;
+  --leading-snug: 1.4;
+  --radius-half: 50%;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+  html,
+  body {
+    margin: 0;
+    height: 100%;
+    background: transparent;
+    overflow: hidden;
+    font-family: -apple-system, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    color: #f4f4f6;
+    letter-spacing: -0.005em;
+  }
+  button {
+    font: inherit;
+    cursor: pointer;
+  }
+}

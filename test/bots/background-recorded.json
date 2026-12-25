@@ -1,0 +1,10 @@
+{
+"nothing": [[],[],""],
+"kept": [[{"id":"bg_id","at":1,"kind":"text","text":"First line that is a good deal longer than seventy characters, so it has to be cut\nmore","title":"First line that is a good deal longer than seventy characters, so it h","missing":false},{"id":"bg_id","at":1,"kind":"link","url":"https://www.shop.example/a/b/","title":"shop.example/a/b","missing":false},{"id":"bg_id","at":1,"kind":"link","url":"https://shop.example","title":"shop.example","missing":false},{"id":"bg_id","at":1,"kind":"link","url":"https://[","title":"https://[","missing":false},{"id":"bg_id","at":1,"kind":"text","text":"see https://shop.example","title":"see https://shop.example","missing":false},{"id":"bg_id","at":1,"kind":"file","path":"/data-library/list.txt","title":"list.txt","missing":false},{"id":"bg_id","at":1,"kind":"file","path":"/nowhere/plan.pdf","title":"The plan","missing":true},{"id":"bg_id","at":1,"kind":"text","text":"7","title":"7","missing":false}],"Background the user gave you to keep in mind for all your work. Treat it as true unless they say otherwise; open links and files when they are relevant:\n- Note:\n  First line that is a good deal longer than seventy characters, so it has to be cut\n  more\n- Link: https://www.shop.example/a/b/\n- Link: https://shop.example\n- Link: https://[\n- Note:\n  see https://shop.example\n- File: /data-library/list.txt (read it when it matters)\n- File: /nowhere/plan.pdf (read it when it matters)\n- Note:\n  7"],
+"refused": [{"error":"Paste some text or a link, or add a file."},{"error":"Paste some text or a link, or add a file."},{"error":"No such Bot."}],
+"removed": 7,
+"removed: unknown": [7,[]],
+"removed: all": false,
+"budget": [8288,"bbbbbb\n- Note titled \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\" (too long to include here)",[6000,6000,6000]],
+"full": {"error":"Nova already keeps 30 things. Remove one first."}
+}

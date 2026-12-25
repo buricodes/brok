@@ -1,0 +1,28 @@
+export const SHAPES = [
+  'circle',
+  'pebble',
+  'square',
+  'teardrop',
+  'cloud',
+  'clover',
+  'heart',
+  'flower',
+  'capsule',
+  'wedge',
+  'star',
+  'sparkle',
+  'hex',
+];
+export const COLOURS = [
+  'white',
+  'brown',
+  'red',
+  'orange',
+  'yellow',
+  'green',
+  'cyan',
+  'blue',
+  'violet',
+  'magenta',
+  'gray',
+];

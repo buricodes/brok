@@ -1,11 +1,9 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { BROWSER, fakeMac, NOTES, PASSWORDS } from '../helpers/fake-mac.mjs';
+import { buildPart } from '../helpers/mac-app.mjs';
 
-const MASCOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../mascot');
-const PROGRAM = process.env.BROK_HANDS || path.join(MASCOT, 'hands/index.cjs');
+const PROGRAM = process.env.BROK_HANDS || (await buildPart('main/hands/index.ts'));
 let mac;
 let hands;
 const act = step => hands.run('act', { pid: NOTES.pid, ...step });

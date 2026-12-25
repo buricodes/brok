@@ -1,0 +1,349 @@
+@custom-variant low (@media (max-height: 640px));
+
+@theme {
+  --breakpoint-spread: 981px;
+
+  --color-raised-hover-strong: #38383b;
+  --color-ready: #4fd08f;
+  --color-your-turn: #ffbf66;
+  --color-refused: #ff9b8f;
+  --color-drawing: #d9d9db;
+  --color-item-open: #ffffff0d;
+  --color-radio: #8a8a8d;
+  --color-either: #1f1f20;
+  --color-either-chosen: #39393c;
+  --color-spinner: #ffffff2e;
+  --color-command: #0b0b0c;
+  --color-command-words: #e4e4e6;
+  --color-typed-line: #6b6b6e;
+  --color-typed: #0f0f10;
+  --color-pull: #ffffff1f;
+  --color-ask-idle: #8f8f92;
+  --color-tour-tip: #1f1f21;
+  --color-shortcut: #343437;
+  --color-example: #f5f5f50d;
+  --color-floor: #ffffff2b;
+  --color-microphone: #232325;
+  --color-spoken-chosen: #ff9fcf4d;
+  --color-pointer-green: #14c36b;
+
+  --text-welcome-button: 14px;
+  --text-welcome-button--line-height: 23px;
+  --text-welcome-big: 16px;
+  --text-welcome-big--line-height: 23px;
+  --text-welcome-tip: 13.5px;
+  --text-welcome-tip--line-height: 23px;
+  --text-welcome-command: 12.5px;
+  --text-welcome-command--line-height: 18px;
+  --text-welcome: 15px;
+  --text-welcome--line-height: 23px;
+  --text-welcome-small: 13px;
+  --text-welcome-small--line-height: 19px;
+  --text-welcome-note: 13px;
+  --text-welcome-note--line-height: 20px;
+  --text-welcome-tab: 13px;
+  --text-welcome-tab--line-height: 23px;
+  --text-welcome-state: 12.5px;
+  --text-welcome-state--line-height: 23px;
+  --text-welcome-step: 13.5px;
+  --text-welcome-step--line-height: 20px;
+  --text-welcome-code: 12.5px;
+  --text-welcome-code--line-height: 20px;
+  --text-welcome-say: 18px;
+  --text-welcome-say--line-height: 27px;
+  --text-welcome-grow: 16px;
+  --text-welcome-grow--line-height: 24px;
+  --text-welcome-later: 13.5px;
+  --text-welcome-later--line-height: 21px;
+  --text-welcome-know: 14px;
+  --text-welcome-know--line-height: 21px;
+  --text-welcome-item: 22px;
+  --text-welcome-item--line-height: 28px;
+  --text-welcome-item--letter-spacing: -0.015em;
+  --text-welcome-stop: 18px;
+  --text-welcome-stop--line-height: 24px;
+  --text-welcome-stop--letter-spacing: -0.01em;
+  --text-welcome-shortcut: 12px;
+  --text-welcome-shortcut--line-height: 22px;
+  --text-welcome-ask: clamp(19px, 2.2vw, 27px);
+  --text-welcome-ask--line-height: 1.25;
+  --text-welcome-ask--letter-spacing: -0.018em;
+  --text-welcome-team: clamp(38px, min(6.6vw, 11.5vh), 88px);
+  --text-welcome-team--line-height: 1;
+  --text-welcome-team--letter-spacing: -0.035em;
+  --text-welcome-setup: clamp(32px, 3.7vw, 48px);
+  --text-welcome-setup--line-height: 1.06;
+  --text-welcome-setup--letter-spacing: -0.028em;
+  --text-welcome-first: clamp(38px, 5.4vw, 70px);
+  --text-welcome-first--line-height: 1.06;
+  --text-welcome-first--letter-spacing: -0.028em;
+  --text-welcome-week: clamp(40px, 5.6vw, 72px);
+  --text-welcome-week--line-height: 1.04;
+  --text-welcome-week--letter-spacing: -0.035em;
+  --text-welcome-found: clamp(34px, 4.4vw, 56px);
+  --text-welcome-found--line-height: 1.06;
+  --text-welcome-found--letter-spacing: -0.028em;
+  --text-welcome-lead: 17px;
+  --text-welcome-lead--line-height: 26px;
+  --text-welcome-tell: 27px;
+  --text-welcome-tell--line-height: 42px;
+  --text-welcome-tell-small: 21px;
+  --text-welcome-tell-small--line-height: 34px;
+  --text-welcome-topic: 19px;
+  --text-welcome-topic--line-height: 23px;
+  --text-welcome-topic--letter-spacing: -0.01em;
+  --text-welcome-quote: 19px;
+  --text-welcome-quote--line-height: 32px;
+  --text-welcome-helper: 21px;
+  --text-welcome-helper--line-height: 28px;
+  --text-welcome-helper--letter-spacing: -0.015em;
+  --text-welcome-about: 14.5px;
+  --text-welcome-about--line-height: 23px;
+  --text-welcome-label: 12.5px;
+  --text-welcome-need: 13.5px;
+  --text-welcome-need--line-height: 21px;
+  --text-welcome-at-work: 22px;
+  --text-welcome-at-work--line-height: 28px;
+  --text-welcome-at-work--letter-spacing: -0.018em;
+
+  --tracking-welcome-serif: -0.01em;
+  --tracking-welcome-tell: -0.015em;
+
+  --radius-big: 18px;
+  --radius-tab: 17px;
+  --radius-tour: 20px;
+  --radius-message: 26px;
+
+  --container-welcome: 1200px;
+  --container-welcome-week: 1064px;
+  --container-welcome-says: 560px;
+  --container-welcome-asks: min(720px, 100%);
+  --container-welcome-message: min(680px, 100%);
+  --container-welcome-sub: 46ch;
+  --container-welcome-about: 48ch;
+  --container-welcome-know: 52ch;
+  --container-welcome-later: 60ch;
+  --container-welcome-lead: 62ch;
+  --container-welcome-promise: 40ch;
+  --container-welcome-what: 50ch;
+  --container-welcome-quote: 46em;
+  --container-welcome-notch: min(820px, 72%);
+  --container-welcome-bubble: min(480px, 86%);
+
+  --shadow-radio: inset 0 0 0 1.5px var(--color-radio);
+  --shadow-radio-on: inset 0 0 0 5.5px var(--color-pink-soft);
+  --shadow-message: inset 0 0 0 1px #ffffff1a;
+  --shadow-message-focus: inset 0 0 0 1.5px var(--color-pink-soft);
+  --shadow-tour: 0 0 0 1px #ffffff1f, 0 18px 44px #000a;
+  --shadow-spot: 0 0 0 3000px #000000a3;
+
+  --animate-welcome-in: welcome-in 260ms ease;
+  --animate-welcome-dash: welcome-dash 14s linear infinite;
+  --animate-welcome-spin: welcome-spin 700ms linear infinite;
+  --animate-welcome-bob: welcome-bob 620ms ease-in-out infinite alternate;
+  --animate-welcome-sound: welcome-sound 520ms ease-in-out infinite alternate;
+  --animate-welcome-pointer: welcome-pointer 3.4s var(--ease-travel) infinite;
+  --animate-welcome-mark: welcome-mark 420ms var(--ease-out) both;
+  --animate-welcome-breathe: welcome-breathe 2.8s ease-in-out infinite alternate;
+  --animate-welcome-hop: welcome-hop 820ms ease-out both;
+  --animate-welcome-work:
+    welcome-hop 820ms ease-out both, welcome-busy 700ms 820ms ease-in-out infinite alternate;
+  --animate-welcome-run: welcome-run 1.6s ease-in-out infinite alternate;
+  @keyframes welcome-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes welcome-dash {
+    to {
+      stroke-dashoffset: -40;
+    }
+  }
+  @keyframes welcome-spin {
+    to {
+      rotate: 360deg;
+    }
+  }
+  @keyframes welcome-bob {
+    to {
+      translate: 0 -4px;
+    }
+  }
+  @keyframes welcome-sound {
+    to {
+      transform: scaleY(0.35);
+    }
+  }
+  @keyframes welcome-pointer {
+    0% {
+      translate: 0 0;
+    }
+    45%,
+    60% {
+      translate: -46px -34px;
+    }
+    100% {
+      translate: 0 0;
+    }
+  }
+  @keyframes welcome-mark {
+    from {
+      text-decoration-color: transparent;
+      text-underline-offset: 15px;
+    }
+  }
+  @keyframes welcome-breathe {
+    to {
+      transform: scale(1.03, 0.955);
+    }
+  }
+  @keyframes welcome-hop {
+    0% {
+      transform: scale(1.1, 0.86);
+    }
+    40% {
+      transform: translateY(-30px) scale(0.95, 1.07);
+    }
+    66% {
+      transform: scale(1.12, 0.88);
+    }
+    84% {
+      transform: translateY(-6px);
+    }
+    100% {
+      transform: none;
+    }
+  }
+  @keyframes welcome-busy {
+    from {
+      transform: translateY(1px);
+    }
+    to {
+      transform: translateY(-5px) rotate(-2deg);
+    }
+  }
+  @keyframes welcome-run {
+    from {
+      transform: translateX(-80%);
+    }
+    to {
+      transform: translateX(-20%);
+    }
+  }
+}
+
+@utility welcome-calm {
+  @media (prefers-reduced-motion: reduce) {
+    &,
+    & *,
+    & *::before,
+    & *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+
+@utility welcome-base {
+  :where(& *) {
+    min-width: 0;
+  }
+  :where(& h1, & h2, & h3, & p, & ul, & ol) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  :where(& button) {
+    text-align: start;
+  }
+  :where(& svg) {
+    overflow: visible;
+  }
+  :where(& em) {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: var(--tracking-welcome-serif);
+  }
+  :where(& :focus-visible) {
+    border-radius: 10px;
+    outline: 2px solid var(--color-pink-soft);
+    outline-offset: 3px;
+  }
+}
+
+@utility welcome-drag {
+  -webkit-app-region: drag;
+}
+
+@utility welcome-press-motion {
+  transition:
+    scale 150ms ease-out,
+    background-color 150ms ease;
+}
+
+@utility welcome-face-motion {
+  transition:
+    transform 520ms var(--ease-springy),
+    opacity 260ms ease;
+}
+
+@utility welcome-tip-motion {
+  transition:
+    left 520ms var(--ease-travel),
+    top 520ms var(--ease-travel);
+}
+
+@utility welcome-spot-motion {
+  transition:
+    left 520ms var(--ease-travel),
+    top 520ms var(--ease-travel),
+    width 520ms var(--ease-travel),
+    height 520ms var(--ease-travel);
+}
+
+@utility welcome-ask-motion {
+  transition:
+    opacity 180ms ease,
+    transform 320ms var(--ease-out);
+}
+
+@utility welcome-stand-leaves {
+  transition:
+    transform 240ms var(--ease-out),
+    opacity 140ms ease;
+}
+
+@utility welcome-stand-arrives {
+  transition:
+    transform 720ms 90ms var(--ease-springy),
+    opacity 160ms 90ms ease;
+}
+
+@utility welcome-helper-motion {
+  transition:
+    transform 520ms var(--ease-springy),
+    opacity 220ms ease;
+}
+
+@utility welcome-drawn {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+@utility welcome-overflow-title {
+  overflow: clip;
+  overflow-clip-margin: 0.18em;
+}
+
+@utility welcome-overflow-floor {
+  overflow: clip;
+  overflow-clip-margin: 30px;
+}
+
+@utility welcome-lines-2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}

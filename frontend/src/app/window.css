@@ -1,0 +1,89 @@
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+  html,
+  body {
+    margin: 0;
+    height: 100%;
+    background: var(--color-page);
+    color: var(--color-text);
+    font:
+      15px/22px -apple-system,
+      BlinkMacSystemFont,
+      'SF Pro Text',
+      system-ui,
+      sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    padding: 0;
+  }
+  input,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+  a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--color-text-faint);
+    text-underline-offset: 2px;
+  }
+  a:hover {
+    text-decoration-color: var(--color-text);
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #ffffff1a;
+    border-radius: 10px;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  ::highlight(find) {
+    background-color: #ffb54740;
+    color: inherit;
+  }
+  ::highlight(find-now) {
+    background-color: #ffb547;
+    color: var(--color-page);
+  }
+
+  .window-grid {
+    display: grid;
+    grid-template-columns: 240px 1fr auto;
+    height: 100vh;
+  }
+  .window-drag {
+    -webkit-app-region: drag;
+  }
+  button,
+  input,
+  textarea,
+  a {
+    -webkit-app-region: no-drag;
+  }
+  .found {
+    animation: found 1.8s ease-out both;
+    border-radius: 18px;
+  }
+  @keyframes found {
+    0%,
+    45% {
+      box-shadow: 0 0 0 2px #ff9fcf;
+    }
+    100% {
+      box-shadow: 0 0 0 2px #ff9fcf00;
+    }
+  }
+}

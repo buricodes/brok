@@ -1,0 +1,93 @@
+import * as Config from '../../../config/config.ts';
+import * as Transcript from '../../../lib/transcript.ts';
+import * as Approvals from '../../approvals/index.ts';
+import * as QuickAnswer from '../quickAnswer/index.ts';
+import { running } from '../running.ts';
+import type { Job, SendOptions, WhenDone } from '../types.ts';
+import { runTurn } from './turn.ts';
+import * as WaitingTurns from './waitingTurns.ts';
+
+type Listener = WhenDone | null;
+
+const MID_JOB =
+  '[The user sent this while you were working. Read it now, act on it if it changes anything, and carry on with the job.]';
+const HELLO =
+  '[Brok system] You were just created by the user and this is the start of your chat. Introduce yourself in two or three short, warm sentences, based on your name and purpose, and ask what they would like help with. Do not use any tools.';
+
+const listeners = (onDone?: Listener) => (onDone ? [onDone] : []);
+const isFull = () => running.size >= Config.maxParallel();
+
+function markWaiting(agentId: string, rowId: string) {
+  const row = Transcript.find(agentId, rowId);
+  if (row) Transcript.update(agentId, row, { waiting: true });
+}
+
+export function sendUserMessage(
+  agentId: string,
+  text: string,
+  onDone?: Listener,
+  options: SendOptions = {},
+): Promise<void> | void {
+  const job = running.get(agentId);
+  if (options.rowId && (job || WaitingTurns.has(agentId))) markWaiting(agentId, options.rowId);
+  if (job?.steer) return steer(agentId, job, text, onDone, options);
+  if (job) {
+    job.queue.push(text);
+    job.later.push(...listeners(onDone));
+    return;
+  }
+  const waiting = WaitingTurns.chatOf(agentId);
+  if (waiting) {
+    waiting.text += '\n\n' + text;
+    waiting.done.push(...listeners(onDone));
+    return;
+  }
+  if (isFull() || WaitingTurns.has(agentId)) {
+    WaitingTurns.add({ agentId, text, done: listeners(onDone) });
+    Transcript.setLive(agentId, true);
+    return;
+  }
+  runTurn(agentId, text, listeners(onDone));
+}
+
+async function answerQuickly(agentId: string, job: Job, text: string) {
+  const content = await QuickAnswer.answer(agentId, text, job.info!()).catch(() => '');
+  if (content)
+    Transcript.append(job.tid || agentId, { kind: 'message', role: 'assistant', content, aside: true });
+  return content;
+}
+const noteAbout = (reply: string) =>
+  reply
+    ? `${MID_JOB.slice(0, -1)} While you were busy, a quick reply already went to them for you: "${reply}". Do not repeat it.]`
+    : MID_JOB;
+
+async function steer(
+  agentId: string,
+  job: Job,
+  text: string,
+  onDone: Listener | undefined,
+  { fromUser }: SendOptions,
+) {
+  const isSlow = fromUser && QuickAnswer.inLongStep(job.info?.());
+  const reply = isSlow ? await answerQuickly(agentId, job, text) : '';
+  const message = fromUser ? `${noteAbout(reply)}\n\n${text}` : text;
+  if (running.get(agentId) === job && job.steer!(message)) {
+    Approvals.setTask(agentId, `${Approvals.taskOf(agentId)}\n\nThen: ${text}`.trim());
+    job.done.push(...listeners(onDone));
+    return;
+  }
+  sendUserMessage(agentId, text, onDone);
+}
+
+export function runFresh(agentId: string, text: string, onDone?: Listener, tid?: string): void {
+  if (running.has(agentId) || isFull()) {
+    WaitingTurns.add({ agentId, text, done: listeners(onDone), fresh: true, tid });
+    Transcript.setLive(agentId, true);
+    return;
+  }
+  runTurn(agentId, text, listeners(onDone), true, tid);
+}
+
+export function kickstart(agentId: string) {
+  sendUserMessage(agentId, HELLO);
+}

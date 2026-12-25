@@ -8,16 +8,18 @@ const SITE_PORT = 9850;
 const CHROME_PORT = 9851;
 const skip = chromePath ? false : 'Chrome is not installed';
 const sandbox = useSandbox({ BROK_X_TEST: `http://127.0.0.1:${SITE_PORT}` });
-const { publish, readNumbers, signedInAs } = await import('../../backend/x/browser.mjs');
-const { parsePostLink } = await import('../../backend/x/links.mjs');
+const { publish, readNumbers, signedInAs } = await import('../../backend/src/modules/x/browser/index.ts');
+const { parsePostLink } = await import('../../backend/src/modules/x/links.ts');
 const clip = sandbox.addClip('clip.mp4');
 let site;
 let chrome;
+let tabsAtStart;
 
 before(async () => {
   if (skip) return;
   site = await startFakeX(SITE_PORT);
   chrome = await startChrome(CHROME_PORT);
+  tabsAtStart = (await chrome.pages()).length;
 });
 after(async () => {
   await chrome?.close();
@@ -94,5 +96,5 @@ test('the numbers and the account can be read', { skip }, async () => {
 });
 
 test('no tab is left open', { skip }, async () => {
-  assert.equal((await chrome.pages()).length, 1);
+  assert.equal((await chrome.pages()).length, tabsAtStart);
 });

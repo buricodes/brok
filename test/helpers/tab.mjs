@@ -36,6 +36,7 @@ export async function openTab(chromePort, { before = '', redirect } = {}) {
   };
 
   await send('Page.enable');
+  await send('Page.bringToFront');
   await send('Runtime.enable');
   if (before) await send('Page.addScriptToEvaluateOnNewDocument', { source: before });
   if (redirect) await send('Fetch.enable', { patterns: [{ urlPattern: `${redirect.from}/*` }] });

@@ -1,0 +1,89 @@
+import * as Email from '../../email/index.ts';
+import type { CardRequest, ReadRequest } from '../../email/types.ts';
+import { routineRuns } from '../wiring.ts';
+import { NO_INPUT, text } from './schema.ts';
+import type { BotTool } from '../types.ts';
+
+export const connectEmail: BotTool = {
+  name: 'connect_email',
+  description:
+    "Connect one of the user's email accounts (Gmail, Google Workspace, iCloud, Outlook, Microsoft 365, Yahoo, Proton, any other). Works out the provider, opens the right settings page, shows the user a secure box for the password (you never see it) and tests it. Personal accounts use an app password; Microsoft and company accounts that block app passwords go through Apple Mail. Before calling it for a personal account, tell the user in one or two lines what will happen and why: their provider will make a separate app password just for Brok, so their real password stays private and they can revoke it any time. If it returns steps, relay them to the user briefly and call it again when they are done. Use when the user wants Brok to see their email.",
+  inputSchema: {
+    type: 'object',
+    required: ['address'],
+    properties: {
+      address: text('The email address'),
+      via: {
+        type: 'string',
+        enum: ['direct', 'apple_mail'],
+        description: 'Force a route. Use apple_mail when a work account blocks app passwords.',
+      },
+    },
+  },
+  run: (agentId: string, wish: { address?: string; via?: string }) => Email.connect(agentId, wish),
+};
+
+export const emailAccounts: BotTool = {
+  name: 'email_accounts',
+  description: 'List the connected email accounts.',
+  inputSchema: NO_INPUT,
+  run: () => Email.list(),
+};
+
+export const disconnectEmail: BotTool = {
+  name: 'disconnect_email',
+  description: 'Disconnect an email account and delete its saved password. Only when the user asks.',
+  inputSchema: { type: 'object', required: ['address'], properties: { address: text('The email address') } },
+  run: (agentId: string, account: { address?: string }) => Email.disconnect(account),
+};
+
+export const readEmail: BotTool = {
+  name: 'read_email',
+  description:
+    "Read recent emails in the user's connected inboxes (all accounts, or one). Returns sender, subject, time, unread state, a short preview and an id per email. Use for inbox digests, sorting what needs a reply, or when the user asks about their email. Read only: nothing is marked as read.",
+  inputSchema: {
+    type: 'object',
+    properties: {
+      account: text('Optional: one address'),
+      hours: { type: 'number', description: 'How far back, in hours (default 24)' },
+      unread_only: { type: 'boolean' },
+      limit: { type: 'number', description: 'Per account (default 40)' },
+    },
+  },
+  run: (agentId: string, request: ReadRequest) => Email.read(request),
+};
+
+export const openEmail: BotTool = {
+  name: 'open_email',
+  description: 'Read one email in full (headers, text, attachment names) by its id from read_email.',
+  inputSchema: { type: 'object', required: ['id'], properties: { id: text('Email id from read_email') } },
+  run: (agentId: string, email: { id?: string }) => Email.openEmail(email),
+};
+
+export const draftEmail: BotTool = {
+  name: 'draft_email',
+  description:
+    'Write an email for the user. It appears in this chat as a card they can edit, then send with one click or keep in their Drafts. Nothing goes out until they press Send. During a routine it goes straight to their Drafts folder instead. To reply, pass reply_to with the email id and it threads correctly. To change the email that is still open in the chat, set change to true and pass only what changes.',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      change: {
+        type: 'boolean',
+        description: 'Change the email still open in this chat instead of writing a new one',
+      },
+      files: {
+        type: 'array',
+        items: { type: 'string' },
+        description: 'Optional: full paths of files to attach',
+      },
+      reply_to: text('Optional: id of the email being answered'),
+      account: text('Address to write from (needed for a new email when several are connected)'),
+      to: text('Recipient(s); defaults to the sender when replying'),
+      cc: text('Optional'),
+      subject: text('Optional when replying'),
+      body: text('Plain text body'),
+    },
+  },
+  run: (agentId: string, email: CardRequest) =>
+    routineRuns.has(agentId) ? Email.draft(email) : Email.propose(agentId, email),
+};

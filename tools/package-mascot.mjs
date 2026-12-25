@@ -1,31 +1,35 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildMacApp } from './mac-app/build.mjs';
+import { checkTypeScriptRuns } from './runs-typescript.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+await buildMacApp();
 const stage = path.join(root, 'build-mascot');
 fs.rmSync(stage, { recursive: true, force: true });
 fs.mkdirSync(stage, { recursive: true });
 
-const isAppFile = name => /\.(cjs|js|html|css)$/.test(name);
-const BUILT_ON_THIS_MAC = ['brok.png', 'ptt-tap', 'flow-insert', 'keytap.node', 'brokkit.node'];
-const FOLDERS = ['notch', 'pages', 'hands', 'send'];
+const BUILT_ON_THIS_MAC = ['ptt-tap', 'flow-insert', 'keytap.node', 'brokkit.node'];
 const source = path.join(root, 'mascot');
-for (const name of [...fs.readdirSync(source).filter(isAppFile), ...BUILT_ON_THIS_MAC, ...FOLDERS])
+for (const name of [...BUILT_ON_THIS_MAC, 'dist'])
   fs.cpSync(path.join(source, name), path.join(stage, name), { recursive: true });
+fs.copyFileSync(path.join(root, 'desktop/icon.png'), path.join(stage, 'tray.png'));
 fs.chmodSync(path.join(stage, 'ptt-tap'), 0o755);
 fs.chmodSync(path.join(stage, 'flow-insert'), 0o755);
 fs.writeFileSync(
   path.join(stage, 'package.json'),
-  JSON.stringify({ name: 'brok-mascot', version: '1.0.0', productName: 'Brok', main: 'main.cjs' }, null, 2),
+  JSON.stringify(
+    { name: 'brok-mascot', version: '1.0.0', productName: 'Brok', main: 'dist/main.cjs' },
+    null,
+    2,
+  ),
 );
 
 const be = (await import('./stage-backend.mjs')).stageBackend(root);
 
-const pk = ['node_modules', 'shell/node_modules']
-  .map(d => path.join(root, d, '@electron/packager/dist/index.js'))
-  .find(f => fs.existsSync(f));
-if (!pk) throw new Error('Run npm install in the Brok folder first');
+const pk = path.join(root, 'node_modules/@electron/packager/dist/index.js');
+if (!fs.existsSync(pk)) throw new Error('Run npm install in the Brok folder first');
 const { packager } = await import(pk);
 const out = path.join(root, 'dist.noindex');
 fs.rmSync(path.join(out, 'Brok-darwin-arm64'), { recursive: true, force: true });
@@ -79,6 +83,7 @@ const final = path.join(out, 'Brok.app');
 fs.rmSync(final, { recursive: true, force: true });
 fs.renameSync(path.join(appPath, 'Brok.app'), final);
 fs.rmSync(appPath, { recursive: true, force: true });
+checkTypeScriptRuns(path.join(final, 'Contents/MacOS/Brok'), path.join(final, 'Contents/Resources/backend'));
 const { execSync } = await import('node:child_process');
 const kc = path.join(root, 'build/brok-signing.keychain-db');
 const IDENT = 'Brok Local Signing';

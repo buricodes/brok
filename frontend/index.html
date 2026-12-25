@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Brok</title>
+    <style>
+      #missing {
+        margin: 40vh auto;
+        max-width: 420px;
+        text-align: center;
+        visibility: hidden;
+        animation: show 0s 3s forwards;
+      }
+      @keyframes show {
+        to {
+          visibility: visible;
+        }
+      }
+      html {
+        background: #121212;
+        color: #f5f5f5;
+        font: 15px/22px system-ui;
+      }
+    </style>
+    <script type="module" src="/src/app/main.tsx"></script>
+  </head>
+  <body>
+    <div id="root">
+      <p id="missing" role="alert">
+        Brok could not open its window because a part of the app is missing. Your Bots are safe. Please install
+        Brok again.
+      </p>
+    </div>
+  </body>
+</html>

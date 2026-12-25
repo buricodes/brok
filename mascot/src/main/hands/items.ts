@@ -1,0 +1,66 @@
+import type { Outcome } from '../native/types.ts';
+import { realClick } from './click.ts';
+import { CHANGED } from './limits.ts';
+import type { Focus, Press } from './schema.ts';
+import type { Result, Tools } from './types.ts';
+
+const PRESSES_WELL: ReadonlySet<string | undefined> = new Set([
+  'Button',
+  'Link',
+  'CheckBox',
+  'RadioButton',
+  'MenuItem',
+  'PopUpButton',
+  'MenuButton',
+  'DisclosureTriangle',
+  'Tab',
+  'Switch',
+  'Group',
+  'Image',
+]);
+const TEXT_ROLES = new Set(['TextField', 'TextArea', 'SearchField', 'ComboBox']);
+
+async function pressBehind({ ask, job }: Tools, n: number): Promise<Outcome | null> {
+  const stopped = job.stopCheck();
+  if (stopped) return stopped;
+  const pressed = await ask('press', { n });
+  return pressed.ok ? pressed : null;
+}
+
+export async function pressItem(tools: Tools, press: Press): Result {
+  const { ask, job } = tools;
+  const { n, role, count, right, label, agreed, place } = press;
+  const at = await ask('where', { n });
+  if (at.error) return { ...at };
+  await job.point(at.x, at.y, label);
+  const now = await ask('where', { n });
+  if (now.error) return { ...now };
+  if (now.label !== label) return { error: CHANGED };
+  if (place === 'menu bar') return job.inFront(async () => job.check() || ask('barClick', { n }));
+  if (PRESSES_WELL.has(role) && count === 1 && !right) {
+    const pressed = await pressBehind(tools, n);
+    if (pressed) return pressed;
+  }
+  if (place) return { error: `“${label}” in the ${place} could not be pressed.` };
+  const { x, y } = now;
+  return job.inFront(() => realClick(tools, { x, y, count, right, agreed: [label, ...agreed] }));
+}
+
+export async function focusItem(tools: Tools, { n, label, agreed }: Focus): Result {
+  const { ask, job } = tools;
+  const at = await ask('where', { n });
+  if (at.error) return { ...at };
+  if (at.label !== label) return { error: CHANGED };
+  if (at.secure) return { error: 'secure' };
+  await job.point(at.x, at.y, label);
+  const problem = await job.besideUser();
+  if (problem) return problem;
+  const focused = await ask('focusField', { n });
+  if (focused.ok || focused.error) return focused;
+  if (TEXT_ROLES.has(at.role)) {
+    job.softFocus = n;
+    return { ok: true };
+  }
+  const { x, y } = at;
+  return job.inFront(() => realClick(tools, { x, y, count: 1, right: false, agreed: [label, ...agreed] }));
+}

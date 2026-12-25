@@ -23,21 +23,23 @@ sandbox.writeDatabase({
   settings: { mainAgentId: 'brok' },
   transcripts: { brok: [chatRow('row1', { kind: 'send-message', message: cutOff })], forge: [] },
 });
-const { db } = await import('../../backend/store.mjs');
-const { TOOLS, OPS, promptNote } = await import('../../backend/film/index.mjs');
-const { stop } = await import('../../backend/film/shoot.mjs');
-const { readPlan } = await import('../../backend/film/plan.mjs');
-const { readAddress, serveFolder, openPlace } = await import('../../backend/film/place.mjs');
-const { Camera, shotList } = await import('../../backend/film/camera.mjs');
+const { db } = await import('../../backend/src/lib/store.ts');
+const { TOOLS, OPS, promptNote } = await import('../../backend/src/modules/film/index.ts');
+const { stop } = await import('../../backend/src/modules/film/shoot.ts');
+const { readPlan } = await import('../../backend/src/modules/film/plan.ts');
+const { readAddress, serveFolder, openPlace } = await import('../../backend/src/modules/film/place.ts');
+const { Camera, shotList } = await import('../../backend/src/modules/film/camera.ts');
 const [{ run: film }] = TOOLS;
 const title = 'Order bread';
 const good = writeOrderPage(path.join(sandbox.folder, 'bots/forge/shop'));
 const bad = writeOrderPage(path.join(sandbox.folder, 'bots/forge/broken'), { broken: true });
 const cards = () => db.transcripts.forge.map(row => row.body.message?.film).filter(Boolean);
 let chrome;
+let tabsAtStart;
 
 before(async () => {
   if (!skip) chrome = await startChrome(CHROME_PORT);
+  tabsAtStart = (await chrome.pages()).length;
 });
 after(() => chrome?.close());
 
@@ -110,7 +112,7 @@ test('a page that works becomes a film', { skip }, async () => {
   const [width, height, seconds] = size.trim().split(/[\n,]/).map(Number);
   assert.deepEqual([width, height], [1280, 800]);
   assert.ok(Math.abs(seconds - card.seconds) < 0.5, `${seconds} and ${card.seconds}`);
-  assert.equal((await chrome.pages()).length, 1);
+  assert.equal((await chrome.pages()).length, tabsAtStart);
 });
 
 test('a page that fails gives a reason, then the same card gets the film', { skip }, async () => {

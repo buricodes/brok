@@ -3,7 +3,12 @@ design
 vendor
 dist.noindex
 backend/compat
-backend/mermaid.js
+backend/public/mermaid.js
+backend/public/web
+backend/shared
+desktop/dist
+mascot/dist
 *.html
 *.md
 package-lock.json
+test/**/*-recorded.json

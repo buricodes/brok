@@ -1,0 +1,106 @@
+import { number, text } from '../schema.ts';
+import { MARKS } from './draw.ts';
+
+export const DRIVER_TOOLS = [
+  {
+    name: 'act',
+    description: 'Do one or more steps in order on the Mac, then get the new screen.',
+    inputSchema: {
+      type: 'object',
+      required: ['doing', 'steps'],
+      properties: {
+        doing: text(
+          'What you are doing now in two to five plain words, shown to the user, for example: Opening the ticket',
+        ),
+        steps: {
+          type: 'array',
+          minItems: 1,
+          items: {
+            type: 'object',
+            required: ['kind'],
+            properties: {
+              kind: {
+                type: 'string',
+                enum: [
+                  'open',
+                  'press',
+                  'focus',
+                  'type',
+                  'fill',
+                  'key',
+                  'menu',
+                  'scroll',
+                  'click',
+                  'drag',
+                  'read',
+                  'look',
+                  'capture',
+                  'point',
+                  'draw',
+                  'show',
+                  'say',
+                  'wait',
+                ],
+                description:
+                  'open: an app name or web address (target). fill: fill in several fields of a form in one step (fields: each with n and text; it never presses submit). press: a numbered control (n, count 2 to double click, right for a right click). focus: put the cursor in field n. type: text into the focused field (text, replace true to clear it first). key: keys such as return, escape, cmd+l, cmd+shift+t. menu: a menu bar item (path). scroll: down or up (dy pixels, about 600 is a screen; negative is up; n to scroll inside that item). click: a spot in the last picture (x, y, label saying what is there). drag: x, y to toX, toY in the last picture. read: all text of the window. look: get a picture of the screen. capture: save a picture of the screen for the user or another Bot. point: show the user where n is, with a short label. draw: mark something on the screen for the user (mark, n or text, label for a short note by it); marks fade after 30 seconds. show: teach mode, ring control n with label saying what to do, then wait for the user to click it themselves. say: one short line spoken out loud (text). wait: ms.',
+              },
+              n: number('Number from the latest list'),
+              say: text('For draw: one short line spoken out loud as the mark appears'),
+              target: text('For open'),
+              text: text('For type, or for draw: some visible text to mark instead of n'),
+              replace: { type: 'boolean' },
+              rich: {
+                type: 'boolean',
+                description:
+                  'For type: text is Markdown and goes in as formatted text (headings, bold, lists, links), for editors like Google Docs, Notion, Pages or Mail',
+              },
+              fields: {
+                type: 'array',
+                description: 'For fill',
+                items: {
+                  type: 'object',
+                  required: ['n', 'text'],
+                  properties: {
+                    n: number('Field number from the latest list'),
+                    text: text('What goes in it'),
+                  },
+                },
+              },
+              keys: text('For key'),
+              path: {
+                type: 'array',
+                items: { type: 'string' },
+                description: 'For menu, for example ["File", "Export"]',
+              },
+              dy: number('For scroll'),
+              x: number(''),
+              y: number(''),
+              toX: number(''),
+              toY: number(''),
+              count: number(''),
+              right: { type: 'boolean' },
+              label: text('For click, point, capture, and the note for draw and show (a few words)'),
+              mark: { type: 'string', enum: MARKS, description: 'For draw' },
+              color: {
+                type: 'string',
+                enum: ['pink', 'yellow', 'green', 'blue', 'red', 'orange', 'purple'],
+                description:
+                  'For draw: ink colour, only when the user asked for one or colours tell things apart (pink by default)',
+              },
+              ms: number('For wait'),
+            },
+          },
+        },
+      },
+    },
+  },
+  {
+    name: 'finish',
+    description: 'End the job and report back.',
+    inputSchema: {
+      type: 'object',
+      required: ['done', 'report'],
+      properties: { done: { type: 'boolean' }, report: text('What was done and everything that was found') },
+    },
+  },
+];

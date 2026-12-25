@@ -1,5 +1,6 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startBrok, TEAM } from '../helpers/brok.mjs';
@@ -106,6 +107,34 @@ test('suggestions need proof, can be refused and can be switched off', async () 
   assert.deepEqual((await call('helpers-lately')).list, []);
   await call('helpers-ideas', { on: false });
   assert.equal((await call('helpers-lately')).off, true);
+});
+
+test('drafts and ideas are stored as they were shown', async () => {
+  await new Promise(resolve => setTimeout(resolve, 150));
+  const { helperDrafts, helperIdeas, settings } = JSON.parse(
+    fs.readFileSync(path.join(process.env.BROK_DATA, 'brok-db.json'), 'utf8'),
+  );
+  assert.deepEqual(Object.keys(helperDrafts[0]), [
+    'id',
+    'made',
+    'name',
+    'purpose',
+    'what',
+    'first',
+    'shape',
+    'color',
+    'apps',
+    'instructions',
+    'routines',
+    'because',
+  ]);
+  assert.match(helperDrafts[0].id, /^made_[0-9a-f]{10}$/);
+  assert.ok(helperIdeas.at > 0);
+  assert.deepEqual(
+    [helperIdeas.no, helperIdeas.list],
+    [['prep'], [{ id: 'prep', title: 'You ask about meetings a lot', text: 'Prep would have it ready.' }]],
+  );
+  assert.equal(settings.noHelperIdeas, true);
 });
 
 test('nothing went wrong in the backend', () => assert.deepEqual(brok.problems, []));
