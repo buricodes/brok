@@ -10,7 +10,7 @@ const { claudeArguments } = await import('../../backend/src/modules/engine/claud
 
 const agent = db.agents.nova;
 const brain = { lane: 'plan', model: 'opus' };
-const given = claudeArguments({ agent, brain, computer: null, fresh: false });
+const given = claudeArguments({ agent, brain, hasComputer: false, fresh: false });
 
 test('a Bot is never offered the tools that run code outside the page', () => {
   const start = given.indexOf('--disallowedTools') + 1;

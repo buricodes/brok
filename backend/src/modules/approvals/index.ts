@@ -12,7 +12,7 @@ export * as Rules from './rules/index.ts';
 export * as Secrets from './secrets.ts';
 export * as Tricks from './tricks/index.ts';
 export { Reminders };
-export { decide } from './decide.ts';
+export { decide, decideAndWake } from './decide.ts';
 export { modeOf, readOnly, runsEverything } from './modes.ts';
 export { reviewSettings as rules } from './repository.ts';
 export { answered, askFirst, dropRule, expireFor, keepRule, resolve } from './requests/index.ts';

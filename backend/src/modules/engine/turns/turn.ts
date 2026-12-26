@@ -17,7 +17,7 @@ import { withRoutineNotes } from '../carryOver.ts';
 import { startClaude } from '../claude/start.ts';
 import * as Handover from '../handover.ts';
 import { running } from '../running.ts';
-import type { ApiTurn, ClaudeTurn, Computer, Engine, Job, WhenDone } from '../types.ts';
+import type { ApiTurn, ClaudeTurn, Engine, Job, WhenDone } from '../types.ts';
 import { clearWaiting } from '../waiting.ts';
 import { runApiTurn } from './apiTurn.ts';
 import { startHandover } from './handingOver.ts';
@@ -31,7 +31,7 @@ interface Asked {
   tid: string | null;
 }
 interface Ready {
-  computer: Computer | null;
+  hasComputer: boolean;
   onScreen: string;
   brain: Resolved | { error: string };
 }
@@ -76,14 +76,14 @@ function refused(agentId: string, text: string, tid: string | null) {
 }
 
 async function getReady({ agent, text, fresh }: Asked): Promise<Ready> {
-  const needsComputer = !isLead(agent.id) && !text.startsWith(REFLECTION);
+  const mayUseComputer = !isLead(agent.id) && !text.startsWith(REFLECTION);
   const wasSpoken = !fresh && isLead(agent.id) && BY_VOICE.test(text);
-  const [computer, onScreen, brain] = await Promise.all([
-    needsComputer ? BotComputer.ensure(agent.id).catch(() => null) : null,
+  const [hasComputer, onScreen, brain] = await Promise.all([
+    mayUseComputer ? BotComputer.couldStart().catch(() => false) : false,
     wasSpoken ? Focus.voiceNote().catch(() => '') : '',
     Models.resolve(agent.id, { routine: fresh }).catch((error: Error) => ({ error: error.message })),
   ]);
-  return { computer, onScreen, brain };
+  return { hasComputer, onScreen, brain };
 }
 
 const stateOf = ({ done, fresh, tid }: Asked, hold: Job): Job =>
@@ -96,7 +96,7 @@ function withNotes({ agent, text, fresh }: Asked, onScreen: string) {
   return (card || '') + (onScreen || '') + text;
 }
 
-function start(asked: Asked, hold: Job, { computer, onScreen, brain }: Ready) {
+function start(asked: Asked, hold: Job, { hasComputer, onScreen, brain }: Ready) {
   const { agent, fresh, tid } = asked;
   running.delete(agent.id);
   const text = withNotes(asked, onScreen);
@@ -111,7 +111,7 @@ function start(asked: Asked, hold: Job, { computer, onScreen, brain }: Ready) {
   if (brain.standIn) sayStandIn(agent.id, tid, brain);
   const whole = () =>
     Models.catchUp(agent, brain.lane, Handover.withRecent(agent, withRoutineNotes(agent, state.asked!)));
-  const turn = { agent, text: fresh ? text : whole(), state, computer, fresh, brain };
+  const turn = { agent, text: fresh ? text : whole(), state, hasComputer, fresh, brain };
   if (brain.kind === 'api') return runApiTurn(turn as ApiTurn, ENGINE);
   startClaude(turn as ClaudeTurn, ENGINE);
 }

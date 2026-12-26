@@ -62,7 +62,7 @@ export function startHandover(agentId: string, engine: Engine) {
   };
   const begin = (brain: Resolved) => {
     if (brain.lane === 'claude') {
-      const turn = { agent, text: Handover.PROMPT, state, computer: null, fresh: false, brain };
+      const turn = { agent, text: Handover.PROMPT, state, hasComputer: false, fresh: false, brain };
       return startClaude(turn as ClaudeTurn, engine);
     }
     delete db.transcripts[tid];

@@ -23,7 +23,7 @@ export const approve: BotTool = {
     properties: { tool_name: text(''), input: { type: 'object' }, tool_use_id: text('') },
   },
   run: async (agentId: string, { tool_name, input }: PermissionCheck) =>
-    JSON.stringify(await Approvals.decide(agentId, tool_name, input || {})),
+    JSON.stringify(await Approvals.decideAndWake(agentId, tool_name, input || {})),
 };
 
 export const askUser: BotTool = {

@@ -1,3 +1,4 @@
+import * as BotComputer from '../computers/index.ts';
 import { logCheck } from './checkLog.ts';
 import { describeAction } from './describeAction.ts';
 import { modeWith, READ_ONLY, RUN_EVERYTHING } from './modes.ts';
@@ -41,7 +42,7 @@ const askUser = (action: Action, { reason, said }: Verdict) =>
     offer: offerFor(action),
   });
 
-export async function decide(
+async function decideOne(
   agentId: string,
   tool: string,
   input: ToolInput,
@@ -69,4 +70,28 @@ export async function decide(
   logCheck('verdict', verdict.verdict);
   if (verdict.verdict === 'allow' && !app && !mustAsk) return allow;
   return (await askUser(action, verdict)) ? allow : deny(DENIED);
+}
+
+const STEPS = 'mcp__browser__browser_steps';
+
+export async function decide(
+  agentId: string,
+  tool: string,
+  input: ToolInput,
+  app: AppAction | null = null,
+): Promise<Decision> {
+  if (tool !== STEPS || !Array.isArray(input.steps)) return decideOne(agentId, tool, input, app);
+  for (const step of input.steps as { tool?: unknown; arguments?: ToolInput }[]) {
+    const name = String(step?.tool ?? '').replace(/^mcp__browser__/, '');
+    const decision = await decideOne(agentId, `mcp__browser__${name}`, step?.arguments ?? {});
+    if (decision.behavior === 'deny') return decision;
+  }
+  return { behavior: 'allow', updatedInput: input };
+}
+
+export async function decideAndWake(agentId: string, tool: string, input: ToolInput) {
+  const decision = await decide(agentId, tool, input);
+  if (decision.behavior === 'allow' && tool === 'Bash')
+    await BotComputer.wakeFor(agentId, input.command).catch(() => {});
+  return decision;
 }

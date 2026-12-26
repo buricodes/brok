@@ -3,9 +3,6 @@ import type { ApiRun, ClaudeRun, Resolved } from '../models/types.ts';
 
 export type WhenDone = (worked: boolean, said?: string) => void;
 
-export interface Computer {
-  cdp?: number | null;
-}
 export interface PendingStep {
   name?: string;
   summary?: string;
@@ -50,7 +47,7 @@ export interface Turn<Brain extends Resolved = Resolved> {
   agent: Agent;
   text: string;
   state: Job;
-  computer: Computer | null;
+  hasComputer: boolean;
   fresh: boolean;
   brain: Brain;
 }

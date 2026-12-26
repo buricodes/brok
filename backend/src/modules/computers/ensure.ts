@@ -97,6 +97,11 @@ export async function ensure(agentId: string, isRenewing = false) {
   return ok ? waitForBrowser(name) : null;
 }
 
+export async function wakeFor(agentId: string, command: unknown) {
+  const isForIt = String(command ?? '').includes(boxName(agentId));
+  if (isForIt && !(await isRunning(boxName(agentId)))) await ensure(agentId);
+}
+
 export async function restart(agentId: string) {
   await putToSleep(boxName(agentId));
   return ensure(agentId);

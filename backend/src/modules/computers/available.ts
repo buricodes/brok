@@ -55,6 +55,12 @@ export async function available() {
   return ok;
 }
 
+export async function couldStart() {
+  if (isSwitchedOff() || !installed()) return false;
+  if (await isDockerUp(3000)) return available();
+  return Platform.MAC && Date.now() - gaveUpAt >= TRY_AGAIN_MS;
+}
+
 available.reset = () => {
   forgetAvailable();
   gaveUpAt = 0;

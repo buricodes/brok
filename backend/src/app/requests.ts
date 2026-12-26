@@ -4,6 +4,7 @@ import * as Guard from '../lib/guard.ts';
 import { log, serveRpc } from '../lib/rpc.ts';
 import * as Transcript from '../lib/transcript.ts';
 import * as MacControl from '../modules/mac/index.ts';
+import * as Browser from '../modules/browser/index.ts';
 import * as Tools from '../modules/tools/index.ts';
 import * as Routes from './routes.ts';
 
@@ -68,6 +69,8 @@ async function answer(req: IncomingMessage, res: ServerResponse, body: Buffer) {
     return takeUpload(res, path.slice('/upload/'.length), body);
   if (path.startsWith('/files/')) return sendServedFile(req, res, path.split('/')[2]);
   if (path.startsWith('/brok/')) return Routes.serve(req, res, path, body);
+  if (path.startsWith('/mcp/') && Browser.isBrowserPath(path))
+    return Browser.handleBrowser(req, res, body, path.slice('/mcp/'.length));
   if (path.startsWith('/mcp/')) return Tools.handleMcp(req, res, body, path.slice('/mcp/'.length));
   log(new Date().toISOString(), 'HTTP', req.method, path);
   res.writeHead(200, { 'content-type': 'text/html' });

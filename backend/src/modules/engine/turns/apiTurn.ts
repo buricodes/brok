@@ -35,9 +35,9 @@ function trimHistory(history: Message[]) {
     history.splice(0, cut);
   }
 }
-function promptFor({ agent, brain, computer, fresh }: ApiTurn) {
+function promptFor({ agent, brain, hasComputer, fresh }: ApiTurn) {
   const prompt = systemPrompt(agent, fresh, brain).replace('mcp__brok__*', 'brok_*');
-  if (!computer?.cdp) return prompt;
+  if (!hasComputer) return prompt;
   return `${prompt}\n\nYou have your own Linux computer the user can watch; run commands in it with Bash: ${BotComputer.shellPrefix(agent.id)} '<command>'`;
 }
 function counter() {
@@ -74,7 +74,7 @@ function hooksOf({ turn, transcript, words }: Run) {
   const agentId = turn.agent.id;
   return {
     callBrok: (name: string, input: StepInput) => Mcp.callTool(agentId, name, input),
-    approve: (tool: string, input: StepInput) => Approvals.decide(agentId, tool, input),
+    approve: (tool: string, input: StepInput) => Approvals.decideAndWake(agentId, tool, input),
     guard: (tool: string, input: StepInput, result: string) => Tricks.clean(agentId, tool, input, result),
     takeWaiting: () => takeWaiting(turn),
     onText: (part: string) => words.add(part),

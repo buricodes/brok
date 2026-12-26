@@ -26,6 +26,8 @@ export function hold(agentId: string) {
 }
 export const letGo = (name: string) => held.delete(name);
 
+export const isBusy = (agentId: string) => busyBoxes().has(boxName(agentId));
+
 export function busyBoxes(except?: string) {
   const working = workingBots()
     .filter(id => id !== except)

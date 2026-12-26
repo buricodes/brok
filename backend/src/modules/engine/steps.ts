@@ -20,6 +20,7 @@ interface KnownInput extends Edit {
   tool?: string;
   content?: string;
   edits?: Edit[];
+  steps?: { tool?: string; arguments?: { element?: string; url?: string } }[];
 }
 
 const EDIT_LENGTH = 600;
@@ -69,11 +70,26 @@ function toolDetail(name: string, input: KnownInput = {}) {
   };
   return Object.keys(detail).length ? detail : undefined;
 }
+const wordsOfSteps = (steps: KnownInput['steps']) =>
+  (Array.isArray(steps) ? steps : [])
+    .map(
+      ({ tool, arguments: given }) => given?.element || given?.url || String(tool).replace(/^browser_/, ''),
+    )
+    .join(', ')
+    .replace(/_/g, ' ');
 function toolSummary(input: KnownInput = {}) {
   const { app, tool, description, command, file_path: file, pattern, query, url, prompt } = input;
   const summary = app
     ? [app, String(tool || '').replace(/[_-]+/g, ' ')].filter(Boolean).join(': ')
-    : description || command || file || pattern || query || url || prompt || input.path || '';
+    : description ||
+      command ||
+      file ||
+      pattern ||
+      query ||
+      url ||
+      prompt ||
+      input.path ||
+      wordsOfSteps(input.steps);
   return String(summary).split('\n')[0]!.slice(0, 200);
 }
 
