@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import readline from 'node:readline';
+import { spawn } from 'node:child_process';
 
 const say = event => process.stdout.write(JSON.stringify(event) + '\n');
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -65,6 +66,25 @@ const SCENES = {
     endTool(id, 'slept');
     text('The slow job is over');
     result();
+  },
+  server() {
+    const serve = 'require("http").createServer((q, a) => a.end("up")).listen(19896, "127.0.0.1")';
+    spawn(process.execPath, ['-e', serve], { stdio: 'ignore' });
+    text('The website is up');
+    result();
+  },
+  async build() {
+    spawn('/bin/sleep', ['1'], { stdio: 'ignore' });
+    text('The build is running');
+    result();
+    await pause(1100);
+    text('The build is ready');
+    result();
+  },
+  lingers() {
+    text('Nearly gone');
+    result();
+    setTimeout(() => {}, 1200);
   },
   forever() {
     startTool('Bash', { command: 'sleep 600' });

@@ -41,6 +41,8 @@ export class ClaudeReading {
   declare lastActivity: number;
   declare stallTold: boolean;
   declare unread: string;
+  declare isResting: boolean;
+  onAnswer: () => void = () => {};
   constructor({ agent, transcript, fresh, local, input, showError }: ReadingSetup) {
     Object.assign(this, { agent, transcript, fresh, local, input, showError });
     this.words = new StreamedWords(transcript);
@@ -51,6 +53,7 @@ export class ClaudeReading {
     this.startedAt = this.lastActivity = now();
     this.stallTold = false;
     this.unread = '';
+    this.isResting = false;
   }
   get result() {
     return this.results.at(-1) ?? null;
@@ -72,9 +75,11 @@ export class ClaudeReading {
     this.lastActivity = now();
     if (event.type === 'user' && event.isReplay) {
       this.input.heard++;
+      this.isResting = false;
       return clearWaiting(this.agent.id);
     }
     this.stallTold = false;
+    if (event.type === 'assistant' || event.type === 'stream_event') this.isResting = false;
     if (event.type === 'system' && event.subtype === 'init') this.started(event);
     if (event.type === 'stream_event') this.streamed(event.event!);
     if (event.type === 'assistant') this.answered(event);
@@ -119,7 +124,8 @@ export class ClaudeReading {
   ended(result: ClaudeEvent) {
     const didNothing = this.didNothing;
     this.results.push(result);
-    this.input.closeWhenRead(() => this.lastActivity);
+    this.isResting = true;
+    this.onAnswer();
     if (result.is_error && !result.result?.length)
       this.showError('The Bot hit an error: ' + (result.subtype || 'unknown'), didNothing);
   }
@@ -129,6 +135,7 @@ export class ClaudeReading {
       pid,
       startedAt: this.startedAt,
       lastActAt: this.lastActivity,
+      isResting: this.isResting,
       task: Approvals.taskOf(this.agent.id),
       pending: this.pendingSteps().map(({ body }) => ({
         name: body.name,
@@ -141,7 +148,7 @@ export class ClaudeReading {
     return [...this.steps.values()].filter(isPending);
   }
   checkStall(pid?: number) {
-    if (this.stallTold || now() - this.lastActivity < STALL_MS) return;
+    if (this.isResting || this.stallTold || now() - this.lastActivity < STALL_MS) return;
     if (this.pendingSteps().some(row => WAIT_TOOLS.has(row.body.name!)) || isWaitingForUser(this.agent.id))
       return;
     this.stallTold = true;

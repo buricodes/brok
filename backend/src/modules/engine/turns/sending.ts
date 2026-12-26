@@ -76,7 +76,8 @@ async function steer(
     job.done.push(...listeners(onDone));
     return;
   }
-  sendUserMessage(agentId, text, onDone);
+  job.steer = null;
+  sendUserMessage(agentId, text, onDone, { fromUser });
 }
 
 export function runFresh(agentId: string, text: string, onDone?: Listener, tid?: string): void {

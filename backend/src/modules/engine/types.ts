@@ -12,6 +12,7 @@ export interface JobReport {
   pid?: number;
   startedAt: number;
   lastActAt: number;
+  isResting?: boolean;
   task: string;
   pending: PendingStep[];
 }

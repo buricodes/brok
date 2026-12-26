@@ -21,7 +21,7 @@ const SYSTEM = [
 ].join(' ');
 
 export function inLongStep(info: JobReport | undefined): info is JobReport {
-  if (!info) return false;
+  if (!info || info.isResting) return false;
   const quiet = now() - info.lastActAt;
   const pending = info.pending.length ? now() - Math.min(...info.pending.map(({ since }) => since)) : 0;
   return Math.max(quiet, pending) >= LONG_STEP_MS;

@@ -21,6 +21,7 @@ export const liveReadingSchema = z.object({
   lastActAt: z.number().optional(),
   cpu: z.number().default(0),
   netBps: z.number().default(0),
-  commands: z.array(z.unknown()).default([]),
+  isResting: z.boolean().default(false),
+  commands: z.array(z.object({ cmd: z.string(), secs: z.number() })).default([]),
 });
 export type LiveReading = z.infer<typeof liveReadingSchema>;

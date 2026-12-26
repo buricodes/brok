@@ -1,6 +1,7 @@
 import test, { after, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startBrok, TEAM } from '../helpers/brok.mjs';
@@ -18,7 +19,11 @@ before(async () => {
   database.agents.lost.sessionId = 'lost-1';
   database.transcripts.lost = [...TEAM.transcripts.brok];
   for (const name of ['fresh', 'heavy', 'limit']) database.transcripts[name] = [];
-  brok = await startBrok(9890, database, { BROK_CLAUDE: FAKE, BROK_FRESH_TOKENS: '500000' });
+  brok = await startBrok(9890, database, {
+    BROK_CLAUDE: FAKE,
+    BROK_FRESH_TOKENS: '500000',
+    BROK_AFTER_ANSWER_MS: '20',
+  });
   talk = talkTo(brok);
   log = process.env.FAKE_CLAUDE_LOG;
 });
@@ -144,6 +149,43 @@ test('a heavy session is swapped for a lighter one with notes', async () => {
   await talk.newRows('heavy', () => talk.send('heavy', 'scene:hello'));
   assert.ok(!starts()[0].given.includes('--resume'));
   assert.match(starts()[0].given.join(' '), /Nova was reading the news for Sam/);
+});
+
+const said = async words => answers(await talk.rowsOf('nova')).includes(words);
+const portIsOpen = () =>
+  fetch('http://127.0.0.1:19896').then(
+    () => true,
+    () => false,
+  );
+
+test('a website left running does not keep the Bot busy, and stays up', async () => {
+  after(() => execFileSync('/bin/sh', ['-c', 'kill $(lsof -nP -tiTCP:19896 -sTCP:LISTEN)']));
+  const from = (await talk.rowsOf('nova')).length;
+  await talk.send('nova', 'scene:server');
+  await until(() => said('The website is up'), 'the first answer');
+  await until(portIsOpen, 'the website is up');
+  await talk.send('nova', 'and how is it going? scene:tools');
+  await until(() => said('Both steps are over'), 'the message was read at once');
+  assert.equal(starts().length, 1);
+  await until(async () => !(await talk.isWorking('nova')), 'the Bot is free again', 600);
+  const rows = (await talk.rowsOf('nova')).slice(from);
+  assert.ok(notices(rows).some(text => /^localhost:19896 keeps running/.test(text)));
+  assert.ok(await portIsOpen());
+});
+
+test('a build left running is waited for', async () => {
+  const rows = await talk.newRows('nova', () => talk.send('nova', 'scene:build'));
+  assert.deepEqual(answers(rows), ['The build is running', 'The build is ready']);
+});
+
+test('a message sent while Claude is closing is read afterwards', async () => {
+  await talk.send('nova', 'scene:lingers');
+  await until(() => said('Nearly gone'), 'the answer');
+  await new Promise(resolve => setTimeout(resolve, 300));
+  await talk.send('nova', 'one last thing scene:hello');
+  await until(async () => !(await talk.isWorking('nova')), 'both are over');
+  assert.equal(heard().length, 2);
+  assert.match(heard()[1], /one last thing/);
 });
 
 test('what a job used is written down', async () => {

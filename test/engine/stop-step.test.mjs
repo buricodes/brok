@@ -25,6 +25,7 @@ test('stopping a step ends its command, tells the chat and the job goes on', asy
   const ended = new Promise(resolve => step.once('exit', (code, signal) => resolve(signal)));
   record('answer', await Engine.stopStep('nova'));
   assert.equal(await ended, 'SIGTERM');
+  step = null;
   await until(() => heard().length === 2, 'the job was told');
   await quiet();
   record('heard', heard());

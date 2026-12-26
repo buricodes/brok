@@ -15,6 +15,7 @@ import { afresh, afterLost, LOST } from '../carryOver.ts';
 import { running } from '../running.ts';
 import type { ClaudeTurn, Engine, Job } from '../types.ts';
 import { dropQuestions } from '../waiting.ts';
+import { afterAnswer } from './afterAnswer.ts';
 import { claudeArguments } from './command.ts';
 import { ClaudeInput } from './input.ts';
 import { ClaudeReading } from './reading.ts';
@@ -179,6 +180,9 @@ export function startClaude(turn: ClaudeTurn, engine: Engine): void {
   const child = launch(program, turn, session);
   const run = runOf(turn, engine, session, new ClaudeInput(child.stdin));
   const { input, reading } = run;
+  const keepsServers = !fresh && !state.quiet;
+  const { transcript } = reading;
+  reading.onAnswer = () => afterAnswer({ name: agent.name, transcript, child, input, reading, keepsServers });
   input.write(text);
   state.child = child;
   state.info = () => reading.about(child.pid);

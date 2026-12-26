@@ -10,7 +10,7 @@ import { stripOf, testCountsIn } from './testCounts.ts';
 const step = (id: string, b: Partial<RowBody> = {}) =>
   row(id, { kind: 'tool-call', name: 'runCommand', status: 'done', timestampMs: 1000, ...b });
 const run = (id: string, cmd: string, b: Partial<RowBody> = {}) => step(id, { detail: { cmd }, ...b });
-const reading = { running: true, cpu: 0, netBps: 0, commands: [], lastActAt: 0 };
+const reading = { running: true, isResting: false, cpu: 0, netBps: 0, commands: [], lastActAt: 0 };
 const liveCalls = () => asksFor('live').length;
 
 beforeEach(startChat);
@@ -70,16 +70,16 @@ test('a step arrives with its animation once, not again when the next one comes'
   expect(lineOf('Ran one')?.className).not.toContain('animate-work-step-in');
 });
 
-test('readings are asked for every two seconds, only while a step runs', async () => {
+test('readings are asked for every two seconds, only while the Bot works', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
-  answerWith({ ...reading, commands: [1] });
+  answerWith({ ...reading, commands: [{ cmd: 'sleep 60', secs: 3 }] });
   const pending = run('p1', 'sleep 60', { status: 'pending' });
   showChat([pending], { isLive: true });
   await waitFor(() => expect(screen.getByText(/1 command running/)).toBeTruthy());
   const before = liveCalls();
   await act(() => vi.advanceTimersByTimeAsync(4100));
   expect(liveCalls() - before).toBe(2);
-  await newsArrives([{ ...pending, b: { ...pending.b, status: 'done' } }], { isLive: true });
+  await newsArrives([{ ...pending, b: { ...pending.b, status: 'done' } }], { isLive: false });
   const after = liveCalls();
   await act(() => vi.advanceTimersByTimeAsync(6000));
   expect(liveCalls()).toBe(after);
@@ -114,4 +114,14 @@ test('kinds of steps, test results and readings are read from the words', () => 
   expect(factsOf(reading)).toEqual([{ before: 'processor idle' }]);
   expect(quietFor({ ...reading, lastActAt: 1 }, 600_001)).toBe(600_000);
   expect(quietFor({ ...reading, cpu: 90, lastActAt: 1 }, 600_001)).toBe(0);
+});
+
+test('a job that only left something running says what, and can stop it', async () => {
+  answerWith({ ...reading, isResting: true, commands: [{ cmd: 'npm exec vite', secs: 125 }] });
+  showChat([row('done', { content: 'The website is up' })], { isLive: true });
+  await screen.findByText('npm exec vite');
+  screen.getByText('2m 05s');
+  expect(screen.queryByText(/Thinking/)).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Stop it' }));
+  await waitFor(() => expect(asksFor('stop-step')).toHaveLength(1));
 });

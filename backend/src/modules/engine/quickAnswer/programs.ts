@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 
-interface Program {
+export interface Program {
   pid: number;
   ppid: number;
   secs: number;
@@ -56,6 +56,13 @@ export function tree(pid?: number): Promise<Program[]> {
       resolve(error ? [] : childrenOf(pid, String(list).split('\n').flatMap(programIn))),
     ),
   );
+}
+
+export function endPrograms(programs: Pick<Program, 'pid'>[], signal: NodeJS.Signals) {
+  for (const { pid } of programs)
+    try {
+      process.kill(pid, signal);
+    } catch {}
 }
 
 export const isWrapper = (command: string) => WRAPPER.test(command);

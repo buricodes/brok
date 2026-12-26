@@ -17,7 +17,7 @@
 "stop: ghost": {"error":"The Bot is not running a job right now."},
 "reading: idle": {"running":false},
 "stop: no command": {"error":"Nova is not running a command right now, so there is no step to stop. Stop ends the whole job."},
-"reading: running": [["running","startedAt","lastActAt","cpu","netBps","commands"],true],
+"reading: running": [["running","startedAt","lastActAt","isResting","cpu","netBps","commands"],true],
 "quiet word": ["[Brok system] Since your last message: A quiet word\n\nscene:hello"],
 "steered": ["scene:forever","[The user sent this while you were working. Read it now, act on it if it changes anything, and carry on with the job.]\n\nStop that"],
 "told: steered": ["steered"],

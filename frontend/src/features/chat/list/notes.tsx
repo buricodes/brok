@@ -23,15 +23,6 @@ export const TimeStamp = ({ at }: { at: number }) => (
   <div className="mt-6 w-full py-6 text-center text-label text-text-soft">{dayAndTime(at)}</div>
 );
 
-export const Thinking = () => (
-  <div className="flex pt-10 pb-2">
-    <div className="flex min-h-40 max-w-full cursor-pointer items-center gap-10 rounded-bubble bg-raised px-16 text-small">
-      <span className="size-12 animate-turning rounded-half border-[1.5px] border-solid border-ghost-ring border-t-text" />
-      <span className="min-w-0 flex-1 truncate text-text-quiet">Thinking</span>
-    </div>
-  </div>
-);
-
 export const WHAT_IS_HAPPENING = "What's happening right now?";
 
 export function StuckNotice({ words }: { words: string }) {

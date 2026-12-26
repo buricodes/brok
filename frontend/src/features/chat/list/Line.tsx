@@ -6,8 +6,9 @@ import { LinkPreviews } from '../links/LinkPreviews.tsx';
 import type { ChatLine } from './chatLines.ts';
 import { FailureRow } from '../failures/FailureRow.tsx';
 import { Work } from '../work/Work.tsx';
-import { ApproveAll, EarlierMessages, Thinking, TimeStamp } from './notes.tsx';
+import { ApproveAll, EarlierMessages, TimeStamp } from './notes.tsx';
 import { Row } from './Row.tsx';
+import { Thinking } from './Thinking.tsx';
 
 interface LineProps {
   line: ChatLine;
@@ -26,7 +27,7 @@ export function Line({ line, around, lastReply, lastStall, reading }: LineProps)
     case 'approve-all':
       return <ApproveAll requests={line.requests} />;
     case 'thinking':
-      return <Thinking />;
+      return <Thinking botId={around.bot.id} />;
     case 'steps':
       return <Work steps={line.steps} isLive={line.isLive} around={around} />;
     case 'failure':
