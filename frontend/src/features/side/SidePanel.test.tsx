@@ -64,7 +64,7 @@ const sent = (action: string) => asked.mock.calls.filter(([name]) => name === ac
 
 test('saving sends the trimmed name and the whole look', async () => {
   await open('info');
-  fireEvent.change(screen.getByLabelText('Name'), { target: { value: '  Moss ' } });
+  fireEvent.change(await screen.findByLabelText('Name'), { target: { value: '  Moss ' } });
   await press('Save');
   const look = { color: 'green', shape: 'star' };
   expect(sent('bot-update')).toEqual([
@@ -176,5 +176,5 @@ test('a late answer for another tab is not shown', async () => {
   expect(screen.getByText(/2 KB/)).toBeTruthy();
   await tell('info');
   expect(screen.queryByText('a.txt')).toBeNull();
-  expect(screen.getByLabelText('Name')).toBeTruthy();
+  expect(await screen.findByLabelText('Name')).toBeTruthy();
 });

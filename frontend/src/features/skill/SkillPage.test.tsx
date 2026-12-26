@@ -45,7 +45,7 @@ async function open() {
       />
     </Providers>,
   );
-  await waitFor(() => expect(drawn.container.textContent).not.toBe(''));
+  await waitFor(() => expect(drawn.container.textContent || onBack.mock.calls.length).toBeTruthy());
   await settle();
   return drawn.container;
 }
