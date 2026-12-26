@@ -1,5 +1,6 @@
 import { app } from 'electron';
 import type { MenuItemOptions } from 'electron';
+import { letSleep, lookAtWork } from '../awake/index.ts';
 import { openBar } from '../bar/index.ts';
 import { languageChoices, openDictionary, pickLanguage } from '../dictation/index.ts';
 import { openDiskSettings, openScreenSettings } from '../lib/openSettings.ts';
@@ -69,6 +70,10 @@ const switchItems = (): MenuItemOptions[] => [
   switchItem('rightClick', 'Right click anywhere with ⌘'),
   switchItem('dropOnNotch', 'Drop things on the notch'),
   switchItem('dayTracking', 'Track my day'),
+  switchItem('stayAwake', 'Stay awake while Bots work', on => {
+    if (on) lookAtWork();
+    else letSleep();
+  }),
   switchItem('topBar', 'Status of menu bar icons', on => {
     if (!on) hideTopBar();
   }),

@@ -188,7 +188,11 @@ export function fakeElectron(mac, folder) {
     },
     nativeImage: { createFromPath: () => picture(512, 512), createEmpty: () => picture(18, 18) },
     nativeTheme: {},
-    powerMonitor: Object.assign(new EventEmitter(), { getSystemIdleTime: () => 3 }),
+    powerMonitor: Object.assign(new EventEmitter(), {
+      getSystemIdleTime: () => 3,
+      isOnBatteryPower: () => !!mac.isOnBattery,
+    }),
+    powerSaveBlocker: { start: kind => (note('stay awake', kind), 7), stop: id => note('may sleep', id) },
     systemPreferences: {
       isTrustedAccessibilityClient: () => mac.isTrusted,
       getMediaAccessStatus: kind => mac.media[kind],

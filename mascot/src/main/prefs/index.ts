@@ -6,13 +6,14 @@ import { z } from 'zod';
 const yesOrNo = z.boolean().optional().catch(undefined);
 const styles = z.record(z.string(), z.string());
 
-const SWITCHES = ['polish', 'sounds', 'rightClick', 'dropOnNotch', 'dayTracking'] as const;
+const SWITCHES = ['polish', 'sounds', 'rightClick', 'dropOnNotch', 'dayTracking', 'stayAwake'] as const;
 const switchesSchema = z.object({
   polish: yesOrNo,
   sounds: yesOrNo,
   rightClick: yesOrNo,
   dropOnNotch: yesOrNo,
   dayTracking: yesOrNo,
+  stayAwake: yesOrNo,
   styles: styles.optional().catch(undefined),
 });
 const savedSchema = z.looseObject({

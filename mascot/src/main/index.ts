@@ -1,4 +1,5 @@
 import { app } from 'electron';
+import { stayAwakeForWork } from './awake/index.ts';
 import { listenForBar, prepareBar } from './bar/index.ts';
 import { trackDay } from './day/index.ts';
 import { installTypingHelper, listenForDictation, watchKeys } from './dictation/index.ts';
@@ -71,6 +72,7 @@ function start() {
   startTopBar();
   trackFocus();
   tellWhenAwake();
+  stayAwakeForWork();
 }
 
 listen();

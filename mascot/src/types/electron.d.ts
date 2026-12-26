@@ -259,7 +259,12 @@ declare module 'electron' {
   export const nativeTheme: { themeSource: 'dark' | 'light' | 'system' };
   export const powerMonitor: {
     getSystemIdleTime(): number;
+    isOnBatteryPower(): boolean;
     on(event: 'unlock-screen' | 'resume' | 'user-did-become-active', listener: () => void): void;
+  };
+  export const powerSaveBlocker: {
+    start(kind: 'prevent-app-suspension' | 'prevent-display-sleep'): number;
+    stop(id: number): boolean;
   };
   export const screen: {
     getAllDisplays(): Display[];
