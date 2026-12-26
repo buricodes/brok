@@ -1,0 +1,21 @@
+@theme {
+  --color-line-new: #ff7fbf26;
+  --color-line-new-end: #ff7fbf08;
+  --color-line-old: #8f8f91;
+  --container-code: 660px;
+  --container-remark: 600px;
+  --text-line: 13px;
+  --text-line--line-height: 22px;
+  --grid-template-columns-line: 30px max-content;
+  --grid-template-columns-remark: 24px minmax(0, 1fr);
+  --animate-remark: remark-in 260ms var(--ease-out) backwards;
+}
+@keyframes remark-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@utility line-new {
+  background: linear-gradient(90deg, var(--color-line-new), var(--color-line-new-end));
+}

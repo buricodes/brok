@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import type { MessageTone, XMessage } from '@shared/xMessage.ts';
 import { cn } from '@/lib/cn.ts';
+import { clockOf } from '@/lib/times.ts';
 import type { ChatBot } from '../../chat.ts';
-import { clockOf } from '../post/postWords.ts';
 import { CardButton } from '../shared/CardButton.tsx';
 import { DoneIcon } from '../shared/CardIcons.tsx';
 import { CardLink } from '../shared/CardLink.tsx';

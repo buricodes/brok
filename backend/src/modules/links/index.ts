@@ -2,6 +2,7 @@ import { removeOldFiles } from './repository.ts';
 
 export { OPS } from './actions.ts';
 export { previewOf } from './preview.ts';
+export { pullLink, type PullLink } from './pullRequest.ts';
 export { serve, serveOutside } from './routes.ts';
 
 const FIRST_CLEANUP_MS = 60_000;

@@ -109,6 +109,7 @@
       "update_team_work",
       "show_news",
       "show_space",
+      "follow_pull_request",
       "about_user"
     ],
     "darwin key worker": [
@@ -220,6 +221,7 @@
       "update_team_work",
       "show_news",
       "show_space",
+      "follow_pull_request",
       "about_user"
     ],
     "darwin key api": [
@@ -329,6 +331,7 @@
       "update_team_work",
       "show_news",
       "show_space",
+      "follow_pull_request",
       "about_user"
     ],
     "darwin main": [
@@ -438,6 +441,7 @@
       "update_team_work",
       "show_news",
       "show_space",
+      "follow_pull_request",
       "about_user"
     ],
     "darwin worker": [
@@ -547,6 +551,7 @@
       "update_team_work",
       "show_news",
       "show_space",
+      "follow_pull_request",
       "about_user"
     ],
     "darwin api": [
@@ -654,6 +659,7 @@
       "update_team_work",
       "show_news",
       "show_space",
+      "follow_pull_request",
       "about_user"
     ],
     "linux key main": [
@@ -745,6 +751,7 @@
       "update_team_work",
       "show_news",
       "show_space",
+      "follow_pull_request",
       "about_user"
     ],
     "linux key worker": [
@@ -836,6 +843,7 @@
       "update_team_work",
       "show_news",
       "show_space",
+      "follow_pull_request",
       "about_user"
     ],
     "linux key api": [
@@ -925,6 +933,7 @@
       "update_team_work",
       "show_news",
       "show_space",
+      "follow_pull_request",
       "about_user"
     ],
     "linux main": [
@@ -1016,6 +1025,7 @@
       "update_team_work",
       "show_news",
       "show_space",
+      "follow_pull_request",
       "about_user"
     ],
     "linux worker": [
@@ -1107,6 +1117,7 @@
       "update_team_work",
       "show_news",
       "show_space",
+      "follow_pull_request",
       "about_user"
     ],
     "linux api": [
@@ -1196,6 +1207,7 @@
       "update_team_work",
       "show_news",
       "show_space",
+      "follow_pull_request",
       "about_user"
     ]
   },
@@ -4299,6 +4311,24 @@
       "inputSchema": {
         "type": "object",
         "properties": {}
+      }
+    },
+    "follow_pull_request": {
+      "name": "follow_pull_request",
+      "description": "Follow one pull request on GitHub until it is merged or closed. It appears in this chat as a card with the changed lines, what people say and who it waits for, and the user can merge it there when only they are left. Use it when the user wants a pull request watched, followed or kept an eye on. Costs nothing while it waits.",
+      "inputSchema": {
+        "type": "object",
+        "required": ["link"],
+        "properties": {
+          "link": {
+            "type": "string",
+            "description": "Link of the pull request"
+          },
+          "file": {
+            "type": "string",
+            "description": "Path of the changed file that matters most, shown in the card"
+          }
+        }
       }
     },
     "about_user": {

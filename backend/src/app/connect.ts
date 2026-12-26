@@ -12,6 +12,7 @@ import * as GoogleFiles from '../modules/google/index.ts';
 import * as Meetings from '../modules/meetings/index.ts';
 import * as MacControl from '../modules/mac/index.ts';
 import * as Routines from '../modules/routines/index.ts';
+import * as Pulls from '../modules/pulls/index.ts';
 import * as Jobs from '../modules/tasks/index.ts';
 import * as Mcp from '../modules/tools/index.ts';
 import * as Watches from '../modules/watches/index.ts';
@@ -122,6 +123,7 @@ export function connectModules() {
     start: id => Routines.create(id, MailCards.WEEKLY_LOOK),
   });
   XPosts.setTell(Engine.tellQuietly);
+  Pulls.setTell(Engine.tellQuietly);
   GoogleFiles.setTell(Engine.tellQuietly);
   Reminders.use(Engine);
   Attention.onNeed(showAgain);

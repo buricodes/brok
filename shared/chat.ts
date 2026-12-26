@@ -10,6 +10,7 @@ import type { SentFile, SentThing } from './sent.ts';
 import type { WatchDraft, WatchNews } from './watches.ts';
 import type { FormRequest, Question, SecretRequest, TextDraft, UsageLimit } from './simpleCards.ts';
 import type { StepDetail } from './work.ts';
+import type { PullWatch } from './pullWatch.ts';
 import type { XMessage } from './xMessage.ts';
 import type { TalkNote } from './talks.ts';
 import type { NewsNote, SpaceAsk, TeamWork } from './postedCards.ts';
@@ -38,6 +39,7 @@ export interface CardMessage {
   news?: NewsNote;
   x?: PostCard;
   dm?: XMessage;
+  pull?: PullWatch;
   ask?: unknown;
   trick?: unknown;
   widget?: Question;

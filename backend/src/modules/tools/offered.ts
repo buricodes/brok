@@ -14,6 +14,7 @@ import type { ToolSpec } from '../models/types.ts';
 import * as Pages from '../pages/index.ts';
 import { Lighter } from '../routines/index.ts';
 import { TOOLS as POSTED } from '../posted/index.ts';
+import { TOOLS as PULLS } from '../pulls/index.ts';
 import * as Steps from '../skills/index.ts';
 import { TOOLS as TALKS } from '../talks/index.ts';
 import * as Watch from '../watches/index.ts';
@@ -57,6 +58,7 @@ const EVERY_TOOL: BotTool[] = [
   ...FILMS,
   ...HANDY,
   ...POSTED,
+  ...PULLS,
   ...ABOUT_YOU,
 ];
 const TOOLS = Platform.MAC ? EVERY_TOOL : EVERY_TOOL.filter(tool => !ONLY_ON_MAC.has(tool.name));
