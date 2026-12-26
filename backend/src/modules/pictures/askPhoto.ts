@@ -62,6 +62,8 @@ const FAULTS: [sign: RegExp, words: string][] = [
   [/\b40[13]\b|invalid api key|log ?in/i, 'Your key or sign in was refused. Check it in Settings, Models.'],
   [/^Error: 4\d\d\b/, 'The model you use cannot look at photos. Choose another in Settings, Models.'],
 ];
+const OWN_WORDS =
+  /^\s*(you['’]ve (hit|reached)|(claude( ai)? )?(usage )?limit reached|credit balance|invalid api key|please run \/login)/i;
 const TRY_AGAIN = 'The photo could not be read just now. Try again.';
 const faultInWords = (said: string) => FAULTS.find(([sign]) => sign.test(said))?.[1] ?? TRY_AGAIN;
 
@@ -76,6 +78,6 @@ export async function askPhoto(asked: AskPhoto) {
   try {
     return readAnswer(said, asked);
   } catch {
-    throw new Error(faultInWords(said));
+    throw new Error(OWN_WORDS.test(said) ? faultInWords(said) : TRY_AGAIN);
   }
 }

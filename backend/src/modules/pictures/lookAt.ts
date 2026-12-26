@@ -20,7 +20,7 @@ const runClaude = (claude: string, options: string[], folder: string) =>
         timeout: LONGEST_WAIT_MS,
         env: { ...process.env, CLAUDECODE: '', ...Config.agentEnv() },
       },
-      (problem, said) => (problem ? reject(new Error(`${said}\n${problem.message}`)) : resolve(said)),
+      (problem, said, complaint) => (problem ? reject(new Error(`${said}\n${complaint}`)) : resolve(said)),
     );
     child.stdin?.end();
   });

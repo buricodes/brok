@@ -10,21 +10,21 @@ export const sizeOf = (files: SpaceFile[]) => files.reduce((sum, { size }) => su
 export const roomInWords = (size: number) =>
   size < GB ? `${Math.max(1, Math.round(size / MB))} MB` : `${(size / GB).toFixed(1)} GB`;
 
-export const longUnopened = (files: SpaceFile[], now: number) =>
-  files.filter(({ usedAt }) => now - usedAt > LONG_AGO).length;
+export const fromLongAgo = (files: SpaceFile[], now: number) =>
+  files.filter(({ madeAt }) => now - madeAt > LONG_AGO).length;
 
-export function usedInWords(usedAt: number, now: number) {
-  if (isToday(usedAt)) return 'today';
-  if (isSameDay(usedAt, now - DAY)) return 'yesterday';
-  const day = new Date(usedAt);
-  if (now - usedAt < LATELY) return `on ${day.toLocaleDateString('en-GB', { weekday: 'long' })}`;
+export function ageInWords(madeAt: number, now: number) {
+  if (isToday(madeAt)) return 'today';
+  if (isSameDay(madeAt, now - DAY)) return 'yesterday';
+  const day = new Date(madeAt);
+  if (now - madeAt < LATELY) return `${day.toLocaleDateString('en-GB', { weekday: 'long' })}`;
   const isThisYear = day.getFullYear() === new Date(now).getFullYear();
-  return `in ${day.toLocaleDateString('en-GB', { month: 'long', ...(!isThisYear && { year: 'numeric' }) })}`;
+  return `${day.toLocaleDateString('en-GB', { month: 'long', ...(!isThisYear && { year: 'numeric' }) })}`;
 }
 
 export function adviceFor(chosen: SpaceFile[], now: number) {
-  const isInUse = chosen.some(({ usedAt }) => now - usedAt < LATELY);
-  return isInUse
-    ? 'Some of these were opened this week, I would keep them.'
+  const isNew = chosen.some(({ madeAt }) => now - madeAt < LATELY);
+  return isNew
+    ? 'Some of these were from this week, I would keep them.'
     : 'You can still take them back from there.';
 }

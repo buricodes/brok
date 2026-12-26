@@ -94,8 +94,31 @@ test('only the chosen photos of Brok go, and to the Trash', async () => {
   assert.equal((await clear(2)).error, undefined);
   assert.deepEqual(fs.readdirSync(TRASH), ['old.jpg']);
   assert.deepEqual([fs.existsSync(middle), fs.existsSync(fresh)], [true, true]);
-  assert.deepEqual((await card('space-card')).message.space.moved, { count: 1, size: 5 * MB });
+  assert.deepEqual((await card('space-card')).message.space.moved, { files: [old], size: 5 * MB });
   assert.match((await clear(1)).error, /already in the Trash/);
+});
+
+test('nothing outside the folders of Brok can go', async () => {
+  const outside = path.join(process.env.HOME, 'Pictures');
+  fs.mkdirSync(outside);
+  fs.writeFileSync(path.join(outside, 'wedding.mov'), Buffer.alloc(9 * MB));
+  fs.symlinkSync(outside, path.join(process.env.BROK_LIBRARY, 'clips'));
+  const index = [{ file: 'clips/wedding.mov' }];
+  fs.writeFileSync(path.join(process.env.BROK_LIBRARY, 'index.json'), JSON.stringify(index));
+  await lead.call('show_space', {});
+  const { files } = (await card('space-card')).message.space;
+  assert.ok(files.length > 0 && !files.some(({ file }) => file.includes('wedding')));
+});
+
+test('a text keeps its lines, and one that is too long is refused', async () => {
+  const parts = [
+    { bot: 'Nova', kind: 'words', job: 'Write' },
+    { bot: 'Brok', kind: 'other', job: 'Look' },
+  ];
+  await lead.call('show_team_work', { title: 'Letter', parts });
+  assert.match(await nova.call('update_team_work', { words: 'x'.repeat(1501) }), /at most 1500/);
+  await nova.call('update_team_work', { words: 'Hi,\n\nsee you' });
+  assert.equal((await card('team-card')).message.team.parts[0].words, 'Hi,\n\nsee you');
 });
 
 test('the length of the news is kept for next time', async () => {

@@ -43,6 +43,12 @@ test('a new routine is stored on, with its schedule in words', () => {
   assert.equal(Routines.forAgent('brok').length, 0);
 });
 
+test('a reminder says the new words after a change', () => {
+  openStage(START, { late: { schedule: '@once 2026-03-10T09:00', reminder: 'Leave at 5' } });
+  Routines.update('late', { prompt: 'Leave at 6' });
+  assert.equal(db.routines.late.reminder, 'Leave at 6');
+});
+
 test('a schedule or condition that cannot work is refused', () => {
   openStage(START, { news: {}, link: { schedule: '@webhook' } });
   assert.throws(() => Routines.create('nova', { ...NEW, schedule: 'daily' }), /Invalid schedule: daily/);

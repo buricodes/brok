@@ -28,12 +28,12 @@ export interface SpaceFile {
   name: string;
   isFilm: boolean;
   size: number;
-  usedAt: number;
+  madeAt: number;
 }
 export interface SpaceAsk {
   free: number;
   files: SpaceFile[];
-  moved?: { count: number; size: number };
+  moved?: { files: string[]; size: number };
 }
 
 export const LONGEST_NEWS = 4;

@@ -11,7 +11,7 @@ import { usePresses } from '../shared/usePresses.ts';
 import { PartLine } from './PartLine.tsx';
 import { PlacePart } from './PlacePart.tsx';
 import { SumPart } from './SumPart.tsx';
-import { isReady, planInWords, waitInWords } from './teamWords.ts';
+import { isReady, mayGoAhead, planInWords, waitInWords } from './teamWords.ts';
 import { People, WrittenWords } from './WordsPart.tsx';
 
 export function TeamCard({ row, around }: CardProps) {
@@ -72,6 +72,11 @@ function TeamActions({ rowId, team, around }: { rowId: string; team: TeamWork; a
         <CardButton look="primary" disabled={!!waiting || isBusy('ask')} onClick={() => void go()}>
           {waiting || button.label}
         </CardButton>
+      )}
+      {button && !isAsked && waiting && mayGoAhead(team) && (
+        <CardLink disabled={isBusy('ask')} onClick={() => void go()}>
+          Go ahead without it
+        </CardLink>
       )}
       {!button && waiting && <span className="text-small text-dim">{waiting}</span>}
       {!isAsked && (

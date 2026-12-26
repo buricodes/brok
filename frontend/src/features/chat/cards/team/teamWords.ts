@@ -2,6 +2,8 @@ import type { TeamPart, TeamWork } from '@shared/postedCards.ts';
 import { counted } from '@/lib/counted.ts';
 
 export const isReady = ({ parts }: TeamWork) => parts.every(({ isDone }) => isDone);
+export const mayGoAhead = ({ parts }: TeamWork) =>
+  parts.some(({ isDone }) => isDone) && !parts.some(({ isDone, isWorking }) => isWorking && !isDone);
 
 export function doingInWords({ doing, job, isWorking, isDone }: TeamPart) {
   if (isDone) return doing || `${job}: done`;

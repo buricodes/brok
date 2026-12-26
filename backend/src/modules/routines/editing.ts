@@ -73,6 +73,7 @@ export function update(id: string, patch: RoutineChange): Routine {
   startAfresh(routine, patch);
   const given = Object.entries(patch).filter(([field, value]) => value !== undefined && field !== 'when');
   Object.assign(routine, Object.fromEntries(given));
+  if (routine.reminder && patch.prompt) routine.reminder = patch.prompt;
   if (schedule) followSchedule(routine, schedule, description);
   if (routine.when && !isEventful(routine.schedule)) delete routine.when;
   if (schedule === WEBHOOK && !routine.hookSecret) giveNewKey(routine);

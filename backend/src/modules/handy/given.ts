@@ -1,7 +1,8 @@
 import type { Reminder } from '../../../../shared/handyCards.ts';
 
-const MOMENT = /^\d{4}-\d\d-\d\dT\d\d:\d\d$/;
-const OFFSET = /T.*(Z|[+-]\d\d:?\d\d)$/;
+const MOMENT = /^(\d{4}-\d\d-\d\dT\d\d:\d\d)(?::\d\d(?:\.\d+)?)?\s*(z|[+-]\d\d(?::?\d\d)?)?$/i;
+const EXTENSION = /\s*(ext\.?|x)\s*\d+$/i;
+const AREA_CODE = /^(\+?[\d\s()]{2,9}?)\s*\/\s*/;
 const PHONE = /^\+?[\d\s().-]{5,24}$/;
 const FEWEST_DIGITS = 3;
 const MOST_DIGITS = 15;
@@ -41,21 +42,29 @@ export function zoneIn(given: unknown) {
   }
 }
 
+function wholeOffset(offset: string) {
+  const digits = offset.replace(/\D/g, '');
+  return digits ? `${offset[0]}${digits.slice(0, 2)}:${digits.slice(2) || '00'}` : 'Z';
+}
+
 export function momentIn(given: unknown, zone = '') {
-  const text = short(given, 40).replace(' ', 'T');
-  const moment = text.slice(0, 16);
-  if (!MOMENT.test(moment)) return undefined;
+  const text = short(given, 40).replace(/^(\S{10}) /, '$1T');
+  const [, moment, offset] = MOMENT.exec(text) ?? [];
+  if (!moment) return undefined;
   const day = new Date(`${moment}:00Z`);
   if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 16) !== moment) return undefined;
-  if (OFFSET.test(text)) {
-    const time = new Date(text);
+  if (offset) {
+    const time = new Date(`${moment}:00${wholeOffset(offset)}`);
     return Number.isNaN(time.getTime()) ? undefined : localMoment(time);
   }
   return zone ? localMoment(fromZone(moment, zone)) : moment;
 }
 
 export function phoneIn(given: unknown) {
-  const phone = short(given, 60).replace(/^(\+[\d\s]+)\(0\)/, '$1');
+  const phone = short(given, 60)
+    .replace(EXTENSION, '')
+    .replace(AREA_CODE, '$1 ')
+    .replace(/^(\+[\d\s]+)\(0\)/, '$1');
   const digits = phone.replace(/\D/g, '').length;
   return PHONE.test(phone) && digits >= FEWEST_DIGITS && digits <= MOST_DIGITS ? phone : undefined;
 }

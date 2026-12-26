@@ -9,7 +9,7 @@ const KINDS: PartKind[] = ['place', 'words', 'sum', 'other'];
 const MOST_PARTS = 4;
 const MOST_PEOPLE = 30;
 const LONGEST_LINE = 80;
-const LONGEST_WORDS = 700;
+const LONGEST_WORDS = 1500;
 
 interface GivenPart {
   bot?: unknown;
@@ -38,13 +38,14 @@ interface OpenWork {
   id: string;
 }
 
-const isUnfinished = ({ parts }: TeamWork) => parts.some(({ isDone }) => !isDone);
+const isUnfinished = ({ parts }: TeamWork) => parts.some(({ isDone, bot }) => !isDone && !!db.agents[bot]);
+const isWorkedOn = ({ parts }: TeamWork) => parts.some(({ isDone, isWorking }) => isWorking && !isDone);
 
 function findUnfinished(): OpenWork[] {
   return Object.entries(db.transcripts).flatMap(([agentId, rows]) =>
     rows.flatMap(({ entryId, body }) => {
       const team = body.message?.team;
-      return team && isUnfinished(team) ? [{ agentId, id: entryId }] : [];
+      return team && !team.isAsked && isUnfinished(team) ? [{ agentId, id: entryId }] : [];
     }),
   );
 }
@@ -80,6 +81,15 @@ function partFrom({ bot, kind, job }: GivenPart): TeamPart {
   };
 }
 
+function wholeText(given: unknown) {
+  const text = String(given ?? '').trim();
+  if (text.length > LONGEST_WORDS)
+    throw new Error(
+      `The text is ${text.length} characters, at most ${LONGEST_WORDS} fit on the plan. Write it shorter.`,
+    );
+  return text;
+}
+
 const amountIn = (given: unknown) => {
   const amount = Number(given);
   return given !== undefined && given !== null && Number.isFinite(amount) && amount >= 0 ? amount : undefined;
@@ -97,7 +107,7 @@ export function showTeamWork(agentId: string, given: GivenWork) {
   const limit = amountIn(given.limit);
   const currency = currencyIn(given.currency);
   const label = short(given.button?.label, LONGEST_LINE);
-  const words = short(given.button?.words, LONGEST_WORDS);
+  const words = wholeText(given.button?.words);
   const team: TeamWork = {
     title: short(given.title, LONGEST_LINE) || 'The plan',
     parts,
@@ -120,7 +130,7 @@ function ownPart({ parts }: TeamWork, agentId: string, given: unknown) {
 function newsIn(given: PartNews): Partial<TeamPart> {
   const doing = short(given.doing, LONGEST_LINE);
   const title = short(given.title, LONGEST_LINE);
-  const words = short(given.words, LONGEST_WORDS);
+  const words = wholeText(given.words);
   const picture = linkIn(given.picture);
   const amount = amountIn(given.amount);
   const people = Array.isArray(given.people)
@@ -154,25 +164,26 @@ export function updateTeamWork(agentId: string, given: PartNews) {
 }
 
 export function markWorking(botId: string, isWorking: boolean) {
-  for (const place of open) {
-    const work = workOf(place);
-    if (!work?.card.parts.some(({ bot, isDone }) => bot === botId && !isDone)) continue;
-    work.change({
+  const theirs = open
+    .map(workOf)
+    .filter(work => !!work?.card.parts.some(({ bot, isDone }) => bot === botId && !isDone));
+  for (const work of isWorking ? theirs.slice(-1) : theirs)
+    work?.change({
       parts: work.card.parts.map(part =>
         part.bot === botId && !part.isDone ? { ...part, isWorking } : part,
       ),
     });
-  }
   open = open.filter(place => {
     const work = workOf(place);
-    return !!work && isUnfinished(work.card);
+    return !!work && !work.card.isAsked && isUnfinished(work.card);
   });
 }
 
 export function askTeamWork(agentId: string, id: string) {
   const { card, change } = openCard(agentId, id, 'team');
   if (card.isAsked) throw new Error('You already pressed this.');
-  if (!card.button || isUnfinished(card)) throw new Error('Not everything is ready yet.');
+  if (!card.button || isWorkedOn(card) || !card.parts.some(({ isDone }) => isDone))
+    throw new Error('Not everything is ready yet.');
   change({ isAsked: true });
 }
 

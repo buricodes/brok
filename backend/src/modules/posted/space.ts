@@ -29,8 +29,18 @@ function readDisk(): Disk {
   return { free: bavail * bsize, total: blocks * bsize };
 }
 
+function realPath(file: string) {
+  try {
+    return fs.realpathSync(file);
+  } catch {
+    return '';
+  }
+}
 const isOurs = (file: string) =>
-  [Library.LIBRARY, Library.MADE].some(folder => file.startsWith(folder + path.sep));
+  [Library.LIBRARY, Library.MADE].some(folder => {
+    const real = realPath(folder);
+    return !!real && realPath(file).startsWith(real + path.sep);
+  });
 
 function factsOf(file: string) {
   try {
@@ -41,7 +51,7 @@ function factsOf(file: string) {
   }
 }
 
-async function longestUnopened(): Promise<SpaceFile[]> {
+async function oldestLarge(): Promise<SpaceFile[]> {
   const pinned = new Set(db.settings.libraryPins);
   const items = (await Library.all(true)).filter(
     ({ id, kind }) => /picture|video/.test(kind) && !pinned.has(id),
@@ -49,10 +59,12 @@ async function longestUnopened(): Promise<SpaceFile[]> {
   const large = items.flatMap(({ file, name, kind }) => {
     const facts = file && isOurs(file) ? factsOf(file) : null;
     if (!file || !facts || facts.size < SMALLEST) return [];
-    const usedAt = Math.max(facts.atimeMs, facts.mtimeMs);
-    return [{ file, name, isFilm: kind === 'video', size: facts.size, usedAt }];
+    return [{ file, name, isFilm: kind === 'video', size: facts.size, madeAt: facts.mtimeMs }];
   });
-  return large.sort((a, b) => a.usedAt - b.usedAt).slice(0, MOST_FILES);
+  return large
+    .sort((a, b) => b.size - a.size)
+    .slice(0, MOST_FILES)
+    .sort((a, b) => a.madeAt - b.madeAt);
 }
 
 const sizeOf = (files: { size: number }[]) => files.reduce((sum, { size }) => sum + size, 0);
@@ -60,21 +72,21 @@ const inGb = (size: number) => (size / GB).toFixed(1);
 
 export async function showSpace(agentId: string) {
   const { free } = readDisk();
-  const files = await longestUnopened();
+  const files = await oldestLarge();
   if (!files.length)
     return `${inGb(free)} GB is free on the user's computer. Brok keeps no large films or photos there, so there is nothing of ours to clear.`;
   Transcript.append(agentId, {
     kind: 'send-message',
     message: { type: 'space-card', space: { free, files } },
   });
-  return `${inGb(free)} GB is free on the user's computer. A card in this chat lets the user move ${files.length} films and photos (${inGb(sizeOf(files))} GB) to the Trash, the ones not opened for the longest time first. Say nothing more about it, and never delete files yourself to make room.`;
+  return `${inGb(free)} GB is free on the user's computer. A card in this chat lets the user move ${files.length} films and photos (${inGb(sizeOf(files))} GB) to the Trash, the oldest first. Say nothing more about it, and never delete files yourself to make room.`;
 }
 
 export async function askWhenFull(disk = readDisk()) {
   const lead = db.settings.mainAgentId;
   const { spaceAskedAt = 0 } = db.settings;
   if (!lead || !isNearlyFull(disk) || Date.now() - spaceAskedAt < ASK_AGAIN_MS) return false;
-  const files = await longestUnopened();
+  const files = await oldestLarge();
   if (sizeOf(files) < WORTH_ASKING) return false;
   db.settings.spaceAskedAt = Date.now();
   save();
@@ -96,8 +108,12 @@ export function clearSpace(agentId: string, id: string, count: number) {
   if (card.moved) throw new Error('These are already in the Trash.');
   const chosen = card.files.slice(0, count);
   const present = chosen.filter(({ file, size }) => isOurs(file) && factsOf(file)?.size === size);
-  if (present.length) Platform.trash(...present.map(({ file }) => file));
-  const gone = chosen.filter(({ file }) => !factsOf(file));
-  change({ moved: { count: gone.length, size: sizeOf(gone.filter(file => present.includes(file))) } });
+  if (!present.length) {
+    change({ files: card.files.filter(({ file, size }) => factsOf(file)?.size === size) });
+    throw new Error('Those files have changed or are gone already, so I took them off the list.');
+  }
+  Platform.trash(...present.map(({ file }) => file));
+  const gone = present.filter(({ file }) => !factsOf(file));
+  change({ moved: { files: gone.map(({ file }) => file), size: sizeOf(gone) } });
   Transcript.emitStateChanged('', ['library']);
 }

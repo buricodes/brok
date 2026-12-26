@@ -8,7 +8,7 @@ export function WrittenWords({ text }: { text: string }) {
   const isNews = useChanged(text);
   if (!text) return null;
   return (
-    <p key={text} className="m-0 mt-6 max-h-198 overflow-y-auto text-body wrap-anywhere">
+    <p key={text} className="m-0 mt-6 max-h-198 overflow-y-auto text-body wrap-anywhere whitespace-pre-wrap">
       {text.split(' ').map((word, place) => (
         <span
           key={place}
