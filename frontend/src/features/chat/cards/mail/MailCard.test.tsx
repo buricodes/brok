@@ -64,6 +64,7 @@ test('news keeps what was typed until the Bot writes the email again', () => {
 
 test('two quick presses on Send ask once, with the words on the screen', async () => {
   showCard(mailRow());
+  press('To Ana, change');
   type('To', 'bo@example.com');
   press('Send');
   press('Send');
@@ -92,20 +93,24 @@ test('a wrong address is told and the To line gets the cursor', async () => {
 });
 
 test('while it waits there is only Undo', async () => {
-  showCard(mailRow({ status: 'wait', sendAt: Date.now() + 6000, waitMs: 10_000 }));
-  expect(screen.getByRole('status').textContent).toBe('Sending to ana@example.com');
+  showCard(mailRow({ status: 'wait', sendAt: Date.now() + 5900, waitMs: 10_000 }));
+  expect(screen.getByRole('status').textContent).toBe('Sending to Ana');
+  expect(screen.getByText('in 6')).toBeTruthy();
   const clock = document.querySelector<HTMLElement>('[data-clock]');
   expect(clock?.style.animationDuration).toBe('10000ms');
-  expect(parseInt(clock?.style.animationDelay ?? '')).toBeLessThanOrEqual(-3900);
+  expect(parseInt(clock?.style.animationDelay ?? '')).toBeLessThanOrEqual(-4000);
   expect(screen.getAllByRole('button')).toHaveLength(1);
   press('Undo');
   await waitFor(() => expect(actionsAsked()).toEqual(['mail-undo']));
 });
 
 test.each<[Partial<Mail>, string]>([
-  [{ status: 'sending' }, 'Sending'],
+  [{ status: 'sending' }, 'Sending to Ana'],
   [{ status: 'keeping' }, 'Keeping it in your Drafts'],
-  [{ status: 'sent', sentAt: 1, refused: ['q@example.com'] }, 'Sent'],
+  [
+    { status: 'sent', sentAt: 1, to: 'a@x.example, b@x.example, c@x.example' },
+    'Sent to a@x.example and 2 others',
+  ],
   [{ status: 'kept' }, 'Kept in your Drafts'],
   [{ status: 'kept', where: 'mail' }, 'Open in Mail'],
   [{ status: 'unsure', fault: 'The line dropped.' }, 'Not sure it went out'],
@@ -113,6 +118,37 @@ test.each<[Partial<Mail>, string]>([
   showCard(mailRow(changes));
   expect(screen.getByRole('status').textContent).toBe(title);
   expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
+});
+
+test('refused addresses are told', () => {
+  showCard(mailRow({ status: 'sent', refused: ['q@example.com'] }));
+  expect(screen.getByText('These addresses were refused: q@example.com.')).toBeTruthy();
+});
+
+test('a tone is asked once, waits, and pressing it again goes back', async () => {
+  const { show } = showCard(mailRow());
+  type('Message', 'Mine');
+  press('Warmer');
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Send' }).disabled).toBe(true);
+  expect(screen.getByLabelText<HTMLTextAreaElement>('Message').readOnly).toBe(true);
+  expect(screen.getByRole('button', { name: 'Warmer' }).getAttribute('aria-pressed')).toBe('true');
+  await waitFor(() =>
+    expect(asked[0]).toMatchObject({ action: 'mail-tone', input: { tone: 'warmer', body: 'Mine' } }),
+  );
+  show(mailRow({ rev: 2, body: 'Dear Ana', tone: 'warmer', original: 'Mine' }));
+  expect(valueOf('Message')).toBe('Dear Ana');
+  await waitFor(() => expect(screen.getByLabelText<HTMLTextAreaElement>('Message').readOnly).toBe(false));
+  press('Warmer');
+  await waitFor(() => expect(asked[1]).toMatchObject({ action: 'mail-tone', input: { tone: null } }));
+});
+
+test('a signature can be added and is saved', async () => {
+  vi.useFakeTimers();
+  showCard(mailRow());
+  press('Add a signature');
+  type('Signature', 'Sam');
+  await act(() => vi.advanceTimersByTimeAsync(3000));
+  expect(asked.at(-1)).toMatchObject({ action: 'mail-edit', input: { signature: 'Sam' } });
 });
 
 test('files are added one by one and can be removed', async () => {
@@ -135,9 +171,9 @@ test('asking for a change quotes the email', async () => {
   await waitFor(() => expect(tools.quote).toHaveBeenCalledWith('The email', 'Hi Ana'));
 });
 
-test('the copy line opens with the cursor in it', () => {
+test('the copy lines open with the cursor in it', () => {
   showCard(mailRow());
-  press('Add people in copy');
+  press('Cc, Bcc');
   expect(document.activeElement).toBe(screen.getByLabelText('Cc'));
 });
 
@@ -149,5 +185,25 @@ test('words from outside never become code', () => {
   isClean();
   show(mailRow({ status: 'wait', subject: attack, body: attack, sendAt: 1, waitMs: 1 }));
   isClean();
-  expect(screen.getAllByText(attack)).toHaveLength(2);
+  expect(screen.getByText(attack)).toBeTruthy();
+});
+
+test('nothing can be typed while a rewrite is on its way', async () => {
+  showCard(mailRow());
+  press('Shorter');
+  for (const field of ['Subject', 'Message', 'Signature', 'To'])
+    for (const line of screen.queryAllByLabelText<HTMLTextAreaElement>(field, {
+      selector: 'input, textarea',
+    }))
+      expect(line.readOnly).toBe(true);
+  await waitFor(() => expect(asked[0]).toMatchObject({ action: 'mail-tone', input: { rev: 1 } }));
+});
+
+test('the bar folds together only when the email was open just before', () => {
+  const { show, unmount } = showCard(mailRow());
+  show(mailRow({ status: 'sending' }));
+  expect(document.querySelector('.animate-send-bar')).toBeTruthy();
+  unmount();
+  showCard(mailRow({ status: 'sent', sentAt: 1 }));
+  expect(document.querySelector('.animate-send-bar')).toBeNull();
 });

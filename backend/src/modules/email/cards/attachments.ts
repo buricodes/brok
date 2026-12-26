@@ -5,7 +5,7 @@ import * as Files from '../../../lib/files.ts';
 import type { MailFile } from '../types.ts';
 
 const FOLDER = path.join(Files.UPLOADS, 'mail');
-const MOST_FILES = 20;
+const MOST_FILES = 30;
 const MOST_BYTES = 20e6;
 
 export function copyForMail(mailId: string, source: string, name?: string): MailFile {
@@ -19,7 +19,7 @@ export function copyForMail(mailId: string, source: string, name?: string): Mail
 }
 
 export function fitsInMail(files: MailFile[]) {
-  if (files.length > MOST_FILES) throw new Error('That is more than 20 files.');
+  if (files.length > MOST_FILES) throw new Error('That is more than 30 files.');
   const bytes = files.reduce((sum, file) => sum + file.size, 0);
   if (bytes > MOST_BYTES)
     throw new Error(

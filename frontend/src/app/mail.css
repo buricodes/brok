@@ -1,0 +1,103 @@
+@theme {
+  --color-tone-ink: #2a0b1b;
+  --color-tone-ring: #ffffff24;
+  --color-person: #ffffff12;
+  --color-send-bar: #ff9fcf2e;
+  --color-spam: #4b4b4e;
+  --color-spam-near: #8b8b90;
+  --color-real-near: #ffc4e2;
+  --color-spam-tip: #0b0b0b;
+  --text-mail: 16px;
+  --text-mail--line-height: 25px;
+  --text-mail-subject: 25px;
+  --text-mail-subject--line-height: 32px;
+  --text-sum: 46px;
+  --text-sum--line-height: 52px;
+  --text-currency: 20px;
+  --text-currency--line-height: 28px;
+  --container-letter: 640px;
+  --container-send-bar: 470px;
+  --container-found: 760px;
+  --grid-template-columns-bill: minmax(0, 1fr) 128px 118px 34px;
+  --grid-template-columns-bill-small: minmax(0, 1fr) auto 34px;
+  --shadow-tone: inset 0 0 0 1px var(--color-tone-ring);
+  --shadow-spam-tip: 0 0 0 1px #ffffff1f;
+  --drop-shadow-near-line: 0 0 9px #ff9fcf;
+  --animate-mail-word: mail-word 320ms var(--ease-out) calc(var(--place) * 11ms) both;
+  --animate-send-bar: send-bar 420ms var(--ease-out) both;
+  --animate-send-fill: send-fill 10s linear both;
+  --animate-bill-picture: bill-picture 620ms var(--ease-out) calc(var(--place) * 70ms) both;
+  --animate-bill-row: lift 260ms var(--ease-out) calc(var(--place) * 55ms + 260ms) both;
+  --animate-spam-line: spam-line 420ms var(--ease-out) calc(var(--place) * 15ms) both;
+  --animate-real-line: real-line 620ms var(--ease-spring) calc(var(--place) * 15ms + 420ms) both;
+  --animate-real-row: lift 280ms var(--ease-out) calc(var(--place) * 70ms + 900ms) both;
+}
+
+@keyframes mail-word {
+  from {
+    opacity: 0;
+    filter: blur(5px);
+    transform: translateY(5px);
+  }
+}
+@keyframes send-bar {
+  from {
+    width: 640px;
+    height: 190px;
+    border-radius: 20px;
+    opacity: 0.3;
+  }
+}
+@keyframes send-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes bill-picture {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes spam-line {
+  from {
+    transform: scaleY(0.1);
+    opacity: 0;
+  }
+}
+@keyframes real-line {
+  from {
+    transform: scaleY(0.43);
+    background-color: var(--color-spam);
+  }
+}
+
+@utility tone-motion {
+  transition:
+    color 140ms ease,
+    background-color 140ms ease,
+    scale 150ms ease-out;
+}
+@utility writing-motion {
+  transition: opacity 180ms ease;
+}
+@utility bill-part-motion {
+  transition:
+    flex-grow 420ms var(--ease-out),
+    opacity 180ms ease;
+  @media (prefers-reduced-motion: reduce) {
+    transition: opacity 180ms ease;
+  }
+}
+@utility bill-look-motion {
+  @media (prefers-reduced-motion: no-preference) {
+    transition: scale 600ms var(--ease-out);
+  }
+}
+@utility spam-line-motion {
+  transition:
+    background-color 140ms ease,
+    filter 140ms ease;
+}

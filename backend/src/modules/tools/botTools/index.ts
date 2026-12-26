@@ -1,6 +1,16 @@
 import type { BotTool } from '../types.ts';
 import { approve, askForm, askUser, requestSecret } from './asking.ts';
-import { connectEmail, disconnectEmail, draftEmail, emailAccounts, openEmail, readEmail } from './email.ts';
+import {
+  connectEmail,
+  disconnectEmail,
+  draftEmail,
+  emailAccounts,
+  openEmail,
+  readEmail,
+  saveEmailFiles,
+  showBills,
+  showRealSpam,
+} from './email.ts';
 import { sendFile } from './files.ts';
 import { notifyUser, readInbox } from './inbox.ts';
 import { generateImage, generateVideo } from './media.ts';
@@ -30,6 +40,9 @@ export const OWN_TOOLS: BotTool[] = [
   readEmail,
   openEmail,
   draftEmail,
+  saveEmailFiles,
+  showBills,
+  showRealSpam,
   requestTakeover,
   seeScreen,
   generateImage,

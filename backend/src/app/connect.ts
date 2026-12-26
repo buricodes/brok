@@ -117,6 +117,10 @@ export function connectModules() {
   Routines.startScheduler(Engine.runFresh, Engine.noteRoutine);
   Watches.begin(Engine.runFresh, Engine.noteRoutine);
   MailCards.setTell(Engine.tellQuietly);
+  MailCards.setWeeklyLook({
+    isOn: id => Routines.forAgent(id).some(({ name }) => name === MailCards.WEEKLY_LOOK.name),
+    start: id => Routines.create(id, MailCards.WEEKLY_LOOK),
+  });
   XPosts.setTell(Engine.tellQuietly);
   GoogleFiles.setTell(Engine.tellQuietly);
   Reminders.use(Engine);

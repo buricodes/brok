@@ -1,4 +1,5 @@
 import type { ImapFlow } from 'imapflow';
+import type { Tone } from '../../../shared/mailCard.ts';
 
 export type MailServer = [host: string, port: number];
 
@@ -19,6 +20,7 @@ interface ConnectedAccount {
   address: string;
   provider: string;
   connectedAt: number;
+  signature?: string;
 }
 export interface ImapAccount extends ConnectedAccount {
   route: 'imap';
@@ -45,6 +47,11 @@ export interface RecentQuery {
   hours: number;
   unreadOnly: boolean;
   limit: number;
+  before?: Date;
+  find?: string[];
+  from?: string;
+  withFiles?: boolean;
+  isSpam?: boolean;
 }
 export interface RecentEmail {
   id: string;
@@ -54,6 +61,7 @@ export interface RecentEmail {
   unread: boolean;
   snippet: string;
   file?: boolean;
+  messageId?: string;
 }
 
 export interface NotchOptions {
@@ -78,8 +86,10 @@ export interface PreparedMail {
   from: string;
   to: string;
   cc: string;
+  bcc?: string;
   subject: string;
   body: string;
+  signature?: string;
   files: MailFile[];
   ref: MailThread | null;
   messageId?: string;
@@ -89,6 +99,7 @@ export interface DraftRequest {
   account?: string;
   to?: string;
   cc?: string;
+  bcc?: string;
   subject?: string;
   body?: string;
   reply_to?: string;
@@ -98,6 +109,12 @@ export interface ReadRequest {
   hours?: unknown;
   unread_only?: unknown;
   limit?: unknown;
+  since?: unknown;
+  before?: unknown;
+  find?: unknown;
+  from?: unknown;
+  with_files?: unknown;
+  folder?: unknown;
 }
 
 export type ImapFault = Error & { authenticationFailed?: boolean; responseText?: string };
@@ -110,6 +127,9 @@ export interface CardMail extends PreparedMail {
   fault: string;
   messageId: string;
   rev: number;
+  tone?: Tone;
+  original?: string;
+  isBills?: boolean;
   sendAt?: number;
   waitMs?: number;
   sentAt?: number;
@@ -123,10 +143,13 @@ export interface CardRequest extends DraftRequest {
 export interface CardAction {
   agentId: string;
   id: string;
+  rev?: unknown;
   to?: unknown;
   cc?: unknown;
+  bcc?: unknown;
   subject?: unknown;
   body?: unknown;
+  signature?: unknown;
 }
 export interface FileAction extends CardAction {
   path?: unknown;

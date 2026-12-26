@@ -1,7 +1,7 @@
 import { OPS as APPS } from '../../../modules/apps/index.ts';
 import { Reminders, Rules, Tricks } from '../../../modules/approvals/index.ts';
 import * as BotFiles from '../../../modules/bots/sharing/index.ts';
-import { OPS as MAIL } from '../../../modules/email/index.ts';
+import { OPS as MAIL_CARDS } from '../../../modules/email/index.ts';
 import { OPS as FILMS } from '../../../modules/film/index.ts';
 import { OPS as GOOGLE_FILES } from '../../../modules/google/index.ts';
 import { OPS as HELPERS } from '../../../modules/hire/index.ts';
@@ -27,6 +27,7 @@ import { CHAT } from './chat.ts';
 import { CHAT_FILES } from './chatFiles.ts';
 import { COMPUTER } from './computer.ts';
 import { FILES } from './files.ts';
+import { MAIL } from './mail.ts';
 import { TASKS } from './tasks.ts';
 import { VOICE } from './voice.ts';
 
@@ -48,6 +49,7 @@ const ACTIONS: Record<string, Action> = {
   ...SAVINGS,
   ...Tricks.OPS,
   ...Rules.OPS,
+  ...MAIL_CARDS,
   ...MAIL,
   ...X_POSTS,
   ...FILMS,

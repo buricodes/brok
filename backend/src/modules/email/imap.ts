@@ -7,6 +7,7 @@ const CONNECT_MS = 10_000;
 const SILENCE_MS = 60_000;
 const SENT_NAME = /^sent( (messages|items|mail))?$/i;
 const DRAFTS_NAME = /^drafts$/i;
+const SPAM_NAME = /^(junk|spam|bulk)( (e-?mail|mail))?$/i;
 
 export async function withImap<Result>(
   { address, host, port }: ImapDoor,
@@ -55,5 +56,14 @@ async function folderFor(client: ImapFlow, use: string, name: RegExp) {
 }
 export const sentFolder = (client: ImapFlow) => folderFor(client, '\\Sent', SENT_NAME);
 export const draftsFolder = (client: ImapFlow) => folderFor(client, '\\Drafts', DRAFTS_NAME);
+
+export const spamFolder = (client: ImapFlow) => folderFor(client, '\\Junk', SPAM_NAME);
+
+export const withSpam = <Result>(door: ImapDoor, job: ImapJob<Result>) =>
+  withImap(door, async client => {
+    const folder = await spamFolder(client);
+    if (!folder) throw new Error('No spam folder found on this account.');
+    return withFolder(client, folder.path, () => job(client), { readOnly: true });
+  });
 
 export const passwordRefused = (error: unknown) => !!(error as ImapFault | null)?.authenticationFailed;

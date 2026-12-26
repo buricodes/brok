@@ -1,9 +1,11 @@
+import crypto from 'node:crypto';
 import { db } from '../../../lib/store.ts';
 import * as Transcript from '../../../lib/transcript.ts';
 import type { Row } from '../../../types/data.ts';
+import { keepSignature } from '../repository.ts';
 import type { CardAction, CardMail } from '../types.ts';
 
-const LONGEST = { to: 2000, cc: 2000, subject: 500, body: 200_000 };
+const LONGEST = { to: 2000, cc: 2000, bcc: 2000, subject: 500, body: 200_000, signature: 1000 };
 type Field = keyof typeof LONGEST;
 
 interface Card {
@@ -35,17 +37,38 @@ export const openCard = (agentId: string) =>
     ({ body }) => body.message?.type === 'mail-card' && body.message.mail!.status === 'edit',
   );
 
+function forgetTone(mail: CardMail) {
+  delete mail.tone;
+  delete mail.original;
+}
+
 function takeOver(mail: CardMail, edited: CardAction) {
+  if (typeof edited.body === 'string' && edited.body !== mail.body) forgetTone(mail);
   for (const [field, longest] of Object.entries(LONGEST) as [Field, number][]) {
     const text = edited[field];
     if (typeof text === 'string') mail[field] = text.slice(0, longest);
   }
 }
 
+export const messageIdFor = (from: string) => `<${crypto.randomUUID()}@${from.split('@')[1]}>`;
+
+const isStale = (mail: CardMail, { rev }: CardAction) => rev !== undefined && rev !== mail.rev;
+
 export function editedCard(action: CardAction): Card {
   const card = findCard(action.agentId, action.id);
-  if (card.mail.status !== 'edit') throw new Error('This email can no longer be changed.');
-  takeOver(card.mail, action);
+  const { mail } = card;
+  if (mail.status !== 'edit') throw new Error('This email can no longer be changed.');
+  if (isStale(mail, action)) return card;
+  const before = mail.signature ?? '';
+  takeOver(mail, action);
+  if ((mail.signature ?? '') !== before) keepSignature(mail.from, mail.signature ?? '');
+  return card;
+}
+
+export function latestCard(action: CardAction): Card {
+  const card = editedCard(action);
+  if (isStale(card.mail, action))
+    throw new Error('The email changed in the meantime. Look it over, then press again.');
   return card;
 }
 

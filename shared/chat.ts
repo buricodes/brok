@@ -1,6 +1,7 @@
 import type { Film } from './film.ts';
 import type { PageNews } from './pages.ts';
 import type { Reminder } from './reminder.ts';
+import type { Bills, SpamFinds } from './foundMail.ts';
 import type { Mail } from './mailCard.ts';
 import type { PostCard } from './postCard.ts';
 import type { MessageReaction } from './reactions.ts';
@@ -22,6 +23,8 @@ export interface CardMessage {
   draft?: WatchDraft | TextDraft;
   card?: PageNews | WatchNews;
   mail?: Mail;
+  bills?: Bills;
+  spam?: SpamFinds;
   x?: PostCard;
   ask?: unknown;
   trick?: unknown;

@@ -9,6 +9,7 @@ export const draftSchema = z.object({
   from: z.string(),
   to: asText,
   cc: asText,
+  bcc: asText,
   subject: asText,
   body: asText,
   files: anything.transform(files => (Array.isArray(files) ? files.map(String) : [])),
@@ -22,8 +23,9 @@ export const bareAddresses = (list: string) =>
     .filter(Boolean)
     .join(',');
 
-export function draftMail({ from, to, cc, subject, body, files, send }: z.output<typeof draftSchema>) {
-  const given = [from, bareAddresses(to), bareAddresses(cc), subject, body, send ? 'send' : 'keep', ...files];
+export function draftMail({ from, to, cc, bcc, subject, body, files, send }: z.output<typeof draftSchema>) {
+  const people = [to, cc, bcc].map(bareAddresses);
+  const given = [from, ...people, subject, body, send ? 'send' : 'keep', ...files];
   return new Promise<string | null>(resolve =>
     execFile(
       'osascript',

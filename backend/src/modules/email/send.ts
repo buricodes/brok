@@ -8,13 +8,24 @@ import type { DraftRequest, ImapAccount, PreparedMail } from './types.ts';
 const KEEPS_ITS_OWN_COPY = /gmail\.com$/;
 const COPY_AFTER_MS = 4000;
 
+const addressesIn = (line?: string) =>
+  people(line)
+    .map(({ address }) => address)
+    .join(',');
+const writeInMail = (mail: PreparedMail, isSent: boolean) =>
+  writeInAppleMail(
+    { ...mail, to: addressesIn(mail.to), cc: addressesIn(mail.cc), bcc: addressesIn(mail.bcc) },
+    oneLine(mail.subject),
+    isSent,
+  );
+
 export async function keep(mail: PreparedMail) {
   const account = sendingAccount(mail.from);
   if (account.route === 'mail') {
-    await writeInAppleMail(mail, oneLine(mail.subject), false);
+    await writeInMail(mail, false);
     return { where: 'mail' };
   }
-  const letter = await compose(mail);
+  const letter = await compose(mail, { showsBcc: true });
   return withImap(account, async client => {
     const folder = await draftsFolder(client);
     if (!folder) throw new Error('No Drafts folder found on this account.');
@@ -37,7 +48,7 @@ async function keepCopyInSent(account: ImapAccount, letter: Buffer, messageId: s
 
 async function sendWithAppleMail(mail: PreparedMail) {
   try {
-    await writeInAppleMail(mail, oneLine(mail.subject), true);
+    await writeInMail(mail, true);
   } catch (error) {
     if ((error as Error).message !== 'timeout') throw error;
     throw new Unsure(
@@ -48,7 +59,9 @@ async function sendWithAppleMail(mail: PreparedMail) {
 
 export async function sendNow(mail: PreparedMail & { messageId: string }) {
   const account = sendingAccount(mail.from);
-  const recipients = [...people(mail.to, true), ...people(mail.cc)].map(({ address }) => address);
+  const recipients = [...people(mail.to, true), ...people(mail.cc), ...people(mail.bcc)].map(
+    ({ address }) => address,
+  );
   if (account.route === 'mail') {
     await sendWithAppleMail(mail);
     return { refused: [] };

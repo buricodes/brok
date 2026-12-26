@@ -1,4 +1,4 @@
-import { now } from '../../../lib/store.ts';
+import { db, now } from '../../../lib/store.ts';
 import type { Row } from '../../../types/data.ts';
 import { keep, sendNow } from '../send.ts';
 import { Unsure } from '../smtp.ts';
@@ -19,6 +19,7 @@ async function send(agentId: string, id: string) {
   change(agentId, row, { status: 'sending' });
   try {
     const { refused } = await sendNow(mail);
+    if (mail.isBills) db.settings.billsGoTo = mail.to;
     change(agentId, row, { status: 'sent', sentAt: now(), refused });
     tellBot(agentId, `the user sent ${nameOf(mail)}. What went out:\n${mail.body.slice(0, TOLD_LENGTH)}`);
   } catch (error) {

@@ -11,6 +11,7 @@ import type {
 import type { ConnectedApp } from '../modules/apps/types.ts';
 import type { BackgroundItem, ControlState } from '../modules/bots/types.ts';
 import type { SavedDayMemory } from '../modules/day/types.ts';
+import type { Bills, SpamFinds } from '../../shared/foundMail.ts';
 import type { CardMail, EmailAccount } from '../modules/email/types.ts';
 import type { GoogleFile, SavedUndo } from '../modules/google/types.ts';
 import type { HelperIdeas, MadeBot } from '../modules/hire/types.ts';
@@ -141,6 +142,8 @@ export interface CardMessage {
   type: string;
   content?: string;
   mail?: CardMail;
+  bills?: Bills;
+  spam?: SpamFinds;
   [more: string]: unknown;
 }
 
@@ -197,6 +200,8 @@ export interface Settings {
   metAt?: number;
   noHelperIdeas?: boolean;
   sentTo?: SentTo;
+  billsGoTo?: string;
+  noWeeklySpam?: boolean;
   googleOut?: Record<string, boolean>;
 }
 

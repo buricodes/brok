@@ -15,9 +15,10 @@ export const MailFileChip = ({ file: { path, name, size }, onRemove }: MailFileC
       <img
         src={`/brok/app/look?path=${encodeURIComponent(path)}`}
         alt=""
+        onError={event => (event.currentTarget.hidden = true)}
         width="52"
         height="40"
-        className="h-40 w-52 flex-none rounded-small bg-picture-back object-cover object-top outline-1 -outline-offset-1 outline-picture outline-solid"
+        className="h-40 w-52 flex-none rounded-small bg-picture-back object-cover object-top outline-1 -outline-offset-1 outline-picture outline-solid [&[hidden]]:hidden"
       />
     )}
     <span title={name} className="min-w-0 truncate">

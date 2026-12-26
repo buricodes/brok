@@ -10,11 +10,19 @@ function replaceAccounts(list: EmailAccount[]) {
   db.emailAccounts = list;
   save();
 }
-export const addAccount = (account: NewAccount) =>
+export function addAccount(account: NewAccount) {
+  const before = accounts().find(({ address }) => address === account.address);
   replaceAccounts([
-    ...accounts().filter(({ address }) => address !== account.address),
-    { ...account, connectedAt: now() },
+    ...accounts().filter(known => known !== before),
+    { ...account, connectedAt: now(), ...(before?.signature && { signature: before.signature }) },
   ]);
+}
+export function keepSignature(address: string, signature: string) {
+  const account = accounts().find(known => known.address === address);
+  if (!account || (account.signature ?? '') === signature) return;
+  account.signature = signature;
+  save();
+}
 export const removeAccount = (address: string) =>
   replaceAccounts(accounts().filter(account => account.address !== address));
 

@@ -240,7 +240,8 @@ test('a draft becomes a card and a change keeps its id', async () => {
   assert.match(said, /^The email is in this chat, from sam@example\.test to ada@example\.test\./);
   const first = await mailCard();
   assert.deepEqual(Object.keys(first).sort(), [
-    ...['body', 'cc', 'fault', 'files', 'from', 'id', 'messageId', 'ref', 'rev', 'status', 'subject', 'to'],
+    ...['bcc', 'body', 'cc', 'fault', 'files', 'from', 'id', 'messageId'],
+    ...['ref', 'rev', 'signature', 'status', 'subject', 'to'],
   ]);
   assert.match(first.messageId, /^<[\w-]{36}@example\.test>$/);
   assert.match(await nova.call('draft_email', { change: true, body: 'Hi again' }), /^The email was changed/);
@@ -386,7 +387,7 @@ test('an account in Apple Mail goes through the notch app', async () => {
   notch.answers['/mail'] = { body: [email, { ...email, id: 13, unread: false }] };
   const said = withoutFence(await nova.call('read_email', { account: WORK, unread_only: true }));
   assert.match(said, /^## sam@work\.test \(1 in the last 24h, 1 unread\)\n- \[sam@work\.test:m12\]/);
-  assert.equal(notch.asked.at(-1).address, '/mail?account=mail-account&hours=24&limit=40');
+  assert.equal(notch.asked.at(-1).address, '/mail?account=mail-account&hours=24&limit=1000');
   assert.equal(
     await nova.call('draft_email', { to: 'ada@example.test' }),
     `Error: Say which account to draft from: ${ME}, ${WORK}`,
@@ -409,6 +410,7 @@ test('Apple Mail that answers too late leaves the card on unsure', async () => {
     from: WORK,
     to: 'ada@example.test',
     cc: '',
+    bcc: '',
     subject: 'Hello',
     body: 'Hi Ada',
     files: [],

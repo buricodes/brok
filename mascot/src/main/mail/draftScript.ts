@@ -1,7 +1,7 @@
 export const DRAFT_SCRIPT = `on run argv
-  set {fromAddr, toList, ccList, subj, bodyText, goes} to items 1 thru 6 of argv
+  set {fromAddr, toList, ccList, bccList, subj, bodyText, goes} to items 1 thru 7 of argv
   set fileList to {}
-  if (count of argv) > 6 then set fileList to items 7 thru -1 of argv
+  if (count of argv) > 7 then set fileList to items 8 thru -1 of argv
   tell application "Mail"
     set m to make new outgoing message with properties {subject:subj, content:bodyText & linefeed, visible:(goes is not "send")}
     if goes is "send" then
@@ -19,6 +19,9 @@ export const DRAFT_SCRIPT = `on run argv
     end repeat
     repeat with r in my split(ccList)
       tell m to make new cc recipient at end of cc recipients with properties {address:r}
+    end repeat
+    repeat with r in my split(bccList)
+      tell m to make new bcc recipient at end of bcc recipients with properties {address:r}
     end repeat
     repeat with f in fileList
       tell content of m to make new attachment with properties {file name:(POSIX file (contents of f))} at after the last paragraph

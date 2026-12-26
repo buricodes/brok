@@ -8,6 +8,7 @@
 @import './settings.css';
 @import './welcome.css';
 @import './everyday.css';
+@import './mail.css';
 @import '../components/contextMenu/contextMenu.css';
 @source '../**/*.tsx';
 @source not '../**/*.test.tsx';
@@ -1301,23 +1302,14 @@
   --color-clip-back: #0b0b0c;
   --color-clip-button: #121212cc;
   --container-card: 600px;
-  --grid-template-columns-mail-line: 62px minmax(0, 1fr) auto;
   --grid-template-columns-post: 36px minmax(0, 1fr);
   --grid-template-columns-suggestion: 72px minmax(0, 1fr) auto;
   --grid-template-columns-suggestion-small: 56px minmax(0, 1fr);
   --text-card: 14px;
   --text-card--line-height: 22px;
-  --shadow-paper: 0 10px 24px #0009;
-  --animate-paper: paper 460ms var(--ease-out) both;
   --animate-undo-clock: undo-clock 10s linear both;
   --animate-card-tick: card-tick 420ms 120ms var(--ease-glide) both;
   --animate-clip-swap: clip-swap 380ms var(--ease-out) both;
-  @keyframes paper {
-    from {
-      opacity: 0;
-      transform: translateY(-18px) scale(1.4);
-    }
-  }
   @keyframes undo-clock {
     to {
       transform: scaleX(0);
@@ -2537,9 +2529,6 @@
     transform-origin: 50% 0;
     animation: thread-line 460ms 160ms var(--ease-out) both;
   }
-}
-@utility mail-line-motion {
-  transition: border-color 150ms ease;
 }
 @utility post-line-motion {
   transition: border-color 160ms ease;

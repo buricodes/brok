@@ -3,7 +3,8 @@ import { simpleParser, type ParsedMail } from 'mailparser';
 import MailComposer from 'nodemailer/lib/mail-composer/index.js';
 import parseAddresses from 'nodemailer/lib/addressparser/index.js';
 import { chosenAccounts } from './accounts.ts';
-import { sourceOf } from './read.ts';
+import { sourceOf } from './source.ts';
+import { textOf } from './textOf.ts';
 import type { DraftRequest, MailFile, MailThread, PreparedMail } from './types.ts';
 
 const FULL_ADDRESS = /^[^@\s,<>"]+@[^@\s,<>"]+\.[^@\s,<>".]+$/;
@@ -55,18 +56,27 @@ function threadOf(original?: ParsedMail): MailThread | null {
   return { inReplyTo: original.messageId, references };
 }
 
+export function withoutSignature(body: string, signature: string) {
+  const text = body.trimEnd();
+  const name = signature.trim().split('\n')[0]?.trim();
+  return name && text.endsWith(`\n${name}`) ? text.slice(0, -name.length).trimEnd() : body;
+}
+
 export async function prepare(request: DraftRequest): Promise<PreparedMail> {
   const { account, original } = request.reply_to
     ? await answering(request.reply_to)
     : writingNew(request.account);
   const recipient = request.to || original?.replyTo?.text || original?.from?.text;
   if (!recipient) throw new Error('Who should it go to?');
+  const signature = account.signature ?? '';
   return {
     from: account.address,
     to: String(recipient),
     cc: String(request.cc || ''),
+    bcc: String(request.bcc || ''),
     subject: request.subject || answerSubject(original),
-    body: String(request.body || ''),
+    body: withoutSignature(String(request.body || ''), signature),
+    signature,
     files: [],
     ref: threadOf(original),
   };
@@ -77,18 +87,21 @@ function toAttachment({ name, path }: MailFile) {
   return { filename: name, path };
 }
 
-export async function compose(mail: PreparedMail): Promise<Buffer> {
+export async function compose(mail: PreparedMail, { showsBcc = false } = {}): Promise<Buffer> {
   const attachments = (mail.files || []).map(toAttachment);
   const thread = mail.ref ? { inReplyTo: mail.ref.inReplyTo, references: mail.ref.references } : {};
   const composer = new MailComposer({
     from: mail.from,
     to: people(mail.to, true),
     cc: people(mail.cc),
+    bcc: people(mail.bcc),
     subject: oneLine(mail.subject),
-    text: mail.body,
+    text: textOf(mail),
     messageId: mail.messageId,
     attachments,
     ...thread,
   });
-  return composer.compile().build();
+  const letter = composer.compile();
+  letter.keepBcc = showsBcc;
+  return letter.build();
 }

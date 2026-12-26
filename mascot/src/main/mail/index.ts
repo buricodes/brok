@@ -9,9 +9,9 @@ import { mailAccess } from './files.ts';
 import { recentMail } from './recent.ts';
 import { mailSource } from './source.ts';
 
-const MOST_HOURS = 720;
+const MOST_HOURS = 17_520;
 const USUAL_HOURS = 24;
-const MOST_MAILS = 100;
+const MOST_MAILS = 1000;
 const USUAL_MAILS = 40;
 
 async function serveDraft(request: IncomingMessage, response: ServerResponse) {

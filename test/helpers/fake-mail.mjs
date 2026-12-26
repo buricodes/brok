@@ -54,7 +54,8 @@ function fetched(mail, sequence, wanted) {
 export async function startImap(port, certificate) {
   const mailbox = {
     password: 'made-up-app-password',
-    boxes: { INBOX: [], Sent: [], Drafts: [] },
+    boxes: { INBOX: [], Sent: [], Drafts: [], Junk: [] },
+    searches: [],
     added: [],
     logins: 0,
   };
@@ -66,7 +67,7 @@ export async function startImap(port, certificate) {
     const box = () => mailbox.boxes[session.box] ?? [];
     const COMMANDS = {
       CAPABILITY() {
-        say('* CAPABILITY IMAP4rev1 SPECIAL-USE UIDPLUS');
+        say('* CAPABILITY IMAP4rev1 SPECIAL-USE UIDPLUS MOVE');
         done();
       },
       LOGIN() {
@@ -82,6 +83,7 @@ export async function startImap(port, certificate) {
         say('* LIST (\\HasNoChildren) "/" "INBOX"');
         say('* LIST (\\HasNoChildren \\Sent) "/" "Sent"');
         say('* LIST (\\HasNoChildren \\Drafts) "/" "Drafts"');
+        say('* LIST (\\HasNoChildren \\Junk) "/" "Junk"');
         done();
       },
       STATUS() {
@@ -97,10 +99,21 @@ export async function startImap(port, certificate) {
         say('* OK [UIDNEXT 999] ok');
         done(command.toUpperCase() === 'EXAMINE' ? '[READ-ONLY] done' : '[READ-WRITE] done');
       },
+      'UID MOVE'() {
+        const [uids, to] = rest.replace(/"/g, '').split(' ');
+        const moved = box().filter(mail => uids.split(',').includes(String(mail.uid)));
+        mailbox.boxes[session.box] = box().filter(mail => !moved.includes(mail));
+        mailbox.boxes[to].push(...moved.map(mail => ({ ...mail, uid: mail.uid + 100 })));
+        done('[COPYUID 1 1 1] done');
+      },
       'UID SEARCH'() {
-        const wanted = box().filter(mail => !/UNSEEN/i.test(rest) || !mail.seen);
+        mailbox.searches.push(rest);
+        const words = [...rest.matchAll(/TEXT "?([\w ]+?)"?(?=[ )]|$)/gi)].map(([, word]) => word);
+        const wanted = box()
+          .filter(mail => !/UNSEEN/i.test(rest) || !mail.seen)
+          .filter(mail => !words.length || words.some(word => mail.raw.includes(word)));
         const id = /MESSAGE-ID "?([^"\s]+)/i.exec(rest)?.[1];
-        const hits = id ? box().filter(mail => mail.id === id) : wanted;
+        const hits = id ? box().filter(mail => mailbox.loose || mail.id === id) : wanted;
         say(`* SEARCH ${hits.map(mail => mail.uid).join(' ')}`.trimEnd());
         done();
       },

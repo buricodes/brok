@@ -11,7 +11,7 @@ const RECENT = `
       LEFT JOIN subjects s ON s.ROWID = m.subject
       LEFT JOIN summaries su ON su.ROWID = m.summary
       WHERE m.date_received > ? AND m.deleted = 0 AND (mb.url LIKE '%/INBOX' OR mb.url LIKE '%/Inbox')
-      ORDER BY m.date_received DESC LIMIT 600`;
+      ORDER BY m.date_received DESC LIMIT 10000`;
 
 interface Wanted {
   account: string;

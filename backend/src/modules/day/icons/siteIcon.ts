@@ -38,11 +38,14 @@ async function hostOf(site: string, profile: string) {
   return mostCommon(pages.map(([address]) => hostIn(address!)));
 }
 
+const pagesOf = (host: string) =>
+  ['https://', 'http://', 'https://www.'].map(start => `m.page_url LIKE '${start}${host}/%'`).join(' OR ');
+
 async function largestIcon(icons: string, host: string) {
   const name = quoted(host.replace(/[%_]/g, ''));
   const [largest] = await query(
     icons,
-    `SELECT b.icon_id, b.width FROM icon_mapping m JOIN favicon_bitmaps b ON b.icon_id = m.icon_id WHERE (m.page_url LIKE 'https://${name}/%' OR m.page_url LIKE 'http://${name}/%') AND b.width <= ${LARGEST_WIDTH} ORDER BY b.width DESC, b.last_updated DESC LIMIT 1`,
+    `SELECT b.icon_id, b.width FROM icon_mapping m JOIN favicon_bitmaps b ON b.icon_id = m.icon_id WHERE (${pagesOf(name)}) AND b.width <= ${LARGEST_WIDTH} ORDER BY b.width DESC, b.last_updated DESC LIMIT 1`,
   );
   if (!largest) return null;
   const [id, width] = largest.map(Number);
