@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { Providers } from '@/app/Providers.tsx';
 import { standInBrok } from '@/testing/brok.ts';
@@ -45,6 +45,7 @@ async function open() {
       />
     </Providers>,
   );
+  await waitFor(() => expect(drawn.container.textContent).not.toBe(''));
   await settle();
   return drawn.container;
 }
