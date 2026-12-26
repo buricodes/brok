@@ -39,11 +39,14 @@ const LISTEN = [
   ...['parec', '--device=brok.monitor', '--format=s16le', '--rate=16000'],
   ...['--channels=1', '--latency-msec=100'],
 ];
-export const listenIn = (agentId: string) =>
-  spawn(dockerPath(), ['exec', boxName(agentId), ...LISTEN], {
+export function listenIn(agentId: string) {
+  const listening = spawn(dockerPath(), ['exec', boxName(agentId), ...LISTEN], {
     env: dockerEnv(),
     stdio: ['ignore', 'pipe', 'ignore'],
   });
+  listening.on('error', error => console.error('listening in a computer:', error.message));
+  return listening;
+}
 
 export const copyIn = (agentId: string, from: string, to: string) =>
   docker(['cp', from, `${boxName(agentId)}:${to}`], COPY_MS);

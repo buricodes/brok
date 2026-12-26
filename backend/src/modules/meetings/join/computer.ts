@@ -46,6 +46,7 @@ export async function computerForCalls(): Promise<CallComputer> {
   if (!ports?.cdp) throw new CannotJoin('There was no computer free for Brok, or Docker is not running');
   if (!(await Computers.imageCan('hear'))) {
     Computers.buildImage();
+    await Computers.rest(ROOM);
     throw new CannotJoin('Brok’s computer is being updated so it can listen. Try again in a few minutes');
   }
   return {

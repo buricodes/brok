@@ -29,9 +29,9 @@ async function attend(visit: Visit) {
     const tab = await openCallTab(computer.port);
     const ears = computer.openEars();
     try {
-      if (!(await goIn(tab, visit, `${bot}, for ${owner}`))) return false;
+      if (!(await goIn(tab, visit, `${bot}, for ${owner}`, computer.hold))) return false;
       if (Live.current()) throw new CannotJoin(`${bot} already writes notes for another meeting`);
-      Live.start({ title: visit.title, host: 'visit' });
+      Live.start({ title: visit.title, host: 'visit', link: visit.link });
       const live = Live.current()!;
       ears.onSound(Live.listenInside(live));
       changeVisit({ state: 'in' });
@@ -66,7 +66,7 @@ export async function visitCall(call: Call) {
     if (!(error instanceof CannotJoin)) console.error('meeting visit:', (error as Error).message);
     tell(visit.title, `I could not get into the call. ${why}.`);
   } finally {
-    saveSeat(visit.key, { doneFor: visit.start || now(), why });
+    saveSeat(visit.key, { doneFor: visit.start || now(), why, sentOutAt: visit.isLeaving ? now() : undefined });
     setVisit(null);
   }
 }

@@ -76,10 +76,12 @@ export async function openCallTab(port: number) {
       return !!spot;
     },
     async fill(patterns: string[], text: string) {
-      const field = await ask(InCall.focusField, patterns);
-      if (field?.isEmpty) await tab.send('Input.insertText', { text });
+      const field = await ask(InCall.focusField, patterns, text);
+      if (field && !field.isWritten) await tab.send('Input.insertText', { text });
       return !!field;
     },
+    stillHolds: async (patterns: string[], text: string) =>
+      !!(await ask(InCall.focusField, patterns, text))?.isWritten,
     enter: () => tab.key('Enter', ENTER),
   };
 }

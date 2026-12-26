@@ -13,7 +13,8 @@ const CHROME_PORT = 9847;
 const skip = chromePath ? false : 'Chrome is not installed';
 const MINUTE = 60_000;
 const LINK = 'https://meet.google.com/abc-defg-hij';
-const PRINTER = `${LINK}|Call with the printer`;
+const DAY = new Date().toLocaleDateString('sv-SE');
+const PRINTER = `${LINK}|Call with the printer|${DAY}`;
 let brok;
 let chrome;
 let call;
@@ -90,7 +91,7 @@ test('nobody is sent anywhere until the user says so', { skip }, async () => {
       ['Lunch', false, 'me', ''],
     ],
   );
-  assert.match((await seat('|Lunch', { seat: 'listen' })).error, /no call link/);
+  assert.match((await seat(`|Lunch|${DAY}`, { seat: 'listen' })).error, /no call link/);
   assert.match((await seat('made up', { seat: 'listen' })).error, /not in your calendar/);
   assert.ok((await seat(PRINTER, { seat: 'boss' })).error);
   assert.equal(call.told.length, 0);
@@ -141,13 +142,19 @@ test('it answers in the chat when someone says its name, and only then', { skip 
 test('it keeps quiet when it only listens', { skip }, async () => {
   await act('meet-may-answer', { isOn: false });
   reply = 'I should not say this';
-  call.order('say', 'Tom', 'Brok, are you sure?');
+  call.order('say', 'Tom', 'I think you left the meeting early. Brok, are you sure?');
   await until(
     async () => (await home()).live.lines.some(({ who }) => who === 'Tom'),
     'the question is noted',
   );
   await new Promise(resolve => setTimeout(resolve, 700));
   assert.equal(call.said('wrote').length, 2);
+  assert.equal((await visit()).state, 'in');
+  call.order('say', 'Mara', 'The posters cost 3.20 each, said Mara. And the paper is 90.');
+  await until(
+    async () => (await home()).live.lines.some(({ text }) => text.includes('paper is 90')),
+    'words that repeat an answer are noted too',
+  );
 });
 
 test('sent out, it leaves and writes the notes', { skip }, async () => {
@@ -157,6 +164,12 @@ test('sent out, it leaves and writes the notes', { skip }, async () => {
   const { today, list, live } = await home();
   assert.equal(live, null);
   assert.equal(today[0].state, 'left');
+  const asked = call.said('asked').length;
+  events = [event('Same call, other name', -MINUTE, { url: LINK })];
+  await act('meet-settings', { calendar: true });
+  await until(async () => (await home()).today.length === 1, 'the calendar is read again');
+  assert.equal((await home()).today[0].state, 'left');
+  assert.equal(call.said('asked').length, asked);
   await until(async () => (await home()).list[0].state === 'done', 'the notes are written');
   const { lines } = await act('meet-get', { id: list[0].id });
   assert.deepEqual([...new Set(lines.map(({ who }) => who))].sort(), [

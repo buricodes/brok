@@ -28,7 +28,7 @@ const asEvent = (found: FoundEvent): CalendarEvent => ({
 
 async function eventsOf(day: string) {
   const from = midnightOf(day);
-  const args = { from, to: from + DAY_MS };
+  const args = { from, to: from + DAY_MS, wholeNotes: true };
   const reply = await mascotPost('/pim', { op: 'events', args }, { timeoutMs: ANSWER_WITHIN_MS });
   const found = (await reply.json()) as FoundEvent[] | { error?: string } | null;
   if (Array.isArray(found))

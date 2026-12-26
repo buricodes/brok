@@ -51,6 +51,7 @@ export interface Meeting {
   marks: number[];
   people: Record<string, string>;
   notes: Notes | null;
+  link?: string;
   gaps?: Gap[];
   error?: string;
   mail?: Mail;
@@ -79,6 +80,7 @@ export interface NewMeeting {
   title?: string;
   kind?: string;
   app?: string;
+  link?: string;
 }
 
 export interface SpokenSegment {

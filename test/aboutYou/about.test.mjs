@@ -47,6 +47,12 @@ test('a Bot reads only the lines it may use', async () => {
   assert.ok((await act(brok, 'about-write', { id: 'nobody', value: 'x' })).error);
 });
 
+test('a private line does not reach the other Bots as a memory', async () => {
+  const answer = await nova.call('remember', { fact: 'Home is secret Street 1.', userAsked: true });
+  assert.match(answer, /Not saved/);
+  assert.match(await nova.call('remember', { fact: 'Likes window seats', userAsked: true }), /Remembered/);
+});
+
 test('a form comes filled in, never with a line the Bot may not use', async () => {
   const asking = nova.call('ask_form', {
     title: 'A few details',
@@ -104,5 +110,5 @@ test('a line is added and taken away', async () => {
   assert.deepEqual(bots, ['brok']);
   const after = await act(brok, 'about-remove', { id });
   assert.equal(after.lines.length, lines.length - 1);
-  await until(() => saved().settings.aboutYou.length === after.lines.length, 'it is kept');
+  await until(() => saved().settings.aboutYou?.length === after.lines.length, 'it is kept');
 });

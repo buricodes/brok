@@ -46,6 +46,24 @@ export const removeLine = (id: string) => keep(lines().filter(line => line.id !=
 export const linesFor = (agentId: string) =>
   lines().filter(({ label, value, bots }) => label && value && bots.includes(agentId));
 
+const SHORTEST_PRIVATE = 5;
+const bare = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}@]/gu, '');
+
+export function isPrivate(text: string) {
+  const words = bare(text);
+  const everyone = Object.keys(db.agents);
+  return lines().some(({ label, value, bots }) => {
+    const known = bare(value);
+    const isShared = label === 'Name' || everyone.every(bot => bots.includes(bot));
+    return !isShared && known.length >= SHORTEST_PRIVATE && words.includes(known);
+  });
+}
+
+export function dateFor(value: string) {
+  const at = new Date(`${value} UTC`);
+  return /\b\d{4}\b/.test(value) && !Number.isNaN(at.getTime()) ? at.toISOString().slice(0, 10) : '';
+}
+
 export function valueFor(agentId: string, label: unknown) {
   const wanted = String(label ?? '')
     .trim()

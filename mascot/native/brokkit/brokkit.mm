@@ -90,12 +90,13 @@ static id opEvents(NSDictionary *a) {
   NSArray *evs = [[store() eventsMatchingPredicate:p] sortedArrayUsingSelector:@selector(compareStartDateWithEvent:)];
   NSString *q = str(a[@"query"]).lowercaseString;
   NSMutableArray *out = [NSMutableArray array];
+  NSUInteger noteLength = [a[@"wholeNotes"] boolValue] ? 20000 : 300;
   for (EKEvent *e in evs) {
     if (q.length && ![[NSString stringWithFormat:@"%@ %@ %@", e.title ?: @"", e.location ?: @"", e.notes ?: @""].lowercaseString containsString:q]) continue;
     NSMutableArray *who = [NSMutableArray array];
     for (EKParticipant *pp in e.attendees ?: @[]) if (pp.name.length) [who addObject:pp.name];
     [out addObject:@{ @"id": e.eventIdentifier ?: @"", @"title": e.title ?: @"", @"start": ms(e.startDate), @"end": ms(e.endDate), @"allDay": @(e.allDay),
-      @"calendar": e.calendar.title ?: @"", @"location": e.location ?: @"", @"notes": clip(e.notes, 300), @"url": e.URL.absoluteString ?: @"",
+      @"calendar": e.calendar.title ?: @"", @"location": e.location ?: @"", @"notes": clip(e.notes, noteLength), @"url": e.URL.absoluteString ?: @"",
       @"repeats": @(e.hasRecurrenceRules), @"attendees": who }];
     if (out.count >= 300) break;
   }

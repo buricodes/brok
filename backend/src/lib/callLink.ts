@@ -28,5 +28,5 @@ function readLink(link: string) {
 
 export function callLinkIn(...texts: (string | undefined)[]) {
   const links = texts.join('\n').replaceAll('&amp;', '&').match(LINKS) ?? [];
-  return links.map(readLink).find(Boolean) ?? '';
+  return links.filter(link => !link.endsWith('…')).map(readLink).find(Boolean) ?? '';
 }

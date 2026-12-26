@@ -4,7 +4,7 @@ import { seatSchema } from '../../../../../shared/meetings.ts';
 import { changed } from '../changes.ts';
 import * as Live from '../live/index.ts';
 import { prepareComputer } from './computer.ts';
-import { saveSeat, seatOf } from './seats.ts';
+import { forgetVisits, saveSeat, seatOf } from './seats.ts';
 import { callFor, eventsToday, missing, today } from './today.ts';
 import { leave, visitCall } from './visit.ts';
 import { changeVisit, visitNow } from './visitNow.ts';
@@ -32,7 +32,8 @@ export function takeSeat({ key, seat: asked, say }: { key?: unknown; seat?: unkn
     prepareComputer().catch(() => {});
   }
   const words = say === undefined ? seatOf(event.key).say : String(say).trim().slice(0, LONGEST_SAY);
-  saveSeat(event.key, { seat, say: words, why: '', doneFor: undefined });
+  forgetVisits(event);
+  saveSeat(event.key, { seat, say: words, why: '' });
   const visit = visitNow();
   if (visit?.key === event.key) {
     if (seat === 'me') leave();
@@ -58,7 +59,8 @@ function goNow({ link: given }: { link?: unknown }) {
 function goAgain({ key }: { key?: unknown }) {
   const call = callFor(String(key));
   if (!call) throw new Error('That meeting is not in your calendar any more');
-  saveSeat(call.key, { why: '', doneFor: undefined });
+  forgetVisits(call);
+  saveSeat(call.key, { why: '' });
   return go(call);
 }
 

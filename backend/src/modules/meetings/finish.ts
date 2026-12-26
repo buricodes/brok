@@ -2,7 +2,8 @@ import { now } from '../../lib/store.ts';
 import { recordedSecs } from './audio.ts';
 import { startWatching } from './join/watch.ts';
 import * as Live from './live/index.ts';
-import { listMeetings, saveMeetings, savedAt } from './repository.ts';
+import { noteGap } from './live/gaps.ts';
+import { listMeetings, readSegments, saveMeetings, savedAt } from './repository.ts';
 import type { LiveMeeting, Meeting } from './types.ts';
 import { writeUp } from './writeUp.ts';
 
@@ -43,13 +44,18 @@ export function endWhenQuiet(live: LiveMeeting) {
   }, CALL_GONE_MS);
 }
 
+const heardTo = (id: string) => readSegments(id).reduce((last, { end }) => Math.max(last, end), 0);
+
 function recoverOne(meeting: Meeting) {
   const { id, state } = meeting;
   if (state === 'live' && meeting.host !== 'visit' && !Live.current() && now() - savedAt(id) < STILL_ON_MS) {
     Live.resume(meeting);
     return;
   }
-  if (state === 'live') meeting.secs = Math.round(recordedSecs(id));
+  if (state === 'live') {
+    meeting.secs = Math.round(recordedSecs(id));
+    noteGap({ meeting }, heardTo(id), meeting.secs);
+  }
   meeting.state = 'writing';
   writeUp(id);
 }

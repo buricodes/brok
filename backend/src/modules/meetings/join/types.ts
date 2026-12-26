@@ -5,6 +5,7 @@ export interface SavedSeat {
   say: string;
   at: number;
   doneFor?: number;
+  sentOutAt?: number;
   why?: string;
 }
 export interface Call {

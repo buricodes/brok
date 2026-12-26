@@ -18,12 +18,13 @@ async function walkIn(tab: CallTab, name: string) {
   await tab.press(CONTROLS.join);
 }
 
-export async function goIn(tab: CallTab, visit: Visit, name: string) {
+export async function goIn(tab: CallTab, visit: Visit, name: string, hold: () => void) {
   await tab.go(addressOf(visit.link));
   const startedAt = now();
   let seenAt = startedAt;
   while (!visit.isLeaving) {
     await wait(LOOK_MS);
+    hold();
     const words = await tab.words().catch(() => '');
     const refusal = refusalIn(words);
     if (refusal) throw new CannotJoin(refusal);

@@ -42,7 +42,7 @@ const REFUSALS: [RegExp, string][] = [
 const OVER =
   /you left the (meeting|call)|(call|meeting) (has|was) (been )?ended|you've been removed|removed you from the meeting|return(ing)? to home screen/i;
 const WAITING =
-  /asking to (be let in|join)|when someone lets you in|let you in (soon|shortly)|should let you in|waiting for the host|please wait until/i;
+  /asking to (be let in|join)|when someone lets you in|let you in (soon|shortly)|should let you in|waiting for the host|let(ting)? them know you're here|please wait until/i;
 
 export const refusalIn = (words: string) => REFUSALS.find(([pattern]) => pattern.test(words))?.[1] ?? '';
 export const isOver = (words: string) => OVER.test(words);

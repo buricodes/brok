@@ -50,6 +50,10 @@
   --color-text-soft: #f5f5f5a8;
   --color-text-quiet: #f5f5f58a;
   --color-text-faint: #f5f5f566;
+  --color-scrollbar: #ffffff80;
+  --color-file-line: #f5f5f544;
+  --color-line-number: #8a8a90;
+  --color-dialog-edge: #ffffff17;
   --color-fill-faint: #f5f5f50a;
   --color-fill: #f5f5f514;
   --color-fill-strong: #f5f5f52e;
@@ -2011,7 +2015,7 @@
 }
 
 @utility system-scrollbar {
-  scrollbar-color: var(--color-text-quiet) transparent;
+  scrollbar-color: var(--color-scrollbar) transparent;
 }
 
 @utility unseen {
@@ -2193,7 +2197,7 @@
   & [data-path] {
     cursor: pointer;
     text-decoration: underline;
-    text-decoration-color: var(--color-text-faint);
+    text-decoration-color: var(--color-file-line);
     &:hover {
       color: var(--color-text);
     }
@@ -2457,7 +2461,7 @@
     padding-right: 14px;
     font-variant-numeric: tabular-nums;
     text-align: right;
-    color: var(--color-count);
+    color: var(--color-line-number);
     opacity: 0.75;
     user-select: none;
     content: counter(line);

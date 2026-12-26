@@ -1,6 +1,6 @@
 import * as Approvals from '../../approvals/index.ts';
 import { Forms, Questions as Asks, Secrets } from '../../approvals/index.ts';
-import { valueFor } from '../../aboutYou/index.ts';
+import { dateFor, valueFor } from '../../aboutYou/index.ts';
 import { linkIn } from '../../handy/index.ts';
 import { text } from './schema.ts';
 import type { BotTool, PermissionCheck } from '../types.ts';
@@ -8,6 +8,7 @@ import type { BotTool, PermissionCheck } from '../types.ts';
 type Question = Parameters<typeof Asks.ask>[1];
 type FormRequest = Parameters<typeof Forms.ask>[1];
 interface GivenField {
+  type?: unknown;
   about?: unknown;
   value?: unknown;
   source?: unknown;
@@ -51,7 +52,11 @@ export const askUser: BotTool = {
 function filledIn(agentId: string, field: GivenField) {
   const { about, value, source, ...rest } = field;
   const known = about ? valueFor(agentId, about) : undefined;
-  if (known) return { ...rest, defaultValue: known, source: 'About you' };
+  if (known) {
+    const day = rest.type === 'date' ? dateFor(known) : '';
+    const type = rest.type === 'date' && !day ? 'text' : rest.type;
+    return { ...rest, type, defaultValue: day || known, source: 'About you' };
+  }
   return value === undefined || value === null ? rest : { ...rest, defaultValue: value, source };
 }
 

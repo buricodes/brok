@@ -12,7 +12,7 @@ const waitingSecs = (live: LiveMeeting) =>
   );
 export const waitingFrom = (live: LiveMeeting) => live.meeting.secs - waitingSecs(live);
 
-export function noteGap({ meeting }: LiveMeeting, from: number, to: number) {
+export function noteGap({ meeting }: Pick<LiveMeeting, 'meeting'>, from: number, to: number) {
   if (to - from < SHORT_SECS) return;
   const gaps = (meeting.gaps ??= []);
   const last = gaps.at(-1);

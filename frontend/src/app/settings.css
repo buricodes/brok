@@ -10,7 +10,7 @@
     border-radius: 18px;
     outline: none;
     box-shadow:
-      0 0 0 1px var(--color-rule),
+      0 0 0 1px var(--color-dialog-edge),
       0 40px 100px #000a;
     font: 13.5px/20px var(--font-sans);
   }

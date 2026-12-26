@@ -1,4 +1,5 @@
 import * as Transcript from '../../../lib/transcript.ts';
+import { isPrivate } from '../../aboutYou/index.ts';
 import * as Memory from '../../memory/index.ts';
 import { botById, savePersona } from '../repository.ts';
 import { routineRuns } from '../wiring.ts';
@@ -21,7 +22,9 @@ export const remember: BotTool = {
     },
   },
   run: (agentId: string, { fact, userAsked }: { fact?: unknown; userAsked?: unknown }) =>
-    Memory.propose(agentId, fact, !!userAsked),
+    isPrivate(String(fact ?? ''))
+      ? 'Not saved: the user keeps this on the page About you and chose which Bots may see it. Read it with about_user when you need it.'
+      : Memory.propose(agentId, fact, !!userAsked),
 };
 
 export const forget: BotTool = {

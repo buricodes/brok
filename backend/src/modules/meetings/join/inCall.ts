@@ -60,12 +60,14 @@ export function findControl(patterns: string[]): Spot | null {
   return { x: found.x, y: found.y };
 }
 
-export function focusField(patterns: string[]): { isEmpty: boolean } | null {
+export function focusField(patterns: string[], text: string): { isWritten: boolean } | null {
   const found = brokPage.find('input:not([type=checkbox]),textarea,[contenteditable=true]', patterns);
   if (!found) return null;
   found.element.focus();
   const { value } = found.element as HTMLInputElement;
-  return { isEmpty: !(value ?? found.element.innerText).trim() };
+  const isWritten = (value ?? found.element.innerText).trim() === text.trim();
+  if (!isWritten) found.element.ownerDocument.execCommand('selectAll');
+  return { isWritten };
 }
 
 export function pageWords() {

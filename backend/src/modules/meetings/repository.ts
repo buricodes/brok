@@ -44,6 +44,7 @@ export function createMeeting({
   kind = 'meeting',
   app = '',
   host,
+  link,
 }: NewMeeting & { host: Meeting['host'] }) {
   const meeting: Meeting = {
     id: rid('meet_'),
@@ -58,6 +59,7 @@ export function createMeeting({
     marks: [],
     people: {},
     notes: null,
+    ...(link && { link }),
   };
   meetings()[meeting.id] = meeting;
   save();
