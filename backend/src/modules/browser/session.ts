@@ -7,6 +7,7 @@ import { blockedTools } from '../plugins/index.ts';
 import { WORK } from '../skills/index.ts';
 import { startDriver } from './driver.ts';
 import { withPage } from './page.ts';
+import { checkSavedFile } from './savedFile.ts';
 import { doSteps, STEPS_TOOL, stepsIn } from './steps.ts';
 import type { BrowserTool, Driver, Given } from './types.ts';
 
@@ -102,6 +103,7 @@ export async function callTool(agentId: string, name: string, given: Given): Pro
   const driver = await session.driver;
   const run = async (tool: string, input: Given) => {
     if (Logins.typing(agentId)) throw new Error(IN_USE);
+    checkSavedFile(input, folderOf(agentId));
     const seen = withPage(tool, folderOf(agentId), await driver.call(tool, input));
     session.page = seen.page ?? session.page;
     if (seen.answer.isError) session.checkedAt = 0;

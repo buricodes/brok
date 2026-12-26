@@ -6,8 +6,8 @@ import assert from 'node:assert/strict';
 import { chromePath, startChrome } from '../helpers/chrome.mjs';
 import { useSandbox } from '../helpers/sandbox.mjs';
 
-const SITE_PORT = 9624;
-const CHROME_PORT = 9625;
+const SITE_PORT = 9672;
+const CHROME_PORT = 9674;
 const SITE = `http://127.0.0.1:${SITE_PORT}`;
 const skip = chromePath ? false : 'Chrome is not installed';
 const box = useSandbox({ BROK_BROWSER_PORT: String(CHROME_PORT) });
@@ -66,6 +66,18 @@ test('a page answers with what is on it, and leaves no file behind', { skip }, a
   const page = await use('browser_navigate', { url: SITE });
   assert.match(page, /textbox "Name" \[ref=/);
   assert.deepEqual(filesLeft(), []);
+});
+
+test('a page is saved as a PDF in the folder of the Bot, never over a hidden file', { skip }, async () => {
+  const folder = path.join(box.folder, 'bots/nova');
+  await use('browser_navigate', { url: SITE });
+  await use('browser_pdf_save', { filename: 'order.pdf' });
+  assert.equal(fs.readFileSync(path.join(folder, 'order.pdf')).subarray(0, 5).toString(), '%PDF-');
+  for (const filename of ['.secrets.env', './.claude/settings.json', `${folder}/.mcp.json`]) {
+    await assert.rejects(use('browser_pdf_save', { filename }), /without a dot in front/);
+    await assert.rejects(use('browser_take_screenshot', { filename }), /without a dot in front/);
+  }
+  assert.ok(!fs.existsSync(path.join(folder, '.secrets.env')));
 });
 
 test('a very long page stays a link to a file the Bot can read', { skip }, async () => {

@@ -1,5 +1,5 @@
 import type { BotTool } from '../types.ts';
-import { approve, askForm, askUser, requestSecret } from './asking.ts';
+import { approve, askForm, askUser, makeSecret, requestSecret } from './asking.ts';
 import {
   connectEmail,
   disconnectEmail,
@@ -13,8 +13,10 @@ import {
 } from './email.ts';
 import { sendFile } from './files.ts';
 import { notifyUser, readInbox } from './inbox.ts';
+import { changeOwnLook } from './look.ts';
 import { generateImage, generateVideo } from './media.ts';
 import { evolveSelf, forget, listMemories, remember } from './memory.ts';
+import { whatsNew } from './news.ts';
 import { reactToMessage } from './reactions.ts';
 import { createRoutine, deleteRoutine, listRoutines, runProblem, updateRoutine } from './routines.ts';
 import { requestTakeover, seeScreen } from './screens.ts';
@@ -48,6 +50,7 @@ export const OWN_TOOLS: BotTool[] = [
   generateImage,
   generateVideo,
   requestSecret,
+  makeSecret,
   createRoutine,
   runProblem,
   listRoutines,
@@ -56,6 +59,8 @@ export const OWN_TOOLS: BotTool[] = [
   remember,
   forget,
   evolveSelf,
+  changeOwnLook,
+  whatsNew,
   listMemories,
   notifyUser,
   readInbox,

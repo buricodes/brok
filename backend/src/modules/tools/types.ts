@@ -19,7 +19,7 @@ export interface BotChange {
 }
 export interface BotHooks {
   createBot: (wish: NewBotWish) => Agent;
-  updateBot: (id: string, change: BotChange) => unknown;
+  updateBot: (id: string, change: BotChange & { shape?: string; color?: string }) => unknown;
   sendToBot: (agentId: string, text: string, fromAgentId: string) => unknown;
 }
 

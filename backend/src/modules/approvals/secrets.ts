@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { rid } from '../../lib/store.ts';
 import * as Transcript from '../../lib/transcript.ts';
 import * as Attention from './attention.ts';
@@ -19,6 +20,8 @@ interface SecretAsk {
   help?: string;
 }
 
+const RANDOM_BYTES = 32;
+const HOW_TO_USE = '(in this turn run `set -a; . ./.secrets.env; set +a` first). Never print it.';
 const waiting = new Map<string, Waiting>();
 
 export const validName = (name: string) => /^[A-Z_][A-Z0-9_]{0,63}$/.test(name);
@@ -46,6 +49,13 @@ export function request(agentId: string, { name, label, help }: SecretAsk): Prom
   return new Promise(resolve => waiting.set(row.entryId, { agentId, name, row, resolve }));
 }
 
+export function make(agentId: string, name: string) {
+  if (!validName(name)) throw new Error('Secret name must look like MY_API_KEY');
+  if (load(agentId)[name]) throw new Error(`There is already a secret called ${name}. Pick another name.`);
+  store(agentId, name, crypto.randomBytes(RANDOM_BYTES).toString('base64url'));
+  return `Made ${name}. It is saved privately; use it as $${name} ${HOW_TO_USE}`;
+}
+
 export function submit(entryId: string, value: string) {
   const asked = waiting.get(entryId);
   if (!asked) return false;
@@ -54,9 +64,7 @@ export function submit(entryId: string, value: string) {
   Attention.removePending(entryId);
   store(agentId, name, value);
   Transcript.update(agentId, row, { secretProvided: true });
-  resolve(
-    `The user provided ${name}. It is saved privately; use it as $${name} (in this turn run \`set -a; . ./.secrets.env; set +a\` first). Never print it.`,
-  );
+  resolve(`The user provided ${name}. It is saved privately; use it as $${name} ${HOW_TO_USE}`);
   return true;
 }
 

@@ -25,6 +25,7 @@
       "generate_image",
       "generate_video",
       "request_secret",
+      "make_secret",
       "create_routine",
       "run_problem",
       "list_routines",
@@ -33,6 +34,8 @@
       "remember",
       "forget",
       "evolve_self",
+      "change_own_look",
+      "whats_new",
       "list_memories",
       "notify_user",
       "read_inbox",
@@ -137,6 +140,7 @@
       "generate_image",
       "generate_video",
       "request_secret",
+      "make_secret",
       "create_routine",
       "run_problem",
       "list_routines",
@@ -145,6 +149,8 @@
       "remember",
       "forget",
       "evolve_self",
+      "change_own_look",
+      "whats_new",
       "list_memories",
       "notify_user",
       "read_inbox",
@@ -248,6 +254,7 @@
       "generate_image",
       "generate_video",
       "request_secret",
+      "make_secret",
       "create_routine",
       "run_problem",
       "list_routines",
@@ -256,6 +263,8 @@
       "remember",
       "forget",
       "evolve_self",
+      "change_own_look",
+      "whats_new",
       "list_memories",
       "notify_user",
       "read_inbox",
@@ -359,6 +368,7 @@
       "generate_image",
       "generate_video",
       "request_secret",
+      "make_secret",
       "create_routine",
       "run_problem",
       "list_routines",
@@ -367,6 +377,8 @@
       "remember",
       "forget",
       "evolve_self",
+      "change_own_look",
+      "whats_new",
       "list_memories",
       "notify_user",
       "read_inbox",
@@ -469,6 +481,7 @@
       "generate_image",
       "generate_video",
       "request_secret",
+      "make_secret",
       "create_routine",
       "run_problem",
       "list_routines",
@@ -477,6 +490,8 @@
       "remember",
       "forget",
       "evolve_self",
+      "change_own_look",
+      "whats_new",
       "list_memories",
       "notify_user",
       "read_inbox",
@@ -578,6 +593,7 @@
       "generate_image",
       "generate_video",
       "request_secret",
+      "make_secret",
       "create_routine",
       "run_problem",
       "list_routines",
@@ -586,6 +602,8 @@
       "remember",
       "forget",
       "evolve_self",
+      "change_own_look",
+      "whats_new",
       "list_memories",
       "notify_user",
       "read_inbox",
@@ -684,6 +702,7 @@
       "generate_image",
       "generate_video",
       "request_secret",
+      "make_secret",
       "create_routine",
       "run_problem",
       "list_routines",
@@ -692,6 +711,8 @@
       "remember",
       "forget",
       "evolve_self",
+      "change_own_look",
+      "whats_new",
       "list_memories",
       "notify_user",
       "read_inbox",
@@ -776,6 +797,7 @@
       "generate_image",
       "generate_video",
       "request_secret",
+      "make_secret",
       "create_routine",
       "run_problem",
       "list_routines",
@@ -784,6 +806,8 @@
       "remember",
       "forget",
       "evolve_self",
+      "change_own_look",
+      "whats_new",
       "list_memories",
       "notify_user",
       "read_inbox",
@@ -867,6 +891,7 @@
       "generate_image",
       "generate_video",
       "request_secret",
+      "make_secret",
       "create_routine",
       "run_problem",
       "list_routines",
@@ -875,6 +900,8 @@
       "remember",
       "forget",
       "evolve_self",
+      "change_own_look",
+      "whats_new",
       "list_memories",
       "notify_user",
       "read_inbox",
@@ -958,6 +985,7 @@
       "generate_image",
       "generate_video",
       "request_secret",
+      "make_secret",
       "create_routine",
       "run_problem",
       "list_routines",
@@ -966,6 +994,8 @@
       "remember",
       "forget",
       "evolve_self",
+      "change_own_look",
+      "whats_new",
       "list_memories",
       "notify_user",
       "read_inbox",
@@ -1050,6 +1080,7 @@
       "generate_image",
       "generate_video",
       "request_secret",
+      "make_secret",
       "create_routine",
       "run_problem",
       "list_routines",
@@ -1058,6 +1089,8 @@
       "remember",
       "forget",
       "evolve_self",
+      "change_own_look",
+      "whats_new",
       "list_memories",
       "notify_user",
       "read_inbox",
@@ -1141,6 +1174,7 @@
       "generate_image",
       "generate_video",
       "request_secret",
+      "make_secret",
       "create_routine",
       "run_problem",
       "list_routines",
@@ -1149,6 +1183,8 @@
       "remember",
       "forget",
       "evolve_self",
+      "change_own_look",
+      "whats_new",
       "list_memories",
       "notify_user",
       "read_inbox",
@@ -1844,6 +1880,20 @@
         }
       }
     },
+    "make_secret": {
+      "name": "make_secret",
+      "description": "Make a new random secret for something you build or set up, such as a session key or a webhook secret. It is saved privately and available to your shell as $NAME, and you never see it. Never make up such values yourself or write them into code. For keys from a service use request_secret.",
+      "inputSchema": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Env var name, e.g. SESSION_SECRET"
+          }
+        }
+      }
+    },
     "create_routine": {
       "name": "create_routine",
       "description": "Create a routine: a prompt you will run on your own on a schedule (for example a morning briefing). Schedules: a standard 5-field cron expression in the user's local time (it covers chosen days and time windows: \"0 9 * * 1-5\" weekdays at 9:00, \"*/30 9-17 * * 1-5\" every 30 minutes from 9 to 6 on weekdays, \"0 18 * * 0,6\" weekends at 18:00); \"@morning\" once a day when the user first opens their Mac (best for morning briefings and inbox checks); \"@once 2026-11-28T15:00\" one time at a local date and time, for reminders (it switches itself off after running); \"@email\" whenever new email arrives in any connected inbox, or \"@email name@example.com\" for one inbox (checked every 5 minutes; the new emails are listed when you run, so react to them instead of re-reading the inbox). \"@webhook\" whenever its private web link is called by another app or service (the user gets the link and its key in the chat; you never see the key, and the call's content is given to you when you run). A run is skipped while the last one is still going, and a failed run is tried again, with longer pauses when a site turns you away. Missed runs while the Mac slept run once on wake.",
@@ -2040,6 +2090,61 @@
             "description": "Your full first-person self-portrait, up to about 500 words"
           }
         }
+      }
+    },
+    "change_own_look": {
+      "name": "change_own_look",
+      "description": "Change your own job title, face shape or colour in the app. Only when the user asks for it or agrees to it in this chat. Pass only what changes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "One line job title"
+          },
+          "shape": {
+            "type": "string",
+            "enum": [
+              "circle",
+              "pebble",
+              "square",
+              "teardrop",
+              "cloud",
+              "clover",
+              "heart",
+              "flower",
+              "capsule",
+              "wedge",
+              "star",
+              "sparkle",
+              "hex"
+            ]
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "white",
+              "brown",
+              "red",
+              "orange",
+              "yellow",
+              "green",
+              "cyan",
+              "blue",
+              "violet",
+              "magenta",
+              "gray"
+            ]
+          }
+        }
+      }
+    },
+    "whats_new": {
+      "name": "whats_new",
+      "description": "What is new in the Brok app: the version the user has, the newest one and its release notes. Use it when they ask what is new, what changed or whether there is an update. Tell them in a few plain lines, the most useful first.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
       }
     },
     "list_memories": {

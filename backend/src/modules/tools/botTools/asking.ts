@@ -119,3 +119,15 @@ export const requestSecret: BotTool = {
   },
   run: (agentId: string, wish: SecretWish) => Secrets.request(agentId, wish),
 };
+
+export const makeSecret: BotTool = {
+  name: 'make_secret',
+  description:
+    'Make a new random secret for something you build or set up, such as a session key or a webhook secret. It is saved privately and available to your shell as $NAME, and you never see it. Never make up such values yourself or write them into code. For keys from a service use request_secret.',
+  inputSchema: {
+    type: 'object',
+    required: ['name'],
+    properties: { name: text('Env var name, e.g. SESSION_SECRET') },
+  },
+  run: (agentId: string, { name }: { name?: unknown }) => Secrets.make(agentId, String(name ?? '')),
+};

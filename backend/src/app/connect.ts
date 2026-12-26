@@ -53,12 +53,14 @@ function hireFor({ name, purpose, instructions, color, shape }: BotWish) {
     kickstartRequested: true,
   });
 }
-function changeBot(id: string, { name, purpose, instructions }: BotWish) {
+function changeBot(id: string, { name, purpose, instructions, shape, color }: BotWish) {
   const bot = db.agents[id];
   if (!bot) return;
   if (name) bot.name = String(name).slice(0, 40);
   if (purpose) bot.purpose = bot.title = String(purpose).slice(0, 120);
   if (instructions) bot.description = String(instructions).slice(0, 4000);
+  if (shape) bot.avatarShape = shape;
+  if (color) bot.faceColor = color;
   bot.updatedAtMs = now();
   save();
   Transcript.emitRoster(id, CHANGED, Roster.describe(bot));

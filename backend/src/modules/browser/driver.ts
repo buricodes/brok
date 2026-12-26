@@ -27,7 +27,7 @@ const argumentsFor = ({ port, headers }: Place) => [
   PLAYWRIGHT,
   ...['--cdp-endpoint', `http://127.0.0.1:${port}`],
   ...Object.entries(headers).flatMap(([name, value]) => ['--cdp-header', `${name}: ${value}`]),
-  ...['--caps', 'vision'],
+  ...['--caps', 'vision,pdf'],
   ...['--codegen', 'none'],
   ...['--timeout-settle', String(SETTLE_MS)],
   '--ignore-roots',
