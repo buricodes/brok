@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { arrangementSchema } from './arrangement.ts';
 import type { ChatRow } from './chat.ts';
 import { liveMeetingSchema } from './meetings.ts';
 import { brainSchema } from './models.ts';
@@ -30,6 +31,7 @@ export type HandOff = z.infer<typeof handOffSchema>;
 export const windowStateSchema = z.object({
   main: z.string(),
   agents: z.array(botSchema),
+  arrangement: arrangementSchema,
   live: z.array(z.string()),
   handoffs: z.record(z.string(), handOffSchema),
   needs: z.number(),

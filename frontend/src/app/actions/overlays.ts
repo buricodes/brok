@@ -6,7 +6,7 @@ import { chatStore } from '../state/chatStore.ts';
 import { dialogStore } from '../state/dialog.ts';
 import { menuStore } from '../state/menu.ts';
 import { messageBox } from '../state/messageBox.ts';
-import { finderStore, takeOverStore, welcomeStore } from '../state/overlays.ts';
+import { finderStore, shortcutsStore, takeOverStore, welcomeStore } from '../state/overlays.ts';
 import { isChatOpen, placeStore } from '../state/place.ts';
 import { sidePanel } from '../state/sidePanel.ts';
 import { team } from '../state/team.ts';
@@ -21,6 +21,12 @@ export function openFinder() {
   menuStore.close();
   dialogStore.close();
   finderStore.open();
+}
+
+export function toggleShortcuts() {
+  if (shortcutsStore.state) return shortcutsStore.close();
+  menuStore.close();
+  shortcutsStore.open();
 }
 
 export function openTakeOver(botId = chatStore.state.botId) {

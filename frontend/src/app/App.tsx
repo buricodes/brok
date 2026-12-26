@@ -6,7 +6,7 @@ import { ChatPlace } from './layout/ChatPlace.tsx';
 import { DialogLayer } from './layout/DialogLayer.tsx';
 import { MenuLayer } from './layout/MenuLayer.tsx';
 import { NoteLayer } from './layout/NoteLayer.tsx';
-import { OwnFinder, OwnTakeOver, OwnWelcome } from './layout/overlays.tsx';
+import { OwnFinder, OwnShortcuts, OwnTakeOver, OwnWelcome } from './layout/overlays.tsx';
 import { OwnSidebar } from './layout/OwnSidebar.tsx';
 import { OwnSidePanel } from './layout/OwnSidePanel.tsx';
 import { OwnTopBar } from './layout/OwnTopBar.tsx';
@@ -50,6 +50,7 @@ function Window() {
       <NoteLayer />
       <OwnTakeOver />
       <OwnFinder />
+      <OwnShortcuts />
       <OwnWelcome />
       <MoreButton />
       <ContextMenuLayer />

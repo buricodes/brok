@@ -1,7 +1,7 @@
 import { db } from '../../lib/store.ts';
 import * as Transcript from '../../lib/transcript.ts';
 import { Attention, HandOff as Handoff } from '../../modules/approvals/index.ts';
-import { Control, Roster } from '../../modules/bots/index.ts';
+import { Arrangement, Control, Roster } from '../../modules/bots/index.ts';
 import * as Inbox from '../../modules/inbox/index.ts';
 import type { Agent, Row } from '../../types/data.ts';
 
@@ -47,6 +47,7 @@ export function windowState() {
   return {
     main: db.settings.mainAgentId,
     agents: Object.values(db.agents).map(describeBot),
+    arrangement: Arrangement.current(),
     live: Transcript.liveIds(),
     handoffs: openHandOffs(),
     ...counts(),

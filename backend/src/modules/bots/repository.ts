@@ -1,4 +1,5 @@
 import { db, save } from '../../lib/store.ts';
+import type { Arrangement } from '../../../shared/arrangement.ts';
 import type { Agent } from '../../types/data.ts';
 import type { ControlState } from './types.ts';
 
@@ -21,6 +22,11 @@ export const rowsOf = (id: string) => db.transcripts[id] ?? [];
 export const forgetRows = (id: string) => {
   delete db.transcripts[id];
 };
+export const savedArrangement = (): Arrangement => db.settings.arrangement ?? { pins: [], groups: [] };
+export function saveArrangement(arrangement: Arrangement) {
+  db.settings.arrangement = arrangement;
+  save();
+}
 export const everyRoutine = () => Object.values(db.routines);
 export const everyCost = () => db.usage ?? [];
 

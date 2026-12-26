@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { TakeOver } from '@/features/computer/index.ts';
 import { Finder } from '@/features/finder/index.ts';
+import { Shortcuts } from '@/features/shortcuts/index.ts';
 import { WelcomePage } from '@/features/welcome/index.ts';
 import { INTERVIEW, INTERVIEW_WORDS } from '@/features/chat/index.ts';
 import { lookOf } from '@shared/faces/index.ts';
@@ -14,7 +15,13 @@ import { endTakeOver, goHomeFromWelcome, showDuringWelcome } from '../actions/ov
 import { Part } from '../Part.tsx';
 import { messageBox } from '../state/messageBox.ts';
 import { attempt, note, PART_STOPPED } from '../state/note.ts';
-import { finderStore, takeOverStore, welcomeStore, type WelcomeState } from '../state/overlays.ts';
+import {
+  finderStore,
+  shortcutsStore,
+  takeOverStore,
+  welcomeStore,
+  type WelcomeState,
+} from '../state/overlays.ts';
 import { chatBotOf, team } from '../state/team.ts';
 
 const LEAVING_MS = 230;
@@ -60,6 +67,15 @@ export function OwnFinder() {
         }}
         onClose={finderStore.close}
       />
+    </Part>
+  );
+}
+
+export function OwnShortcuts() {
+  if (!useStore(shortcutsStore)) return null;
+  return (
+    <Part name="The shortcuts" onStopped={stopped(shortcutsStore.close)}>
+      <Shortcuts onClose={shortcutsStore.close} />
     </Part>
   );
 }

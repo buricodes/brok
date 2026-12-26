@@ -1,4 +1,5 @@
 import { cn } from '@/lib/cn.ts';
+import { FoldingRows } from './FoldingRows.tsx';
 import { RowFace } from './RowFace.tsx';
 import type { SidebarBot } from './sidebar.ts';
 
@@ -37,19 +38,11 @@ export function HiddenBots({ bots, mainBot, isOpen, onToggleHidden, ...actions }
         </span>
         {bots.length} hidden
       </button>
-      <div className={cn('grid hidden-list-motion', isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
-        <div
-          inert={!isOpen}
-          className={cn(
-            'min-h-0 overflow-hidden',
-            isOpen ? 'hidden-rows-open-motion opacity-100' : 'invisible hidden-rows-motion opacity-0',
-          )}
-        >
-          {bots.map(({ id, name }) => (
-            <HiddenBot key={id} id={id} name={name} {...actions} />
-          ))}
-        </div>
-      </div>
+      <FoldingRows isOpen={isOpen}>
+        {bots.map(({ id, name }) => (
+          <HiddenBot key={id} id={id} name={name} {...actions} />
+        ))}
+      </FoldingRows>
     </>
   );
 }

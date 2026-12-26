@@ -22,6 +22,7 @@ const UNATTENDED = [
   '--disable-component-update',
   '--disable-sync',
 ];
+const LONGEST_START = 30_000;
 export const chromePath = PLACES.find(file => file && fs.existsSync(file));
 
 const isTaken = port =>
@@ -32,6 +33,17 @@ const isTaken = port =>
 
 const endCleanly = () => process.exit(1);
 
+async function waitUntilReady(chrome, port) {
+  const giveUpAt = Date.now() + LONGEST_START;
+  while (Date.now() < giveUpAt) {
+    if (await isTaken(port)) return;
+    if (chrome.exitCode !== null) throw new Error(`Chrome stopped while starting, code ${chrome.exitCode}.`);
+    await new Promise(resolve => setTimeout(resolve, 150));
+  }
+  chrome.kill();
+  throw new Error(`Chrome was not ready on port ${port} after ${LONGEST_START / 1000} seconds.`);
+}
+
 export async function startChrome(port) {
   if (await isTaken(port)) throw new Error(`Another Chrome still runs on port ${port}. Close it first.`);
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'brok-chrome-'));
@@ -41,10 +53,7 @@ export async function startChrome(port) {
   const closeWithTest = () => chrome.kill();
   process.once('exit', closeWithTest);
   process.once('SIGTERM', endCleanly);
-  for (let tries = 0; tries < 60; tries++) {
-    if (await isTaken(port)) break;
-    await new Promise(resolve => setTimeout(resolve, 150));
-  }
+  await waitUntilReady(chrome, port);
   return {
     pages: async () =>
       (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).filter(p => p.type === 'page'),

@@ -8,7 +8,7 @@ import * as Pages from '../../modules/pages/index.ts';
 import { pictureFile } from '../../modules/watches/index.ts';
 import { actionFor } from './actions/index.ts';
 import { sendEvents } from './events.ts';
-import { sendFile, sendMeeting, sendPreview } from './files.ts';
+import { sendFile, sendIcon, sendMeeting, sendPreview } from './files.ts';
 import { sendAnswer, sendNotFound, sendPageFile, sendPhoto } from './reply.ts';
 import { rowsOf, windowState } from './state.ts';
 
@@ -48,7 +48,8 @@ const READERS: Record<string, Reader> = {
   events: sendEvents,
   rows: (_, res, url) => sendAnswer(res, rowsOf(url.searchParams)),
   file: (req, res, url) => sendFile(req, res, url.searchParams.get('path')),
-  look: (_, res, url) => sendPreview(res, url.searchParams.get('path')),
+  look: (_, res, url) => sendPreview(res, url),
+  'file-icon': (_, res, url) => sendIcon(res, url.searchParams.get('path')),
   'notch-picture': (_, res) => sendPageFile(res, 'notch.webp', 'image/webp'),
   'meeting-audio': (req, res, url) => sendMeeting(req, res, url.searchParams.get('id')),
   'watch-picture': (_, res, url) => sendPhoto(res, pictureFile(url.searchParams.get('id') || '')),

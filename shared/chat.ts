@@ -3,6 +3,7 @@ import type { PageNews } from './pages.ts';
 import type { Reminder } from './reminder.ts';
 import type { Mail } from './mailCard.ts';
 import type { PostCard } from './postCard.ts';
+import type { MessageReaction } from './reactions.ts';
 import type { Approval } from './approval.ts';
 import type { SentFile, SentThing } from './sent.ts';
 import type { WatchDraft, WatchNews } from './watches.ts';
@@ -37,6 +38,7 @@ export interface RowBody extends Partial<SentFile> {
   timestampMs?: number;
   isStreaming?: boolean;
   aside?: boolean;
+  reaction?: MessageReaction;
   waiting?: boolean;
   stall?: boolean;
   replyTo?: string;

@@ -25,7 +25,7 @@ export const isPastedText = (name = '') => PASTED.test(name);
 export const nameOfPaste = (name = '') => name.replace(/\.txt$/, '');
 export const endingOf = (name = '') => /\.([a-z0-9]{1,5})$/i.exec(name)?.[1]?.toLowerCase() ?? '';
 
-function sizeInWords(bytes: number) {
+export function sizeInWords(bytes: number) {
   if (bytes < KILOBYTE) return `${bytes} B`;
   return bytes < MEGABYTE ? `${Math.round(bytes / KILOBYTE)} KB` : `${(bytes / MEGABYTE).toFixed(1)} MB`;
 }

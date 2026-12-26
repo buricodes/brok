@@ -11,6 +11,21 @@ export function freeName(folder: string, name: string, ending: string) {
   }
 }
 
+const isTaken = (problem: unknown) => (problem as NodeJS.ErrnoException).code === 'EEXIST';
+
+export function putInFreePlace(wanted: string, put: (place: string) => void) {
+  const { dir, name, ext } = path.parse(wanted);
+  for (let count = 1; ; count++) {
+    const place = path.join(dir, `${name}${count > 1 ? ` ${count}` : ''}${ext}`);
+    try {
+      put(place);
+      return place;
+    } catch (problem) {
+      if (!isTaken(problem)) throw problem;
+    }
+  }
+}
+
 export const safeName = (name: unknown) =>
   String(name)
     .replace(/[/\\:*?"<>|\u0000-\u001f]/g, ' ')

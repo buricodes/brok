@@ -40,6 +40,7 @@ export const chatTools: ChatTools = {
   ask: words => void ask(words),
   toggleReading: rowId => readingAloud.toggle(rowId, wordsIn(rowId)),
   reply: quoteMessage,
+  react: (rowId, reaction) => void isDone('react', { agentId: agentId(), rowId, emoji: null, ...reaction }),
   showEarlier: () => void showEarlier(),
   stopStep: () => isDone('stop-step', { agentId: agentId() }),
   stopJob: () => void isDone('interrupt', { agentId: agentId() }),
@@ -52,5 +53,6 @@ export const chatTools: ChatTools = {
   openComputer: () => openTakeOver(),
   startFresh: () => void attempt(() => startFresh()),
   chooseModel: openModelChoice,
+  openFile: place => sidePanel.openFile(place),
   openPage: pageId => void attempt(() => openPageBeside(pageId)),
 };

@@ -5,6 +5,7 @@ import { Footer, Sidebar, type SidebarBot } from '@/features/sidebar/index.ts';
 import type { Bot, NewsOfUpdate } from '@shared/window.ts';
 import { shortcutName } from '@/lib/commandKey.ts';
 import { useStore } from '@/lib/Store.ts';
+import { foldGroup, placeBot } from '../actions/arrangement.tsx';
 import { showBotAgain } from '../actions/bots.tsx';
 import { showChat } from '../actions/chat.ts';
 import { toggleAccountMenu } from '../actions/menus.tsx';
@@ -58,7 +59,7 @@ export function OwnSidebar() {
 }
 
 function Bots() {
-  const { main, agents, live, handoffs, needs, unread } = useStore(team);
+  const { main, agents, arrangement, live, handoffs, needs, unread } = useStore(team);
   const { name: place } = useStore(placeStore);
   const { botId } = useStore(chatStore);
   const words = useStore(drafts);
@@ -78,12 +79,14 @@ function Bots() {
   return (
     <Sidebar
       news={{
-        ...{ place: place === 'chat' ? botId : place, mainBot: main, bots, meeting },
+        ...{ place: place === 'chat' ? botId : place, mainBot: main, bots, arrangement, meeting },
         ...{ inbox: needs + unread, tasks: board?.needs ?? 0 },
         isHiddenOpen: wantsHidden && bots.some(({ isHidden }) => isHidden),
       }}
       onOpenPlace={openPlace}
       onOpenBot={showChat}
+      onPlaceBot={(...placed) => void attempt(() => placeBot(...placed))}
+      onFoldGroup={(...folded) => void attempt(() => foldGroup(...folded))}
       onToggleHidden={() => setWantsHidden(!wantsHidden)}
       onShowAgain={id => void attempt(() => showBotAgain(id))}
     />

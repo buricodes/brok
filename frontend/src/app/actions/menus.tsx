@@ -8,7 +8,7 @@ import { attempt, note } from '../state/note.ts';
 import { sidePanel } from '../state/sidePanel.ts';
 import { chooseModel, openedBot, startFresh } from './chat.ts';
 import { addFiles, addFolders, canPickFolders, showArea } from './files.ts';
-import { openWelcome } from './overlays.ts';
+import { openWelcome, toggleShortcuts } from './overlays.ts';
 import { openPlace } from './places.ts';
 import { openSettings } from './settings.ts';
 
@@ -20,6 +20,7 @@ function OwnAccountMenu() {
       onFinishSetUp={() => void attempt(() => openWelcome(setUpLeft[0]))}
       onMobile={() => note('Brok for your phone is coming soon')}
       onSettings={openSettings}
+      onShortcuts={toggleShortcuts}
     />
   );
 }

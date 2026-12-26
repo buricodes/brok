@@ -20,6 +20,7 @@ function edgeAround(row: HTMLElement) {
 }
 
 export function placeFor(row: HTMLElement): ButtonPlace | null {
+  if (row.matches('[data-pin]')) return null;
   const line = lineOf(row).getBoundingClientRect();
   if (!line.width || line.bottom < 0 || line.top > innerHeight) return null;
   const isTile = row.matches(TILES);

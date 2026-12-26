@@ -1,3 +1,4 @@
+export * as Arrangement from './arrangement.ts';
 export * as Control from './control/index.ts';
 export * as TeamTools from './teamTools/index.ts';
 export * as Background from './background.ts';

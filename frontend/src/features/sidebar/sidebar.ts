@@ -1,3 +1,4 @@
+import type { Arrangement } from '@shared/arrangement.ts';
 import type { PicturedBot } from '@/components/BotFace.tsx';
 
 export type BotState = 'work' | 'need' | 'new' | '';
@@ -13,6 +14,7 @@ export interface SidebarNews {
   place: string;
   mainBot: string;
   bots: SidebarBot[];
+  arrangement: Arrangement;
   inbox: number;
   tasks: number;
   meeting: { clock: string; isPaused: boolean } | null;

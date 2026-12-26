@@ -7,7 +7,11 @@ import { team } from './team.ts';
 const CLOSING_MS = 260;
 
 export interface SideState {
-  shown: { kind: 'bot'; botId: string; tab: SideTab } | { kind: 'page'; pageId: string } | null;
+  shown:
+    | { kind: 'bot'; botId: string; tab: SideTab }
+    | { kind: 'page'; pageId: string }
+    | { kind: 'file'; place: string }
+    | null;
   isOpen: boolean;
   isWide: boolean;
   opening: number;
@@ -24,14 +28,14 @@ class SidePanelStore extends Store<SideState> {
   get openTab() {
     const { shown, isOpen } = this.state;
     if (!isOpen || !shown) return '';
-    return shown.kind === 'page' ? 'page' : shown.tab;
+    return shown.kind === 'bot' ? shown.tab : shown.kind;
   }
 
   open = (wanted: SideTab) => {
     const bot = team.find(chatStore.state.botId);
     if (!isChatOpen() || !bot) return;
     const tab = bot.room ? 'info' : wanted;
-    const isWide = tab === 'computer' && this.state.isWide && this.openTab !== 'page';
+    const isWide = tab === 'computer' && this.state.isWide && this.openTab === 'computer';
     this.#show({ kind: 'bot', botId: bot.id, tab }, isWide);
   };
 
@@ -39,6 +43,10 @@ class SidePanelStore extends Store<SideState> {
 
   openPage(pageId: string) {
     this.#show({ kind: 'page', pageId }, true);
+  }
+
+  openFile(place: string) {
+    this.#show({ kind: 'file', place }, false);
   }
 
   close = () => {

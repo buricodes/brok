@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { Providers } from '@/app/Providers.tsx';
+import { standInResizeObserver } from '@/testing/standInResizeObserver.ts';
 import { standInNews } from '@/testing/news.tsx';
 import { Sidebar } from './index.ts';
 import type { SidebarBot, SidebarNews } from './sidebar.ts';
@@ -23,6 +24,7 @@ const usual: SidebarNews = {
   place: 'Brok',
   mainBot: 'Brok',
   bots: [bot('Brok'), bot('Nova')],
+  arrangement: { pins: [], groups: [] },
   inbox: 0,
   tasks: 0,
   meeting: null,
@@ -34,6 +36,8 @@ const actions = {
   onOpenBot: vi.fn(),
   onToggleHidden: vi.fn(),
   onShowAgain: vi.fn(),
+  onPlaceBot: vi.fn(),
+  onFoldGroup: vi.fn(),
 };
 
 function show(news: Partial<SidebarNews> = {}) {
@@ -47,6 +51,7 @@ function show(news: Partial<SidebarNews> = {}) {
 const rowOf = (name: string) => screen.getByText(name).closest('[data-agent], [data-page]') as HTMLElement;
 
 beforeEach(() => {
+  standInResizeObserver();
   vi.stubGlobal('matchMedia', () => ({ matches: true }));
 });
 afterEach(() => {

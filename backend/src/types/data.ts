@@ -1,3 +1,5 @@
+import type { Arrangement } from '../../shared/arrangement.ts';
+import type { MessageReaction } from '../../shared/reactions.ts';
 import type { KeyAccount } from '../modules/accounts/types.ts';
 import type {
   BlockedSite,
@@ -19,6 +21,7 @@ import type { Memory } from '../modules/memory/types.ts';
 import type { Meeting, MeetingSettings } from '../modules/meetings/types.ts';
 import type { Choice, LimitNote, Message, WaitingMessage } from '../modules/models/types.ts';
 import type { StoredPage } from '../modules/pages/types.ts';
+import type { KeptReaction } from '../modules/reactions/index.ts';
 import type { Routine } from '../modules/routines/types.ts';
 import type { SentTo } from '../modules/send/types.ts';
 import type { Task } from '../modules/tasks/types.ts';
@@ -72,6 +75,7 @@ export interface Agent {
   askAgain?: string;
   films?: string;
   hidden?: boolean;
+  reactions?: KeptReaction[];
   origin?: string;
   xPosting?: boolean;
   account?: string;
@@ -105,6 +109,7 @@ export interface RowBody {
   isStreaming?: boolean;
   waiting?: boolean;
   aside?: boolean;
+  reaction?: MessageReaction;
   stall?: boolean;
   name?: string;
   summary?: string;
@@ -183,6 +188,7 @@ export interface Settings {
   dockerWasReady?: boolean;
   botRules?: Rule[];
   libraryPins?: string[];
+  arrangement?: Arrangement;
   blockedSites?: BlockedSite[];
   harmless?: HarmlessText[];
   notes?: NotesFolder;

@@ -20,9 +20,11 @@ import { OPS as WATCHES } from '../../../modules/watches/index.ts';
 import { OPS as WELCOME } from '../../../modules/welcome/index.ts';
 import { OPS as X_POSTS } from '../../../modules/x/index.ts';
 import { ACCOUNT } from './account.ts';
+import { ARRANGEMENT } from './arrangement.ts';
 import { BOTS } from './bots.ts';
 import { CARDS } from './cards.ts';
 import { CHAT } from './chat.ts';
+import { CHAT_FILES } from './chatFiles.ts';
 import { COMPUTER } from './computer.ts';
 import { FILES } from './files.ts';
 import { TASKS } from './tasks.ts';
@@ -57,8 +59,10 @@ const ACTIONS: Record<string, Action> = {
   ...CHAT,
   ...CARDS,
   ...BOTS,
+  ...ARRANGEMENT,
   ...COMPUTER,
   ...FILES,
+  ...CHAT_FILES,
   ...TASKS,
   ...VOICE,
   ...ACCOUNT,

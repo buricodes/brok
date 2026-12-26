@@ -24,6 +24,8 @@ export const Row = memo(function Row({ row, around, isStuck, ...rest }: RowProps
       <BotMessage
         rowId={id}
         text={wordsOf(row)}
+        writer={b.author?.name || around.bot.name}
+        reaction={b.reaction}
         isStreaming={b.kind === 'message' && b.isStreaming}
         around={around}
         {...rest}

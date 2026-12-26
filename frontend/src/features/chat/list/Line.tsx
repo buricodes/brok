@@ -1,5 +1,6 @@
 import { Card, hasCard } from '../cards/Card.tsx';
 import type { ChatAround } from '../chat.ts';
+import { BotFiles } from '../files/BotFiles.tsx';
 import { SentFiles } from '../messages/SentFiles.tsx';
 import { LinkPreviews } from '../links/LinkPreviews.tsx';
 import type { ChatLine } from './chatLines.ts';
@@ -45,6 +46,8 @@ export function Line({ line, around, lastReply, lastStall, reading }: LineProps)
         />
       );
     }
+    case 'bot-files':
+      return <BotFiles rows={line.files} around={around} />;
     case 'files':
       return <SentFiles files={line.files} />;
   }

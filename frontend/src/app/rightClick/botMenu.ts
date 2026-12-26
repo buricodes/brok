@@ -10,6 +10,7 @@ import { showPlace } from '../actions/places.ts';
 import { note, noteProblem } from '../state/note.ts';
 import { sidePanel } from '../state/sidePanel.ts';
 import { team } from '../state/team.ts';
+import { arrangingItems } from './arrangingMenu.ts';
 import { newConversation } from './chatMenus.ts';
 import { deletes, sendAndSay, type Menu } from './entries.tsx';
 
@@ -43,6 +44,7 @@ const roomMenu = (room: Bot): Menu => ({
   items: [
     { label: 'Open the room', icon: 'chat', run: () => openChat(room.id) },
     { label: 'About', icon: 'info', run: openBeside(room, 'info') },
+    ...arrangingItems(room),
     newConversation(room.id),
     deletes('Delete room and its chat', () => deleteBot(room)),
   ],
@@ -91,6 +93,7 @@ export function botMenu(bot: Bot, point: Point): Menu {
         run: openBeside(bot, 'computer'),
       },
       job,
+      ...arrangingItems(bot),
       !isMain && pauseItem(bot, isBusy),
       !isMain && hideItem(bot),
       !isMain && {

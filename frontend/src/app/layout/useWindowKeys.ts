@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { isCommandPress } from '@/lib/commandKey.ts';
-import { openFinder } from '../actions/overlays.ts';
+import { openFinder, toggleShortcuts } from '../actions/overlays.ts';
 import { openPlace } from '../actions/places.ts';
 import { openSettings } from '../actions/settings.ts';
 import { dialogStore } from '../state/dialog.ts';
@@ -21,6 +21,7 @@ const SHORTCUTS: Record<string, () => void> = {
   k: openFinder,
   n: () => openPlace('hire'),
   ',': () => openSettings(),
+  '/': toggleShortcuts,
 };
 
 function press(event: KeyboardEvent) {

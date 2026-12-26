@@ -40,6 +40,13 @@ test('a step runs and its result goes back to the model', async () => {
   assert.ok(answers(rows).includes('The step is over'));
 });
 
+test('a turn without words is not sent back to the model', async () => {
+  await talk.newRows('nova', () => talk.send('nova', 'scene:silent'));
+  await talk.newRows('nova', () => talk.send('nova', 'scene:hello'));
+  const empty = model.asked.at(-1).messages.filter(({ content, tool_calls: calls }) => !content && !calls);
+  assert.deepEqual(empty, []);
+});
+
 test('a refusal is told in the chat', async () => {
   const rows = await talk.newRows('nova', () => talk.send('nova', 'scene:refuse'));
   assert.equal(notices(rows).length, 1);

@@ -9,6 +9,8 @@ interface MessageActionsProps {
   text: string;
   isRoom: boolean;
   isReading: boolean;
+  isBackFromReacting: boolean;
+  onReact: () => void;
 }
 
 const ACTION =
@@ -16,13 +18,30 @@ const ACTION =
 const SHOWN_WHEN_NEEDED =
   'opacity-0 group-hover/message:opacity-100 group-focus-within/acts:opacity-100 pointer-coarse:opacity-100';
 
-export function MessageActions({ rowId, text, isRoom, isReading }: MessageActionsProps) {
+export function MessageActions({
+  rowId,
+  text,
+  isRoom,
+  isReading,
+  isBackFromReacting,
+  onReact,
+}: MessageActionsProps) {
   const { toggleReading, reply } = useChatTools();
   const canPost = !isRoom && canPostWords(text);
   const look = cn(ACTION, isReading ? 'bg-fill text-text' : cn('text-text-quiet', SHOWN_WHEN_NEEDED));
   return (
     <div data-actions={isReading ? 'reading' : ''} className="group/acts ms-4 mt-2 h-28">
       {canPost && <PostButton rowId={rowId} className={cn(ACTION, 'text-text-quiet')} />}
+      <button
+        type="button"
+        autoFocus={isBackFromReacting}
+        onClick={onReact}
+        aria-haspopup="true"
+        className={look}
+      >
+        <ChatIcon name="react" />
+        <span>React</span>
+      </button>
       <button
         type="button"
         onClick={() => toggleReading(rowId)}

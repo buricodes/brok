@@ -1,3 +1,4 @@
+import { FileViewer } from '@/features/files/index.ts';
 import { PageViewer } from '@/features/pages/index.ts';
 import { SidePanel } from '@/features/side/index.ts';
 import type { Bot } from '@shared/window.ts';
@@ -11,6 +12,7 @@ import { showPlace } from '../actions/places.ts';
 import { Part } from '../Part.tsx';
 import { attempt, note } from '../state/note.ts';
 import { sidePanel } from '../state/sidePanel.ts';
+import { messageBox } from '../state/messageBox.ts';
 import { chatBotOf, team } from '../state/team.ts';
 import { WindowIcon } from './WindowIcon.tsx';
 
@@ -19,12 +21,20 @@ const ROUND = 'grid size-32 place-items-center rounded-half bg-transparent text-
 export function OwnSidePanel() {
   const { shown, isOpen, isWide, visit } = useStore(sidePanel);
   const isPage = shown?.kind === 'page';
+  const isFile = shown?.kind === 'file';
+  const hasOwnHead = isPage || isFile;
   return (
     <div
       id="side"
-      className={cn('side-panel', isOpen && 'side-open', isWide && 'side-wide', isPage && 'side-page')}
+      className={cn(
+        'side-panel',
+        isOpen && 'side-open',
+        isWide && 'side-wide',
+        isPage && 'side-page',
+        isFile && 'side-file',
+      )}
     >
-      {!isPage && (
+      {!hasOwnHead && (
         <div className="flex h-60 flex-none items-center justify-end gap-8 pr-12 pl-18">
           <button type="button" title="Wider" onClick={sidePanel.toggleWide} className={ROUND}>
             <WindowIcon name="wider" />
@@ -38,12 +48,19 @@ export function OwnSidePanel() {
         id="sideBody"
         className={cn(
           'min-h-0 flex-1 overscroll-contain',
-          isPage ? 'flex flex-col overflow-hidden *:min-h-0 *:flex-1' : 'overflow-y-auto px-16 pt-4 pb-16',
+          hasOwnHead
+            ? 'flex flex-col overflow-hidden *:min-h-0 *:flex-1'
+            : 'overflow-y-auto px-16 pt-4 pb-16',
         )}
       >
         {shown?.kind === 'bot' && (
           <Part key={`${shown.botId} ${visit}`} name="The side panel">
             <BotPanel botId={shown.botId} />
+          </Part>
+        )}
+        {isFile && (
+          <Part key={shown.place} name="The file beside the chat">
+            <FileViewer place={shown.place} onAsk={messageBox.addFile} onClose={sidePanel.close} />
           </Part>
         )}
         {isPage && (

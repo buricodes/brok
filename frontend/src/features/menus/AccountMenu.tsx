@@ -1,3 +1,4 @@
+import { shortcutName } from '@/lib/commandKey.ts';
 import { MenuIcon, MenuLine, MenuRow } from './Menu.tsx';
 
 export interface AccountNews {
@@ -11,9 +12,10 @@ interface AccountMenuProps {
   onFinishSetUp: () => void;
   onMobile: () => void;
   onSettings: (page: string) => void;
+  onShortcuts: () => void;
 }
 
-export function AccountMenu({ news, onFinishSetUp, onMobile, onSettings }: AccountMenuProps) {
+export function AccountMenu({ news, onFinishSetUp, onMobile, onSettings, onShortcuts }: AccountMenuProps) {
   return (
     <>
       <AccountRow {...news} />
@@ -30,6 +32,13 @@ export function AccountMenu({ news, onFinishSetUp, onMobile, onSettings }: Accou
       </MenuRow>
       <MenuRow icon="gear" onClick={() => onSettings('general')}>
         Settings
+      </MenuRow>
+      <MenuRow
+        icon="keyboard"
+        onClick={onShortcuts}
+        aside={<span className="ms-auto text-tail-left text-text-quiet">{shortcutName('/')}</span>}
+      >
+        Shortcuts
       </MenuRow>
       <MenuLine />
       <MenuRow icon="user" onClick={() => onSettings('keys')}>

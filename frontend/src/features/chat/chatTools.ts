@@ -12,6 +12,7 @@ export const NO_TOOLS: ChatTools = {
   ask: nothing,
   toggleReading: nothing,
   reply: nothing,
+  react: nothing,
   showEarlier: nothing,
   stopStep: notDone,
   stopJob: nothing,
@@ -21,6 +22,7 @@ export const NO_TOOLS: ChatTools = {
   startFresh: nothing,
   chooseModel: nothing,
   openPage: nothing,
+  openFile: nothing,
 };
 
 const ToolsContext = createContext<ChatTools>(NO_TOOLS);

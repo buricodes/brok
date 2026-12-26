@@ -17,8 +17,8 @@ export function sendPageFile(res: ServerResponse, file: string, type: string) {
   res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' });
   res.end(fs.readFileSync(inPublic(file)));
 }
-export function sendPhoto(res: ServerResponse, file: string | null | undefined) {
+export function sendPhoto(res: ServerResponse, file: string | null | undefined, type = 'image/jpeg') {
   if (!file) return sendNotFound(res);
-  res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': DAY_IN_BROWSER });
+  res.writeHead(200, { 'content-type': type, 'cache-control': DAY_IN_BROWSER });
   fs.createReadStream(file).pipe(res);
 }

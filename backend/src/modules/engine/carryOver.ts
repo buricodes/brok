@@ -1,4 +1,5 @@
 import { db, now, save } from '../../lib/store.ts';
+import * as Reactions from '../reactions/index.ts';
 import * as Handover from './handover.ts';
 import type { Agent, Row } from '../../types/data.ts';
 
@@ -16,7 +17,8 @@ export function tellQuietly(agentId: string, text: unknown) {
   agent.quietNotes = [...(agent.quietNotes || []), String(text).slice(0, 5000)].slice(-6);
   save();
 }
-export function withRoutineNotes(agent: Agent, text: string) {
+export function withRoutineNotes(agent: Agent, asked: string) {
+  let text = [Reactions.takeNews(agent), asked].filter(Boolean).join('\n\n');
   if (agent.quietNotes?.length) {
     text =
       agent.quietNotes.map(note => `[Brok system] Since your last message: ${note}`).join('\n') +

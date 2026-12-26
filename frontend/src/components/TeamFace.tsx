@@ -10,12 +10,22 @@ interface TeamFaceProps {
   mainBot: string;
   size: number;
   isBusy?: boolean;
+  isStill?: boolean;
 }
 
-export function TeamFace({ mate, mainBot, size, isBusy }: TeamFaceProps) {
+export function TeamFace({ mate, mainBot, size, isBusy, isStill }: TeamFaceProps) {
   if (safeAddress(mate.avatarUrl)) return <BotFace bot={mate} mainBot={mainBot} size={size} />;
   if (mate.members) return <RoomFaces members={mate.members} mainBot={mainBot} />;
-  return <Face bot={mate} mainBot={mainBot} size={size} isBusy={isBusy} className="*:scale-114" />;
+  return (
+    <Face
+      bot={mate}
+      mainBot={mainBot}
+      size={size}
+      isBusy={isBusy}
+      isStill={isStill}
+      className="*:scale-114"
+    />
+  );
 }
 
 const PLACES = ['translate-y-1/10', 'translate-x-3/8 translate-y-7/20'];

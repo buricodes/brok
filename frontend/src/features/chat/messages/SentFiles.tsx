@@ -3,11 +3,12 @@ import type { ChatRow } from '@shared/chat.ts';
 import { cn } from '@/lib/cn.ts';
 import { KeepChatAtEnd } from '@/components/KeepChatAtEnd.tsx';
 import { FileIcon } from '@/components/files/FileIcon.tsx';
-import { FileSummary, SmallLine } from '@/components/files/FileSummary.tsx';
+import { SmallLine } from '@/components/files/FileSummary.tsx';
 import { MediaButton } from '@/components/files/MediaButton.tsx';
 import { PasteSheet } from '@/components/files/PasteSheet.tsx';
 import { fileAddress } from '@/lib/fileAddress.ts';
 import { isPlainPress, useWindowActions } from '@/lib/windowActions.ts';
+import { FileList } from '../files/FileList.tsx';
 import {
   aboutFile,
   isPastedText,
@@ -42,22 +43,33 @@ export const SentFiles = memo(function SentFiles({ files: rows }: { files: ChatR
     broken: b.broken || brokenIds.includes(id),
   }));
   const media = files.filter(file => mediaKindOf(file));
-  const others = files.filter(file => !mediaKindOf(file));
+  const [pasted, documents] = splitPasted(files.filter(file => !mediaKindOf(file)));
   const markBroken = (id: string) => setBrokenIds(ids => [...ids, id]);
   const [first] = media;
   return (
     <KeepChatAtEnd within={140}>
-      <div data-message="own" className="flex flex-col items-end gap-6 pt-10 pb-2">
+      <div data-message="own" className="@container flex flex-col items-end gap-6 pt-10 pb-2">
         {first && media.length === 1 ? (
           <OnlyMedia file={first} onBroken={() => markBroken(first.id)} />
         ) : (
           <Tiles files={media} onBroken={markBroken} />
         )}
-        <Tiles files={others} onBroken={markBroken} />
+        <Tiles files={pasted} onBroken={markBroken} />
+        {documents.length > 0 && <FileList files={documents.map(chatFileOf)} isOwn />}
       </div>
     </KeepChatAtEnd>
   );
 }, hasSameFiles);
+
+function splitPasted(files: SentFile[]): [pasted: SentFile[], documents: SentFile[]] {
+  return [files.filter(({ name }) => isPastedText(name)), files.filter(({ name }) => !isPastedText(name))];
+}
+const chatFileOf = ({ name = 'File', path = '', ...file }: SentFile) => ({
+  ...file,
+  name,
+  path,
+  place: path,
+});
 
 const Tiles = ({ files, onBroken }: FilesProps) =>
   files.length > 0 && (
@@ -77,7 +89,6 @@ function useReveal({ path }: SentFile) {
 }
 
 function Tile({ file, onBroken }: { file: SentFile; onBroken: () => void }) {
-  const reveal = useReveal(file);
   const kind = mediaKindOf(file);
   if (kind)
     return (
@@ -91,18 +102,7 @@ function Tile({ file, onBroken }: { file: SentFile; onBroken: () => void }) {
         />
       </div>
     );
-  if (isPastedText(file.name)) return <PastedText file={file} />;
-  return (
-    <button
-      type="button"
-      data-path={file.path}
-      onClick={reveal}
-      title="Click to open, Command click to show in Finder"
-      className={cn(PRESSABLE, 'h-64 w-236 max-w-full gap-10 rounded-menu ps-12 pe-10 hover:bg-fill-strong')}
-    >
-      <FileSummary file={file} />
-    </button>
-  );
+  return <PastedText file={file} />;
 }
 
 function PastedText({ file }: { file: SentFile }) {

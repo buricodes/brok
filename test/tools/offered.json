@@ -4,6 +4,7 @@
       "approve",
       "ask_user",
       "ask_form",
+      "react_to_message",
       "draft_imessage",
       "save_skill",
       "send_file",
@@ -98,6 +99,7 @@
       "approve",
       "ask_user",
       "ask_form",
+      "react_to_message",
       "draft_imessage",
       "save_skill",
       "send_file",
@@ -191,6 +193,7 @@
     "darwin key api": [
       "ask_user",
       "ask_form",
+      "react_to_message",
       "draft_imessage",
       "save_skill",
       "send_file",
@@ -284,6 +287,7 @@
       "approve",
       "ask_user",
       "ask_form",
+      "react_to_message",
       "draft_imessage",
       "save_skill",
       "send_file",
@@ -376,6 +380,7 @@
       "approve",
       "ask_user",
       "ask_form",
+      "react_to_message",
       "draft_imessage",
       "save_skill",
       "send_file",
@@ -467,6 +472,7 @@
     "darwin api": [
       "ask_user",
       "ask_form",
+      "react_to_message",
       "draft_imessage",
       "save_skill",
       "send_file",
@@ -558,6 +564,7 @@
       "approve",
       "ask_user",
       "ask_form",
+      "react_to_message",
       "save_skill",
       "send_file",
       "task",
@@ -632,6 +639,7 @@
       "approve",
       "ask_user",
       "ask_form",
+      "react_to_message",
       "save_skill",
       "send_file",
       "task",
@@ -705,6 +713,7 @@
     "linux key api": [
       "ask_user",
       "ask_form",
+      "react_to_message",
       "save_skill",
       "send_file",
       "task",
@@ -778,6 +787,7 @@
       "approve",
       "ask_user",
       "ask_form",
+      "react_to_message",
       "save_skill",
       "send_file",
       "task",
@@ -852,6 +862,7 @@
       "approve",
       "ask_user",
       "ask_form",
+      "react_to_message",
       "save_skill",
       "send_file",
       "task",
@@ -925,6 +936,7 @@
     "linux api": [
       "ask_user",
       "ask_form",
+      "react_to_message",
       "save_skill",
       "send_file",
       "task",
@@ -1108,6 +1120,20 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "react_to_message": {
+      "name": "react_to_message",
+      "description": "Put one emoji on the user's latest message. Use it instead of writing \"ok\", \"noted\" or \"you're welcome\", when their message needs no words back (thanks, good news, a small joke, a go ahead you act on at once). If the emoji says it all, end your turn without writing anything. Never use it in place of an answer, for bad news, or when their message starts with [voice]: those need words.",
+      "inputSchema": {
+        "type": "object",
+        "required": ["emoji"],
+        "properties": {
+          "emoji": {
+            "type": "string",
+            "enum": ["👍", "❤️", "😂", "🎉", "👀"]
           }
         }
       }

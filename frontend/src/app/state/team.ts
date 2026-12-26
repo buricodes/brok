@@ -8,7 +8,16 @@ const MOST_FACES = 2;
 
 class Team extends Store<WindowState> {
   constructor() {
-    super({ main: '', agents: [], live: [], handoffs: {}, needs: 0, unread: 0, name: '' });
+    super({
+      main: '',
+      agents: [],
+      arrangement: { pins: [], groups: [] },
+      live: [],
+      handoffs: {},
+      needs: 0,
+      unread: 0,
+      name: '',
+    });
   }
 
   get mainBot() {

@@ -10,6 +10,7 @@ import * as Inbox from '../../inbox/index.ts';
 import * as MacControl from '../../mac/index.ts';
 import * as Memory from '../../memory/index.ts';
 import type { Resolved } from '../../models/types.ts';
+import * as Reactions from '../../reactions/index.ts';
 import * as Notes from '../../welcome/index.ts';
 import * as Handover from '../handover.ts';
 import { computerPrompt } from './computer.ts';
@@ -77,6 +78,7 @@ export const systemPrompt = (agent: Agent, fresh = false, brain: Brain = null) =
     !fresh && Handover.systemNote(agent),
     rememberedFacts(),
     Inbox.feedbackNote(agent.id),
+    Reactions.promptNote(agent),
     ownRules(agent),
     ...notesFor(agent),
     Notes.promptNote(),

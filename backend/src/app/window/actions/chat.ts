@@ -1,12 +1,15 @@
 import crypto from 'node:crypto';
+import { reactionInputSchema } from '../../../../shared/reactions.ts';
 import { db, now } from '../../../lib/store.ts';
 import { mascotPost } from '../../../lib/notchLink.ts';
 import * as Approvals from '../../../modules/approvals/index.ts';
 import * as Engine from '../../../modules/engine/index.ts';
 import * as FollowUps from '../../../modules/engine/followUps.ts';
 import { Later } from '../../../modules/models/index.ts';
+import * as Reactions from '../../../modules/reactions/index.ts';
 import { callService } from '../../calls/service.ts';
 import type { ForBot } from '../../calls/service.ts';
+import { readInput } from '../input.ts';
 
 const GRAB_MS = 120_000;
 const POINT_MS = 60_000;
@@ -47,7 +50,14 @@ function retry(x: { agentId?: unknown }) {
   );
 }
 
+function react(input: unknown) {
+  const { agentId, rowId, emoji, reason } = readInput(reactionInputSchema, input);
+  Reactions.react(agentId, rowId, emoji && { emoji, reason });
+  return { ok: true };
+}
+
 export const CHAT = {
+  react,
   send: (x: Message) => send({ ...x, attachments: x.attachments || [] }),
   retry,
   interrupt: ({ agentId }: ForBot) => callService('InterruptAgentRun', { agentId }),

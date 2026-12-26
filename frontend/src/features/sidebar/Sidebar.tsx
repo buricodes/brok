@@ -1,21 +1,20 @@
 import { useRef } from 'react';
 import { cn } from '@/lib/cn.ts';
-import { BotRow } from './BotRow.tsx';
+import { ArrangedBots, type ArrangingActions } from './arranging/ArrangedBots.tsx';
 import { HiddenBots } from './HiddenBots.tsx';
 import { Count, PlaceRow } from './PlaceRow.tsx';
 import { PLACES } from './places.tsx';
 import type { SidebarNews } from './sidebar.ts';
 import { useSettledRows } from './useSettledRows.ts';
 
-interface SidebarProps {
+interface SidebarProps extends ArrangingActions {
   news: SidebarNews;
   onOpenPlace: (place: string) => void;
-  onOpenBot: (botId: string) => void;
   onToggleHidden: () => void;
   onShowAgain: (botId: string) => void;
 }
 
-export function Sidebar({ news, onOpenPlace, onOpenBot, onToggleHidden, onShowAgain }: SidebarProps) {
+export function Sidebar({ news, onOpenPlace, onToggleHidden, onShowAgain, ...arranging }: SidebarProps) {
   const { bots, mainBot, place, isHiddenOpen } = news;
   const list = useRef<HTMLDivElement>(null);
   const pill = useRef<HTMLDivElement>(null);
@@ -38,24 +37,14 @@ export function Sidebar({ news, onOpenPlace, onOpenBot, onToggleHidden, onShowAg
           <Badge place={row.place} news={news} />
         </PlaceRow>
       ))}
-      <div className="h-10" />
-      {bots
-        .filter(bot => !bot.isHidden)
-        .map(bot => (
-          <BotRow
-            key={bot.id}
-            bot={bot}
-            mainBot={mainBot}
-            isOpen={place === bot.id}
-            onClick={() => onOpenBot(bot.id)}
-          />
-        ))}
+      <ArrangedBots news={news} {...arranging} />
       {hidden.length > 0 && (
         <HiddenBots
           bots={hidden}
           mainBot={mainBot}
           isOpen={isHiddenOpen}
-          {...{ onToggleHidden, onOpenBot, onShowAgain }}
+          {...{ onToggleHidden, onShowAgain }}
+          onOpenBot={arranging.onOpenBot}
         />
       )}
     </div>

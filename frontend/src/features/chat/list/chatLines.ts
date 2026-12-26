@@ -1,11 +1,12 @@
 import type { ChatRow } from '@shared/chat.ts';
 import { isWritten, wordsOf } from '../chat.ts';
+import { isBotDocument } from '../files/chatFile.ts';
 import { isFailureRow, standingOf, type Standing } from '../failures/standing.ts';
 
 export type ChatLine =
   | { kind: 'earlier'; key: string }
   | { kind: 'time'; key: string; at: number }
-  | { kind: 'files'; key: string; files: ChatRow[] }
+  | { kind: 'files' | 'bot-files'; key: string; files: ChatRow[] }
   | { kind: 'steps'; key: string; steps: ChatRow[]; isLive: boolean }
   | { kind: 'row'; key: string; row: ChatRow }
   | { kind: 'failure'; key: string; row: ChatRow; standing: Standing }
@@ -25,6 +26,15 @@ export const waitingApprovals = (rows: ChatRow[]) =>
       : [],
   );
 
+const isSeenAnyway = ({ b: { kind, name = '', status } }: ChatRow) =>
+  kind === 'tool-call' &&
+  (name.endsWith('react_to_message') || (name.endsWith('send_file') && status !== 'failed'));
+
+function senderOfFile(row: ChatRow) {
+  if (row.b.kind === 'user-attachment') return 'user';
+  return isBotDocument(row) ? `bot ${row.b.author?.id ?? ''}` : '';
+}
+
 const isWorkingInSight = (rows: ChatRow[]) =>
   rows.at(-1)?.b.isStreaming || rows.some(({ b }) => b.kind === 'tool-call' && b.status === 'pending');
 
@@ -32,6 +42,7 @@ class LineList {
   lines: ChatLine[] = [];
   #steps: ChatRow[] = [];
   #files: ChatRow[] = [];
+  #sender = '';
   #latest = 0;
 
   endSteps(isLive = false) {
@@ -44,7 +55,11 @@ class LineList {
   endFiles() {
     const [first] = this.#files;
     if (!first) return;
-    this.lines.push({ kind: 'files', key: `f:${first.id}`, files: this.#files });
+    this.lines.push({
+      kind: this.#sender === 'user' ? 'files' : 'bot-files',
+      key: `f:${first.id}`,
+      files: this.#files,
+    });
     this.#files = [];
   }
 
@@ -52,6 +67,7 @@ class LineList {
     const at = b.timestampMs ?? 0;
     if (!at) return;
     if (at - this.#latest > PAUSE_MS && b.kind !== 'tool-call') {
+      this.endFiles();
       this.endSteps();
       this.lines.push({ kind: 'time', key: `s:${id}`, at });
     }
@@ -60,12 +76,14 @@ class LineList {
 
   add(row: ChatRow) {
     this.#addTime(row);
-    if (row.b.kind === 'user-attachment') {
+    const sender = senderOfFile(row);
+    if (sender !== this.#sender) this.endFiles();
+    this.#sender = sender;
+    if (sender) {
       this.endSteps();
       this.#files.push(row);
       return;
     }
-    this.endFiles();
     if (row.b.kind === 'tool-call') {
       this.#steps.push(row);
       return;
@@ -82,7 +100,8 @@ const withFailure = (line: ChatLine, rows: ChatRow[], isLive: boolean): ChatLine
     ? { ...line, kind: 'failure', standing: standingOf(rows, line.row, isLive) }
     : line;
 
-export function chatLines(rows: ChatRow[], { isLive, hasMore }: { isLive: boolean; hasMore: boolean }) {
+export function chatLines(allRows: ChatRow[], { isLive, hasMore }: { isLive: boolean; hasMore: boolean }) {
+  const rows = allRows.filter(row => !isSeenAnyway(row));
   const list = new LineList();
   if (hasMore) list.lines.push({ kind: 'earlier', key: 'older' });
   for (const row of rows) list.add(row);

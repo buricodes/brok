@@ -1,4 +1,5 @@
 import type { PullRequest } from '@shared/links.ts';
+import { counted } from '@/lib/counted.ts';
 
 export type Tone = 'plain' | 'good' | 'bad' | 'merged' | 'warning';
 export interface RequestState {
@@ -6,9 +7,6 @@ export interface RequestState {
   title: string;
   note?: string;
 }
-
-export const counted = (count: number, one: string, many: string) =>
-  `${count.toLocaleString('en-GB')} ${count === 1 ? one : many}`;
 
 function passedWords(total: number) {
   if (!total) return 'It has no checks';

@@ -7,6 +7,7 @@
 @import './layers.css';
 @import './settings.css';
 @import './welcome.css';
+@import './everyday.css';
 @import '../components/contextMenu/contextMenu.css';
 @source '../**/*.tsx';
 @source not '../**/*.test.tsx';

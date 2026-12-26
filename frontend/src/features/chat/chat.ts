@@ -1,4 +1,5 @@
 import type { ChatRow } from '@shared/chat.ts';
+import type { MessageReaction } from '@shared/reactions.ts';
 import type { TeamMate } from '@/components/TeamFace.tsx';
 
 export interface ChatBot extends Omit<TeamMate, 'members'> {
@@ -20,6 +21,7 @@ export interface ChatTools {
   ask: (words: string) => void;
   toggleReading: (rowId: string) => void;
   reply: (rowId: string) => void;
+  react: (rowId: string, reaction: MessageReaction | null) => void;
   showEarlier: () => void;
   stopStep: () => Promise<boolean>;
   stopJob: () => void;
@@ -29,6 +31,7 @@ export interface ChatTools {
   startFresh: () => void;
   chooseModel: () => void;
   openPage: (pageId: string) => void;
+  openFile: (place: string) => void;
 }
 
 export interface ChatAround {

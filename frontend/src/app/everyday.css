@@ -1,0 +1,176 @@
+@theme {
+  --color-key: #242424;
+  --color-key-text: #98989a;
+  --color-shortcuts: #181818;
+  --text-keycap: 10px;
+  --text-keycap--line-height: 1;
+  --text-cap: 11px;
+  --text-cap--line-height: 1;
+  --container-shortcuts: calc(100vw - 24px);
+  --shadow-key: 0 1.5px 0 #0c0c0c;
+  --shadow-shortcuts: 0 0 0 1px #ffffff14, 0 18px 50px #0009;
+  --animate-key-twice: key-twice 800ms var(--ease-out) 2;
+  --animate-shortcuts: fade-in 120ms ease-out;
+}
+
+@keyframes key-twice {
+  0%,
+  30%,
+  60%,
+  100% {
+    translate: 0 1.5px;
+  }
+  15%,
+  45% {
+    translate: none;
+  }
+}
+
+@utility key-motion {
+  transition:
+    translate 120ms var(--ease-out),
+    background-color 120ms ease,
+    color 120ms ease,
+    box-shadow 120ms ease;
+}
+@utility fade-motion {
+  transition: opacity 140ms ease;
+}
+
+@theme {
+  --color-drop-zone: #ff9fcf14;
+  --shadow-drop-zone: 0 0 0 1.5px #ff9fcf66;
+  --drop-shadow-flyer: 0 12px 18px #000a;
+  --animate-pick-up: pick-up 260ms var(--ease-spring) both;
+}
+
+@keyframes pick-up {
+  from {
+    scale: 0.7;
+  }
+}
+
+@utility drop-zone-motion {
+  transition:
+    background-color 140ms ease,
+    box-shadow 140ms ease;
+}
+@utility group-chevron-motion {
+  @media (prefers-reduced-motion: no-preference) {
+    transition: rotate 220ms var(--ease-out);
+  }
+}
+
+@theme {
+  --color-tray: #0b0b0b;
+  --color-chip: #2b2b2b;
+  --color-chip-hover: #38383b;
+  --container-emoji-list: 270px;
+  --text-emoji: 19px;
+  --text-emoji--line-height: 1;
+  --text-reaction: 23px;
+  --text-reaction--line-height: 1;
+  --text-reaction-chip: 15px;
+  --text-reaction-chip--line-height: 1;
+  --shadow-tray: 0 0 0 1px #ffffff1f, 0 12px 32px #0009;
+  --shadow-chip: 0 0 0 2.5px #121212;
+  --animate-tray: tray 260ms var(--ease-out) both;
+  --animate-reaction-pop: reaction-pop 360ms var(--ease-spring) both;
+  --animate-reaction-land: reaction-land 460ms var(--ease-spring) both;
+}
+
+@keyframes tray {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(-6px);
+  }
+}
+@keyframes reaction-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.8);
+  }
+}
+@keyframes reaction-land {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(1.5);
+  }
+}
+
+@utility reaction-motion {
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      translate 220ms var(--ease-out),
+      scale 220ms var(--ease-out),
+      background-color 120ms ease;
+    &:hover {
+      translate: 0 -3px;
+      scale: 1.18;
+    }
+    &:active {
+      scale: 0.9;
+    }
+  }
+}
+
+@theme {
+  --aspect-paper: 210 / 297;
+  --aspect-thumb: 25 / 32;
+  --color-sheet: #f7f6f3;
+  --color-ink: #1a1a1a;
+  --container-file-list: 396px;
+  --container-peek: 176px;
+  --container-beside-file: 600px;
+  --text-peek: 7.5px;
+  --text-peek--line-height: 10px;
+  --shadow-peek: 0 0 0 1px #ffffff1f, 0 14px 36px #000a;
+  --shadow-sheet: 0 1px 3px #0007;
+  --shadow-tick-box: inset 0 0 0 1.5px #ffffff4d;
+  --animate-file-peek: file-peek 160ms var(--ease-out) 90ms both;
+  --animate-unfold: unfold 220ms var(--ease-out) calc(var(--wait) * 22ms) both;
+  --animate-saving: saving 900ms var(--ease-out) both;
+}
+
+@keyframes file-peek {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+@keyframes saving {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@utility start-beside {
+  inset-inline-start: calc(100% + 14px);
+}
+@utility end-beside {
+  inset-inline-end: calc(100% + 14px);
+}
+@utility sheet-lines {
+  background:
+    linear-gradient(#0000 5px, #00000026 5px 6px, #0000 6px) 0 0 / 100% 6px,
+    linear-gradient(90deg, #0000 15px, #00000026 15px 16px, #0000 16px 21px, #00000026 21px 22px, #0000 22px),
+    linear-gradient(#cfe6d8 6px, var(--color-sheet) 6px);
+}
+@utility pile-motion {
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      translate 240ms var(--ease-out),
+      rotate 240ms var(--ease-out);
+  }
+}
+@utility tick-box-motion {
+  transition:
+    background-color 140ms ease,
+    box-shadow 140ms ease;
+}

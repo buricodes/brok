@@ -40,6 +40,11 @@ export class MessageField {
     this.#box.setSelectionRange(at, at);
   }
 
+  replaceBefore(length: number, words: string) {
+    const caret = this.#box.selectionStart;
+    this.#box.setRangeText(words, caret - length, caret, 'end');
+  }
+
   insert(words: string) {
     this.#box.focus();
     this.#box.setRangeText(words, this.#box.selectionStart, this.#box.selectionEnd, 'end');

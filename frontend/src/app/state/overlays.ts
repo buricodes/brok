@@ -3,7 +3,7 @@ import { Store } from '@/lib/Store.ts';
 
 const FADING_MS = 200;
 
-class FinderStore extends Store<boolean> {
+class FocusKeepingStore extends Store<boolean> {
   #focusBefore: Element | null = null;
 
   constructor() {
@@ -20,7 +20,8 @@ class FinderStore extends Store<boolean> {
     this.#focusBefore = null;
   };
 }
-export const finderStore = new FinderStore();
+export const finderStore = new FocusKeepingStore();
+export const shortcutsStore = new FocusKeepingStore();
 
 interface TakeOverState {
   botId: string;

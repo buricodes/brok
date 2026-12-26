@@ -30,6 +30,8 @@ describe('the lines of a chat', () => {
       row(`m${place}`, { timestampMs: at + minutes * 60_000 }),
     );
     expect(keysOf(rows)).toEqual(['s:m0', 'r:m0', 'r:m1', 's:m2', 'r:m2']);
+    const files = rows.map(({ id, b }) => row(id, { ...b, kind: 'user-attachment' }));
+    expect(keysOf(files)).toEqual(['s:m0', 'f:m0', 's:m2', 'f:m2']);
   });
 
   test('links are only looked up for finished messages of a Bot', () => {
@@ -56,6 +58,8 @@ describe('the lines of a chat', () => {
     expect(keysOf([row('a')], { isLive })).toEqual(['r:a', 'thinking']);
     expect(keysOf([row('a', { isStreaming: true })], { isLive })).toEqual(['r:a']);
     expect(keysOf([row('a'), step('b', 'pending')], { isLive })).toEqual(['r:a', 't:b']);
+    const sending = row('b', { kind: 'tool-call', name: 'mcp__brok__send_file', status: 'pending' });
+    expect(keysOf([row('a'), sending], { isLive })).toEqual(['r:a', 'thinking']);
   });
 });
 

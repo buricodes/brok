@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as Files from '../../../lib/files.ts';
 import * as Platform from '../../../lib/platform.ts';
-import { downloads } from '../../../lib/downloads.ts';
+import { downloads, putInFreePlace } from '../../../lib/downloads.ts';
 import { PORT } from '../../../lib/rpc.ts';
 import { filesOfBot, findFile } from '../findFile.ts';
 
@@ -20,16 +20,10 @@ function saveDrawing(x: { data?: unknown }) {
   const data = Buffer.from(String(x.data || ''), 'base64');
   if (data.length > LARGEST_DRAWING || data.subarray(0, 8).toString('latin1') !== PNG)
     throw new Error('That is not a picture');
-  const folder = downloads();
-  for (let count = 1; ; count++) {
-    const file = path.join(folder, `Brok drawing${count > 1 ? ' ' + count : ''}.png`);
-    try {
-      fs.writeFileSync(file, data, { flag: 'wx' });
-      return { path: file };
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
-    }
-  }
+  const file = putInFreePlace(path.join(downloads(), 'Brok drawing.png'), place =>
+    fs.writeFileSync(place, data, { flag: 'wx' }),
+  );
+  return { path: file };
 }
 function trash(x: WrittenPath) {
   if (!path.isAbsolute(String(x.path || ''))) throw new Error('Could not find that file');

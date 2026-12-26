@@ -1,6 +1,15 @@
 import type { ReactNode } from 'react';
 
 export const MENU_ICONS = {
+  keyboard: {
+    weight: 1.9,
+    shape: (
+      <>
+        <rect x="3" y="6" width="18" height="12" rx="2" />
+        <path d="M7 10h.01M11 10h.01M15 10h.01M8.5 14h7" />
+      </>
+    ),
+  },
   screen: {
     weight: 1.9,
     shape: (

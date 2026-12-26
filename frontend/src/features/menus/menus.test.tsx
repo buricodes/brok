@@ -15,7 +15,7 @@ const forBot = {
 };
 const forModel = { onChoose: vi.fn(), onMore: vi.fn() };
 const forFiles = { onAddFiles: vi.fn(), onPointAt: vi.fn(), onShowArea: vi.fn() };
-const forAccount = { onFinishSetUp: vi.fn(), onMobile: vi.fn(), onSettings: vi.fn() };
+const forAccount = { onFinishSetUp: vi.fn(), onMobile: vi.fn(), onSettings: vi.fn(), onShortcuts: vi.fn() };
 
 beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);

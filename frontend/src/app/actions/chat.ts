@@ -36,7 +36,7 @@ function arriveAt(bot: Bot) {
 
 function settleSidePanel() {
   const tab = sidePanel.openTab;
-  if (tab === 'computer' || tab === 'page') sidePanel.close();
+  if (tab === 'computer' || tab === 'page' || tab === 'file') sidePanel.close();
   else if (tab) sidePanel.open(tab);
 }
 

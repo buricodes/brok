@@ -7,7 +7,8 @@ import { safeAddress } from '@/lib/safeAddress.ts';
 import { ChangedBar } from './ChangedBar.tsx';
 import { ChangedFiles } from './ChangedFiles.tsx';
 import { openedFiles } from './OpenedFiles.ts';
-import { counted, requestState, type Tone } from './requestState.ts';
+import { counted } from '@/lib/counted.ts';
+import { requestState, type Tone } from './requestState.ts';
 
 const TONES: Record<Tone, string> = {
   plain: '',

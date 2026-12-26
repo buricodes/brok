@@ -9,10 +9,11 @@ interface BotRowProps {
   bot: SidebarBot;
   mainBot: string;
   isOpen: boolean;
+  isHeld?: boolean;
   onClick: () => void;
 }
 
-export function BotRow({ bot, mainBot, isOpen, onClick }: BotRowProps) {
+export function BotRow({ bot, mainBot, isOpen, isHeld, onClick }: BotRowProps) {
   const isWorking = bot.state === 'work';
   const note = isWorking ? 'Working…' : bot.draft && `Draft: ${bot.draft.slice(0, DRAFT_LENGTH)}`;
   return (
@@ -20,7 +21,11 @@ export function BotRow({ bot, mainBot, isOpen, onClick }: BotRowProps) {
       data-agent={bot.id}
       onClick={onClick}
       isOpen={isOpen}
-      className={cn('min-h-54 rounded-row p-8', isOpen ? 'around-open-row' : 'hover:around-row')}
+      className={cn(
+        'min-h-54 rounded-row p-8',
+        isOpen ? 'around-open-row' : 'hover:around-row',
+        isHeld && 'opacity-25',
+      )}
     >
       <RowFace bot={bot} mainBot={mainBot} />
       <div className="min-w-0 flex-1">

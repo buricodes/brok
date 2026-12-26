@@ -28,6 +28,7 @@ export class MoreButtonDesk extends Store<{ place: ButtonPlace; isMenuOpen: bool
     const leaving = new AbortController();
     const { signal } = leaving;
     document.addEventListener('pointerover', this.#point, { signal });
+    document.addEventListener('pointerdown', this.#pressed, { signal });
     document.documentElement.addEventListener('pointerleave', this.#leaveSoon, { signal });
     document.addEventListener('scroll', this.#scroll, { signal, capture: true, passive: true });
     addEventListener('resize', this.#hide, { signal });
@@ -41,12 +42,17 @@ export class MoreButtonDesk extends Store<{ place: ButtonPlace; isMenuOpen: bool
     this.#openAt(this.#row, { x: left, y: bottom + BELOW });
   }
 
-  #point = ({ target, pointerType }: PointerEvent) => {
-    if (pointerType === 'touch') return;
+  #point = ({ target, pointerType, buttons }: PointerEvent) => {
+    if (pointerType === 'touch' || buttons) return;
     const row = rowAt(target);
     if (row) this.#show(row);
     else if (target instanceof Node && this.#button?.contains(target)) clearTimeout(this.#leaving);
     else if (this.#row) this.#leaveSoon();
+  };
+
+  #pressed = ({ target }: PointerEvent) => {
+    const isOwnButton = target instanceof Node && this.#button?.contains(target);
+    if (!isOwnButton && !this.state.isMenuOpen) this.#hide();
   };
 
   #scroll = () => {

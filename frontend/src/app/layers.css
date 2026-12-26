@@ -25,15 +25,19 @@
   .side-wide {
     --panel-width: min(62vw, 980px);
   }
+  .side-file {
+    --panel-width: min(calc(100vw - 600px), 520px);
+  }
   .side-wide.side-page {
     --panel-width: min(calc(100vw - 640px), 980px);
   }
   @media (max-width: 1080px) {
+    .side-file,
     .side-wide.side-page {
       --panel-width: calc(100vw - 240px);
     }
-    main:has(+ .side-open.side-page) {
-      display: none;
+    main:has(+ .side-open:is(.side-page, .side-file)) {
+      display: none !important;
     }
   }
 

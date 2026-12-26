@@ -32,7 +32,6 @@ export function AttachmentCard({ row: { id, b }, around }: CardProps) {
 }
 
 const PICTURE = /\.(png|jpe?g|gif|webp|svg)$/i;
-const FILM = /\.(mp4|webm|mov)$/i;
 const isPicture = (place: string) => PICTURE.test(place) || place.startsWith('data:image/');
 const MEDIA = 'block h-auto max-h-420 w-auto max-w-media cursor-zoom-in rounded-bubble';
 
@@ -51,34 +50,5 @@ function Attachment({ place, name }: { place: string; name: string }) {
         className={MEDIA}
       />
     );
-  if (path && FILM.test(name || place))
-    return <video src={address} data-path={path} controls playsInline preload="metadata" className={MEDIA} />;
-  return (
-    <a
-      href={address || undefined}
-      target="_blank"
-      rel="noreferrer"
-      data-path={path}
-      className="inline-flex max-w-file items-center gap-8 rounded-menu bg-raised px-14 py-9 text-control leading-22 no-underline hover:bg-raised-hover"
-    >
-      <FileIcon />
-      <span className="truncate">{name || 'File'}</span>
-    </a>
-  );
+  return <video src={address} data-path={path} controls playsInline preload="metadata" className={MEDIA} />;
 }
-
-const FileIcon = () => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.9"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-    className="size-18 flex-none text-text-soft"
-  >
-    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
-    <path d="M14 3v5h5" />
-  </svg>
-);

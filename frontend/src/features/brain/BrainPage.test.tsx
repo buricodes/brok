@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { standInResizeObserver } from '@/testing/standInResizeObserver.ts';
 import { BrainPage } from './index.ts';
 import { Sky } from './sky/Sky.ts';
 
@@ -44,13 +45,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', (address: string, options?: RequestInit) =>
     Promise.resolve(answer(address, options)),
   );
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    },
-  );
+  standInResizeObserver();
   vi.stubGlobal('requestAnimationFrame', () => 0);
   HTMLCanvasElement.prototype.getContext = () => null;
   Element.prototype.setPointerCapture = () => {};

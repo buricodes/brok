@@ -1,6 +1,7 @@
 import type { RowBody } from '@shared/chat.ts';
 import type { ChatAround } from '../chat.ts';
 import { BotBubble, OwnBubble } from './Bubble.tsx';
+import { BotReaction } from './reactions/ReactionChip.tsx';
 import { From, MessageRow } from './MessageRow.tsx';
 import { Sent } from './Sent.tsx';
 import { shownWords, splitQuotes } from './userWords.ts';
@@ -11,7 +12,7 @@ interface OwnMessageProps {
 }
 
 export function OwnMessage({ body, around }: OwnMessageProps) {
-  const { fromAgent, sent, waiting, content = '' } = body;
+  const { fromAgent, sent, waiting, reaction, content = '' } = body;
   if (body.replyTo) return null;
   if (fromAgent)
     return (
@@ -25,6 +26,7 @@ export function OwnMessage({ body, around }: OwnMessageProps) {
   return (
     <MessageRow isOwn>
       {sent ? <Sent sent={sent} /> : <Words words={shownWords(content)} />}
+      {reaction && <BotReaction emoji={reaction.emoji} bot={around.bot} mainBot={around.mainBot} />}
       {waiting && around.isLive && (
         <div className="mt-4 me-6 text-end text-label leading-22 text-text-quiet">
           {`${around.bot.name} reads this when its current step ends`}

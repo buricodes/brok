@@ -74,10 +74,11 @@ export async function askOpenAi(asked: StepAsked): Promise<Answer> {
   }
   talk.onTextEnd();
   const calls = parts.filter(Boolean).map(finishedCall);
-  talk.history.push({
-    role: 'assistant',
-    content: text || null,
-    ...(calls.length ? { tool_calls: calls.map(askedTool) } : {}),
-  });
+  if (text || calls.length)
+    talk.history.push({
+      role: 'assistant',
+      content: text || null,
+      ...(calls.length ? { tool_calls: calls.map(askedTool) } : {}),
+    });
   return { text, calls };
 }

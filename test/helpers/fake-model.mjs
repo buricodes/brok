@@ -16,6 +16,7 @@ function answerTo(messages) {
   if (last.role === 'tool') return [words('The step '), words('is over')];
   const use = /scene:use (\w+) (.*)/.exec(last.content);
   if (use) return [step(use[1], JSON.parse(use[2]))];
+  if (/scene:silent/.test(last.content)) return [];
   if (/scene:step/.test(last.content)) return [step('Bash', { command: 'echo from-the-step' })];
   return [words('Hello '), words('from the server')];
 }

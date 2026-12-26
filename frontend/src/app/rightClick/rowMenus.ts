@@ -1,6 +1,7 @@
 import type { Point } from '@/components/contextMenu/place.ts';
 import { inboxMenu } from '../state/inboxMenu.ts';
 import { team } from '../state/team.ts';
+import { groupMenu } from './arrangingMenu.ts';
 import { botMenu } from './botMenu.ts';
 import type { Menu } from './entries.tsx';
 import { libraryMenu, pageMenu } from './madeMenus.ts';
@@ -21,6 +22,7 @@ const ROWS: Record<string, (row: HTMLElement, point: Point) => Menu | null> = {
   '[data-library-tile]': libraryMenu,
   '[data-inbox]': inboxMenu.of,
   '#list [data-agent]': listedBotMenu,
+  '#list [data-group]': groupMenu,
 };
 
 export const ROW_SELECTOR = Object.keys(ROWS).join(', ');

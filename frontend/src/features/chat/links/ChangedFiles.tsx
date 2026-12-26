@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import type { PullRequest } from '@shared/links.ts';
 import { cn } from '@/lib/cn.ts';
-import { counted } from './requestState.ts';
+import { counted } from '@/lib/counted.ts';
 
 interface ChangedFilesProps extends Pick<PullRequest, 'files' | 'count'> {
   isOpen: boolean;

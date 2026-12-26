@@ -5,6 +5,7 @@ import { sendFile } from './files.ts';
 import { notifyUser, readInbox } from './inbox.ts';
 import { generateImage, generateVideo } from './media.ts';
 import { evolveSelf, forget, listMemories, remember } from './memory.ts';
+import { reactToMessage } from './reactions.ts';
 import { createRoutine, deleteRoutine, listRoutines, runProblem, updateRoutine } from './routines.ts';
 import { requestTakeover, seeScreen } from './screens.ts';
 import { saveSkill } from './skills.ts';
@@ -16,6 +17,7 @@ export const OWN_TOOLS: BotTool[] = [
   approve,
   askUser,
   askForm,
+  reactToMessage,
   draftMessage,
   saveSkill,
   sendFile,
