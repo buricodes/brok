@@ -14,6 +14,6 @@ export async function handleBrowser(req: IncomingMessage, res: ServerResponse, b
   return serveMcp(req, res, body, {
     name: 'browser',
     list: listTools,
-    call: (name, given) => callTool(agentId, name, given),
+    call: (name, given, signal) => callTool(agentId, name, given, signal),
   });
 }

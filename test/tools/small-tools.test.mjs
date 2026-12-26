@@ -51,3 +51,10 @@ test('a secret that is there already is never replaced', async () => {
   assert.match(await nova.call('make_secret', { name: 'not a name' }), /must look like/);
   assert.equal(secretsOf('nova'), before);
 });
+
+test('a made secret cannot take the place of something Brok or the system needs', async () => {
+  const before = secretsOf('nova');
+  for (const name of ['PATH', 'NODE_OPTIONS', 'ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN', 'BROK_KEY'])
+    assert.match(await nova.call('make_secret', { name }), /cannot be used here/);
+  assert.equal(secretsOf('nova'), before);
+});

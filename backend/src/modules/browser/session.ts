@@ -9,12 +9,13 @@ import { startDriver } from './driver.ts';
 import { withPage } from './page.ts';
 import { checkSavedFile } from './savedFile.ts';
 import { doSteps, STEPS_TOOL, stepsIn } from './steps.ts';
-import type { BrowserTool, Driver, Given } from './types.ts';
+import type { BrowserTool, Driver, Given, Seen } from './types.ts';
 
 const REST_AFTER_MS = 60_000;
 const CHECK_AGAIN_MS = 30_000;
 const NOWHERE = { port: 1, headers: {} };
 const NEVER_OFFERED = /^browser_run_code/;
+const STOPPED = 'Stopped, so nothing more was done in the browser.';
 const NO_COMPUTER =
   'Your computer could not start, so there is no browser now. Carry on with your other tools, or tell the user that Docker has to be open for it.';
 const IN_USE =
@@ -23,7 +24,7 @@ const IN_USE =
 interface Session {
   port: number;
   driver: Promise<Driver>;
-  page: string | null;
+  seen: Seen;
   checkedAt: number;
   rest?: NodeJS.Timeout;
 }
@@ -79,8 +80,11 @@ async function openSession(agentId: string): Promise<Session> {
   close(agentId);
   const headers = Computers.headersFor(port);
   const driver = startDriver({ port, headers, folder: folderOf(agentId) });
-  const session = { port, driver, page: null, checkedAt: Date.now() };
+  const session = { port, driver, seen: { page: null, address: null }, checkedAt: Date.now() };
   sessions.set(agentId, session);
+  driver.catch(() => {
+    if (sessions.get(agentId) === session) sessions.delete(agentId);
+  });
   return session;
 }
 
@@ -93,7 +97,12 @@ function restLater(agentId: string, session: Session) {
   session.rest.unref();
 }
 
-export async function callTool(agentId: string, name: string, given: Given): Promise<McpAnswer | null> {
+export async function callTool(
+  agentId: string,
+  name: string,
+  given: Given,
+  signal?: AbortSignal,
+): Promise<McpAnswer | null> {
   if (!(await listTools()).some(tool => tool.name === name)) return null;
   const steps = name === STEPS_TOOL.name ? stepsIn(given) : null;
   const blocked = steps?.find(({ tool }) => blockedTools(agentId).includes(`mcp__browser__${tool}`));
@@ -101,11 +110,19 @@ export async function callTool(agentId: string, name: string, given: Given): Pro
   const session = await openSession(agentId);
   clearTimeout(session.rest);
   const driver = await session.driver;
+  const stop = () => {
+    if (sessions.get(agentId) === session) close(agentId);
+  };
+  signal?.addEventListener('abort', stop, { once: true });
   const run = async (tool: string, input: Given) => {
+    if (signal?.aborted) throw new Error(STOPPED);
     if (Logins.typing(agentId)) throw new Error(IN_USE);
     checkSavedFile(input, folderOf(agentId));
-    const seen = withPage(tool, folderOf(agentId), await driver.call(tool, input));
-    session.page = seen.page ?? session.page;
+    const seen = withPage(tool, folderOf(agentId), await driver.call(tool, input), input);
+    session.seen = {
+      page: seen.page ?? session.seen.page,
+      address: seen.address ?? session.seen.address,
+    };
     if (seen.answer.isError) session.checkedAt = 0;
     return seen;
   };
@@ -114,11 +131,12 @@ export async function callTool(agentId: string, name: string, given: Given): Pro
     const look = () => run('browser_snapshot', {});
     return await doSteps({
       steps,
-      seen: session.page,
+      seen: session.seen,
       look,
       run: ({ tool, given: input }) => run(tool, input),
     });
   } finally {
-    restLater(agentId, session);
+    signal?.removeEventListener('abort', stop);
+    if (sessions.get(agentId) === session) restLater(agentId, session);
   }
 }

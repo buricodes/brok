@@ -15,7 +15,7 @@ if (hasKey) Config.set({ apiProvider: 'anthropic', apiModel: 'stand-in', apiKey:
 async function listFor(agentId) {
   const token = Tools.urlFor(agentId, 1).split('/').pop();
   let answer = '';
-  const response = { writeHead: () => {}, end: text => (answer = text) };
+  const response = { on: () => {}, writeHead: () => {}, end: text => (answer = text) };
   const question = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
   await Tools.handleMcp({ method: 'POST' }, response, Buffer.from(question), token);
   return JSON.parse(answer).result.tools;

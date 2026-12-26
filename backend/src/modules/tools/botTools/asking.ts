@@ -127,7 +127,9 @@ export const makeSecret: BotTool = {
   inputSchema: {
     type: 'object',
     required: ['name'],
-    properties: { name: text('Env var name, e.g. SESSION_SECRET') },
+    properties: {
+      name: text('Env var name that ends in _SECRET, _KEY, _TOKEN, _PASSWORD or _SALT, e.g. SESSION_SECRET'),
+    },
   },
   run: (agentId: string, { name }: { name?: unknown }) => Secrets.make(agentId, String(name ?? '')),
 };

@@ -12,6 +12,10 @@ export interface Driver {
   stop: () => void;
   isOver: () => boolean;
 }
+export interface Seen {
+  page: string | null;
+  address: string | null;
+}
 export interface Step {
   tool: string;
   given: Given;

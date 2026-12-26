@@ -1,6 +1,7 @@
 import type { McpAnswer } from '../../lib/mcpServer.ts';
-import { lineOf, type SeenPage } from './page.ts';
-import type { BrowserTool, Given, Step } from './types.ts';
+import type { SeenPage } from './page.ts';
+import { isSameTarget } from './sameTarget.ts';
+import type { BrowserTool, Given, Seen, Step } from './types.ts';
 
 const MOST_STEPS = 12;
 const REF = /^(f\d+)?e\d+$/;
@@ -59,12 +60,11 @@ function refsIn(given: Given): string[] {
   return [given, ...fields].map(({ target }) => String(target ?? '')).filter(target => REF.test(target));
 }
 
-function movedOn(step: Step, first: string | null, now: string | null) {
-  if (!first || !now) return refsIn(step.given).length > 0;
-  return refsIn(step.given).some(ref => {
-    const line = lineOf(first, ref);
-    return !line || line !== lineOf(now, ref);
-  });
+function movedOn(step: Step, first: Seen, now: Seen) {
+  const refs = refsIn(step.given);
+  if (!refs.length) return false;
+  if (!first.page || !now.page || first.address !== now.address) return true;
+  return refs.some(ref => !isSameTarget(first.page!, now.page!, ref));
 }
 
 function stopped({ answer }: SeenPage, done: number, all: number, why: string): McpAnswer {
@@ -74,21 +74,28 @@ function stopped({ answer }: SeenPage, done: number, all: number, why: string): 
 
 interface Doing {
   steps: Step[];
-  seen: string | null;
+  seen: Seen;
   look: () => Promise<SeenPage>;
   run: (step: Step) => Promise<SeenPage>;
 }
 
+async function withLastPage(last: SeenPage, look: Doing['look']): Promise<McpAnswer> {
+  if (last.page) return last.answer;
+  const { answer } = await look();
+  if (answer.isError) return last.answer;
+  return { ...last.answer, content: [...last.answer.content, ...answer.content] };
+}
+
 export async function doSteps({ steps, seen, look, run }: Doing): Promise<McpAnswer> {
+  let now = seen;
   let last = null as SeenPage | null;
   for (const [place, step] of steps.entries()) {
-    const now = last ? last.page : seen;
-    if (place && movedOn(step, seen, now))
-      return stopped(last!.page ? last! : await look(), place, steps.length, 'Then the page changed.');
-    last = { ...(await run(step)) };
+    if (last && movedOn(step, seen, now))
+      return stopped(last.page ? last : await look(), place, steps.length, 'Then the page changed.');
+    last = await run(step);
     if (last.answer.isError)
       return stopped(last, place, steps.length, `Step ${place + 1}, ${step.tool}, did not work.`);
-    last.page ??= now;
+    now = { page: last.page ?? now.page, address: last.address ?? now.address };
   }
-  return last!.answer;
+  return withLastPage(last!, look);
 }

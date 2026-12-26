@@ -6,6 +6,10 @@ import type { BrowserTool, Driver } from './types.ts';
 
 const PLAYWRIGHT = inBackend('node_modules/@playwright/mcp/cli.js');
 const SETTLE_MS = 250;
+const START_MS = 20_000;
+const CALL_MS = 5 * 60_000;
+const TOOK_TOO_LONG =
+  'That took too long in the browser, so it was stopped. Look at the page before you go on.';
 const WENT_AWAY = 'The browser tools stopped. Try the step again.';
 
 interface Reply {
@@ -52,9 +56,10 @@ export async function startDriver(place: Place): Promise<Driver> {
   let lastId = 0;
   let isOver = false;
 
-  function end() {
+  function end(why: unknown = WENT_AWAY) {
     isOver = true;
-    for (const { reject } of waiting.values()) reject(new Error(WENT_AWAY));
+    const message = typeof why === 'string' ? why : WENT_AWAY;
+    for (const { reject } of waiting.values()) reject(new Error(message));
     waiting.clear();
   }
   child.on('error', end);
@@ -70,13 +75,19 @@ export async function startDriver(place: Place): Promise<Driver> {
   });
 
   const write = (message: object) => child.stdin.write(JSON.stringify({ jsonrpc: '2.0', ...message }) + '\n');
-  function ask(method: string, params: object) {
+  function giveUp() {
+    end(TOOK_TOO_LONG);
+    child.kill();
+  }
+  function ask(method: string, params: object, limit = START_MS) {
     if (isOver) return Promise.reject(new Error(WENT_AWAY));
-    return new Promise<unknown>((resolve, reject) => {
+    const timer = setTimeout(giveUp, limit);
+    const answer = new Promise<unknown>((resolve, reject) => {
       lastId += 1;
       waiting.set(lastId, { resolve, reject });
       write({ id: lastId, method, params });
     });
+    return answer.finally(() => clearTimeout(timer));
   }
 
   const clientInfo = { name: 'Brok', version: '1.0' };
@@ -84,7 +95,7 @@ export async function startDriver(place: Place): Promise<Driver> {
   write({ method: 'notifications/initialized' });
   return {
     list: async () => ((await ask('tools/list', {})) as { tools: BrowserTool[] }).tools,
-    call: (name, given) => ask('tools/call', { name, arguments: given }) as Promise<McpAnswer>,
+    call: (name, given) => ask('tools/call', { name, arguments: given }, CALL_MS) as Promise<McpAnswer>,
     stop: () => void child.kill(),
     isOver: () => isOver,
   };

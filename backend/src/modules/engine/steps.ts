@@ -73,7 +73,8 @@ function toolDetail(name: string, input: KnownInput = {}) {
 const wordsOfSteps = (steps: KnownInput['steps']) =>
   (Array.isArray(steps) ? steps : [])
     .map(
-      ({ tool, arguments: given }) => given?.element || given?.url || String(tool).replace(/^browser_/, ''),
+      step =>
+        step?.arguments?.element || step?.arguments?.url || String(step?.tool ?? '').replace(/^browser_/, ''),
     )
     .join(', ')
     .replace(/_/g, ' ');

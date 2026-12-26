@@ -12,7 +12,7 @@ export interface McpAnswer {
 export interface McpTools {
   name: string;
   list: () => unknown[] | Promise<unknown[]>;
-  call: (name: string, given: Record<string, unknown>) => Promise<McpAnswer | null>;
+  call: (name: string, given: Record<string, unknown>, signal: AbortSignal) => Promise<McpAnswer | null>;
 }
 interface RpcMessage {
   id?: string | number | null;
@@ -36,9 +36,9 @@ const failed = ({ id }: RpcMessage, code: number, message: string) => ({
 });
 const worked = ({ id }: RpcMessage, result: unknown) => ({ jsonrpc: '2.0', id, result });
 
-async function call(tools: McpTools, message: RpcMessage) {
+async function call(tools: McpTools, message: RpcMessage, signal: AbortSignal) {
   try {
-    const answer = await tools.call(message.params?.name ?? '', message.params?.arguments ?? {});
+    const answer = await tools.call(message.params?.name ?? '', message.params?.arguments ?? {}, signal);
     return answer ? worked(message, answer) : failed(message, UNKNOWN_TOOL, 'unknown tool');
   } catch (error) {
     const text = 'Error: ' + (error as Error).message;
@@ -51,7 +51,7 @@ const welcome = (name: string, version?: string) => ({
   capabilities: { tools: {} },
   serverInfo: { name, version: '1.0.0' },
 });
-async function reply(tools: McpTools, message: RpcMessage) {
+async function reply(tools: McpTools, message: RpcMessage, signal: AbortSignal) {
   if (message.id === undefined) return null;
   switch (message.method) {
     case 'initialize':
@@ -61,7 +61,7 @@ async function reply(tools: McpTools, message: RpcMessage) {
     case 'tools/list':
       return worked(message, { tools: await tools.list() });
     case 'tools/call':
-      return call(tools, message);
+      return call(tools, message, signal);
     default:
       return failed(message, UNKNOWN_METHOD, 'method not found');
   }
@@ -79,13 +79,15 @@ export const refuseMcp = (res: ServerResponse) => send(res, { error: 'unknown to
 
 export async function serveMcp(req: IncomingMessage, res: ServerResponse, body: Buffer, tools: McpTools) {
   if (req.method === 'GET') return sendNothing(res, 405);
+  const gone = new AbortController();
+  res.on('close', () => gone.abort());
   const message = parsed(body);
   if (message === undefined)
     return send(res, { jsonrpc: '2.0', error: { code: PARSE_ERROR, message: 'parse error' } }, 400);
   if (Array.isArray(message)) {
-    const answers = (await Promise.all(message.map(one => reply(tools, one)))).filter(Boolean);
+    const answers = (await Promise.all(message.map(one => reply(tools, one, gone.signal)))).filter(Boolean);
     return answers.length ? send(res, answers) : sendNothing(res, 202);
   }
-  const answer = await reply(tools, message);
+  const answer = await reply(tools, message, gone.signal);
   return answer ? send(res, answer) : sendNothing(res, 202);
 }

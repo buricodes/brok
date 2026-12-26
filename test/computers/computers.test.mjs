@@ -51,8 +51,10 @@ test('a computer sleeps until it is needed', async () => {
   assert.deepEqual(docker.took('run'), []);
 });
 
-test('a computer starts with its own disk, the library and nothing open to the network', async () => {
-  assert.deepEqual(await Computers.ensure('nova'), { novnc: 1, cdp: 9685 });
+test('a computer starts once, also when asked twice at the same time, with its own disk, the library and nothing open to the network', async () => {
+  const asked = await Promise.all([Computers.ensure('nova'), Computers.ensure('nova')]);
+  assert.deepEqual(asked, Array(2).fill({ novnc: 1, cdp: 9685 }));
+  assert.equal(docker.took('run').length, 1);
   assert.deepEqual(docker.took('network'), [
     ['network', 'create', '--opt', 'com.docker.network.bridge.enable_icc=false', 'brok-computers'],
   ]);

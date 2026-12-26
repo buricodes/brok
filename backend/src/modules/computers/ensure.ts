@@ -83,9 +83,10 @@ async function waitForBrowser(name: string) {
   return portsOf(name);
 }
 
-export async function ensure(agentId: string, isRenewing = false) {
+const starting = new Map<string, ReturnType<typeof start>>();
+
+async function start(agentId: string) {
   const name = boxName(agentId);
-  if (!isRenewing) await renewing.get(name)?.done.catch(() => {});
   await ensureDocker();
   if (!(await available())) return null;
   noteUse(name);
@@ -95,6 +96,22 @@ export async function ensure(agentId: string, isRenewing = false) {
   if (!(await makeRoom(agentId))) return null;
   const { ok } = await startBox(name);
   return ok ? waitForBrowser(name) : null;
+}
+
+async function startOnce(agentId: string) {
+  const name = boxName(agentId);
+  await renewing.get(name)?.done.catch(() => {});
+  return start(agentId);
+}
+
+export function ensure(agentId: string, isRenewing = false) {
+  if (isRenewing) return start(agentId);
+  const name = boxName(agentId);
+  const underWay = starting.get(name);
+  if (underWay) return underWay;
+  const started = startOnce(agentId).finally(() => starting.delete(name));
+  starting.set(name, started);
+  return started;
 }
 
 export async function wakeFor(agentId: string, command: unknown) {

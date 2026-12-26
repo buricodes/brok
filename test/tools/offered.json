@@ -1889,7 +1889,7 @@
         "properties": {
           "name": {
             "type": "string",
-            "description": "Env var name, e.g. SESSION_SECRET"
+            "description": "Env var name that ends in _SECRET, _KEY, _TOKEN, _PASSWORD or _SALT, e.g. SESSION_SECRET"
           }
         }
       }
