@@ -11,6 +11,7 @@ import type { WatchDraft, WatchNews } from './watches.ts';
 import type { FormRequest, Question, SecretRequest, TextDraft, UsageLimit } from './simpleCards.ts';
 import type { StepDetail } from './work.ts';
 import type { TalkNote } from './talks.ts';
+import type { NewsNote, SpaceAsk, TeamWork } from './postedCards.ts';
 import type { PlacesFound, Plan, Weather } from './handyCards.ts';
 
 export interface CardMessage {
@@ -31,6 +32,9 @@ export interface CardMessage {
   places?: PlacesFound;
   weather?: Weather;
   plan?: Plan;
+  team?: TeamWork;
+  space?: SpaceAsk;
+  news?: NewsNote;
   x?: PostCard;
   ask?: unknown;
   trick?: unknown;

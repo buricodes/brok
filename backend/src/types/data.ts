@@ -1,3 +1,4 @@
+import type { Learnt, NewsNote, SpaceAsk, TeamWork } from '../../../shared/postedCards.ts';
 import type { PlacesFound, Plan, Weather } from '../../shared/handyCards.ts';
 import type { TalkNote } from '../../shared/talks.ts';
 import type { Arrangement } from '../../shared/arrangement.ts';
@@ -74,6 +75,8 @@ export interface Agent {
   blockedTools?: string[];
   privateLogins?: boolean;
   reachRules?: string;
+  newsLength?: number;
+  learnt?: Learnt[];
   notify?: string;
   askAgain?: string;
   films?: string;
@@ -150,6 +153,9 @@ export interface CardMessage {
   talk?: TalkNote;
   places?: PlacesFound;
   weather?: Weather;
+  team?: TeamWork;
+  space?: SpaceAsk;
+  news?: NewsNote;
   plan?: Plan;
   [more: string]: unknown;
 }
@@ -209,6 +215,7 @@ export interface Settings {
   sentTo?: SentTo;
   billsGoTo?: string;
   noWeeklySpam?: boolean;
+  spaceAskedAt?: number;
   googleOut?: Record<string, boolean>;
 }
 

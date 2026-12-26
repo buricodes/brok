@@ -13,6 +13,9 @@ import { TalkCard } from './talk/TalkCard.tsx';
 import { PlacesCard } from './places/PlacesCard.tsx';
 import { PlanCard } from './plan/PlanCard.tsx';
 import { WeatherCard } from './weather/WeatherCard.tsx';
+import { TeamCard } from './team/TeamCard.tsx';
+import { SpaceCard } from './space/SpaceCard.tsx';
+import { NewsCard } from './news/NewsCard.tsx';
 import { PostCard } from './post/PostCard.tsx';
 import { AppCard } from './app/AppCard.tsx';
 import { ApprovalCard } from './approval/ApprovalCard.tsx';
@@ -44,6 +47,9 @@ const CARDS: Record<string, ComponentType<CardProps>> = {
   'places-card': PlacesCard,
   'weather-card': WeatherCard,
   'plan-card': PlanCard,
+  'team-card': TeamCard,
+  'space-card': SpaceCard,
+  'news-card': NewsCard,
   'x-card': PostCard,
   'auto-review-approval': ApprovalCard,
   'app-ask': AppCard,

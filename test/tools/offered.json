@@ -102,7 +102,11 @@
       "film_demo",
       "show_places",
       "show_weather",
-      "show_plan"
+      "show_plan",
+      "show_team_work",
+      "update_team_work",
+      "show_news",
+      "show_space"
     ],
     "darwin key worker": [
       "approve",
@@ -206,7 +210,11 @@
       "film_demo",
       "show_places",
       "show_weather",
-      "show_plan"
+      "show_plan",
+      "show_team_work",
+      "update_team_work",
+      "show_news",
+      "show_space"
     ],
     "darwin key api": [
       "ask_user",
@@ -308,7 +316,11 @@
       "film_demo",
       "show_places",
       "show_weather",
-      "show_plan"
+      "show_plan",
+      "show_team_work",
+      "update_team_work",
+      "show_news",
+      "show_space"
     ],
     "darwin main": [
       "approve",
@@ -410,7 +422,11 @@
       "film_demo",
       "show_places",
       "show_weather",
-      "show_plan"
+      "show_plan",
+      "show_team_work",
+      "update_team_work",
+      "show_news",
+      "show_space"
     ],
     "darwin worker": [
       "approve",
@@ -512,7 +528,11 @@
       "film_demo",
       "show_places",
       "show_weather",
-      "show_plan"
+      "show_plan",
+      "show_team_work",
+      "update_team_work",
+      "show_news",
+      "show_space"
     ],
     "darwin api": [
       "ask_user",
@@ -612,7 +632,11 @@
       "film_demo",
       "show_places",
       "show_weather",
-      "show_plan"
+      "show_plan",
+      "show_team_work",
+      "update_team_work",
+      "show_news",
+      "show_space"
     ],
     "linux key main": [
       "approve",
@@ -696,7 +720,11 @@
       "film_demo",
       "show_places",
       "show_weather",
-      "show_plan"
+      "show_plan",
+      "show_team_work",
+      "update_team_work",
+      "show_news",
+      "show_space"
     ],
     "linux key worker": [
       "approve",
@@ -780,7 +808,11 @@
       "film_demo",
       "show_places",
       "show_weather",
-      "show_plan"
+      "show_plan",
+      "show_team_work",
+      "update_team_work",
+      "show_news",
+      "show_space"
     ],
     "linux key api": [
       "ask_user",
@@ -862,7 +894,11 @@
       "film_demo",
       "show_places",
       "show_weather",
-      "show_plan"
+      "show_plan",
+      "show_team_work",
+      "update_team_work",
+      "show_news",
+      "show_space"
     ],
     "linux main": [
       "approve",
@@ -946,7 +982,11 @@
       "film_demo",
       "show_places",
       "show_weather",
-      "show_plan"
+      "show_plan",
+      "show_team_work",
+      "update_team_work",
+      "show_news",
+      "show_space"
     ],
     "linux worker": [
       "approve",
@@ -1030,7 +1070,11 @@
       "film_demo",
       "show_places",
       "show_weather",
-      "show_plan"
+      "show_plan",
+      "show_team_work",
+      "update_team_work",
+      "show_news",
+      "show_space"
     ],
     "linux api": [
       "ask_user",
@@ -1112,7 +1156,11 @@
       "film_demo",
       "show_places",
       "show_weather",
-      "show_plan"
+      "show_plan",
+      "show_team_work",
+      "update_team_work",
+      "show_news",
+      "show_space"
     ]
   },
   "words": {
@@ -3918,7 +3966,7 @@
         "properties": {
           "text": {
             "type": "string",
-            "description": "The whole message as plain text, a few short sentences, no Markdown"
+            "description": "The whole message as plain text, a few short sentences, at most 1200 characters, no Markdown"
           },
           "items": {
             "type": "array",
@@ -3966,6 +4014,10 @@
                   "type": "string",
                   "description": "Optional: when it ends, same format"
                 },
+                "zone": {
+                  "type": "string",
+                  "description": "Only when start, end and the reminder are in the local time of another place: its time zone, like America/New_York"
+                },
                 "follow": {
                   "type": "string",
                   "description": "Optional: what to keep an eye on, like \"the flight TP 941 on Friday\". Gives a button for it"
@@ -3990,6 +4042,149 @@
             "description": "At most 8, in the order their words appear in the text"
           }
         }
+      }
+    },
+    "show_team_work": {
+      "name": "show_team_work",
+      "description": "When you split one job between two to four Bots, show it in the chat as one plan that fills in while they work: the photo of the place, the text that gets written, the cost adding up. Call it once, before you hand out the parts with message_bot.",
+      "inputSchema": {
+        "type": "object",
+        "required": ["title", "parts"],
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Short, like \"Dinner on Saturday\""
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["bot", "kind", "job"],
+              "properties": {
+                "bot": {
+                  "type": "string",
+                  "description": "Bot name or id"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": ["place", "words", "sum", "other"],
+                  "description": "What comes out: place (somewhere to go or something to get, shown as a large photo), words (a text such as an invitation), sum (what it costs), other"
+                },
+                "job": {
+                  "type": "string",
+                  "description": "What this Bot does, a few words, like \"Find a table for eight\""
+                }
+              }
+            },
+            "description": "2 to 4 parts"
+          },
+          "limit": {
+            "type": "number",
+            "description": "Optional: the most it may cost"
+          },
+          "currency": {
+            "type": "string",
+            "description": "Three letters, like EUR"
+          },
+          "button": {
+            "type": "object",
+            "description": "Optional: the one thing left to do once every part is done",
+            "required": ["label", "words"],
+            "properties": {
+              "label": {
+                "type": "string",
+                "description": "On the button, starts with a verb, like \"Send the eight invitations\""
+              },
+              "words": {
+                "type": "string",
+                "description": "What the user says to you by pressing it"
+              }
+            }
+          }
+        }
+      }
+    },
+    "update_team_work": {
+      "name": "update_team_work",
+      "description": "Keep your own part of a plan the team works on up to date for the user. Call it when you start something new, when you have something to show, and once with done when your part is finished. Only say what is true.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "part": {
+            "type": "number",
+            "description": "Only when you have two parts: its number in the plan, from 1"
+          },
+          "doing": {
+            "type": "string",
+            "description": "What you do now or what came out, a few words, like \"They have the long table\""
+          },
+          "done": {
+            "type": "boolean",
+            "description": "true when your part is finished"
+          },
+          "title": {
+            "type": "string",
+            "description": "For a place: its name and time, like \"Taberna Alta, 20:00\""
+          },
+          "picture": {
+            "type": "string",
+            "description": "For a place: web address of a photo of it, never a logo"
+          },
+          "words": {
+            "type": "string",
+            "description": "For a text: the whole text as it is now"
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "For a text: who it goes to, first names"
+          },
+          "amount": {
+            "type": "number",
+            "description": "For a sum: the total so far, only the number"
+          }
+        }
+      }
+    },
+    "show_news": {
+      "name": "show_news",
+      "description": "Send news or a digest (what happened today, a morning report, what you found) as a list the user can make shorter or longer with one slide. It remembers the length they like. Use it instead of a message for every digest of two to six things.",
+      "inputSchema": {
+        "type": "object",
+        "required": ["items"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "2 to 6, the most important first",
+            "items": {
+              "type": "object",
+              "required": ["headline"],
+              "properties": {
+                "headline": {
+                  "type": "string",
+                  "description": "One short sentence that says it all"
+                },
+                "more": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Up to two more sentences, the more useful one first. Each must make sense alone"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "show_space": {
+      "name": "show_space",
+      "description": "Show how much room is free on the user's computer, with Brok's own old films and photos to clear. Use it when the user asks about space or when something fails because the disk is full.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
       }
     }
   }

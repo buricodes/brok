@@ -1,0 +1,118 @@
+@theme {
+  --container-team: 640px;
+  --container-space: 720px;
+  --container-news: 640px;
+  --grid-template-columns-team: minmax(0, 1.3fr) minmax(0, 1fr);
+  --grid-template-columns-news-length: auto minmax(80px, 300px) auto auto;
+  --shadow-person: 0 0 0 2.5px var(--color-page);
+  --blur-unsure: 16px;
+  --animate-team-line: team-line 240ms var(--ease-out);
+  --animate-team-sharp: team-sharp 520ms var(--ease-out);
+  --animate-team-word: team-word 220ms ease-out calc(var(--place) * 24ms) backwards;
+  --animate-team-person: team-person 380ms var(--ease-spring) calc(var(--place) * 60ms) backwards;
+  --animate-news-line: team-word 280ms ease-out;
+}
+@keyframes team-line {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+}
+@keyframes team-sharp {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+  }
+}
+@keyframes team-word {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+  }
+}
+@keyframes team-person {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.6);
+  }
+}
+@utility team-photo {
+  transition:
+    filter 900ms ease,
+    scale 1100ms var(--ease-out);
+}
+@utility team-shade {
+  background: linear-gradient(transparent, #000c);
+}
+@utility team-sum-line {
+  transform-origin: 0 0;
+  transition: scale 420ms var(--ease-out);
+}
+@utility space-file {
+  transition:
+    opacity 220ms ease,
+    filter 220ms ease,
+    translate 320ms var(--ease-out),
+    scale 320ms var(--ease-out),
+    flex-grow 520ms var(--ease-out);
+}
+@utility space-going {
+  opacity: 0.22;
+  filter: grayscale(1);
+  translate: 0 9px;
+  scale: 0.95;
+}
+@utility space-gone {
+  opacity: 0;
+  flex-grow: 0.0001 !important;
+  margin-inline-end: -4px;
+}
+@utility space-free {
+  transition: flex-grow 520ms var(--ease-out);
+  background: repeating-linear-gradient(135deg, var(--color-line) 0 6px, transparent 6px 12px);
+}
+@utility week-day {
+  &::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 4px;
+    height: 2px;
+    background: var(--color-connector);
+  }
+  &::after {
+    content: '';
+    position: absolute;
+    inset-inline-start: 0;
+    top: 0;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--color-memory-apps);
+    box-shadow: 0 0 0 4px var(--color-page);
+    transition: background-color 200ms ease;
+  }
+}
+@utility week-day-today {
+  &::after {
+    background: var(--color-text);
+  }
+}
+@utility week-day-learnt {
+  &::before,
+  &::after {
+    background: var(--color-pink-mid);
+  }
+}
+@utility news-dot {
+  &::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 0;
+    top: 9px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--color-pink-mid);
+  }
+}

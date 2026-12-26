@@ -10,6 +10,7 @@ import * as Inbox from '../../inbox/index.ts';
 import * as MacControl from '../../mac/index.ts';
 import * as Memory from '../../memory/index.ts';
 import type { Resolved } from '../../models/types.ts';
+import * as Posted from '../../posted/index.ts';
 import * as Reactions from '../../reactions/index.ts';
 import { TalkVoice } from '../../voice/index.ts';
 import * as Notes from '../../welcome/index.ts';
@@ -82,6 +83,7 @@ export const systemPrompt = (agent: Agent, fresh = false, brain: Brain = null) =
     Inbox.feedbackNote(agent.id),
     Reactions.promptNote(agent),
     ownRules(agent),
+    Posted.promptNote(agent),
     ...notesFor(agent),
     Notes.promptNote(),
     Background.promptNote(agent),

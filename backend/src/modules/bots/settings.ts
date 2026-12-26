@@ -4,6 +4,7 @@ import type { Agent } from '../../types/data.ts';
 import { Accounts } from '../accounts/index.ts';
 import * as BotComputer from '../computers/index.ts';
 import * as Engine from '../engine/index.ts';
+import * as Posted from '../posted/index.ts';
 import * as Plugins from '../plugins/index.ts';
 import * as Control from './control/index.ts';
 import { isLead, saveBots, botOf } from './repository.ts';
@@ -103,7 +104,10 @@ const CHANGES = {
     agent.films = how === 'auto' ? undefined : how;
   },
   reach(agent: Agent, rules: unknown) {
-    if (typeof rules === 'string') agent.reachRules = rules.trim().slice(0, REACH_RULES_MAX) || undefined;
+    if (typeof rules !== 'string') return;
+    const wanted = rules.trim().slice(0, REACH_RULES_MAX) || undefined;
+    if (wanted && wanted !== agent.reachRules) Posted.learn(agent, 'Your rules for messages');
+    agent.reachRules = wanted;
   },
   logins(agent: Agent, logins?: string) {
     requireOneOf(logins || 'missing', LOGINS, 'Unknown setting');

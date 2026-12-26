@@ -44,8 +44,13 @@ export function reveal(file: string) {
   open(isFolder ? file : path.dirname(file));
 }
 
-export function trash(file: string) {
-  const { status } = MAC ? spawnSync('/usr/bin/trash', [file]) : spawnSync('gio', ['trash', file]);
+function moveInto(folder: string, files: string[]) {
+  for (const file of files) fs.renameSync(file, path.join(folder, path.basename(file)));
+}
+
+export function trash(...files: string[]) {
+  if (process.env.BROK_TRASH) return moveInto(process.env.BROK_TRASH, files);
+  const { status } = MAC ? spawnSync('/usr/bin/trash', files) : spawnSync('gio', ['trash', ...files]);
   if (status !== 0) throw new Error('It could not be moved to the Trash');
 }
 
@@ -57,6 +62,7 @@ const appleScript = (lines: string[], ...texts: string[]) => [
 const shortened = (text: unknown) => String(text).slice(0, LONGEST_NOTICE);
 
 export function notify(title: unknown, message: unknown) {
+  if (process.env.BROK_OPENED) return fs.appendFileSync(process.env.BROK_OPENED, `${title}: ${message}\n`);
   if (MAC) {
     start('osascript', appleScript(SHOW_NOTICE, shortened(message), shortened(title)));
   } else if (has('notify-send')) {

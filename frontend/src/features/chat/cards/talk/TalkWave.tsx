@@ -99,7 +99,7 @@ const Pin = ({ moment: { picture, text, line }, place, isOn, left, onPlay }: Pin
       onClick={() => onPlay(line)}
       style={{ left: `${left * 100}%`, '--place': place } as CSSProperties}
       className={cn(
-        'talk-pin-motion absolute -top-18 -ms-23 size-46 group-data-new/found:animate-talk-pin overflow-hidden rounded-card empty:hidden hover:-translate-y-4 hover:scale-110',
+        'talk-pin-motion absolute -top-18 -ms-23 size-46 group-data-new/found:animate-talk-pin overflow-hidden rounded-row empty:hidden hover:-translate-y-4 hover:scale-110',
         isOn && '-translate-y-6 scale-116 shadow-talk-pin',
       )}
     >

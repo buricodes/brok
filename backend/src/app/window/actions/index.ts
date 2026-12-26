@@ -30,6 +30,7 @@ import { FILES } from './files.ts';
 import { HANDY } from './handy.ts';
 import { MAIL } from './mail.ts';
 import { PICTURES } from './pictures.ts';
+import { POSTED } from './posted.ts';
 import { TASKS } from './tasks.ts';
 import { VOICE } from './voice.ts';
 
@@ -55,6 +56,7 @@ const ACTIONS: Record<string, Action> = {
   ...MAIL,
   ...HANDY,
   ...PICTURES,
+  ...POSTED,
   ...X_POSTS,
   ...FILMS,
   ...LIBRARY,

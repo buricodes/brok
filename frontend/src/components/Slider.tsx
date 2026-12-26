@@ -7,7 +7,10 @@ const TONES = {
   amber: { '--filled': 'var(--color-amber)', '--unfilled': 'var(--color-connector)' },
 };
 
-interface SliderProps extends Pick<ComponentProps<'input'>, 'step' | 'disabled' | 'className'> {
+interface SliderProps extends Pick<
+  ComponentProps<'input'>,
+  'step' | 'disabled' | 'className' | 'aria-valuetext'
+> {
   label: string;
   value: number;
   min: number;
