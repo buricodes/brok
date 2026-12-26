@@ -15,14 +15,15 @@ let latest = 0;
 let stopWatching = () => {};
 
 function followLevel(read: () => number, onCutIn: () => void) {
-  const startedAt = Date.now();
+  let soundSince = 0;
   const least = isSpeakerElsewhere() ? LEAST.elsewhere : LEAST.near;
   let echo = FIRST_ECHO;
   let loudSince = 0;
   return setInterval(() => {
     const peak = read();
     const now = Date.now();
-    if (now < startedAt + WARM_UP_MS) {
+    if (notch.state.spoken.at >= 0) soundSince ||= now;
+    if (!soundSince || now < soundSince + WARM_UP_MS) {
       echo = Math.max(echo, echo * 0.7 + peak * 0.3);
       return;
     }

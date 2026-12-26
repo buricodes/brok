@@ -30,3 +30,9 @@ test('signs and code are not read aloud', () => {
   expect(forSpeech('**Done** 🎉\n- [the page](https://x.example)\n```js\ncode()\n```')).toBe('Done the page');
   expect(forReading('## Title\n**Bold**')).toBe('Title\nBold');
 });
+
+test('a long text is spoken up to a whole sentence or word, never half of one', () => {
+  expect(forSpeech('I looked at it. Then I found what is left.', 30)).toBe('I looked at it.');
+  expect(forSpeech('finding out what is really left', 15)).toBe('finding out');
+  expect(forSpeech('Short enough.', 13)).toBe('Short enough.');
+});

@@ -24,7 +24,7 @@ async function stayForReading() {
   while (Date.now() < end || notch.state.isHovering) await wait(LOOK_EVERY_MS);
 }
 async function sayAlert({ botName, message }: NotchAlert, isClosed: () => boolean) {
-  await play(prepareSpeech(forSpeech(`${botName} here. ${message}`).slice(0, LONGEST_SPOKEN)));
+  await play(prepareSpeech(forSpeech(`${botName} here. ${message}`, LONGEST_SPOKEN)));
   if (!isClosed()) await wait(AFTER_SPEECH_MS);
 }
 async function showAlert(alert: NotchAlert) {

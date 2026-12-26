@@ -1,6 +1,7 @@
 import type { IncomingMessage } from 'node:http';
 import https from 'node:https';
 import * as Config from '../../../config/config.ts';
+import { wholeSentences } from '../../../../shared/wholeSentences.ts';
 import type { SpokenAudio } from '../types.ts';
 import { authorization, call, failure, HOST } from './api.ts';
 import { connections, warm } from './connection.ts';
@@ -20,7 +21,7 @@ function speakAddress(voiceId: string | undefined, encoding: Record<string, stri
   return `/${isFlux ? 'v2' : 'v1'}/speak?${query}`;
 }
 
-const speakBody = (text: string) => JSON.stringify({ text: String(text).slice(0, MOST_CHARACTERS) });
+const speakBody = (text: string) => JSON.stringify({ text: wholeSentences(String(text), MOST_CHARACTERS) });
 
 export async function speak(text: string, voiceId?: string): Promise<SpokenAudio> {
   const response = await call(speakAddress(voiceId, { encoding: 'mp3' }), {

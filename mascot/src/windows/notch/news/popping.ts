@@ -46,8 +46,8 @@ async function pop(item: PendingItem) {
   if (item.kind === 'memory' || isMeetingLive(notch.state)) return;
   spokenFor = item.id;
   playCue('needs');
-  const line = forSpeech(item.said || assistantLine(item, news.main));
-  await play(prepareSpeech(line.slice(0, LONGEST_SPOKEN)));
+  const line = forSpeech(item.said || assistantLine(item, news.main), LONGEST_SPOKEN);
+  await play(prepareSpeech(line));
   if (spokenFor === item.id) spokenFor = null;
 }
 

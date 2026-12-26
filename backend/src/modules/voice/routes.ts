@@ -1,4 +1,5 @@
 import type { ServerResponse } from 'node:http';
+import { pipeline } from 'node:stream';
 import * as Config from '../../config/config.ts';
 import * as Deepgram from './deepgram.ts';
 import * as Polish from './polish.ts';
@@ -27,8 +28,7 @@ async function speak({ input, res }: Speech) {
   if (!text) throw new Refusal('Nothing to say');
   const sound = await Deepgram.speakStream(text, input.voice);
   res.writeHead(200, { 'content-type': `audio/l16; rate=${Deepgram.RATE}`, 'cache-control': 'no-store' });
-  res.on('close', () => sound.destroy());
-  sound.pipe(res);
+  pipeline(sound, res, () => undefined);
   return ANSWERED;
 }
 

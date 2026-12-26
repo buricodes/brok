@@ -12,7 +12,7 @@ import { CLICK_TO_TALK, dropSpeech, listenAgain } from './conversation.ts';
 import { talk } from './talk.ts';
 
 const ROWS = 12;
-const LONGEST_SHOWN = 150;
+const LONGEST_REPLY = 8000;
 const LONGEST_THINKING_MS = 90_000;
 const POLL_MS = { busy: 300, usual: 1200 };
 const MOST_KEPT = 60;
@@ -43,7 +43,7 @@ function readRow(body: string) {
 function speakReply(text: string) {
   const words = forSpeech(text);
   if (!words) return;
-  talk.queue.push({ words, speech: prepareSpeech(words) });
+  talk.queue.push({ words, speech: prepareSpeech(forSpeech(text, LONGEST_REPLY)) });
   if (!talk.isSpeaking && !notch.state.isRecording) speakQueue();
 }
 function speakQueue() {
@@ -68,7 +68,7 @@ async function speakAll() {
     const [part] = talk.queue.splice(0, 1);
     if (!part) break;
     const { words, speech } = part;
-    enter('speaking', words.length > LONGEST_SHOWN ? `${words.slice(0, LONGEST_SHOWN)}…` : words);
+    enter('speaking', words);
     await play(speech);
   }
   talk.isSpeaking = false;

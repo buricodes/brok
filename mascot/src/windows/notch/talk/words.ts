@@ -1,3 +1,5 @@
+import { wholeSentences } from '@shared/wholeSentences.ts';
+
 export const wordsOf = (text: string) => text.trim().split(/\s+/).filter(Boolean);
 
 export const plainText = (text: string) =>
@@ -18,6 +20,8 @@ const PICTURES =
 const LONGEST_SPOKEN = 800;
 
 export const forSpeech = (text: string, longest = LONGEST_SPOKEN) =>
+  wholeSentences(plainSpeech(text), longest);
+const plainSpeech = (text: string) =>
   text
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/`([^`]*)`/g, '$1')
@@ -26,8 +30,7 @@ export const forSpeech = (text: string, longest = LONGEST_SPOKEN) =>
     .replace(PICTURES, '')
     .replace(/^\s*[-•]\s*/gm, '')
     .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, longest);
+    .trim();
 
 export const forReading = (text: string) =>
   text

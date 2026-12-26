@@ -1,6 +1,7 @@
 import { postJson } from '@/lib/home.ts';
 
 const BYTES_PER_SAMPLE = 2;
+const MOST_ATTEMPTS = 2;
 
 export const warmVoice = () => void postJson('/brok/speak-warm').catch(() => undefined);
 
@@ -24,20 +25,25 @@ export class Speech {
   }
 
   private async load(voice?: string) {
-    try {
-      const answer = await postJson(
-        '/brok/speak',
-        { text: this.text, voice },
-        { signal: this.request.signal },
-      );
-      if (!answer.ok || !answer.body) throw new Error(`speak ${answer.status}`);
-      const reader = answer.body.getReader();
-      for (let part = await reader.read(); !part.done; part = await reader.read()) this.take(part.value);
-    } catch {
-      this.hasFailed = true;
+    for (let attempt = 0; attempt < MOST_ATTEMPTS && !this.isDone; attempt++) {
+      this.hasFailed = !(await this.fetchSound(voice));
+      this.isDone = !this.hasFailed || this.bytes > 0 || this.request.signal.aborted;
     }
     this.isDone = true;
     this.tell();
+  }
+
+  private async fetchSound(voice?: string) {
+    const { signal } = this.request;
+    try {
+      const answer = await postJson('/brok/speak', { text: this.text, voice }, { signal });
+      if (!answer.ok || !answer.body) return false;
+      const reader = answer.body.getReader();
+      for (let part = await reader.read(); !part.done; part = await reader.read()) this.take(part.value);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   private take(bytes: Uint8Array) {

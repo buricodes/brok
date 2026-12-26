@@ -150,7 +150,18 @@ class SpeechPlayer implements Playback {
     const last = this.sources.at(-1);
     if (!last) return this.close();
     last.onended = this.close;
-    setTimeout(this.close, Math.max(0, (this.endsAt - this.context.currentTime) * 1000) + END_GRACE_MS);
+    this.waitForEnd();
+  }
+
+  private waitForEnd() {
+    const from = this.context.currentTime;
+    const look = () => {
+      const { currentTime } = this.context;
+      if (this.isStopped) return;
+      if (currentTime >= this.endsAt || currentTime === from) this.close();
+      else this.waitForEnd();
+    };
+    setTimeout(look, Math.max(0, (this.endsAt - from) * 1000) + END_GRACE_MS);
   }
 }
 

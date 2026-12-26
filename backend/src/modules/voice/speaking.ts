@@ -1,4 +1,5 @@
 import * as Config from '../../config/config.ts';
+import { wholeSentences } from '../../../shared/wholeSentences.ts';
 import * as Models from '../models/index.ts';
 import * as Deepgram from './deepgram.ts';
 import type { SpokenAudio } from './types.ts';
@@ -46,16 +47,16 @@ function isLong(text: string) {
 
 async function writtenSummary(text: string) {
   const answer = await Models.complete(`${SUMMARY_PROMPT}\n\n---\n${text.slice(0, SUMMARY_INPUT)}\n---`);
-  return plain(answer)
+  const line = plain(answer)
     .replace(/^["']|["']$/g, '')
-    .trim()
-    .slice(0, LONGEST_SUMMARY);
+    .trim();
+  return wholeSentences(line, LONGEST_SUMMARY);
 }
 
 function openingSentences(text: string) {
   const words = plain(text);
   const sentences = words.match(/[^.!?]+[.!?]+/g) || [words];
-  const opening = sentences.slice(0, 2).join(' ').trim().slice(0, LONGEST_OPENING);
+  const opening = wholeSentences(sentences.slice(0, 2).join(' ').trim(), LONGEST_OPENING);
   return words.length > opening.length + NOTABLE_REST
     ? opening + ' The full details are in the chat.'
     : opening;

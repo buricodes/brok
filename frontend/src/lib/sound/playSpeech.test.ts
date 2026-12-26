@@ -73,3 +73,32 @@ test('a refused voice ends at once and says that it failed', async () => {
   await expect(playback.ended).resolves.toBeUndefined();
   expect(speech.hasFailed).toBe(true);
 });
+
+test('a voice that dropped before its first sound is asked once more', async () => {
+  const sound = () => new Response(new Uint8Array(SECOND));
+  const ask = vi
+    .fn()
+    .mockRejectedValueOnce(new Error('dropped'))
+    .mockImplementation(async () => sound());
+  vi.stubGlobal('fetch', ask);
+  const { speech, context } = await start();
+  await vi.advanceTimersByTimeAsync(50);
+  expect(ask).toHaveBeenCalledTimes(2);
+  expect(speech.hasFailed).toBe(false);
+  expect(context.started).toHaveLength(1);
+});
+
+test('a speaker that wakes up late is still heard to the end', async () => {
+  const { context, playback, say } = await start();
+  let isOver = false;
+  void playback.ended.then(() => (isOver = true));
+  await say(SECOND);
+  voice.close();
+  await vi.advanceTimersByTimeAsync(1000);
+  context.currentTime = 0.5;
+  await vi.advanceTimersByTimeAsync(500);
+  expect(isOver).toBe(false);
+  context.currentTime = 1.1;
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(isOver).toBe(true);
+});
