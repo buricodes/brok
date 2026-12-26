@@ -182,6 +182,12 @@ export function fakeElectron(mac, folder) {
       unregisterAll: () => mac.shortcuts.clear(),
     },
     Menu: { buildFromTemplate: items => items },
+    Notification: class extends EventEmitter {
+      constructor(words) {
+        super();
+        this.show = () => (note('notice', words), mac.notices?.push(this));
+      }
+    },
     Tray: class extends EventEmitter {
       setToolTip() {}
       setContextMenu = items => (mac.menu = items);

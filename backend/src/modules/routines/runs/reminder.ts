@@ -1,5 +1,5 @@
 import { now, rid } from '../../../lib/store.ts';
-import * as Platform from '../../../lib/platform.ts';
+import { notify } from '../../../lib/notices.ts';
 import { Attention } from '../../approvals/index.ts';
 import * as Inbox from '../../inbox/index.ts';
 import { nameOfBot, saveAndTell } from '../repository.ts';
@@ -12,7 +12,7 @@ export function remind({ agentId, runs }: Routine, message: string) {
   const name = nameOfBot(agentId, 'Brok');
   runs.push({ id: rid('run_'), startedAt: time, finishedAt: time, reason: 'schedule', status: 'ok' });
   Inbox.add({ botId: agentId, section: 'heads', title: TITLE, message, level: 'attention' });
-  Platform.notify(TITLE, message);
+  notify({ title: TITLE, message, botId: agentId, botName: name });
   Attention.pushAlert({
     botId: agentId,
     botName: name,

@@ -1,4 +1,3 @@
-import * as Platform from '../../lib/platform.ts';
 import { Attention } from '../approvals/index.ts';
 import type { AlertExtra } from './types.ts';
 
@@ -17,5 +16,3 @@ export const pushAlert = (
     ...(extra || {}),
   });
 export const recentAlerts = Attention.recentAlerts;
-
-export const notify = (title: unknown, message: unknown) => Platform.notify(title, message);

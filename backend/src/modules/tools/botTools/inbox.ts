@@ -1,7 +1,8 @@
+import { notify } from '../../../lib/notices.ts';
 import { Attention } from '../../approvals/index.ts';
 import * as Inbox from '../../inbox/index.ts';
 import type { InboxItem } from '../../inbox/types.ts';
-import { notify, pushAlert } from '../alerts.ts';
+import { pushAlert } from '../alerts.ts';
 import { botById } from '../repository.ts';
 import { routineRuns } from '../wiring.ts';
 import { text } from './schema.ts';
@@ -39,7 +40,7 @@ export const notifyUser: BotTool = {
     Inbox.add({ botId: agentId, section: 'heads', title: title || '', message, level, key });
     if (level === 'info') return IN_FEED;
     if (!Inbox.audible(agentId, { level, section: 'heads' })) return IN_QUIET_INBOX;
-    notify(title || name, message);
+    notify({ title: title || name, message, botId: agentId, botName: name });
     pushAlert(agentId, name, title || '', message, { kind: 'info', level });
     return 'Notified.';
   },

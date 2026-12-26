@@ -1,5 +1,5 @@
 export { botWith, urlFor } from './addresses.ts';
-export { notify, pushAlert, recentAlerts } from './alerts.ts';
+export { pushAlert, recentAlerts } from './alerts.ts';
 export { callTool } from './callTool.ts';
 export { toolSpecs } from './offered.ts';
 export { handleMcp } from './protocol.ts';

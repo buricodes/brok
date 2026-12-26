@@ -5,6 +5,7 @@ import { answerNothing } from '../lib/http.ts';
 import { serveHands } from '../macWork/index.ts';
 import { serveMail } from '../mail/index.ts';
 import { serveMessages } from '../messages/index.ts';
+import { serveNotice } from '../notices/index.ts';
 import { servePage } from '../pages/index.ts';
 import { serveOpenPermission, servePermissions } from '../permissions/index.ts';
 import { serveGrab, servePick } from '../pointing/index.ts';
@@ -32,6 +33,7 @@ const ONLY_POST = new Map<string, Serve>([
   ['/grab', serveGrab],
   ['/tour', serveTour],
   ['/pick', servePick],
+  ['/notice', serveNotice],
 ]);
 
 const serveNothing: Serve = (_url, _request, response) => answerNothing(response, 404);

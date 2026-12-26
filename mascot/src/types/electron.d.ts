@@ -257,6 +257,12 @@ declare module 'electron' {
   };
   export const nativeImage: { createEmpty(): NativeImage; createFromPath(file: string): NativeImage };
   export const nativeTheme: { themeSource: 'dark' | 'light' | 'system' };
+  export class Notification {
+    constructor(options: { title: string; subtitle?: string; body: string });
+    on(event: 'click', listener: () => void): this;
+    on(event: 'failed', listener: (event: unknown, problem: string) => void): this;
+    show(): void;
+  }
   export const powerMonitor: {
     getSystemIdleTime(): number;
     isOnBatteryPower(): boolean;

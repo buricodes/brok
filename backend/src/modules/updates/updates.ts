@@ -1,4 +1,4 @@
-import * as Platform from '../../lib/platform.ts';
+import { notify } from '../../lib/notices.ts';
 import { db, now, save } from '../../lib/store.ts';
 import { Attention } from '../approvals/index.ts';
 import * as Inbox from '../inbox/index.ts';
@@ -66,7 +66,7 @@ function announce(latest: string) {
     kind: 'info',
     level: 'info',
   });
-  Platform.notify(`Brok ${latest} is ready`, 'Open Brok to install the update.');
+  notify({ title: `Brok ${latest} is ready`, message: 'Open Brok to install the update.' });
 }
 
 const askGitHub = () =>
