@@ -1,4 +1,4 @@
-import { pullCardSchema, pullMergeSchema } from '../../../../../shared/pullWatch.ts';
+import { pullCardSchema, pullMergeSchema } from '../../../../shared/pullWatch.ts';
 import * as Pulls from '../../../modules/pulls/index.ts';
 import { readInput } from '../input.ts';
 

@@ -1,4 +1,4 @@
-import { piecesFor, zoomFor } from '../../../../shared/mapMath.ts';
+import { piecesFor, zoomFor } from '../../../shared/mapMath.ts';
 import {
   MAP_COVER,
   MAP_ROOM,
@@ -8,7 +8,7 @@ import {
   type MapDay,
   type MapStop,
   type PageMaps,
-} from '../../../../shared/pageMaps.ts';
+} from '../../../shared/pageMaps.ts';
 import { clockIn, findSpot, findWalk, mapPiece, short } from '../handy/index.ts';
 import { putPicture } from './repository.ts';
 import { parseIfText } from './words.ts';

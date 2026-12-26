@@ -1,4 +1,4 @@
-import { newsLengthSchema, spaceClearSchema, teamAskSchema } from '../../../../../shared/postedCards.ts';
+import { newsLengthSchema, spaceClearSchema, teamAskSchema } from '../../../../shared/postedCards.ts';
 import * as Posted from '../../../modules/posted/index.ts';
 import { readInput } from '../input.ts';
 

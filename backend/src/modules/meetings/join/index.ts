@@ -1,6 +1,6 @@
 import { callLinkIn } from '../../../lib/callLink.ts';
 import { now } from '../../../lib/store.ts';
-import { seatSchema } from '../../../../../shared/meetings.ts';
+import { seatSchema } from '../../../../shared/meetings.ts';
 import { changed } from '../changes.ts';
 import * as Live from '../live/index.ts';
 import { prepareComputer } from './computer.ts';

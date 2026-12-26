@@ -1,4 +1,4 @@
-import { allowLineSchema, oneLineSchema, saveLineSchema } from '../../../../../shared/aboutYou.ts';
+import { allowLineSchema, oneLineSchema, saveLineSchema } from '../../../../shared/aboutYou.ts';
 import * as AboutYou from '../../../modules/aboutYou/index.ts';
 import { readInput } from '../input.ts';
 

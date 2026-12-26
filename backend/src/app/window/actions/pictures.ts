@@ -1,4 +1,4 @@
-import { askPhotoSchema, savePhotoSchema } from '../../../../../shared/photoAsk.ts';
+import { askPhotoSchema, savePhotoSchema } from '../../../../shared/photoAsk.ts';
 import * as Pictures from '../../../modules/pictures/index.ts';
 import { readInput } from '../input.ts';
 

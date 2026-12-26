@@ -3,7 +3,7 @@ import {
   handyReminderSchema,
   planItemSchema,
   planReminderSchema,
-} from '../../../../../shared/handyCards.ts';
+} from '../../../../shared/handyCards.ts';
 import * as Handy from '../../../modules/handy/index.ts';
 import { readInput } from '../input.ts';
 

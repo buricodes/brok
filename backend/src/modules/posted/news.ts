@@ -1,4 +1,4 @@
-import { LONGEST_NEWS, type Learnt, type NewsItem } from '../../../../shared/postedCards.ts';
+import { LONGEST_NEWS, type Learnt, type NewsItem } from '../../../shared/postedCards.ts';
 import { db, save } from '../../lib/store.ts';
 import * as Transcript from '../../lib/transcript.ts';
 import type { Agent } from '../../types/data.ts';

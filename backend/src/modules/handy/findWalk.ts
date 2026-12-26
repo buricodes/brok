@@ -1,5 +1,5 @@
 import type { Spot, Walk } from '../../../../shared/handyCards.ts';
-import { isTooFar } from '../../../../shared/mapMath.ts';
+import { isTooFar } from '../../../shared/mapMath.ts';
 import { readMaps } from './askMaps.ts';
 
 const HOST = 'routing.openstreetmap.de';
