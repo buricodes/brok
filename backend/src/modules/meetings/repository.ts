@@ -23,6 +23,11 @@ export function getMeeting(id: unknown): Meeting {
 }
 
 export const findBot = (id: string) => db.agents[id];
+export const leadBot = () => {
+  const lead = db.agents[db.settings.mainAgentId ?? ''];
+  return { id: lead?.id ?? '', name: lead?.name ?? 'Brok' };
+};
+export const ownerName = () => String(db.settings.firstName || '').trim();
 export const listHelpers = () => Object.values(db.agents).filter(({ kind }) => kind !== ROOM);
 
 export const settings = () => (db.meetingSettings ??= { auto: false, never: [], keepAudio: true });

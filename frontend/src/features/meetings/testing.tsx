@@ -49,6 +49,8 @@ export const HOME: MeetingsHome = {
   list: [MEETING],
   todo: [{ ...promise, meet: 'tea', title: 'Tea', day: 0 }],
   next: null,
+  today: [],
+  visit: null,
   settings: { auto: false, keepAudio: true, calendar: true, canHear: true, mac: true },
 };
 
@@ -64,6 +66,7 @@ export const LIVE: LiveMeeting = {
   call: true,
   hears: { mic: true, call: null },
   host: 'window',
+  visit: null,
   trouble: '',
   from: 0,
   lines: [],

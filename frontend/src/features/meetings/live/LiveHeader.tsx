@@ -35,7 +35,7 @@ export function LiveHeader({ now, live }: LiveHeaderProps) {
         />
         <span className="text-dim">{speakers.join(', ') || 'Waiting for the first words'}</span>
       </div>
-      <SoundSource source="mic" live={live} />
+      {live.host !== 'visit' && <SoundSource source="mic" live={live} />}
       {live.host === 'notch' && <SoundSource source="call" live={live} />}
       <div className="flex min-w-96 items-center justify-end gap-12 text-found font-semibold">
         {!live.paused && !hearsNothing(live) && <MovingBars />}

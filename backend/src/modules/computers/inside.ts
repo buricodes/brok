@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { boxName, docker, dockerEnv, dockerPath } from './docker.ts';
 import type { DockerAnswer } from './types.ts';
 
@@ -34,6 +34,16 @@ export function exec(
     if (input !== undefined) child.stdin!.end(input);
   });
 }
+
+const LISTEN = [
+  ...['parec', '--device=brok.monitor', '--format=s16le', '--rate=16000'],
+  ...['--channels=1', '--latency-msec=100'],
+];
+export const listenIn = (agentId: string) =>
+  spawn(dockerPath(), ['exec', boxName(agentId), ...LISTEN], {
+    env: dockerEnv(),
+    stdio: ['ignore', 'pipe', 'ignore'],
+  });
 
 export const copyIn = (agentId: string, from: string, to: string) =>
   docker(['cp', from, `${boxName(agentId)}:${to}`], COPY_MS);

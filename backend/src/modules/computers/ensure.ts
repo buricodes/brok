@@ -7,8 +7,8 @@ import { available, ensureDocker } from './available.ts';
 import { isRunning, listLive, portsOf, putToSleep, removeBox, syncLogins } from './boxes.ts';
 import { browserKey, headersFor, screenKey } from './boxKeys.ts';
 import { budget } from './budget.ts';
-import { IMAGE, boxName, docker, wait } from './docker.ts';
-import { busyBoxes, lastUseOf, noteUse, renewing } from './inUse.ts';
+import { HEARING_ROOM, IMAGE, boxName, docker, wait } from './docker.ts';
+import { busyBoxes, lastUseOf, letGo, noteUse, renewing } from './inUse.ts';
 import { sharesLogins } from './repository.ts';
 
 interface BoxStatus {
@@ -58,6 +58,7 @@ async function startBox(name: string) {
     ['-e', `BOX_GATE=${script('gate.py')}`],
     ['-p', '127.0.0.1::6080', '-p', '127.0.0.1::9223'],
     ['-v', `${name}-home:/home/box`, '-v', `${LIBRARY}:/home/box/library`],
+    name === boxName(HEARING_ROOM) ? ['-e', 'BOX_HEARS=1'] : [],
     Platform.MAC ? [] : ['--add-host', 'host.docker.internal:host-gateway'],
     ['--entrypoint', '/usr/bin/tini', IMAGE, '--', 'bash', '-c', script('start.sh')],
   ].flat();
@@ -99,6 +100,12 @@ export async function ensure(agentId: string, isRenewing = false) {
 export async function restart(agentId: string) {
   await putToSleep(boxName(agentId));
   return ensure(agentId);
+}
+
+export async function rest(agentId: string) {
+  const name = boxName(agentId);
+  letGo(name);
+  if (await isRunning(name)) await putToSleep(name);
 }
 
 export async function awake(agentId: string) {

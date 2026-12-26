@@ -3,6 +3,34 @@ import { z } from 'zod';
 export const meetingKindSchema = z.enum(['meeting', 'one', 'interview']);
 export type MeetingKind = z.infer<typeof meetingKindSchema>;
 
+export const seatSchema = z.enum(['me', 'listen', 'away']);
+export type Seat = z.infer<typeof seatSchema>;
+const visitStateSchema = z.enum(['joining', 'waiting', 'in', 'answering', 'leaving']);
+export type VisitState = z.infer<typeof visitStateSchema>;
+
+const visitSchema = z.object({
+  key: z.string(),
+  title: z.string(),
+  state: visitStateSchema,
+  mayAnswer: z.boolean(),
+});
+export type MeetingVisit = z.infer<typeof visitSchema>;
+
+const todayMeetingSchema = z.object({
+  key: z.string(),
+  title: z.string(),
+  start: z.number(),
+  end: z.number(),
+  who: z.array(z.string()),
+  hasLink: z.boolean(),
+  seat: seatSchema,
+  say: z.string(),
+  state: z.enum(['', 'left', ...visitStateSchema.options]),
+  why: z.string(),
+});
+export type TodayMeeting = z.infer<typeof todayMeetingSchema>;
+export const seatTakenSchema = z.object({ today: z.array(todayMeetingSchema) });
+
 const spokenLineSchema = z.object({
   key: z.string(),
   at: z.number(),
@@ -26,6 +54,7 @@ export const liveMeetingSchema = z.looseObject({
   call: z.boolean(),
   hears: hearsSchema,
   host: z.string(),
+  visit: visitSchema.nullable().default(null),
   trouble: z.string(),
   from: z.number(),
   lines: z.array(spokenLineSchema),
@@ -82,6 +111,8 @@ export const meetingsHomeSchema = z.object({
   list: z.array(meetingLineSchema),
   todo: z.array(openPromiseSchema),
   next: nextMeetingSchema.nullable(),
+  today: z.array(todayMeetingSchema),
+  visit: visitSchema.nullable(),
   settings: meetingSettingsSchema,
 });
 export type MeetingsHome = z.infer<typeof meetingsHomeSchema>;

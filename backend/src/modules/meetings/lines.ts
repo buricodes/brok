@@ -24,13 +24,13 @@ function isEcho(own: SpokenSegment, calls: SpokenSegment[]) {
 
 function joinSegments(segments: SpokenSegment[]) {
   const lines: JoinedLine[] = [];
-  for (const { ch, sp, at, end, text } of segments) {
+  for (const { ch, sp, at, end, text, from } of segments) {
     const last = lines.at(-1);
-    const key = `${ch ? 'c' : 'm'}${sp}`;
+    const key = from ? `w${from}` : `${ch ? 'c' : 'm'}${sp}`;
     if (last?.key === key && at - last.end < JOIN_GAP_SECS && last.text.length < LONG_LINE) {
       last.text += ' ' + text;
       last.end = end;
-    } else lines.push({ key, at, end, text });
+    } else lines.push({ key, at, end, text, ...(from && { from }) });
   }
   return lines;
 }
@@ -39,7 +39,7 @@ const isCaller = (key: string) => key.startsWith('c');
 const speakerOf = (key: string) => Number(key.slice(1)) % SPEAKERS_PER_LINE;
 
 function nameSpeakers(lines: JoinedLine[], { people }: Meeting) {
-  const keys = [...new Set(lines.map(({ key }) => key))];
+  const keys = [...new Set(lines.filter(({ from }) => !from).map(({ key }) => key))];
   const callers = keys.filter(isCaller);
   const isCall = callers.length > 0;
   return (key: string) => {
@@ -57,5 +57,5 @@ export function linesOf(segments: SpokenSegment[], meeting: Meeting): Line[] {
     .sort((one, other) => one.at - other.at);
   const lines = joinSegments(spoken);
   const nameOf = nameSpeakers(lines, meeting);
-  return lines.map(line => ({ ...line, who: nameOf(line.key) }));
+  return lines.map(({ from, ...line }) => ({ ...line, who: from ?? nameOf(line.key) }));
 }

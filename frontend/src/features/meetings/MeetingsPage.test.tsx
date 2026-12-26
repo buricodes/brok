@@ -24,7 +24,13 @@ function show({ item, live }: { item?: string; live?: LiveMeeting } = {}) {
     onNotice: vi.fn(),
   };
   showWithQueries(
-    <MeetingsPage item={item} bots={[{ id: 'nova', name: 'Nova' }]} keeper={keeper} {...calls} />,
+    <MeetingsPage
+      item={item}
+      bots={[{ id: 'nova', name: 'Nova', color: '', shape: '' }]}
+      mainBot="nova"
+      keeper={keeper}
+      {...calls}
+    />,
   );
   return { ...calls, keeper, news: (next: LiveMeeting | null) => act(() => news(next)) };
 }

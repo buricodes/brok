@@ -2,7 +2,7 @@ import type { SocketClient } from 'ws';
 import type { WriteStream } from 'node:fs';
 
 export type MeetingKind = 'meeting' | 'one' | 'interview';
-export type MeetingHost = 'notch' | 'window';
+export type MeetingHost = 'notch' | 'window' | 'visit';
 export type MeetingState = 'live' | 'writing' | 'done' | 'failed';
 export type Gap = [from: number, to: number];
 
@@ -75,6 +75,7 @@ export interface SeenCall {
   on?: unknown;
 }
 export interface NewMeeting {
+  host?: MeetingHost;
   title?: string;
   kind?: string;
   app?: string;
@@ -86,8 +87,10 @@ export interface SpokenSegment {
   at: number;
   end: number;
   text: string;
+  from?: string;
 }
 export interface JoinedLine {
+  from?: string;
   key: string;
   at: number;
   end: number;

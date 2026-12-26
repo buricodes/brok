@@ -55,6 +55,7 @@
       "save_to_library",
       "download",
       "my_meetings",
+      "meeting_seat",
       "set_dictation_language",
       "set_voice_speed",
       "pause_bot",
@@ -164,6 +165,7 @@
       "save_to_library",
       "download",
       "my_meetings",
+      "meeting_seat",
       "set_dictation_language",
       "set_voice_speed",
       "pause_bot",
@@ -272,6 +274,7 @@
       "save_to_library",
       "download",
       "my_meetings",
+      "meeting_seat",
       "set_dictation_language",
       "set_voice_speed",
       "pause_bot",
@@ -380,6 +383,7 @@
       "save_to_library",
       "download",
       "my_meetings",
+      "meeting_seat",
       "set_dictation_language",
       "set_voice_speed",
       "pause_bot",
@@ -487,6 +491,7 @@
       "save_to_library",
       "download",
       "my_meetings",
+      "meeting_seat",
       "set_dictation_language",
       "set_voice_speed",
       "pause_bot",
@@ -593,6 +598,7 @@
       "save_to_library",
       "download",
       "my_meetings",
+      "meeting_seat",
       "set_dictation_language",
       "set_voice_speed",
       "pause_bot",
@@ -684,6 +690,7 @@
       "save_to_library",
       "download",
       "my_meetings",
+      "meeting_seat",
       "set_dictation_language",
       "set_voice_speed",
       "pause_bot",
@@ -773,6 +780,7 @@
       "save_to_library",
       "download",
       "my_meetings",
+      "meeting_seat",
       "set_dictation_language",
       "set_voice_speed",
       "pause_bot",
@@ -861,6 +869,7 @@
       "save_to_library",
       "download",
       "my_meetings",
+      "meeting_seat",
       "set_dictation_language",
       "set_voice_speed",
       "pause_bot",
@@ -949,6 +958,7 @@
       "save_to_library",
       "download",
       "my_meetings",
+      "meeting_seat",
       "set_dictation_language",
       "set_voice_speed",
       "pause_bot",
@@ -1038,6 +1048,7 @@
       "save_to_library",
       "download",
       "my_meetings",
+      "meeting_seat",
       "set_dictation_language",
       "set_voice_speed",
       "pause_bot",
@@ -1126,6 +1137,7 @@
       "save_to_library",
       "download",
       "my_meetings",
+      "meeting_seat",
       "set_dictation_language",
       "set_voice_speed",
       "pause_bot",
@@ -2454,6 +2466,27 @@
           "question": {
             "type": "string",
             "description": "The question in plain words"
+          }
+        }
+      }
+    },
+    "meeting_seat": {
+      "name": "meeting_seat",
+      "description": "Go to one of the user's video calls today, only when they ask for it. \"listen\": you sit in and write notes. \"away\": you go instead of them, say what they asked you to say, and write notes. \"me\": you stay out. You join as a visible guest under your own name. Without a meeting it lists today's calls.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "meeting": {
+            "type": "string",
+            "description": "The time, such as 13:30, or the name of the meeting"
+          },
+          "seat": {
+            "type": "string",
+            "enum": ["me", "listen", "away"]
+          },
+          "say": {
+            "type": "string",
+            "description": "Only for away: exactly what the user wants said, in their words"
           }
         }
       }

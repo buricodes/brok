@@ -1,3 +1,4 @@
+import { callLinkIn } from '../../lib/callLink.ts';
 import { mascotPost } from '../../lib/notchLink.ts';
 import { memory } from './repository.ts';
 import { DAY_MS, midnightOf, MINUTE_MS, roundToTenth, today } from './time.ts';
@@ -22,6 +23,7 @@ const asEvent = (found: FoundEvent): CalendarEvent => ({
   end: Number(found.end),
   who: (found.attendees || []).slice(0, MOST_PEOPLE),
   where: String(found.location || found.url || '').slice(0, 200),
+  link: callLinkIn(found.location, found.url, found.notes),
 });
 
 async function eventsOf(day: string) {
@@ -70,6 +72,8 @@ export function calendarMeetings(day: string): DayMeeting[] {
     calendar: true,
   }));
 }
+
+export const eventsToday = () => (memory().calendar && calendar.day === today() ? [...calendar.events] : []);
 
 const earliestOf = (events: CalendarEvent[]) =>
   events.sort((one, other) => one.start - other.start)[0] || null;

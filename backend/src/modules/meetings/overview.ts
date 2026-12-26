@@ -2,6 +2,7 @@ import * as Config from '../../config/config.ts';
 import * as Platform from '../../lib/platform.ts';
 import * as DayLog from '../day/index.ts';
 import { audioFile } from './audio.ts';
+import { describeVisit, today } from './join/index.ts';
 import { linesOf } from './lines.ts';
 import * as Live from './live/index.ts';
 import { briefFor, padLines } from './notes/index.ts';
@@ -65,5 +66,7 @@ export const home = () => ({
     .map(inShort),
   todo: listPromises(),
   next: nextMeeting(),
+  today: today(),
+  visit: describeVisit(),
   settings: allSettings(),
 });

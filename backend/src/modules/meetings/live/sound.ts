@@ -64,6 +64,13 @@ function connect(live: LiveMeeting, recorder: SocketClient, channels: number) {
   recorder.on('error', () => recorder.close());
 }
 
+export function listenInside(live: LiveMeeting) {
+  dial(live);
+  return (sound: Buffer<ArrayBuffer>) => {
+    if (current() === live) hear(live, sound);
+  };
+}
+
 export function upgrade(request: IncomingMessage, socket: Duplex, head: Buffer) {
   const query = new URL(request.url!, 'http://x').searchParams;
   const live = current();

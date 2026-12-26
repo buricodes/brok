@@ -8,6 +8,8 @@ import { EarlierMeetings } from './EarlierMeetings.tsx';
 import { KeepRecordings, ListenSwitches } from './ListenSwitches.tsx';
 import { LiveHeading } from './LiveHeading.tsx';
 import { NextUp } from './NextUp.tsx';
+import { SendBrok } from './SendBrok.tsx';
+import { Today } from './Today.tsx';
 import { Promised } from './Promised.tsx';
 
 const PLACE = 'mx-auto max-w-800 px-32 pt-44 pb-60';
@@ -30,6 +32,8 @@ export function HomeView({ meetings }: { meetings: MeetingPlace }) {
       ) : (
         <NextUp home={home} now={loadedAt} onStarted={() => goLive(true)} />
       )}
+      <Today home={home} now={loadedAt} />
+      {!live && settings.canHear && <SendBrok home={home} />}
       <ListenSwitches settings={settings} onCalendarRead={() => void reloadHome()} />
       {list.some(({ state }) => state === 'done') && (
         <AskMeetings onOpen={(id, at) => run(() => show(id, at))} />

@@ -3,6 +3,7 @@ import { dropAudio } from './audio.ts';
 import { callSeen, notNow } from './calls.ts';
 import { changed } from './changes.ts';
 import { finish } from './finish.ts';
+import * as Join from './join/index.ts';
 import * as Live from './live/index.ts';
 import * as Notes from './notes/index.ts';
 import { offers } from './offers.ts';
@@ -108,6 +109,7 @@ function changeSettings({ calendar, ...others }: NewMeetingSettings & { calendar
 }
 
 export const OPS = {
+  ...Join.OPS,
   'meet-home': home,
   'meet-start': start,
   'meet-set': (changes: LiveChanges) => {

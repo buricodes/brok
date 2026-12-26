@@ -8,6 +8,7 @@ const OUTSIDE = new Set([
   'app_tools',
   'use_app',
   'my_meetings',
+  'meeting_seat',
   'earlier_talks',
   'read_email',
   'open_email',

@@ -3,6 +3,7 @@ import { now } from '../../lib/store.ts';
 import * as DayLog from '../day/index.ts';
 import { changed } from './changes.ts';
 import { endWhenQuiet, isEnding, keepGoing } from './finish.ts';
+import { visitNow } from './join/visitNow.ts';
 import * as Live from './live/index.ts';
 import { offers } from './offers.ts';
 import { setSettings, settings } from './repository.ts';
@@ -22,7 +23,7 @@ export function callSeen({ app = '', title = '', on }: SeenCall) {
   if (!on) return callEnded(app);
   const live = Live.current();
   if (live?.meeting.app === app) keepGoing();
-  if (live || !Config.get().deepgramKey || settings().never.includes(app)) return DONE;
+  if (live || visitNow() || !Config.get().deepgramKey || settings().never.includes(app)) return DONE;
   const name = DayLog.upcoming(true)?.title || title;
   if (settings().auto) Live.start({ title: name, app });
   else offers.call = { app, title: name, until: now() + OFFERED_MS };

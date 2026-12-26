@@ -29,6 +29,16 @@
 @utility theme-disc {
   background: linear-gradient(90deg, var(--theme-side) 34%, var(--theme-bubble) 34%);
 }
+@utility seat {
+  box-shadow: 0 0 0 2.5px var(--color-page);
+  animation: seat 420ms var(--ease-springy) both;
+}
+@keyframes seat {
+  from {
+    opacity: 0;
+    transform: translateX(26px) scale(0.6);
+  }
+}
 @utility look-dot-motion {
   transition:
     scale 220ms var(--ease-spring),

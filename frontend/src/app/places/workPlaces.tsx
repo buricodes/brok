@@ -67,11 +67,12 @@ export function RoutinesPlace({ options }: PlaceProps) {
 }
 
 export function MeetingPlace({ options }: PlaceProps) {
-  const { agents } = useStore(team);
+  const { agents, main } = useStore(team);
   return (
     <MeetingsPage
       item={options.item}
       bots={agents}
+      mainBot={main}
       keeper={meetings.keeper}
       chooseBot={chooseBot}
       onHome={meetings.keepHome}

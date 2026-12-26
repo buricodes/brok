@@ -1,13 +1,12 @@
 import { createContext, useContext } from 'react';
+import type { PicturedBot } from '@/components/BotFace.tsx';
 import type { LiveKeeper } from './liveKeeper.ts';
 
-export interface NamedBot {
-  id: string;
-  name: string;
-}
+export type NamedBot = PicturedBot & { id: string; name: string };
 
 export interface MeetingTools {
   bots: NamedBot[];
+  mainBot: string;
   keeper: LiveKeeper;
   chooseBot: (anchor: Element, onChosen: (botId: string) => void) => void;
   onOpenBot: (botId: string) => void;

@@ -11,6 +11,7 @@ import { LiveButtons } from './LiveButtons.tsx';
 import { LiveHeader } from './LiveHeader.tsx';
 import { OwnNotes } from './OwnNotes.tsx';
 import { SaidSoFar } from './SaidSoFar.tsx';
+import { VisitBar } from './VisitBar.tsx';
 import { useCatchUp } from './useCatchUp.ts';
 import { useOwnNotes } from './useOwnNotes.ts';
 import { useStayAtEnd } from './useStayAtEnd.ts';
@@ -47,7 +48,10 @@ export function LiveView({ now, live, meetings }: LiveViewProps) {
   }
   return (
     <div className="grid h-full grid-rows-[auto_minmax(0,1fr)_auto]">
-      <LiveHeader now={now} live={live} />
+      <div>
+        <LiveHeader now={now} live={live} />
+        {live.visit && <VisitBar visit={live.visit} />}
+      </div>
       <div className={cn(COLUMNS, 'paired:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]')}>
         <OwnNotes
           live={live}

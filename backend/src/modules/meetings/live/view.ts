@@ -1,3 +1,4 @@
+import { describeVisit } from '../join/visitNow.ts';
 import { linesOf } from '../lines.ts';
 import { current } from './current.ts';
 
@@ -21,6 +22,7 @@ export function view(lastLines = 0) {
     call,
     hears,
     host,
+    visit: host === 'visit' ? describeVisit() : null,
     trouble,
     channels,
     recorder: recorder?.readyState === WebSocket.OPEN,

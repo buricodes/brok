@@ -33,8 +33,8 @@ export function ListenSwitches({ settings, onCalendarRead }: ListenSwitchesProps
           title="Start by itself when a call begins"
           note={
             settings.auto
-              ? 'Nothing joins the call. Brok listens on this computer, so tell the others.'
-              : 'Off, so Brok asks you once in the notch. Nothing ever joins the call.'
+              ? 'Brok listens on this computer, so tell the others.'
+              : 'Off, so Brok asks you once in the notch.'
           }
           isOn={settings.auto}
           onChange={auto => run(() => change({ auto }))}

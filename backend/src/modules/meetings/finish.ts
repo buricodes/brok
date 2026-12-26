@@ -1,5 +1,6 @@
 import { now } from '../../lib/store.ts';
 import { recordedSecs } from './audio.ts';
+import { startWatching } from './join/watch.ts';
 import * as Live from './live/index.ts';
 import { listMeetings, saveMeetings, savedAt } from './repository.ts';
 import type { LiveMeeting, Meeting } from './types.ts';
@@ -44,7 +45,7 @@ export function endWhenQuiet(live: LiveMeeting) {
 
 function recoverOne(meeting: Meeting) {
   const { id, state } = meeting;
-  if (state === 'live' && !Live.current() && now() - savedAt(id) < STILL_ON_MS) {
+  if (state === 'live' && meeting.host !== 'visit' && !Live.current() && now() - savedAt(id) < STILL_ON_MS) {
     Live.resume(meeting);
     return;
   }
@@ -57,6 +58,7 @@ export function recover() {
   for (const meeting of listMeetings())
     if (meeting.state === 'live' || meeting.state === 'writing') recoverOne(meeting);
   saveMeetings();
+  startWatching();
   setInterval(() => {
     if (Live.silentFor() > LOST_MS) finish().catch(() => {});
   }, CHECK_LOST_MS);

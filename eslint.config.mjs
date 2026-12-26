@@ -81,6 +81,7 @@ export default tseslint.config(
       'backend/src/modules/logins/inSignInPage.ts',
       'backend/src/modules/x/page.ts',
       'backend/src/modules/film/inPage.ts',
+      'backend/src/modules/meetings/join/inCall.ts',
       'test/helpers/fake-x.mjs',
     ],
     languageOptions: { globals: { ...globals.browser, brokLook: 'readonly', brokAt: 'readonly' } },

@@ -248,6 +248,7 @@ export interface CalendarEvent {
   end: number;
   who: string[];
   where: string;
+  link: string;
 }
 export interface FoundEvent {
   title?: string;
@@ -257,4 +258,5 @@ export interface FoundEvent {
   attendees?: string[];
   location?: string;
   url?: string;
+  notes?: string;
 }

@@ -230,7 +230,7 @@ test('the image is built once at a time and the state can be asked', async () =>
     shm: '1g',
     idleMs: 1_800_000,
   });
-  assert.equal(await Computers.imageCanFilm(), true);
+  assert.equal(await Computers.imageCan('film'), true);
 });
 
 test('without an image or with computers switched off, Bots work without one', async () => {

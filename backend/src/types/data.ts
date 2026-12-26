@@ -23,6 +23,7 @@ import type { InboxItem, Reaction } from '../modules/inbox/types.ts';
 import type { ApiKeys } from '../modules/gateway/types.ts';
 import type { SavedLogin } from '../modules/logins/types.ts';
 import type { Memory } from '../modules/memory/types.ts';
+import type { SavedSeat } from '../modules/meetings/join/types.ts';
 import type { Meeting, MeetingSettings } from '../modules/meetings/types.ts';
 import type { Choice, LimitNote, Message, WaitingMessage } from '../modules/models/types.ts';
 import type { StoredPage } from '../modules/pages/types.ts';
@@ -252,6 +253,7 @@ export interface Db {
   day?: SavedDayMemory;
   meetings?: Record<string, Meeting>;
   meetingSettings?: MeetingSettings;
+  meetingSeats?: Record<string, SavedSeat>;
   apps?: Record<string, ConnectedApp>;
   watches?: Record<string, Watch>;
   watchDrafts?: Record<string, WatchDraft>;

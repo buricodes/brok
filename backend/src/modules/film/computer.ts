@@ -39,7 +39,7 @@ async function wake(agentId: string): Promise<{ cdp: number }> {
   if (!ports?.cdp) throw new FilmStopped('Docker is not running', NO_COMPUTER);
   const canFilm = async () => ((await Box.exec(agentId, ['which', 'ffmpeg'])) as Finished).ok;
   if (await canFilm()) return ports as { cdp: number };
-  if (!(await Box.imageCanFilm())) {
+  if (!(await Box.imageCan('film'))) {
     Box.buildImage();
     throw new FilmStopped('The Bot computers are being updated', UPDATING);
   }

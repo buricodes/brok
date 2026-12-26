@@ -197,6 +197,7 @@ test('the next meeting brings back what was left open last time', async () => {
     end: soon + HOUR_MS,
     who: [],
     where: 'https://call.example',
+    link: '',
     brief: { id: 'meet_tea', last: 'Tea was agreed', open: 'Ana: Buy cups', ready: 'Bring cups.' },
   });
 });

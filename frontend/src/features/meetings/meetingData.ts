@@ -5,6 +5,7 @@ import {
   meetingsHomeSchema,
   type Meeting,
   type MeetingsHome,
+  type TodayMeeting,
 } from '@shared/meetings.ts';
 import { callBrok } from '@/lib/api.ts';
 
@@ -33,6 +34,12 @@ export function useMeetingChanges(id: string) {
     change: (part: Partial<Meeting>) =>
       queries.setQueryData<Meeting>(meetingKey(id), meeting => meeting && { ...meeting, ...part }),
   };
+}
+
+export function useTodayChange() {
+  const queries = useQueryClient();
+  return (today: TodayMeeting[]) =>
+    queries.setQueryData<MeetingsHome>(HOME, home => home && { ...home, today });
 }
 
 export function useSettingsChange() {

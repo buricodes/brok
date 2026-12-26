@@ -14,6 +14,7 @@ const PLACES = [
 ];
 const LONGEST_NAME = 24;
 
+export const HEARING_ROOM = 'meetings';
 export const IMAGE = process.env.BROK_BOX_IMAGE || 'brok-box:1';
 export const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -44,5 +45,5 @@ export const askVersion = (timeout: number) => docker(['info', '--format', '{{.S
 export const isDockerUp = async (timeout: number) => answersSomething(await askVersion(timeout));
 export const hasImage = async (timeout: number) =>
   answersSomething(await docker(['image', 'ls', '-q', IMAGE], timeout));
-export const imageCanFilm = async () =>
-  answersSomething(await docker(['image', 'ls', '-q', '--filter', 'label=brok.film=1', IMAGE], 10_000));
+export const imageCan = async (skill: 'film' | 'hear') =>
+  answersSomething(await docker(['image', 'ls', '-q', '--filter', `label=brok.${skill}=1`, IMAGE], 10_000));

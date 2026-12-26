@@ -220,6 +220,6 @@ describe('the calendar', () => {
       { op: 'events', args: { from: timeOf(TODAY, '00:00'), to: timeOf('2026-11-12', '00:00') } },
     ]);
     const { next } = await (await brok.post('/brok/app/meet-home')).json();
-    assert.deepEqual(next, { ...event, who: ['Ana'], where: 'Kitchen', brief: null });
+    assert.deepEqual(next, { ...event, who: ['Ana'], where: 'Kitchen', link: '', brief: null });
   });
 });

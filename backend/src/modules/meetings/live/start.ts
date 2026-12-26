@@ -21,7 +21,7 @@ const buildLive = (meeting: Meeting, segments: SpokenSegment[]): LiveMeeting => 
   paused: !!meeting.paused,
   mic: meeting.mic !== false,
   call: meeting.call !== false,
-  hears: { mic: null, call: null },
+  hears: { mic: null, call: meeting.host === 'visit' ? true : null },
   host: meeting.host,
   channels: 1,
   recording: openRecording(meeting.id),
@@ -68,7 +68,7 @@ export function start(options: NewMeeting) {
   if (current()) throw new Error('A meeting is already being written down');
   if (!Config.get().deepgramKey)
     throw new Error('Add a Deepgram key in Settings, Accounts and keys, so Brok can listen');
-  return run(createMeeting({ ...options, host: isNotchThere() ? 'notch' : 'window' }), []);
+  return run(createMeeting({ ...options, host: options.host ?? (isNotchThere() ? 'notch' : 'window') }), []);
 }
 
 export function resume(meeting: Meeting) {

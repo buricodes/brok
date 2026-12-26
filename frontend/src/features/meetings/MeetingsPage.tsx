@@ -13,10 +13,10 @@ interface MeetingsPageProps extends MeetingTools {
 }
 
 export function MeetingsPage({ item, onHome, ...given }: MeetingsPageProps) {
-  const { bots, keeper, chooseBot, onOpenBot, onOpenSettings, onNotice } = given;
+  const { bots, mainBot, keeper, chooseBot, onOpenBot, onOpenSettings, onNotice } = given;
   const tools = useMemo(
-    () => ({ bots, keeper, chooseBot, onOpenBot, onOpenSettings, onNotice }),
-    [bots, keeper, chooseBot, onOpenBot, onOpenSettings, onNotice],
+    () => ({ bots, mainBot, keeper, chooseBot, onOpenBot, onOpenSettings, onNotice }),
+    [bots, mainBot, keeper, chooseBot, onOpenBot, onOpenSettings, onNotice],
   );
   const meetings = useMeetingPlace({ item, tools, onHome });
   const { place } = meetings;

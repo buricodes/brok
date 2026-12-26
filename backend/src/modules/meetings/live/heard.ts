@@ -29,6 +29,13 @@ function speakersIn({ channel, start, duration }: Heard) {
   return best?.transcript ? [{ sp: 0, at: start, end: start + duration, text: best.transcript }] : [];
 }
 
+export function noteWritten(live: LiveMeeting, from: string, text: string) {
+  const at = +live.meeting.secs.toFixed(2);
+  live.segments.push({ ch: 0, sp: 0, at, end: at, text, from });
+  live.heardAt = now();
+  tellSoon();
+}
+
 export function takeWords(live: LiveMeeting, line: PhoneLine, data: string) {
   const heard = readHeard(data);
   if (heard?.type !== 'Results') return;
