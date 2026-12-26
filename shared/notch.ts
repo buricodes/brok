@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { talkNewsSchema } from './talks.ts';
 
 const botSchema = z.object({
   id: z.string(),
@@ -143,6 +144,7 @@ export const notchNewsSchema = z.object({
   plan: z.object({ percent: z.number().nullish(), out: z.unknown().optional() }),
   next: z.object({ at: z.number(), name: z.string(), botId: z.string() }).nullish(),
   language: z.string().nullish(),
+  talk: talkNewsSchema.nullish(),
   mac: macJobSchema.nullish(),
   day: notchDaySchema.nullish(),
   meet: notchMeetingSchema.nullish(),

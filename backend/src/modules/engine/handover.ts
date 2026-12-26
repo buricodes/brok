@@ -57,7 +57,7 @@ export function recentMessages(agentId: string, { files = true } = {}): RecentMe
   return (db.transcripts[agentId] ?? [])
     .filter(
       ({ kind, body }) =>
-        (kind === 'message' && body.content?.trim()) ||
+        (kind === 'message' && !body.lookup && body.content?.trim()) ||
         (files && kind === 'user-attachment' && body.file_path),
     )
     .slice(-RECENT_MESSAGES)

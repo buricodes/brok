@@ -8,8 +8,9 @@ import { forSpeech, lastSentenceEnd } from '../talk/words.ts';
 import { stopCutInWatch, watchForCutIn } from '../voice/bargeIn.ts';
 import { speakFirst } from '../voice/lane.ts';
 import { play, stopSound } from '../voice/player.ts';
-import { CLICK_TO_TALK, dropSpeech, listenAgain } from './conversation.ts';
+import { CLICK_TO_TALK, dropSpeech, listenAgain, resumeConversation } from './conversation.ts';
 import { talk } from './talk.ts';
+import { noteSaid, sendWhenOver } from './talkRecord.ts';
 
 const ROWS = 12;
 const LONGEST_REPLY = 8000;
@@ -25,6 +26,7 @@ const rowSchema = z.object({
   role: z.string().nullish(),
   content: z.string().nullish(),
   isStreaming: z.boolean().nullish(),
+  lookup: z.boolean().nullish(),
 });
 type Row = z.infer<typeof rowSchema>;
 
@@ -32,9 +34,12 @@ const spokenTo = new Map<string, number>();
 let lastSeen = 0;
 let isWaitingToSpeak = false;
 
+const textIn = (body: string) =>
+  new TextDecoder().decode(Uint8Array.from(atob(body), letter => letter.charCodeAt(0)));
+
 function readRow(body: string) {
   try {
-    return rowSchema.safeParse(JSON.parse(atob(body))).data ?? [];
+    return rowSchema.safeParse(JSON.parse(textIn(body))).data ?? [];
   } catch {
     return [];
   }
@@ -43,7 +48,8 @@ function readRow(body: string) {
 function speakReply(text: string) {
   const words = forSpeech(text);
   if (!words) return;
-  talk.queue.push({ words, speech: prepareSpeech(forSpeech(text, LONGEST_REPLY)) });
+  talk.queue.push({ words, speech: prepareSpeech(forSpeech(text, LONGEST_REPLY), { isTalk: true }) });
+  listening.giveWay();
   if (!talk.isSpeaking && !notch.state.isRecording) speakQueue();
 }
 function speakQueue() {
@@ -69,12 +75,14 @@ async function speakAll() {
     if (!part) break;
     const { words, speech } = part;
     enter('speaking', words);
+    noteSaid('brok', words);
     await play(speech);
   }
   talk.isSpeaking = false;
   stopCutInWatch();
   if (wasCutIn()) return listenToCutIn();
   enter('idle', CLICK_TO_TALK);
+  resumeConversation();
   listenAgain();
 }
 async function listenToCutIn() {
@@ -115,7 +123,9 @@ async function look() {
   lastSeen ||= newest;
   const news = rows.filter(({ seq }) => seq > lastSeen);
   stopThinkingFor(news);
-  const replies = news.filter(({ kind, role }) => kind === 'message' && role === 'assistant');
+  const replies = news.filter(
+    ({ kind, role, lookup }) => kind === 'message' && role === 'assistant' && !lookup,
+  );
   replies.forEach(takeReply);
   talk.isReplyArriving = replies.some(({ isStreaming }) => isStreaming);
   if (!talk.isReplyArriving) talk.isMuted = false;
@@ -124,6 +134,7 @@ async function look() {
   lastSeen = Math.max(lastSeen, open ? open.seq - 1 : newest);
   forgetOld();
   listenAgain();
+  sendWhenOver();
 }
 
 export async function watchReplies() {

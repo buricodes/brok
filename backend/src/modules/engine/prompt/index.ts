@@ -11,6 +11,7 @@ import * as MacControl from '../../mac/index.ts';
 import * as Memory from '../../memory/index.ts';
 import type { Resolved } from '../../models/types.ts';
 import * as Reactions from '../../reactions/index.ts';
+import { TalkVoice } from '../../voice/index.ts';
 import * as Notes from '../../welcome/index.ts';
 import * as Handover from '../handover.ts';
 import { computerPrompt } from './computer.ts';
@@ -49,8 +50,9 @@ function secretNames({ id }: Agent) {
 }
 function leadNotes({ id }: Agent) {
   if (id !== db.settings.mainAgentId) return [];
-  if (!Platform.MAC) return [LEADS_THE_TEAM];
-  return [LEADS_THE_TEAM, MacControl.able() ? USES_THE_MAC : NO_MAC_YET];
+  const usual = [LEADS_THE_TEAM, TalkVoice.promptNote()];
+  if (!Platform.MAC) return usual;
+  return [...usual, MacControl.able() ? USES_THE_MAC : NO_MAC_YET];
 }
 function rememberedFacts() {
   const facts = Memory.confirmed().map(({ text }) => '- ' + text);

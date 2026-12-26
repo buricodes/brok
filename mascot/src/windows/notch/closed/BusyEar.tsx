@@ -1,7 +1,7 @@
 import { CardEar } from '../card/CardEar.tsx';
 import { DoneSign, Dot, Spinner } from '../parts/signs.tsx';
 import { useNotch } from '../state/useNotch.ts';
-import { flashNow } from './closedLook.ts';
+import { countBusy, flashNow } from './closedLook.ts';
 import { PeekEar } from './PeekEar.tsx';
 
 export function BusyEar() {
@@ -25,7 +25,7 @@ export function BusyEar() {
   if (card) return <CardEar />;
   return (
     <span className="ear num gap-6 text-11 text-pale">
-      {news.working.length}
+      {countBusy(news)}
       <Spinner color="#f4f4f6" />
     </span>
   );

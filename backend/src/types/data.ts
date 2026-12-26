@@ -1,3 +1,4 @@
+import type { TalkNote } from '../../shared/talks.ts';
 import type { Arrangement } from '../../shared/arrangement.ts';
 import type { MessageReaction } from '../../shared/reactions.ts';
 import type { KeyAccount } from '../modules/accounts/types.ts';
@@ -110,6 +111,7 @@ export interface RowBody {
   isStreaming?: boolean;
   waiting?: boolean;
   aside?: boolean;
+  lookup?: boolean;
   reaction?: MessageReaction;
   stall?: boolean;
   name?: string;
@@ -144,6 +146,7 @@ export interface CardMessage {
   mail?: CardMail;
   bills?: Bills;
   spam?: SpamFinds;
+  talk?: TalkNote;
   [more: string]: unknown;
 }
 
@@ -209,6 +212,8 @@ export interface Db {
   agents: Record<string, Agent>;
   settings: Settings;
   transcripts: Record<string, Row[]>;
+  talks?: TalkNote[];
+  lookups?: { agentId: string; title: string }[];
   routines: Record<string, Routine>;
   skills: Record<string, unknown>;
   memories: Memory[];

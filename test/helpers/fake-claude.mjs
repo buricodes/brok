@@ -101,6 +101,20 @@ if (resumed.startsWith('lost')) {
   process.exit(1);
 }
 process.on('SIGINT', () => process.exit(130));
+if (given.includes('WebSearch,WebFetch')) {
+  let task = '';
+  for await (const part of process.stdin) task += part;
+  startTool('WebSearch', { query: 'long tables near me' });
+  await pause(/slowly/.test(task) ? 1500 : 150);
+  if (/broken/.test(task)) result({ is_error: true, result: 'The web is closed.' });
+  else {
+    startTool('WebFetch', { url: 'https://www.linde.test/tables' });
+    const link = /https?:\S+/.exec(task)?.[0] ?? 'https://linde.test';
+    const things = JSON.stringify({ things: [{ name: 'Linde', link }] });
+    result({ result: `Linde has **one long table**.\n\n\`\`\`json\n${things}\n\`\`\`` });
+  }
+  process.exit(0);
+}
 say({ type: 'system', subtype: 'init', session_id: resumed || `session-${process.pid}`, model });
 const input = readline.createInterface({ input: process.stdin });
 input.on('line', async line => {

@@ -32,6 +32,8 @@ export interface SavedConfig {
   setupDone?: boolean;
   spikeOff?: boolean;
   subscriptionKind?: string;
+  talkLanguage?: string;
+  talkVoice?: string;
   useChrome?: boolean;
 }
 

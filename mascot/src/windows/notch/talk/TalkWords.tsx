@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '@/lib/cn.ts';
 import { nth } from '../parts/order.ts';
 import type { NotchState } from '../state/types.ts';
 import { useNotch } from '../state/useNotch.ts';
+import { pictureAddress, picturesIn } from './pictures.ts';
 import { plainText } from './words.ts';
 
 const STAGGER_MS = 22;
@@ -49,9 +50,15 @@ export function TalkWords() {
   );
 }
 
-const SpokenWords = ({ spoken: { words, at } }: { spoken: NotchState['spoken'] }) =>
-  words.map((word, place) => (
+function SpokenWords({ spoken: { words, at } }: { spoken: NotchState['spoken'] }) {
+  const { news, isDictating } = useNotch();
+  const pictures = useMemo(
+    () => picturesIn(words, isDictating ? [] : (news.talk?.found ?? [])),
+    [words, news.talk?.found, isDictating],
+  );
+  return words.map((word, place) => (
     <span key={place}>
+      <WordPicture picture={place <= at ? pictures.get(place) : undefined} />
       <span
         className={cn('w new', place > at && 'ahead', place === at && 'at')}
         style={{ animationDelay: `${Math.min(place * STAGGER_MS, LONGEST_STAGGER_MS)}ms` }}
@@ -60,6 +67,15 @@ const SpokenWords = ({ spoken: { words, at } }: { spoken: NotchState['spoken'] }
       </span>{' '}
     </span>
   ));
+}
+
+function WordPicture({ picture }: { picture: string | undefined }) {
+  const [isMissing, setIsMissing] = useState(false);
+  if (!picture || isMissing) return null;
+  return (
+    <img className="word-picture" alt="" src={pictureAddress(picture)} onError={() => setIsMissing(true)} />
+  );
+}
 
 function HeardWords({ heard: { words, softFrom, kept } }: { heard: NonNullable<NotchState['heard']> }) {
   return words.map((word, place) => {

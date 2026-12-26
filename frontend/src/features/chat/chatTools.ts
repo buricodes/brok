@@ -20,6 +20,7 @@ export const NO_TOOLS: ChatTools = {
   endHandOff: nothing,
   openComputer: nothing,
   startFresh: nothing,
+  showRow: nothing,
   chooseModel: nothing,
   openPage: nothing,
   openFile: nothing,

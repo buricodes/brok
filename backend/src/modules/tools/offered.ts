@@ -12,6 +12,7 @@ import type { ToolSpec } from '../models/types.ts';
 import * as Pages from '../pages/index.ts';
 import { Lighter } from '../routines/index.ts';
 import * as Steps from '../skills/index.ts';
+import { TOOLS as TALKS } from '../talks/index.ts';
 import * as Watch from '../watches/index.ts';
 import { TOOLS as X_POSTS } from '../x/index.ts';
 import { OWN_TOOLS } from './botTools/index.ts';
@@ -49,6 +50,7 @@ const EVERY_TOOL: BotTool[] = [
   ...Watch.TOOLS,
   ...Pages.TOOLS,
   ...X_POSTS,
+  ...TALKS,
   ...FILMS,
 ];
 const TOOLS = Platform.MAC ? EVERY_TOOL : EVERY_TOOL.filter(tool => !ONLY_ON_MAC.has(tool.name));

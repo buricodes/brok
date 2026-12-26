@@ -55,7 +55,7 @@ export function viewOf(state: Seen, last: ViewName): ViewName {
   const notice = noticeView(state);
   if (notice) return notice;
   if (isMacWorking(state)) return macView(state);
-  if (state.phase !== 'idle') return 'talk';
+  if (state.phase !== 'idle' || (state.swap && state.time < state.swap.until)) return 'talk';
   if (state.time < state.attentionUntil && state.pending.length) return 'ask';
   const passing = passingView(state, last);
   if (passing) return passing;

@@ -4,7 +4,7 @@ import { sendLook } from '../send/sendLook.ts';
 import type { NotchState, ViewName } from '../state/types.ts';
 import type { Look } from './look.ts';
 
-const TALK_WIDTH = 680;
+const TALK: Look = { width: 460, radius: 28, shadow: 0.55 };
 const DICTATION_WIDTH = 560;
 
 const LOOKS: Record<Exclude<ViewName, 'closed' | 'open' | 'send' | 'talk'>, Look> = {
@@ -24,11 +24,14 @@ const LOOKS: Record<Exclude<ViewName, 'closed' | 'open' | 'send' | 'talk'>, Look
 };
 
 export function lookOf(state: NotchState): Look {
-  const { view, isDictating, cardWidth } = state;
+  const { view, isDictating, isTyping, isFinished, cardWidth } = state;
   if (view === 'closed') return closedLook(state);
   if (view === 'send') return sendLook(state);
   if (view === 'open') return { width: openWidth(state), radius: 32, shadow: 0.55 };
-  if (view === 'talk') return { width: isDictating ? DICTATION_WIDTH : TALK_WIDTH, radius: 34, shadow: 0.55 };
+  if (view === 'talk')
+    return isDictating || isTyping || isFinished
+      ? { width: DICTATION_WIDTH, radius: 34, shadow: 0.55 }
+      : TALK;
   if (view === 'card') return { ...LOOKS.card, width: cardWidth };
   return LOOKS[view];
 }

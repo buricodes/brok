@@ -2,6 +2,7 @@ import * as Config from '../../../config/config.ts';
 import * as Transcript from '../../../lib/transcript.ts';
 import * as Approvals from '../../approvals/index.ts';
 import * as QuickAnswer from '../quickAnswer/index.ts';
+import { MID_JOB } from '../prompt/texts.ts';
 import { running } from '../running.ts';
 import type { Job, SendOptions, WhenDone } from '../types.ts';
 import { runTurn } from './turn.ts';
@@ -9,8 +10,6 @@ import * as WaitingTurns from './waitingTurns.ts';
 
 type Listener = WhenDone | null;
 
-const MID_JOB =
-  '[The user sent this while you were working. Read it now, act on it if it changes anything, and carry on with the job.]';
 const HELLO =
   '[Brok system] You were just created by the user and this is the start of your chat. Introduce yourself in two or three short, warm sentences, based on your name and purpose, and ask what they would like help with. Do not use any tools.';
 
@@ -33,6 +32,7 @@ export function sendUserMessage(
   if (job?.steer) return steer(agentId, job, text, onDone, options);
   if (job) {
     job.queue.push(text);
+    if (options.fromUser) (job.fromUser ??= new Set()).add(text);
     job.later.push(...listeners(onDone));
     return;
   }

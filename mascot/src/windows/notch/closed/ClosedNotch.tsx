@@ -7,7 +7,7 @@ import { MacLine } from '../macWork/MacLine.tsx';
 import { BusyEar } from './BusyEar.tsx';
 import { PeekEar } from './PeekEar.tsx';
 import { QuietEar } from './QuietEar.tsx';
-import { busyFaces, closedKind } from './closedLook.ts';
+import { busyFaces, closedKind, countBusy } from './closedLook.ts';
 
 export function ClosedNotch() {
   const state = useNotch();
@@ -40,7 +40,7 @@ export function ClosedNotch() {
 
 function BusyNotch() {
   const state = useNotch();
-  const pose = state.news.working.length ? 'bob' : 'sway';
+  const pose = countBusy(state.news) ? 'bob' : 'sway';
   return (
     <div className="ears wide">
       <div className="ear stack">

@@ -38,7 +38,11 @@ function saveSettings({ input }: { input: SettingsAsked }) {
   const given = Object.entries(input).filter(
     ([name, value]) => CAN_BE_SET.includes(name) && value !== '' && value != null,
   );
-  Config.set(Object.fromEntries(given));
+  const hasNewVoice = !!input.deepgramVoice && input.deepgramVoice !== Config.get().deepgramVoice;
+  Config.set({
+    ...Object.fromEntries(given),
+    ...(hasNewVoice && { talkVoice: '', talkLanguage: '' }),
+  });
   if (typeof input.macRules === 'string')
     Config.set({ macRules: input.macRules.trim().slice(0, LONGEST_MAC_RULES) });
   if ('boxes' in input) BotComputer.available.reset?.();

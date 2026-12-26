@@ -23,7 +23,13 @@ export interface VoiceModel {
   canonical_name: string;
   name?: string;
   languages?: string[];
-  metadata?: { accent?: string; image?: string };
+  metadata?: { accent?: string; image?: string; tags?: string[] };
+}
+export interface SpokenVoice {
+  id: string;
+  name: string;
+  language: string;
+  tone: string;
 }
 export interface Voice {
   id: string;

@@ -8,6 +8,7 @@ import { readingAloud } from '../state/readAloud.ts';
 import { sidePanel } from '../state/sidePanel.ts';
 import { team } from '../state/team.ts';
 import { ask, showEarlier, startFresh } from './chat.ts';
+import { jumpTo } from './jump.ts';
 import { openModelChoice } from './menus.tsx';
 import { quoteMessage, wordsIn } from './messages.ts';
 import { openTakeOver } from './overlays.ts';
@@ -52,6 +53,7 @@ export const chatTools: ChatTools = {
   },
   openComputer: () => openTakeOver(),
   startFresh: () => void attempt(() => startFresh()),
+  showRow: rowId => void attempt(() => jumpTo({ agentId: chatStore.state.botId, entryId: rowId })),
   chooseModel: openModelChoice,
   openFile: place => sidePanel.openFile(place),
   openPage: pageId => void attempt(() => openPageBeside(pageId)),

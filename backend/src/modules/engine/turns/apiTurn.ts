@@ -13,6 +13,7 @@ import { failAlert } from '../alerts.ts';
 import { systemPrompt } from '../prompt/index.ts';
 import { running } from '../running.ts';
 import { endStep, startStep } from '../steps.ts';
+import { MID_JOB } from '../prompt/texts.ts';
 import { clearWaiting, dropQuestions } from '../waiting.ts';
 import { StreamedWords } from '../words.ts';
 import type { Row } from '../../../types/data.ts';
@@ -58,12 +59,24 @@ interface Run {
   signal: AbortSignal;
 }
 
+function takeWaiting({ agent, state, fresh }: ApiTurn) {
+  if (fresh || state.tid || !state.queue.length) return '';
+  const texts = state.queue.splice(0);
+  const asked = texts.filter(text => state.fromUser?.has(text));
+  if (asked.length)
+    Approvals.setTask(agent.id, [Approvals.taskOf(agent.id), ...asked].join('\n\nThen: ').trim());
+  state.done.push(...state.later.splice(0));
+  clearWaiting(agent.id);
+  return texts.map(text => (asked.includes(text) ? `${MID_JOB}\n\n${text}` : text)).join('\n\n');
+}
+
 function hooksOf({ turn, transcript, words }: Run) {
   const agentId = turn.agent.id;
   return {
     callBrok: (name: string, input: StepInput) => Mcp.callTool(agentId, name, input),
     approve: (tool: string, input: StepInput) => Approvals.decide(agentId, tool, input),
     guard: (tool: string, input: StepInput, result: string) => Tricks.clean(agentId, tool, input, result),
+    takeWaiting: () => takeWaiting(turn),
     onText: (part: string) => words.add(part),
     onTextEnd: () => words.end(),
     onTool: (name: string, input: StepInput) => startStep(agentId, transcript, name, input),

@@ -22,13 +22,16 @@ const closed = (width: number): Look => ({ width: Math.round(width), height: 34,
 
 export const flashNow = ({ flash, time }: NotchState) => (flash && time < flash.until ? flash.text : '');
 
+export const countBusy = ({ working, talk }: NotchState['news']) =>
+  working.length + (talk?.lookups.length ?? 0);
+
 export function closedKind(state: NotchState): ClosedKind {
   const { isPicking, news, meeting, pending } = state;
   if (isPicking) return 'picking';
   if (news.mac) return 'mac';
   const hasLine = meeting.now?.mode === 'live' || meeting.now?.mode === 'writing';
   if (hasLine && !flashNow(state)) return 'meeting';
-  return news.working.length || pending.length || flashNow(state) ? 'busy' : 'quiet';
+  return countBusy(news) || pending.length || flashNow(state) ? 'busy' : 'quiet';
 }
 
 export function busyFaces({ news, pending }: NotchState) {

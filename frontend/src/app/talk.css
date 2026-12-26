@@ -1,0 +1,54 @@
+@theme {
+  --color-talk-you: #77777e;
+  --color-talk-brok: #47474c;
+  --color-talk-word: #d0207c;
+  --color-talk-ahead: #8a8a92;
+  --text-talk: 20px;
+  --text-talk--line-height: 28px;
+  --height-talk-wave: 128px;
+  --shadow-talk-pin: 0 0 0 2.5px var(--color-page), 0 0 0 4.5px var(--color-pink-soft);
+  --shadow-talk-word: 2px 0 var(--color-talk-word), -2px 0 var(--color-talk-word);
+  --animate-talk-pin: talk-pin 520ms var(--ease-spring) calc(var(--place) * 300ms + 420ms) backwards;
+  --animate-talk-hop: talk-hop 900ms cubic-bezier(0.4, 0, 0.3, 1) infinite alternate;
+}
+
+@keyframes talk-pin {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.4);
+  }
+}
+@keyframes talk-hop {
+  from {
+    transform: translateY(1px) rotate(-10deg);
+  }
+  to {
+    transform: translateY(-3px) rotate(10deg);
+  }
+}
+
+@utility talk-lines {
+  fill: none;
+  stroke-width: 3px;
+  stroke-linecap: round;
+  path {
+    vector-effect: non-scaling-stroke;
+  }
+}
+@utility talk-pin-motion {
+  transition:
+    translate 320ms var(--ease-spring),
+    scale 320ms var(--ease-spring),
+    box-shadow 160ms ease;
+}
+@utility talk-row-motion {
+  transition: translate 260ms var(--ease-out);
+  b {
+    transition: color 160ms ease;
+  }
+}
+@utility talk-word-motion {
+  transition:
+    color 140ms ease,
+    background-color 140ms ease;
+}

@@ -102,6 +102,7 @@ test('the notch sees the Bots, what is ready and what comes next', async () => {
     language: '',
     mac: null,
     meet: null,
+    talk: { language: '', changed: null, lookups: [], found: [] },
   });
   assert.deepEqual(Object.keys(seen.ready[0]), [
     'id',

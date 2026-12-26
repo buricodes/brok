@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { cardSchema } from '../../../../shared/foundMail.ts';
 import { reactionInputSchema } from '../../../../shared/reactions.ts';
 import { db, now } from '../../../lib/store.ts';
 import { mascotPost } from '../../../lib/notchLink.ts';
@@ -7,6 +8,7 @@ import * as Engine from '../../../modules/engine/index.ts';
 import * as FollowUps from '../../../modules/engine/followUps.ts';
 import { Later } from '../../../modules/models/index.ts';
 import * as Reactions from '../../../modules/reactions/index.ts';
+import * as Talks from '../../../modules/talks/index.ts';
 import { callService } from '../../calls/service.ts';
 import type { ForBot } from '../../calls/service.ts';
 import { readInput } from '../input.ts';
@@ -57,6 +59,10 @@ function react(input: unknown) {
 }
 
 export const CHAT = {
+  'talk-forget'(input: unknown) {
+    const { agentId, id } = readInput(cardSchema, input);
+    Talks.forget(agentId, id);
+  },
   react,
   send: (x: Message) => send({ ...x, attachments: x.attachments || [] }),
   retry,

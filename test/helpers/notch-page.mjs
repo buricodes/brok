@@ -22,7 +22,7 @@ const STAND_IN = `
     '/brok/stt-token': () => ({ live: true, able: true }),
     '/brok/speak': () => null,
     '/rpc/BotService/ListTranscriptEntries': () => ({
-      entries: rows.map(row => ({ body: btoa(JSON.stringify(row)) })),
+      entries: rows.map(row => ({ body: btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(row)))) })),
     }),
   };
   window.fetch = async (address, { method, body } = {}) => {
@@ -61,8 +61,8 @@ const STAND_IN = `
   } });
 `;
 
-export async function openNotch(chromePort) {
-  const tab = await openTab(chromePort, { before: STAND_IN, redirect: { from: REAL_BROK, to: REAL_BROK } });
+export async function openNotch(chromePort, brok = REAL_BROK) {
+  const tab = await openTab(chromePort, { before: STAND_IN, redirect: { from: REAL_BROK, to: brok } });
   await tab.send('Emulation.setDeviceMetricsOverride', {
     width: 1000,
     height: 600,

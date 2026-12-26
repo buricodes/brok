@@ -16,7 +16,7 @@ async function drawnLine(rowId: string) {
   return lineOf(rowId);
 }
 
-export async function jumpTo({ agentId, entryId }: Said) {
+export async function jumpTo({ agentId, entryId }: Pick<Said, 'agentId' | 'entryId'>) {
   await openChat(agentId);
   const isStillHere = () => chatStore.state.botId === agentId;
   for (let load = 0; load < MOST_LOADS && isStillHere(); load++) {

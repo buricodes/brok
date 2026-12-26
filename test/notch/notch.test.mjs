@@ -92,7 +92,7 @@ test('talking sends the words to Brok, then the answer is spoken', { skip }, asy
     `rows.push({ id: 'new', seq: 2, kind: 'message', role: 'assistant', content: '${LINE}' }) && 1`,
   );
   await notch.until(`document.querySelector('.words')?.dataset.mode === 'say'`);
-  assert.deepEqual(await notch.asked('/brok/speak'), [{ text: LINE.trim() }]);
+  assert.deepEqual(await notch.asked('/brok/speak'), [{ text: LINE.trim(), isTalk: true }]);
   assert.deepEqual(notch.errors, []);
 });
 

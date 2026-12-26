@@ -10,7 +10,7 @@ const SUMMARY_INPUT = 6000;
 const LONGEST_SUMMARY = 700;
 const LONGEST_OPENING = 400;
 const NOTABLE_REST = 60;
-const SUMMARY_PROMPT = `You turn a chat message into what to say OUT LOUD to the person listening. Give a short spoken summary of what you did or found: 1 to 3 sentences, first person, natural and conversational, British English. No markdown, no lists, no URLs, no reading things out item by item. If the message has long detail, you may end by noting the full version is in the chat. Reply with only the spoken line.`;
+const SUMMARY_PROMPT = `You turn a chat message into what to say OUT LOUD to the person listening. Give a short spoken summary of what you did or found: 1 to 3 sentences, first person, natural and conversational, in the language the message is written in (British English when that is English). No markdown, no lists, no URLs, no reading things out item by item. If the message has long detail, you may end by noting the full version is in the chat. Reply with only the spoken line.`;
 
 export class NotEntitled extends Error {
   declare connectCode: string;
@@ -57,7 +57,7 @@ function openingSentences(text: string) {
   const words = plain(text);
   const sentences = words.match(/[^.!?]+[.!?]+/g) || [words];
   const opening = wholeSentences(sentences.slice(0, 2).join(' ').trim(), LONGEST_OPENING);
-  return words.length > opening.length + NOTABLE_REST
+  return words.length > opening.length + NOTABLE_REST && !Config.get().talkLanguage
     ? opening + ' The full details are in the chat.'
     : opening;
 }

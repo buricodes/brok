@@ -3,10 +3,12 @@ import { enter } from '../state/phase.ts';
 import { notch } from '../state/NotchStore.ts';
 import { listening } from '../listening/listening.ts';
 import { stopSound } from '../voice/player.ts';
+import { awaitsMore } from '../talk/jobs.ts';
 import { talk } from './talk.ts';
 
 export const CLICK_TO_TALK = 'Click to talk';
 const LONGEST_WAIT_MS = 45_000;
+const RESUMES_MS = 300_000;
 const HUSH_LOOKS = 30;
 const HUSH_LOOK_MS = 10;
 
@@ -20,7 +22,7 @@ export function waitForReply() {
   talk.awaitsReply = true;
   talk.hasReply = false;
   clearTimeout(replyTimer);
-  replyTimer = setTimeout(() => talk.awaitsReply && leaveConversation(), LONGEST_WAIT_MS);
+  replyTimer = setTimeout(() => talk.awaitsReply && restConversation(), LONGEST_WAIT_MS);
 }
 function stopWaiting() {
   talk.awaitsReply = false;
@@ -30,8 +32,17 @@ function stopWaiting() {
 
 export function leaveConversation() {
   stopWaiting();
-  talk.isFollowUp = false;
+  Object.assign(talk, { isFollowUp: false, resumesUntil: 0 });
   notch.change({ isConversation: false });
+}
+export function restConversation() {
+  leaveConversation();
+  if (talk.queue.length || awaitsMore(notch.state.news)) talk.resumesUntil = Date.now() + RESUMES_MS;
+}
+export function resumeConversation() {
+  if (Date.now() < talk.resumesUntil) notch.change({ isConversation: true });
+  talk.resumesUntil = 0;
+  if (notch.state.isConversation) Object.assign(talk, { awaitsReply: true, hasReply: true });
 }
 export function cutConversation() {
   leaveConversation();
@@ -46,9 +57,8 @@ export function cutConversation() {
 
 export function listenAgain() {
   const { news, isConversation, isRecording, phase } = notch.state;
-  const isBrokBusy = news.working.some(({ id }) => id === news.main);
   const isOver = talk.awaitsReply && talk.hasReply && !talk.isReplyArriving && !talk.queue.length;
-  if (news.mac || isBrokBusy || !isConversation || !isOver) return;
+  if (news.mac || !isConversation || !isOver) return;
   if (talk.isSpeaking || isRecording || phase === 'listening') return;
   stopWaiting();
   talk.isFollowUp = true;
@@ -58,7 +68,7 @@ export function listenAgain() {
 export const isTalkingAloud = () => talk.isSpeaking || notch.state.phase === 'speaking';
 
 export async function hush() {
-  talk.isMuted = true;
+  Object.assign(talk, { isMuted: true, resumesUntil: 0 });
   dropSpeech();
   stopSound();
   for (let look = 0; look < HUSH_LOOKS && isTalkingAloud(); look++) await wait(HUSH_LOOK_MS);

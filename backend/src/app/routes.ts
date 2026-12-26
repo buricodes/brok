@@ -11,6 +11,7 @@ import * as Plugins from '../modules/plugins/routes.ts';
 import * as Send from '../modules/send/routes.ts';
 import * as Settings from '../modules/settings/routes.ts';
 import * as SignedIn from '../modules/logins/routes.ts';
+import * as Talks from '../modules/talks/routes.ts';
 import * as Voice from '../modules/voice/routes.ts';
 import { ANSWERED, sendJson } from '../lib/reply.ts';
 import type { Refusal } from '../lib/reply.ts';
@@ -25,7 +26,7 @@ interface Asked {
 type Route = (asked: Asked) => unknown;
 type RouteTable = Record<string, Route>;
 
-const SUBJECTS = [Accounts, Backup, Bots, Brain, Day, Inbox, Notch, Plugins, Send, Settings, Voice];
+const SUBJECTS = [Accounts, Backup, Bots, Brain, Day, Inbox, Notch, Plugins, Send, Settings, Talks, Voice];
 const SIGNED_IN: RouteTable = SignedIn.gets;
 const OPEN: RouteTable = Object.assign({}, ...SUBJECTS.map(subject => subject.open));
 const POSTS: RouteTable = Object.assign({}, ...SUBJECTS.map(subject => subject.posts));

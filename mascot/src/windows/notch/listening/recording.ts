@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { toBase64 } from '@/lib/sound/samples.ts';
+import { notch } from '../state/NotchStore.ts';
 import { ask } from '../state/post.ts';
 
 const TYPE = 'audio/webm';
@@ -22,9 +23,11 @@ export function recordClip(stream: MediaStream) {
   return { finish };
 }
 
-export async function writeDown(clip: Blob) {
+const languageOf = (isTalk: boolean) => (isTalk && notch.state.news.talk?.language ? 'multi' : 'en');
+
+export async function writeDown(clip: Blob, isTalk: boolean) {
   const audio = toBase64(await clip.arrayBuffer());
-  const request = { audio, mimeType: TYPE, language: 'en' };
+  const request = { audio, mimeType: TYPE, language: languageOf(isTalk) };
   const { text } = await ask('/rpc/AiService/TranscribeAudio', request, writtenSchema);
   return text.trim();
 }

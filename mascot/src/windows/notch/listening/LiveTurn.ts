@@ -20,6 +20,7 @@ export interface Heard {
 }
 export interface TurnHooks {
   isFollowUp: boolean;
+  isTalk: boolean;
   onWords: (all: string, partial: string) => void;
   onOver: (over: NonNullable<TurnOver>) => void;
 }
@@ -45,7 +46,17 @@ export class LiveTurn {
     this.source.connect(this.processor);
     this.processor.connect(this.context.destination);
     this.words.onWords = () => this.takeWords();
-    this.words.connect('');
+    this.words.connect('', { isTalk: hooks.isTalk });
+  }
+
+  get hasHeard() {
+    return this.turnEnd.hasHeard;
+  }
+
+  drop() {
+    this.processor.onaudioprocess = null;
+    void this.clip.finish();
+    this.close();
   }
 
   async finish(): Promise<Heard> {
@@ -62,7 +73,7 @@ export class LiveTurn {
     if (!this.turnEnd.hasHeard) return { text, fault: this.silenceFault(lasted) };
     if (!this.words.hasFailed) return { text };
     try {
-      return { text: (await writeDown(clip)) || text };
+      return { text: (await writeDown(clip, this.hooks.isTalk)) || text };
     } catch {
       return { text, fault: text ? null : FAULTS.service };
     }

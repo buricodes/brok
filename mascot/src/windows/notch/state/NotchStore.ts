@@ -41,6 +41,7 @@ const startState = (): NotchState => ({
   cardWidth: USUAL_WIDTH,
   meeting: NO_MEETING,
   week: null,
+  swap: null,
   isWeekOpen: false,
   daySummary: null,
   dayClosed: '',

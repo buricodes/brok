@@ -8,6 +8,7 @@ import { DictationLanguage } from '../voice/index.ts';
 import * as MacControl from '../mac/index.ts';
 import * as Day from '../day/index.ts';
 import * as Meetings from '../meetings/index.ts';
+import * as Talks from '../talks/index.ts';
 import { faceOf } from './face.ts';
 import { workingBots } from './working.ts';
 
@@ -86,6 +87,7 @@ export function state() {
     plan: { percent, out },
     next: nextRoutine(),
     language: DictationLanguage.current(),
+    talk: Talks.notchState(),
     mac: MacControl.progress(),
     day: dayState(),
     meet: Meetings.notchState(),

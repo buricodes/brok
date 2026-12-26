@@ -29,6 +29,7 @@ export interface ChatTools {
   endHandOff: (requestId: string, isSkipped: boolean) => void;
   openComputer: () => void;
   startFresh: () => void;
+  showRow: (rowId: string) => void;
   chooseModel: () => void;
   openPage: (pageId: string) => void;
   openFile: (place: string) => void;

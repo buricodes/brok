@@ -75,6 +75,7 @@ export interface NotchState {
   cardWidth: number;
   meeting: MeetingState;
   week: WeekOfDays | null;
+  swap: { text: string; until: number } | null;
   isWeekOpen: boolean;
   daySummary: DaySummary | null;
   dayClosed: string;

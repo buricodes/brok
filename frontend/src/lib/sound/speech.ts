@@ -5,6 +5,11 @@ const MOST_ATTEMPTS = 2;
 
 export const warmVoice = () => void postJson('/brok/speak-warm').catch(() => undefined);
 
+interface SpeechOptions {
+  voice?: string;
+  isTalk?: boolean;
+}
+
 export class Speech {
   readonly text: string;
   readonly parts: Uint8Array[] = [];
@@ -15,28 +20,28 @@ export class Speech {
   private readonly request = new AbortController();
   private oddByte: Uint8Array | null = null;
 
-  constructor(text: string, voice?: string) {
+  constructor(text: string, options: SpeechOptions = {}) {
     this.text = text;
-    void this.load(voice);
+    void this.load(options);
   }
 
   abort() {
     this.request.abort();
   }
 
-  private async load(voice?: string) {
+  private async load(options: SpeechOptions) {
     for (let attempt = 0; attempt < MOST_ATTEMPTS && !this.isDone; attempt++) {
-      this.hasFailed = !(await this.fetchSound(voice));
+      this.hasFailed = !(await this.fetchSound(options));
       this.isDone = !this.hasFailed || this.bytes > 0 || this.request.signal.aborted;
     }
     this.isDone = true;
     this.tell();
   }
 
-  private async fetchSound(voice?: string) {
+  private async fetchSound(options: SpeechOptions) {
     const { signal } = this.request;
     try {
-      const answer = await postJson('/brok/speak', { text: this.text, voice }, { signal });
+      const answer = await postJson('/brok/speak', { text: this.text, ...options }, { signal });
       if (!answer.ok || !answer.body) return false;
       const reader = answer.body.getReader();
       for (let part = await reader.read(); !part.done; part = await reader.read()) this.take(part.value);
@@ -63,5 +68,4 @@ export class Speech {
   }
 }
 
-export const prepareSpeech = (text: string, options: { voice?: string } = {}) =>
-  new Speech(text, options.voice);
+export const prepareSpeech = (text: string, options: SpeechOptions = {}) => new Speech(text, options);

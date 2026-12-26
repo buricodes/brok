@@ -82,12 +82,23 @@ async function answerOneByOne(calls: ToolCall[], turn: Turn) {
   }
 }
 
+function addWaiting({ talk, provider }: Turn) {
+  const text = talk.signal.aborted ? '' : talk.takeWaiting?.();
+  if (!text) return;
+  const message = userMessage(text, provider);
+  const last = talk.history.at(-1);
+  if (!provider.anthropic || !Array.isArray(last?.content)) return void talk.history.push(message);
+  const blocks = Array.isArray(message.content) ? message.content : [{ type: 'text', text } as Block];
+  last.content.push(...blocks);
+}
+
 async function workUntilDone(turn: Turn) {
   const answerCalls = turn.provider.anthropic ? answerInOneMessage : answerOneByOne;
   for (let step = 0; step < MOST_STEPS && !turn.talk.signal.aborted; step++) {
     const { text, calls } = await askModel(turn);
     if (!calls.length) return text;
     await answerCalls(calls, turn);
+    addWaiting(turn);
   }
 }
 

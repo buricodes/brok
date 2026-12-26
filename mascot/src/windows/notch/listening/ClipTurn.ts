@@ -12,9 +12,13 @@ export class ClipTurn {
   private readonly microphone: Microphone;
   private readonly clip: ReturnType<typeof recordClip>;
   private readonly context = new AudioContext();
+  private readonly turnEnd: TurnEnd;
+  private readonly isTalk: boolean;
   private frame = 0;
 
-  constructor(microphone: Microphone, turnEnd: TurnEnd, { onOver }: TurnHooks) {
+  constructor(microphone: Microphone, turnEnd: TurnEnd, { onOver, isTalk }: TurnHooks) {
+    this.turnEnd = turnEnd;
+    this.isTalk = isTalk;
     this.microphone = microphone;
     this.clip = recordClip(microphone.stream);
     const analyser = this.context.createAnalyser();
@@ -30,16 +34,30 @@ export class ClipTurn {
     look();
   }
 
+  get hasHeard() {
+    return this.turnEnd.hasHeard;
+  }
+
+  drop() {
+    cancelAnimationFrame(this.frame);
+    void this.clip.finish();
+    this.close();
+  }
+
   async finish(): Promise<Heard> {
     cancelAnimationFrame(this.frame);
     const clip = await this.clip.finish();
-    void this.context.close();
-    closeStream(this.microphone.stream);
+    this.close();
     if (clip.size < LEAST_BYTES) return { text: '' };
     try {
-      return { text: await writeDown(clip) };
+      return { text: await writeDown(clip, this.isTalk) };
     } catch {
       return { text: '', fault: FAULTS.service };
     }
+  }
+
+  private close() {
+    void this.context.close();
+    closeStream(this.microphone.stream);
   }
 }

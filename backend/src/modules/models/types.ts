@@ -167,6 +167,7 @@ export interface Talk extends StepTalk {
   guard?: (tool: string, input: ToolInput, result: string) => string | null | undefined;
   onTool: (name: string, input: ToolInput) => unknown;
   onToolDone: (handle: never, worked: boolean, result: string) => void;
+  takeWaiting?: () => string;
 }
 
 export interface LocalModel {

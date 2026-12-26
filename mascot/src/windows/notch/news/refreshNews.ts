@@ -6,6 +6,7 @@ import { takeMacJob } from '../macWork/macWatch.ts';
 import { callSound } from '../meeting/callSound.ts';
 import { takeMeeting } from '../meeting/takeMeeting.ts';
 import { notch } from '../state/NotchStore.ts';
+import { takeSwap } from '../talk/swap.ts';
 import { read } from '../state/post.ts';
 import { takePending } from './popping.ts';
 
@@ -24,6 +25,7 @@ export async function refreshNews() {
   const pending = inOrder(news);
   takeLanguage(news.language);
   takeMacJob(job);
+  takeSwap(news.talk?.changed);
   const isAskedLater = !!job?.waiting && notch.state.isAskedLater;
   notch.change({ news, pending, unread: unread ?? 0, isAskedLater });
   takeMeeting(meet ?? null);

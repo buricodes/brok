@@ -34,9 +34,11 @@ export class LiveWords {
     return tidyWords(this.unsure);
   }
 
-  connect(agentId: string) {
+  connect(agentId: string, { isTalk = false } = {}) {
     if (this.isClosed) return;
-    const socket = new WebSocket(`${LIVE_HOME}/brok/stt-live?agent=${encodeURIComponent(agentId)}`);
+    const socket = new WebSocket(
+      `${LIVE_HOME}/brok/stt-live?agent=${encodeURIComponent(agentId)}${isTalk ? '&talk=1' : ''}`,
+    );
     this.socket = socket;
     socket.onopen = () => this.waiting.splice(0).forEach(message => socket.send(message));
     socket.onerror = () => this.fail();

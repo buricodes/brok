@@ -9,6 +9,7 @@
 @import './welcome.css';
 @import './everyday.css';
 @import './mail.css';
+@import './talk.css';
 @import '../components/contextMenu/contextMenu.css';
 @source '../**/*.tsx';
 @source not '../**/*.test.tsx';

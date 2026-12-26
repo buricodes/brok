@@ -34,3 +34,6 @@ export const NO_MAC_YET =
 
 export const SMALL_TALK =
   'Use a tool only when the user clearly asks for something that needs one. A greeting or small talk (hey, what\'s up, "whatsapp" as a joke) gets a short friendly answer and no tool.';
+
+export const MID_JOB =
+  '[The user sent this while you were working. Read it now, act on it if it changes anything, and carry on with the job.]';

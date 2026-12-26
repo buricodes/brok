@@ -15,6 +15,7 @@ export const talk = {
   isMuted: false,
   isSpeaking: false,
   isReadingAloud: false,
+  resumesUntil: 0,
   answersFor: null as PendingItem | null,
   queue: [] as SpokenPart[],
 };

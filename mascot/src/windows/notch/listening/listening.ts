@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { closeStream, MicrophoneError, openMicrophone } from '@/lib/sound/microphone.ts';
 import { isYesOrNo } from '../asks/asks.ts';
-import { leaveConversation } from '../conversation/conversation.ts';
+import { leaveConversation, restConversation } from '../conversation/conversation.ts';
 import { talk } from '../conversation/talk.ts';
 import { takeWords } from '../conversation/takeWords.ts';
 import { prepareTyping, typeHeard } from '../dictation/dictation.ts';
@@ -61,7 +61,8 @@ class Listening {
     enter('listening', startWords(), { isRecording: true });
     const fault = await this.open();
     if (fault) return this.stopFor(fault);
-    if (this.isStopWanted) await this.stop();
+    if (this.isStopWanted) return this.stop();
+    if (talk.queue.length) this.giveWay();
   }
 
   async stop() {
@@ -76,6 +77,14 @@ class Listening {
     if (fault && !text && !talk.discardsNext) return this.stopFor(fault);
     notch.change({ isRecording: false });
     takeWords(text.trim());
+  }
+
+  giveWay() {
+    const { isConversation, isDictating, isHeld } = notch.state;
+    if (!this.turn || this.turn.hasHeard || !isConversation || isDictating || isHeld) return;
+    this.turn.drop();
+    this.turn = null;
+    enter('thinking', '', { isRecording: false });
   }
 
   endHold() {
@@ -99,21 +108,22 @@ class Listening {
       const isLive = !!live;
       const turnEnd = new TurnEnd({ isHeld, isFollowUp, isLive, canEndQuickly: !isDictating });
       const Turn = isLive ? LiveTurn : ClipTurn;
-      this.turn = new Turn(microphone, turnEnd, this.hooks(isFollowUp));
+      this.turn = new Turn(microphone, turnEnd, this.hooks(isFollowUp, !isDictating));
       return null;
     } catch (error) {
       return FAULTS[error instanceof MicrophoneError ? error.code : 'busy'];
     }
   }
 
-  private hooks = (isFollowUp: boolean): TurnHooks => ({
+  private hooks = (isFollowUp: boolean, isTalk: boolean): TurnHooks => ({
     isFollowUp,
+    isTalk,
     onWords: (all, partial) => showHeard(typeHeard(all, partial), partial),
     onOver: over => {
       if (!this.turn) return;
       if (over === 'silent') {
         talk.discardsNext = true;
-        leaveConversation();
+        restConversation();
       }
       void this.stop();
     },

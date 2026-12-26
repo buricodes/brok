@@ -21,6 +21,7 @@ export interface JobReport {
 
 export interface Job {
   queue: string[];
+  fromUser?: Set<string>;
   done: WhenDone[];
   later: WhenDone[];
   waking?: boolean;

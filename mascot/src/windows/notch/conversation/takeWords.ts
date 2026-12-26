@@ -8,8 +8,9 @@ import { sendToBrok } from '../state/post.ts';
 import { answerIn, isGoodbye } from '../talk/words.ts';
 import { speakFirst } from '../voice/lane.ts';
 import { play } from '../voice/player.ts';
-import { CLICK_TO_TALK, leaveConversation, waitForReply } from './conversation.ts';
+import { CLICK_TO_TALK, leaveConversation, restConversation, waitForReply } from './conversation.ts';
 import { talk } from './talk.ts';
+import { noteSaid } from './talkRecord.ts';
 
 const ANSWERS = {
   approval: { yes: 'Done, allowed.', no: 'Okay, denied.' },
@@ -37,11 +38,13 @@ export function takeWords(said: string) {
   if (isDictating) return void finishTyping(said, isCommand);
   Object.assign(talk, { isFollowUp: false, discardsNext: false });
   if (discardsNext || !said || (isConversation && isGoodbye(said))) {
-    leaveConversation();
+    if (said) leaveConversation();
+    else if (isConversation) restConversation();
     return enter('idle', CLICK_TO_TALK);
   }
   const answer = answersFor && answerIn(said);
   if (answer) return void answerAloud(answersFor, answer, said);
+  if (isConversation) noteSaid('you', said);
   void sendToBrok(news.main ?? '', `[voice] ${said}`);
   if (isConversation) waitForReply();
   enter('thinking', 'Thinking…');

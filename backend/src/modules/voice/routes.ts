@@ -6,6 +6,7 @@ import * as Polish from './polish.ts';
 import * as DictationLanguage from './dictationLanguage.ts';
 import * as Listening from './listening.ts';
 import * as Speaking from './speaking.ts';
+import * as TalkVoice from './talkVoice.ts';
 import * as VoiceFaces from './voiceFaces.ts';
 import { ANSWERED, OK, Refusal, sendPicture } from '../../lib/reply.ts';
 import type { Command, Dictation, Foreign } from './types.ts';
@@ -14,7 +15,7 @@ interface Posted<Input> {
   input: Input;
 }
 interface Speech {
-  input: { text?: unknown; voice?: string };
+  input: { text?: unknown; voice?: string; isTalk?: boolean };
   res: ServerResponse;
 }
 interface PictureRequest {
@@ -26,7 +27,10 @@ async function speak({ input, res }: Speech) {
   if (!Deepgram.enabled()) throw new Refusal('Voice is off: add a Deepgram API key in Brok setup.', 403);
   const text = await Speaking.spoken(input.text);
   if (!text) throw new Refusal('Nothing to say');
-  const sound = await Deepgram.speakStream(text, input.voice);
+  const sound = await Deepgram.speakStream(
+    text,
+    input.voice || (input.isTalk ? TalkVoice.talkVoice() : undefined),
+  );
   res.writeHead(200, { 'content-type': `audio/l16; rate=${Deepgram.RATE}`, 'cache-control': 'no-store' });
   pipeline(sound, res, () => undefined);
   return ANSWERED;

@@ -82,3 +82,145 @@
     background-position: -50% 0;
   }
 }
+@layer components {
+  .talk-small .ears {
+    height: 32px;
+    padding: 0 18px;
+  }
+  .talk-small .ear {
+    font-size: 11px;
+  }
+  .talk-body {
+    padding: 3px 18px 13px;
+  }
+  .talk-small .words {
+    min-height: 20px;
+    max-height: 100px;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+  }
+  .talk-small .words[data-mode='hear']::after {
+    height: 14px;
+    vertical-align: -2px;
+  }
+  .word-picture {
+    display: inline-block;
+    width: 27px;
+    height: 18px;
+    margin-right: 5px;
+    border-radius: 5px;
+    object-fit: cover;
+    vertical-align: -4px;
+    animation: word-picture 420ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .talk-jobs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 16px;
+    margin: 0;
+    padding: 10px 0 0;
+    list-style: none;
+  }
+  .talk-jobs li {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    height: 28px;
+    animation: in 300ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  }
+  .talk-jobs li:only-child {
+    grid-column: 1 / -1;
+  }
+  .talk-jobs li > span:last-child {
+    min-width: 0;
+  }
+  .talk-jobs b,
+  .talk-jobs small {
+    display: block;
+    overflow: hidden;
+    font-size: 11px;
+    line-height: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .talk-jobs b {
+    color: #d0d0d5;
+    font-weight: 500;
+  }
+  .talk-jobs small {
+    color: transparent;
+    background: linear-gradient(90deg, #8d8d96 35%, #fff 50%, #8d8d96 65%) 100% 0 / 250% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    animation: tidy 1.5s linear infinite;
+  }
+  .swapped .ears {
+    height: 32px;
+    padding: 0 24px;
+  }
+  .swapped p {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    margin: 0;
+    padding: 1px 18px 11px;
+  }
+  .swapped b {
+    font-size: 13px;
+    line-height: 19px;
+    font-weight: 600;
+    letter-spacing: -0.012em;
+    white-space: nowrap;
+    animation: word 320ms ease-out 200ms backwards;
+  }
+  .swapped-wave {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    height: 28px;
+  }
+  .swapped-wave i {
+    width: 3px;
+    height: 28px;
+    border-radius: 3px;
+    background: #ff7fbf;
+    transform: scaleY(calc(var(--h) * 0.42));
+    animation: swapped-bar 1150ms cubic-bezier(0.23, 1, 0.32, 1) calc(var(--d) * 26ms) backwards;
+  }
+  .turning {
+    animation: turning 900ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .talk-jobs small {
+      color: #8d8d96;
+      background: none;
+    }
+  }
+}
+@keyframes word-picture {
+  from {
+    width: 0;
+    margin-right: 0;
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+@keyframes swapped-bar {
+  0% {
+    background: #ff7fbf;
+    transform: scaleY(0.06);
+  }
+  38% {
+    background: #fff;
+    transform: scaleY(var(--h));
+  }
+}
+@keyframes turning {
+  from {
+    transform: rotateY(-720deg);
+  }
+}
