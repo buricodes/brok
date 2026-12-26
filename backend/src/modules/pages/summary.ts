@@ -17,6 +17,7 @@ export const summaryOf = (page: StoredPage) => ({
   createdAt: page.createdAt,
   sources: page.sources.map(source => source.name),
   every: page.every || DEFAULT_MINUTES,
+  ...(page.isLight ? { isLight: true } : {}),
   versions: page.versions.slice().reverse(),
   ...(page.deck ? { deck: page.deck, slides: page.slides || 0, first: firstSlideOf(page) } : {}),
 });

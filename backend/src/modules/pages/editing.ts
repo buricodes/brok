@@ -2,6 +2,7 @@ import { db, now, rid } from '../../lib/store.ts';
 import { addPictures, checkLength, pictureNamesIn, readHtml } from './botFiles.ts';
 import { isLook } from './decks/looks.ts';
 import { checkSlides, editSlides, slidesAsText } from './decks/slides.ts';
+import { addMaps } from './maps.ts';
 import { publishChange, publishNew } from './publish.ts';
 import { countPages, needPage, readContent, readSlides } from './repository.ts';
 import { readSources } from './sources.ts';
@@ -55,6 +56,7 @@ export async function makePage(agentId: string, request: NewPageRequest) {
   });
   const html = readHtml(agentId, request);
   addPictures(page, request.images);
+  await addMaps(page, request.maps, html);
   return publishNew(page, html);
 }
 
@@ -85,13 +87,15 @@ export async function editPage(agentId: string, request: EditPageRequest) {
   const html = applyEdits(start, edits);
   checkLength(html);
   const sources = request.sources ? readSources(request.sources) : page.sources;
-  const changesMore = request.sources || request.title || request.images || request.refresh_minutes;
+  const changesMore =
+    request.sources || request.title || request.images || request.maps || request.refresh_minutes;
   if (html === readContent(page) && !changesMore)
     throw new Error('Nothing would change. Pass edits, html or file.');
   if (request.title) page.title = readTitle(request.title);
   if (request.refresh_minutes) page.every = readMinutes(request.refresh_minutes);
   page.sources = sources;
   addPictures(page, request.images);
+  await addMaps(page, request.maps, html);
   return publishChange(page, { content: html, what: request.what, usually: nameEdits(edits.length) });
 }
 

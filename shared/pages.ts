@@ -12,6 +12,7 @@ export const pageSchema = z.object({
   look: z.number(),
   sources: z.array(z.string()),
   every: z.number(),
+  isLight: z.boolean().optional(),
   versions: z.array(versionSchema),
   deck: deckLookSchema.optional(),
   first: slideSchema.nullish(),

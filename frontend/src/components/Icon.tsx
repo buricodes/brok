@@ -20,7 +20,9 @@ type IconName =
   | 'letter'
   | 'openLetter'
   | 'bin'
-  | 'send';
+  | 'send'
+  | 'sun'
+  | 'moon';
 
 interface Drawing {
   box: number;
@@ -38,6 +40,24 @@ const DRAWINGS: Record<IconName, Drawing> = {
         <path d="m20 20-3.5-3.5" />
       </>
     ),
+  },
+  sun: {
+    box: 24,
+    weight: 1.8,
+    shape: (
+      <>
+        <circle cx="12" cy="12" r="4" />
+        <path
+          d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.400 1.400M5.6 18.400 7 17M17 7l1.400-1.400"
+          strokeLinecap="round"
+        />
+      </>
+    ),
+  },
+  moon: {
+    box: 24,
+    weight: 1.8,
+    shape: <path d="M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z" strokeLinejoin="round" />,
   },
   find: {
     box: 16,

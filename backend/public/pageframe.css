@@ -14,6 +14,22 @@
   --violet: #a78bfa;
   --cyan: #4dd0c8;
 }
+:root[data-light] {
+  color-scheme: light;
+  --bg: #faf9f7;
+  --text: #1b1b1c;
+  --dim: #69696e;
+  --rule: #1b1b1c1f;
+  --soft: #efeeeb;
+  --pink: #c2186f;
+  --hot: #d0207c;
+  --green: #137a45;
+  --amber: #96590a;
+  --red: #c02f2e;
+  --blue: #1f66b8;
+  --violet: #6a49d0;
+  --cyan: #127a73;
+}
 * {
   box-sizing: border-box;
 }
@@ -26,6 +42,9 @@ body {
   padding: 32px clamp(18px, 4vw, 44px) 56px;
   background: var(--bg);
   color: var(--text);
+  transition:
+    background-color 220ms ease,
+    color 220ms ease;
   font:
     14.5px/1.55 -apple-system,
     BlinkMacSystemFont,
@@ -105,7 +124,7 @@ button {
   padding: 0 14px;
   border: 0;
   border-radius: 10px;
-  background: #f5f5f51a;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
   color: var(--text);
   cursor: pointer;
   transition:
@@ -117,14 +136,14 @@ button:active {
 }
 button.primary {
   background: var(--text);
-  color: #121212;
+  color: var(--bg);
 }
 @media (hover: hover) {
   button:hover {
-    background: #f5f5f52e;
+    background: color-mix(in srgb, var(--text) 18%, transparent);
   }
   button.primary:hover {
-    background: #fff;
+    background: color-mix(in srgb, var(--text) 88%, var(--bg));
   }
 }
 input,
@@ -133,7 +152,7 @@ textarea {
   font: inherit;
   min-height: 36px;
   padding: 6px 11px;
-  border: 1px solid #ffffff2e;
+  border: 1px solid color-mix(in srgb, var(--text) 30%, transparent);
   border-radius: 10px;
   background: transparent;
   color: var(--text);
@@ -164,6 +183,192 @@ pre {
 }
 ::selection {
   background: #ff2d9660;
+}
+.bm {
+  margin: 18px 0;
+}
+.bm button {
+  border-radius: 0;
+  background: none;
+}
+.bm-days {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 14px;
+  padding: 3px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+.bm .bm-days button {
+  min-height: 30px;
+  border-radius: 15px;
+  color: var(--dim);
+}
+.bm .bm-days button[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--bg);
+}
+.bm-view {
+  position: relative;
+  height: clamp(240px, 46vw, 460px);
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--soft);
+}
+.bm-middle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+.bm-ground,
+.bm-middle svg {
+  position: absolute;
+  width: 1px;
+  max-width: none;
+  height: 1px;
+  overflow: visible;
+  transform-origin: 0 0;
+}
+.bm-ground {
+  filter: invert(1) hue-rotate(180deg) saturate(0.3) contrast(0.72) brightness(0.72);
+}
+:root[data-light] .bm-ground {
+  filter: saturate(0.7);
+}
+.bm-ground img {
+  position: absolute;
+  width: 256px;
+  max-width: none;
+}
+.bm-edge,
+.bm-way {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bm-edge {
+  stroke: var(--bg);
+  stroke-width: var(--edge);
+  opacity: 0.75;
+}
+.bm-way {
+  stroke: #ff4aa6;
+  stroke-width: var(--line);
+  stroke-dasharray: 1;
+  transition: opacity 200ms ease;
+  animation: bm-draw 520ms linear calc(var(--i) * 420ms + 200ms) backwards;
+}
+.bm-way.quiet {
+  opacity: 0.38;
+}
+@keyframes bm-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes bm-drop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+@keyframes bm-in {
+  from {
+    opacity: 0;
+  }
+}
+.bm .bm-pin {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  min-height: 30px;
+  margin: -15px;
+  padding: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #1b1b1c;
+  font-weight: 700;
+  box-shadow: 0 4px 12px #0007;
+  transition:
+    scale 300ms cubic-bezier(0.34, 1.36, 0.64, 1),
+    background-color 140ms ease,
+    color 140ms ease;
+  animation: bm-drop 460ms cubic-bezier(0.34, 1.36, 0.64, 1) calc(var(--i) * 420ms + 60ms) backwards;
+}
+.bm .bm-pin.on {
+  z-index: 2;
+  background: #d0207c;
+  color: #fff;
+  scale: 1.25;
+}
+.bm-time {
+  position: absolute;
+  padding: 0 9px;
+  border-radius: 12px;
+  background: var(--bg);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 24px;
+  white-space: nowrap;
+  pointer-events: none;
+  translate: -50% -50%;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+  animation: bm-in 240ms ease calc(var(--i) * 420ms + 520ms) backwards;
+}
+.bm-time.on {
+  z-index: 1;
+  background: #d0207c;
+  color: #fff;
+}
+.bm-credit {
+  position: absolute;
+  right: 10px;
+  bottom: 6px;
+  color: #c9c9cc;
+  font-size: 11px;
+  text-shadow: 0 1px 3px #000;
+}
+:root[data-light] .bm-credit {
+  color: #333;
+  text-shadow: 0 1px 2px #fff;
+}
+.bm-stops {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px 0;
+  margin-top: 16px;
+}
+.bm .bm-stop {
+  display: block;
+  padding: 2px 16px 6px;
+  border-inline-start: 1px solid var(--rule);
+  text-align: start;
+  font-weight: 400;
+}
+.bm-stop b {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  transition: color 140ms ease;
+}
+.bm-stop.on b {
+  color: var(--pink);
+}
+.bm-stop small {
+  display: block;
+  line-height: 18px;
+}
+.bm-total {
+  margin: 14px 0 0;
+  color: var(--dim);
+  font-size: 13px;
 }
 @media (prefers-reduced-motion: reduce) {
   *,

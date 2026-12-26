@@ -34,4 +34,5 @@ export type MessageToFrame =
   | { type: 'mode'; on: boolean }
   | { type: 'pin'; no: number }
   | { type: 'pins'; keep: number[] }
-  | { type: 'top'; y: number };
+  | { type: 'top'; y: number }
+  | { type: 'light'; on: boolean };

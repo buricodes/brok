@@ -10,6 +10,8 @@
 @import './everyday.css';
 @import './mail.css';
 @import './talk.css';
+@import './handy.css';
+@import './photo.css';
 @import '../components/contextMenu/contextMenu.css';
 @source '../**/*.tsx';
 @source not '../**/*.test.tsx';
@@ -2465,14 +2467,14 @@
     scale 150ms ease-out;
 }
 @utility viewer {
-  #modal[class~='show']:has(&) {
+  #modal[class~='dialog-shown']:has(&) {
     transition-duration: 250ms;
   }
 }
 @utility viewer-media {
   transform: scale(0.99);
   transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
-  #modal[class~='show'] & {
+  #modal[class~='dialog-shown'] & {
     transform: none;
     transition-duration: 350ms;
     @starting-style {

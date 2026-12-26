@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import type { PageMaps } from '../../../../shared/pageMaps.ts';
 import * as Platform from '../../lib/platform.ts';
 import { db, save } from '../../lib/store.ts';
 import type { Readings, Slide, StoredPage } from './types.ts';
@@ -7,6 +8,7 @@ import type { Readings, Slide, StoredPage } from './types.ts';
 const FOLDER = path.join(Platform.DATA, 'pages');
 const READINGS = 'data.json';
 const STATE = 'state.json';
+const MAPS = 'maps.json';
 const LOOK = 'look.jpg';
 
 const storedPages = () => (db.pages ??= {});
@@ -74,6 +76,9 @@ export const putReadings = (page: StoredPage, readings: Readings) =>
 export const readState = (page: StoredPage) => readJson<Record<string, unknown>>(page.id, STATE, {});
 export const putState = (page: StoredPage, state: string) => putFile(page.id, STATE, state);
 
+export const readMaps = (page: StoredPage) => readJson<PageMaps>(page.id, MAPS, {});
+export const putMaps = (page: StoredPage, maps: PageMaps) => putFile(page.id, MAPS, JSON.stringify(maps));
+
 export const lookFile = (id: string) => path.join(folderOf(id), LOOK);
 export function putLook(id: string, picture: Buffer) {
   const file = lookFile(id);
@@ -83,6 +88,10 @@ export function putLook(id: string, picture: Buffer) {
 
 export const pictureFolder = (id: string) => path.join(folderOf(id), 'images');
 export const pictureFile = (id: string, name: string) => path.join(pictureFolder(id), name);
+export function putPicture(id: string, name: string, picture: Buffer) {
+  fs.mkdirSync(pictureFolder(id), { recursive: true });
+  fs.writeFileSync(pictureFile(id, name), picture);
+}
 export function keepPicture(id: string, name: string, from: string) {
   fs.mkdirSync(pictureFolder(id), { recursive: true });
   fs.copyFileSync(from, pictureFile(id, name));

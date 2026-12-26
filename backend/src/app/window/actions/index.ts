@@ -27,7 +27,9 @@ import { CHAT } from './chat.ts';
 import { CHAT_FILES } from './chatFiles.ts';
 import { COMPUTER } from './computer.ts';
 import { FILES } from './files.ts';
+import { HANDY } from './handy.ts';
 import { MAIL } from './mail.ts';
+import { PICTURES } from './pictures.ts';
 import { TASKS } from './tasks.ts';
 import { VOICE } from './voice.ts';
 
@@ -51,6 +53,8 @@ const ACTIONS: Record<string, Action> = {
   ...Rules.OPS,
   ...MAIL_CARDS,
   ...MAIL,
+  ...HANDY,
+  ...PICTURES,
   ...X_POSTS,
   ...FILMS,
   ...LIBRARY,

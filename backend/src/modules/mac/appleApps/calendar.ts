@@ -84,14 +84,27 @@ function momentFrom(text: string | undefined, what: string) {
   return moment;
 }
 
+interface CalendarEntry {
+  title: string;
+  start: number;
+  end?: number;
+  allDay?: boolean;
+  calendar?: string;
+  location: string;
+  notes: string;
+  alertMinutes?: number;
+}
+export const addToCalendar = (entry: CalendarEntry) =>
+  askApple<{ calendar: string }>('addEvent', { allDay: false, calendar: '', ...entry });
+
 async function addEvent(agentId: string, event: NewEvent) {
   const allDay = !!event.all_day || isDateOnly(event.start);
   const start = momentFrom(event.start, 'starts');
   const alert = event.alert_minutes;
-  const { calendar } = await askApple<{ calendar: string }>('addEvent', {
+  const { calendar } = await addToCalendar({
     title: String(event.title),
     start,
-    end: event.end ? momentFrom(event.end, 'ends') : undefined,
+    ...(event.end ? { end: momentFrom(event.end, 'ends') } : {}),
     allDay,
     calendar: event.calendar || '',
     location: event.location || '',

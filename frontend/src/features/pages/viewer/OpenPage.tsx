@@ -43,7 +43,11 @@ export function OpenPage({ page, isFull, bots, mainBot, onSaid, ...rest }: Viewe
     onSaid,
   });
 
-  const { isSaving, savePdf, rename, goBackTo, askToDelete } = usePageActions(page, { ask, onSaid });
+  const { isSaving, savePdf, rename, turnLight, goBackTo, askToDelete } = usePageActions(page, {
+    ask,
+    post,
+    onSaid,
+  });
   const openMenu = (button: HTMLElement) =>
     onMenu(button, page, {
       fresh: readAgain,
@@ -80,6 +84,7 @@ export function OpenPage({ page, isFull, bots, mainBot, onSaid, ...rest }: Viewe
           setQuestion(null);
           comments.turn(!comments.isOn);
         }}
+        onLight={() => void turnLight(!page.isLight)}
         onSave={() => void savePdf()}
         onMore={openMenu}
       />

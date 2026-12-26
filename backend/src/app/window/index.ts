@@ -3,6 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { inPublic } from '../../lib/backendFolder.ts';
 import * as Computers from '../../modules/computers/index.ts';
 import * as Film from '../../modules/film/index.ts';
+import * as Handy from '../../modules/handy/index.ts';
 import * as Links from '../../modules/links/index.ts';
 import * as Pages from '../../modules/pages/index.ts';
 import { pictureFile } from '../../modules/watches/index.ts';
@@ -55,6 +56,7 @@ const READERS: Record<string, Reader> = {
   'watch-picture': (_, res, url) => sendPhoto(res, pictureFile(url.searchParams.get('id') || '')),
   'link-picture': (_, res, url) => Links.serve(res, url.searchParams.get('k')),
   'outside-picture': (_, res, url) => Links.serveOutside(res, url.searchParams.get('link')),
+  'map-piece': (_, res, url) => Handy.serveMapPiece(res, url.searchParams),
   'film-live': (_, res, url) => Film.serveFrame(res, url.searchParams.get('agent')),
   'page-frame': (req, res, url) => Pages.serve(req, res, url),
   'page-look': (_, res, url) => Pages.look(res, url.searchParams.get('id') || ''),

@@ -3,16 +3,24 @@ import { useQueryClient } from '@tanstack/react-query';
 import { pageExportSchema, type Page, type Pages } from '@shared/pages.ts';
 import { callBrok } from '@/lib/api.ts';
 import { doneSchema, wordsOf } from '@/lib/saving.ts';
+import type { MessageToFrame } from './frameMessages.ts';
 import type { Question } from './ViewerFooter.tsx';
 
 interface PageActions {
   ask: (question: Question) => void;
+  post: (message: MessageToFrame) => void;
   onSaid: (words: string) => void;
 }
 
-export function usePageActions({ id, title: before }: Page, { ask, onSaid }: PageActions) {
+export function usePageActions({ id, title: before }: Page, { ask, post, onSaid }: PageActions) {
   const queries = useQueryClient();
   const [isSaving, setIsSaving] = useState(false);
+
+  const change = (part: Partial<Page>) =>
+    queries.setQueryData<Pages>(
+      ['pages'],
+      pages => pages && { list: pages.list.map(page => (page.id === id ? { ...page, ...part } : page)) },
+    );
 
   async function savePdf() {
     if (isSaving) return;
@@ -29,11 +37,14 @@ export function usePageActions({ id, title: before }: Page, { ask, onSaid }: Pag
 
   async function rename(title: string) {
     if (!title || title === before) return;
-    queries.setQueryData<Pages>(
-      ['pages'],
-      pages => pages && { list: pages.list.map(page => (page.id === id ? { ...page, title } : page)) },
-    );
+    change({ title });
     await callBrok('page-name', { id, title }, doneSchema).catch(problem => onSaid(wordsOf(problem)));
+  }
+
+  async function turnLight(isLight: boolean) {
+    post({ type: 'light', on: isLight });
+    change({ isLight });
+    await callBrok('page-light', { id, isLight }, doneSchema).catch(problem => onSaid(wordsOf(problem)));
   }
 
   async function goBackTo(version: number) {
@@ -57,5 +68,5 @@ export function usePageActions({ id, title: before }: Page, { ask, onSaid }: Pag
       },
     });
 
-  return { isSaving, savePdf, rename, goBackTo, askToDelete };
+  return { isSaving, savePdf, rename, turnLight, goBackTo, askToDelete };
 }

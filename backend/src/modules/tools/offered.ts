@@ -5,6 +5,7 @@ import * as DayLog from '../day/index.ts';
 import { TeamTools } from '../bots/index.ts';
 import { TOOLS as FILMS } from '../film/index.ts';
 import * as GoogleFiles from '../google/index.ts';
+import { TOOLS as HANDY } from '../handy/index.ts';
 import * as Signins from '../logins/index.ts';
 import * as MacControl from '../mac/index.ts';
 import { AppleApps, Coding, Focus } from '../mac/index.ts';
@@ -52,6 +53,7 @@ const EVERY_TOOL: BotTool[] = [
   ...X_POSTS,
   ...TALKS,
   ...FILMS,
+  ...HANDY,
 ];
 const TOOLS = Platform.MAC ? EVERY_TOOL : EVERY_TOOL.filter(tool => !ONLY_ON_MAC.has(tool.name));
 

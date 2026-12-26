@@ -1,5 +1,6 @@
 import { addPin, keepPins, listenForComments, redraw, setCommenting } from './commenting.ts';
 import { listenToBrok, say, sayFailure } from './line.ts';
+import { drawMaps } from './maps/drawMaps.ts';
 import { offerTools } from './tools.ts';
 import type { FromBrok, Given } from './types.ts';
 
@@ -51,6 +52,7 @@ closeWaysOut();
 const takeReadings = offerTools(given);
 listenForComments();
 listenToPage();
+document.addEventListener('DOMContentLoaded', () => drawMaps(given));
 listenToBrok(given.key, (message: FromBrok) => {
   switch (message.type) {
     case 'data':
@@ -62,6 +64,8 @@ listenToBrok(given.key, (message: FromBrok) => {
       return addPin(message.no);
     case 'pins':
       return keepPins(message.keep);
+    case 'light':
+      return document.documentElement.toggleAttribute('data-light', message.on);
     case 'top':
       return scrollTo(0, message.y);
   }

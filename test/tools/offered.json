@@ -99,7 +99,10 @@
       "look_into",
       "change_voice",
       "earlier_talks",
-      "film_demo"
+      "film_demo",
+      "show_places",
+      "show_weather",
+      "show_plan"
     ],
     "darwin key worker": [
       "approve",
@@ -200,7 +203,10 @@
       "look_into",
       "change_voice",
       "earlier_talks",
-      "film_demo"
+      "film_demo",
+      "show_places",
+      "show_weather",
+      "show_plan"
     ],
     "darwin key api": [
       "ask_user",
@@ -299,7 +305,10 @@
       "look_into",
       "change_voice",
       "earlier_talks",
-      "film_demo"
+      "film_demo",
+      "show_places",
+      "show_weather",
+      "show_plan"
     ],
     "darwin main": [
       "approve",
@@ -398,7 +407,10 @@
       "look_into",
       "change_voice",
       "earlier_talks",
-      "film_demo"
+      "film_demo",
+      "show_places",
+      "show_weather",
+      "show_plan"
     ],
     "darwin worker": [
       "approve",
@@ -497,7 +509,10 @@
       "look_into",
       "change_voice",
       "earlier_talks",
-      "film_demo"
+      "film_demo",
+      "show_places",
+      "show_weather",
+      "show_plan"
     ],
     "darwin api": [
       "ask_user",
@@ -594,7 +609,10 @@
       "look_into",
       "change_voice",
       "earlier_talks",
-      "film_demo"
+      "film_demo",
+      "show_places",
+      "show_weather",
+      "show_plan"
     ],
     "linux key main": [
       "approve",
@@ -675,7 +693,10 @@
       "look_into",
       "change_voice",
       "earlier_talks",
-      "film_demo"
+      "film_demo",
+      "show_places",
+      "show_weather",
+      "show_plan"
     ],
     "linux key worker": [
       "approve",
@@ -756,7 +777,10 @@
       "look_into",
       "change_voice",
       "earlier_talks",
-      "film_demo"
+      "film_demo",
+      "show_places",
+      "show_weather",
+      "show_plan"
     ],
     "linux key api": [
       "ask_user",
@@ -835,7 +859,10 @@
       "look_into",
       "change_voice",
       "earlier_talks",
-      "film_demo"
+      "film_demo",
+      "show_places",
+      "show_weather",
+      "show_plan"
     ],
     "linux main": [
       "approve",
@@ -916,7 +943,10 @@
       "look_into",
       "change_voice",
       "earlier_talks",
-      "film_demo"
+      "film_demo",
+      "show_places",
+      "show_weather",
+      "show_plan"
     ],
     "linux worker": [
       "approve",
@@ -997,7 +1027,10 @@
       "look_into",
       "change_voice",
       "earlier_talks",
-      "film_demo"
+      "film_demo",
+      "show_places",
+      "show_weather",
+      "show_plan"
     ],
     "linux api": [
       "ask_user",
@@ -1076,7 +1109,10 @@
       "look_into",
       "change_voice",
       "earlier_talks",
-      "film_demo"
+      "film_demo",
+      "show_places",
+      "show_weather",
+      "show_plan"
     ]
   },
   "words": {
@@ -3240,7 +3276,7 @@
     },
     "make_page": {
       "name": "make_page",
-      "description": "Make a live page the user opens beside the chat and keeps: a dashboard, a plan, a comparison, a tracker, a calculator, a report, a small tool. Use it when something is worth looking at or coming back to, not for a short answer.\nWrite the inside of <body> as one HTML document with your own <style> and <script>. It runs sealed off, with no internet: no CDN, no web fonts, no fetch, no remote pictures. Write charts as inline SVG.\nIn the page: brok.data(name) gives a source's value, brok.onData(fn) runs fn(data) at the start and after every refresh (draw everything there, and handle null), brok.load(key, fallback) and brok.save(key, value) keep what the user ticks or types, brok.ask(\"text\") asks you to do something after the user confirms it (use it for buttons). Never put live numbers in the HTML by hand when a source can give them.\nLook: a dark base style is already there for headings, text, tables, buttons (class primary for the main one) and inputs, with colours --text --dim --rule --pink --hot --green --amber --red --blue --violet --cyan. Lead with the one thing that matters most, large. Split sections with space and thin lines, never with boxes or cards. Plain short words, no emoji, no gradients. Short quiet animations are welcome, none that run forever. It must work from 400 to 1200 px wide.",
+      "description": "Make a live page the user opens beside the chat and keeps: a dashboard, a plan, a comparison, a tracker, a calculator, a report, a small tool. Use it when something is worth looking at or coming back to, not for a short answer.\nWrite the inside of <body> as one HTML document with your own <style> and <script>. It runs sealed off, with no internet: no CDN, no web fonts, no fetch, no remote pictures. Write charts as inline SVG.\nIn the page: brok.data(name) gives a source's value, brok.onData(fn) runs fn(data) at the start and after every refresh (draw everything there, and handle null), brok.load(key, fallback) and brok.save(key, value) keep what the user ticks or types, brok.ask(\"text\") asks you to do something after the user confirms it (use it for buttons). Never put live numbers in the HTML by hand when a source can give them.\nLook: a dark base style is already there for headings, text, tables, buttons (class primary for the main one) and inputs, with colours --bg --text --dim --rule --pink --hot --green --amber --red --blue --violet --cyan. The user can switch the page to light, so take every colour for text and grounds from these names. Lead with the one thing that matters most, large. Split sections with space and thin lines, never with boxes or cards. Plain short words, no emoji, no gradients. Short quiet animations are welcome, none that run forever. It must work from 400 to 1200 px wide.",
       "inputSchema": {
         "type": "object",
         "required": ["title"],
@@ -3292,6 +3328,10 @@
           "images": {
             "type": "object",
             "description": "Pictures: {\"chart.png\": \"/path/to/file.png\"}, used in the page as src=\"images/chart.png\""
+          },
+          "maps": {
+            "type": "object",
+            "description": "Street maps, for a trip or anything with places: {\"trip\": [{\"name\": \"Friday\", \"stops\": [{\"name\": \"Taberna Alta\", \"address\": \"Rua das Flores 71, Lisbon\", \"time\": \"13:00\", \"note\": \"Lunch, table for four\"}]}]}. Put <div data-map=\"trip\"></div> in the page where it should be. Brok draws all of it: the real streets, the walking way between the stops in order with minutes and metres, a switch between the days and the list of stops, so do not write those yourself. Up to 5 days with 8 stops each, full addresses with the city"
           },
           "refresh_minutes": {
             "type": "number",
@@ -3375,6 +3415,10 @@
           "images": {
             "type": "object",
             "description": "Pictures: {\"chart.png\": \"/path/to/file.png\"}, used in the page as src=\"images/chart.png\""
+          },
+          "maps": {
+            "type": "object",
+            "description": "Street maps, for a trip or anything with places: {\"trip\": [{\"name\": \"Friday\", \"stops\": [{\"name\": \"Taberna Alta\", \"address\": \"Rua das Flores 71, Lisbon\", \"time\": \"13:00\", \"note\": \"Lunch, table for four\"}]}]}. Put <div data-map=\"trip\"></div> in the page where it should be. Brok draws all of it: the real streets, the walking way between the stops in order with minutes and metres, a switch between the days and the list of stops, so do not write those yourself. Up to 5 days with 8 stops each, full addresses with the city"
           },
           "refresh_minutes": {
             "type": "number"
@@ -3757,6 +3801,193 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "show_places": {
+      "name": "show_places",
+      "description": "Show places the user can go to (restaurants, hotels, shops, doctors) on a map in the chat, with the way on foot, a photo, free times and buttons. Use it instead of a list whenever the user asks where to go. Look the places up first and only pass what you read, never a guess.",
+      "inputSchema": {
+        "type": "object",
+        "required": ["places"],
+        "properties": {
+          "places": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "address"],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "Name of the place"
+                },
+                "address": {
+                  "type": "string",
+                  "description": "Street, number and city, like \"Rua das Flores 71, Lisbon\""
+                },
+                "kind": {
+                  "type": "string",
+                  "description": "Two or three words, like \"Portuguese\" or \"small plates\""
+                },
+                "rating": {
+                  "type": "number",
+                  "description": "Stars out of 5, only when you read them"
+                },
+                "about": {
+                  "type": "string",
+                  "description": "One or two short sentences that help to choose"
+                },
+                "phone": {
+                  "type": "string",
+                  "description": "Phone number with country code"
+                },
+                "link": {
+                  "type": "string",
+                  "description": "Its own web page"
+                },
+                "picture": {
+                  "type": "string",
+                  "description": "Web address of a photo of the place itself, never a logo or a map"
+                },
+                "times": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Free times you really saw, like 20:00. The best one first"
+                }
+              }
+            },
+            "description": "At most 6, the best one first"
+          },
+          "from": {
+            "type": "string",
+            "description": "Where the user starts: an address or a well known spot with the city. Leave out when you do not know"
+          },
+          "people": {
+            "type": "number",
+            "description": "How many people it is for, when the user said so"
+          }
+        }
+      }
+    },
+    "show_weather": {
+      "name": "show_weather",
+      "description": "Read the weather for the next seven days and show it in the chat as a small card. Use it for every question about the weather or what to wear. It needs no web search.",
+      "inputSchema": {
+        "type": "object",
+        "required": ["place"],
+        "properties": {
+          "place": {
+            "type": "string",
+            "description": "Name of the town, with the country when the name is common"
+          },
+          "hour": {
+            "type": "number",
+            "description": "The hour today the user asks about, 0 to 23. Tonight is 20. Leave out for now"
+          },
+          "fahrenheit": {
+            "type": "boolean",
+            "description": "Only when the user uses Fahrenheit"
+          },
+          "remind": {
+            "type": "object",
+            "description": "Optional: a reminder the user can switch on with one press. Leave out when it makes no sense. The time must be in the future.",
+            "required": ["at", "text"],
+            "properties": {
+              "at": {
+                "type": "string",
+                "description": "YYYY-MM-DDTHH:MM, local time"
+              },
+              "text": {
+                "type": "string",
+                "description": "What Brok says then, one short sentence to the user"
+              }
+            }
+          }
+        }
+      }
+    },
+    "show_plan": {
+      "name": "show_plan",
+      "description": "Send a message about one day or trip whose flights, addresses, phone numbers, times and people can be pointed at, with that day shown beside it. Use it when the user asks for the details of a day, trip or meeting and you have at least three such details. The text must read well on its own.",
+      "inputSchema": {
+        "type": "object",
+        "required": ["text", "items"],
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The whole message as plain text, a few short sentences, no Markdown"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["words", "title"],
+              "properties": {
+                "words": {
+                  "type": "string",
+                  "description": "The exact words in the text that this belongs to, like \"TP 941\" or \"Friday at 12:30\""
+                },
+                "title": {
+                  "type": "string",
+                  "description": "Short, like \"TP 941 to Lisbon\" or \"Drop the bags\""
+                },
+                "time": {
+                  "type": "string",
+                  "description": "Optional clock time shown beside it, HH:MM"
+                },
+                "detail": {
+                  "type": "string",
+                  "description": "Optional: one short line with what helps"
+                },
+                "address": {
+                  "type": "string",
+                  "description": "Optional street address with the city, shown on a small map"
+                },
+                "phone": {
+                  "type": "string",
+                  "description": "Optional phone number with country code"
+                },
+                "link": {
+                  "type": "string",
+                  "description": "Optional web page"
+                },
+                "picture": {
+                  "type": "string",
+                  "description": "Optional web address of a photo of the person or place"
+                },
+                "start": {
+                  "type": "string",
+                  "description": "Optional: when it starts, YYYY-MM-DDTHH:MM local time. Gives a button to add it to the calendar"
+                },
+                "end": {
+                  "type": "string",
+                  "description": "Optional: when it ends, same format"
+                },
+                "follow": {
+                  "type": "string",
+                  "description": "Optional: what to keep an eye on, like \"the flight TP 941 on Friday\". Gives a button for it"
+                },
+                "remind": {
+                  "type": "object",
+                  "description": "Optional: a reminder the user can switch on with one press. Leave out when it makes no sense. The time must be in the future.",
+                  "required": ["at", "text"],
+                  "properties": {
+                    "at": {
+                      "type": "string",
+                      "description": "YYYY-MM-DDTHH:MM, local time"
+                    },
+                    "text": {
+                      "type": "string",
+                      "description": "What Brok says then, one short sentence to the user"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "At most 8, in the order their words appear in the text"
           }
         }
       }

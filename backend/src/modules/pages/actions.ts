@@ -69,6 +69,12 @@ function rename({ id, title: given }: PageRequest & { title?: unknown }) {
   return summaryOf(page);
 }
 
+function changeLight({ id, isLight }: PageRequest & { isLight?: unknown }) {
+  Pages.needPage(id).isLight = isLight === true;
+  saveAndTell();
+  return { ok: true };
+}
+
 function readDeck({ id }: PageRequest) {
   const page = Pages.needPage(id);
   if (!page.deck) throw new Error('This is not a deck.');
@@ -112,6 +118,7 @@ export const OPS = {
   'page-error': noteError,
   'page-link': checkLink,
   'page-name': rename,
+  'page-light': changeLight,
   deck: readDeck,
   'deck-look': changeLook,
   'page-export': saveToDownloads,

@@ -21,12 +21,13 @@ interface ViewerHeaderProps {
   onBack: () => void;
   onClose: () => void;
   onComment: () => void;
+  onLight: () => void;
   onSave: () => void;
   onMore: (button: HTMLElement) => void;
 }
 
 export function ViewerHeader({ page, data, bot, mainBot, isBusy, isFull, ...rest }: ViewerHeaderProps) {
-  const { isCommenting, isSaving, name, onBack, onClose, onComment, onSave, onMore } = rest;
+  const { isCommenting, isSaving, name, onBack, onClose, onComment, onLight, onSave, onMore } = rest;
   const status = statusOf(page, data, isBusy ? bot.name : '');
   return (
     <header className="flex min-h-60 flex-none items-center gap-10 border-b border-rule py-10 ps-18 pe-14">
@@ -52,6 +53,12 @@ export function ViewerHeader({ page, data, bot, mainBot, isBusy, isFull, ...rest
         icon="comment"
         words={isCommenting ? 'Done' : 'Comment'}
       />
+      <WordyButton
+        title={page.isLight ? 'Show it dark' : 'Show it light'}
+        onClick={onLight}
+        icon={page.isLight ? 'moon' : 'sun'}
+        words={page.isLight ? 'Dark' : 'Light'}
+      />
       {isFull && (
         <WordyButton
           title="Save as a PDF"
@@ -74,7 +81,7 @@ export function ViewerHeader({ page, data, bot, mainBot, isBusy, isFull, ...rest
 }
 
 interface WordyButtonProps extends SoftButtonProps {
-  icon: 'comment' | 'save';
+  icon: 'comment' | 'save' | 'sun' | 'moon';
   words: string;
 }
 

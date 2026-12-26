@@ -11,7 +11,30 @@ const textIn = ({ content }: AnthropicAnswer) =>
     .map(({ text }) => text ?? '')
     .join('');
 
-export async function haiku(system: string, user: string, { max = 800, ms = 20_000 } = {}) {
+interface QuickPicture {
+  mediaType: string;
+  data: string;
+}
+interface QuickOptions {
+  max?: number;
+  ms?: number;
+  picture?: QuickPicture;
+}
+
+function contentOf(words: string, picture: QuickPicture | undefined, isAnthropic: boolean) {
+  if (!picture) return words;
+  const { mediaType, data } = picture;
+  const shown = isAnthropic
+    ? { type: 'image', source: { type: 'base64', media_type: mediaType, data } }
+    : { type: 'image_url', image_url: { url: `data:${mediaType};base64,${data}` } };
+  return [shown, { type: 'text', text: words }];
+}
+
+export async function haiku(
+  system: string,
+  user: string,
+  { max = 800, ms = 20_000, picture }: QuickOptions = {},
+) {
   const config = Config.get();
   const provider = prov(config);
   const signal = AbortSignal.timeout(ms);
@@ -24,7 +47,7 @@ export async function haiku(system: string, user: string, { max = 800, ms = 20_0
     });
     return answer.json();
   };
-  const question = { role: 'user', content: user };
+  const question = { role: 'user', content: contentOf(user, picture, !!provider.anthropic) };
   if (provider.anthropic)
     return textIn(
       await send('/messages', {

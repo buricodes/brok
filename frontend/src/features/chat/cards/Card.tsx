@@ -10,6 +10,9 @@ import { MailCard } from './mail/MailCard.tsx';
 import { BillsCard } from './bills/BillsCard.tsx';
 import { SpamCard } from './spam/SpamCard.tsx';
 import { TalkCard } from './talk/TalkCard.tsx';
+import { PlacesCard } from './places/PlacesCard.tsx';
+import { PlanCard } from './plan/PlanCard.tsx';
+import { WeatherCard } from './weather/WeatherCard.tsx';
 import { PostCard } from './post/PostCard.tsx';
 import { AppCard } from './app/AppCard.tsx';
 import { ApprovalCard } from './approval/ApprovalCard.tsx';
@@ -38,6 +41,9 @@ const CARDS: Record<string, ComponentType<CardProps>> = {
   'bills-card': BillsCard,
   'spam-card': SpamCard,
   'talk-card': TalkCard,
+  'places-card': PlacesCard,
+  'weather-card': WeatherCard,
+  'plan-card': PlanCard,
   'x-card': PostCard,
   'auto-review-approval': ApprovalCard,
   'app-ask': AppCard,

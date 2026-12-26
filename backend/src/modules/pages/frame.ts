@@ -2,12 +2,14 @@ import fs from 'node:fs';
 import type { OutgoingHttpHeaders } from 'node:http';
 import { inPublic } from '../../lib/backendFolder.ts';
 import { printSlides } from './decks/print.ts';
-import { readReadings, readState } from './repository.ts';
+import { readMaps, readReadings, readState } from './repository.ts';
 import type { DeckLook, Slide, StoredPage } from './types.ts';
 
 const STYLE = fs.readFileSync(inPublic('pageframe.css'), 'utf8');
 const PRINT_STYLE =
-  '<style>@page{size:A4;margin:12mm 0;background:#121212}html{print-color-adjust:exact}tr,svg,img,figure,li,button{break-inside:avoid}h1,h2,h3{break-after:avoid}</style>';
+  '<style>@page{size:A4;margin:12mm 0;background:PAPER}html{print-color-adjust:exact}tr,svg,img,figure,li,button{break-inside:avoid}h1,h2,h3{break-after:avoid}</style>';
+const DARK_PAPER = '#121212';
+const LIGHT_PAPER = '#faf9f7';
 const WIDE_SLIDE_STYLE = '<style>.dsl{width:1920px!important;height:1080px}</style>';
 
 const pictureAddress = (page: StoredPage, host: string, name = '') =>
@@ -51,11 +53,18 @@ export function drawPage(
   content: string,
   { host, isPrint }: { host: string; isPrint: boolean },
 ) {
-  const given = forScript({ key: page.id, data: readingsFor(page), state: readState(page) });
+  const maps = readMaps(page);
+  const given = forScript({
+    key: page.id,
+    data: readingsFor(page),
+    state: readState(page),
+    ...(Object.keys(maps).length && { maps, pictures: pictureAddress(page, host), isPrint }),
+  });
+  const print = PRINT_STYLE.replace('PAPER', page.isLight ? LIGHT_PAPER : DARK_PAPER);
   let html = content;
   for (const name of page.images || [])
     html = html.replaceAll(`images/${name}`, pictureAddress(page, host, name));
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>${STYLE}</style><script>window.__brok=${given};\n${pageScript()}</script>${isPrint ? PRINT_STYLE : ''}</head><body>\n${html}`;
+  return `<!doctype html><html lang="en"${page.isLight ? ' data-light' : ''}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>${STYLE}</style><script>window.__brok=${given};\n${pageScript()}</script>${isPrint ? print : ''}</head><body>\n${html}`;
 }
 
 interface DeckView {

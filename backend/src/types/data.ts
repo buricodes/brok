@@ -1,3 +1,4 @@
+import type { PlacesFound, Plan, Weather } from '../../shared/handyCards.ts';
 import type { TalkNote } from '../../shared/talks.ts';
 import type { Arrangement } from '../../shared/arrangement.ts';
 import type { MessageReaction } from '../../shared/reactions.ts';
@@ -147,6 +148,9 @@ export interface CardMessage {
   bills?: Bills;
   spam?: SpamFinds;
   talk?: TalkNote;
+  places?: PlacesFound;
+  weather?: Weather;
+  plan?: Plan;
   [more: string]: unknown;
 }
 

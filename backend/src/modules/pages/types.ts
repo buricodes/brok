@@ -35,6 +35,7 @@ export interface StoredPage {
   every?: number;
   look?: number;
   images?: string[];
+  isLight?: boolean;
   errors?: PageError[];
   deck?: DeckLook;
   slides?: number;
@@ -60,6 +61,7 @@ interface PageDraft {
   file?: unknown;
   sources?: unknown;
   images?: unknown;
+  maps?: unknown;
   refresh_minutes?: unknown;
 }
 export type NewPageRequest = PageDraft;

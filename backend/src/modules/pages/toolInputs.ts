@@ -20,6 +20,11 @@ export const PICTURES_INPUT = {
   type: 'object',
   description: 'Pictures: {"chart.png": "/path/to/file.png"}, used in the page as src="images/chart.png"',
 };
+export const MAPS_INPUT = {
+  type: 'object',
+  description:
+    'Street maps, for a trip or anything with places: {"trip": [{"name": "Friday", "stops": [{"name": "Taberna Alta", "address": "Rua das Flores 71, Lisbon", "time": "13:00", "note": "Lunch, table for four"}]}]}. Put <div data-map="trip"></div> in the page where it should be. Brok draws all of it: the real streets, the walking way between the stops in order with minutes and metres, a switch between the days and the list of stops, so do not write those yourself. Up to 5 days with 8 stops each, full addresses with the city',
+};
 export const SLIDE_INPUT = {
   type: 'object',
   properties: {

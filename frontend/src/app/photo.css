@@ -1,0 +1,68 @@
+@theme {
+  --text-shadow-photo: 0 1px 8px #000;
+  --shadow-photo-lens: 0 0 0 2.5px var(--color-pink-mid), 0 0 0 200vmax #0000009e;
+}
+
+@keyframes photo-word {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+  }
+}
+@keyframes photo-wait {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@utility photo-viewer {
+  grid-template-rows: 56px minmax(0, 1fr) auto;
+  background: #0a0a0af2;
+}
+@utility photo-size {
+  max-width: 100%;
+  max-height: min(64vh, 720px);
+  min-width: 120px;
+  min-height: 60px;
+}
+@utility photo-in {
+  outline: 1px solid var(--color-picture);
+  outline-offset: -1px;
+  &:focus-visible {
+    outline: 2px solid var(--color-pink-soft);
+    outline-offset: 2px;
+  }
+}
+@utility photo-lens {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: -50% -50%;
+  pointer-events: none;
+  box-shadow: var(--shadow-photo-lens);
+  opacity: 1;
+  @starting-style {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      left 420ms var(--ease-out),
+      top 420ms var(--ease-out),
+      width 420ms var(--ease-out),
+      opacity 220ms ease;
+    &[data-waiting] {
+      animation: photo-wait 1400ms ease-in-out infinite;
+    }
+  }
+}
+@utility photo-word {
+  animation: photo-word 260ms ease-out calc(var(--place) * 22ms) backwards;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@utility photo-looking {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: photo-wait 1400ms ease-in-out infinite;
+  }
+}

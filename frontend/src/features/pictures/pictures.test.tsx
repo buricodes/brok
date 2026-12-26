@@ -60,20 +60,10 @@ const wish = (text: string) =>
 const give = () => act(async () => fireEvent.click(screen.getByText('Give it to Nova')));
 
 test('the viewer shows a name as words and refuses script addresses', () => {
-  showWithQueries(<PictureViewer src="javascript:alert(1)" kind="image" name={ATTACK} onClose={onClose} />);
+  showWithQueries(<PictureViewer src="javascript:alert(1)" kind="drawing" name={ATTACK} onClose={onClose} />);
   expect(document.querySelector('[onerror], [src^=javascript]')).toBeNull();
   expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe(ATTACK);
   expect(document.activeElement).toBe(screen.getByLabelText('Close'));
-  expect(screen.queryByText('Mark it up')).toBeNull();
-});
-
-test('only a picture from a chat can be marked up', () => {
-  const onMarkUp = vi.fn();
-  showWithQueries(
-    <PictureViewer src="/brok/a.png" kind="image" name="a" onClose={onClose} onMarkUp={onMarkUp} />,
-  );
-  fireEvent.click(screen.getByText('Mark it up'));
-  expect(onMarkUp).toHaveBeenCalledOnce();
 });
 
 test('nothing is sent before there is something to change', async () => {

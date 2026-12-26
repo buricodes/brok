@@ -1,7 +1,7 @@
 import { LOOKS } from './decks/looks.ts';
 import { editDeck, editPage, makeDeck, makePage } from './editing.ts';
 import { listPagesForBot, readPageForBot } from './readForBot.ts';
-import { PICTURES_INPUT, SLIDE_INPUT, SOURCES_INPUT, text } from './toolInputs.ts';
+import { MAPS_INPUT, PICTURES_INPUT, SLIDE_INPUT, SOURCES_INPUT, text } from './toolInputs.ts';
 
 export const TOOLS = [
   {
@@ -9,7 +9,7 @@ export const TOOLS = [
     description: `Make a live page the user opens beside the chat and keeps: a dashboard, a plan, a comparison, a tracker, a calculator, a report, a small tool. Use it when something is worth looking at or coming back to, not for a short answer.
 Write the inside of <body> as one HTML document with your own <style> and <script>. It runs sealed off, with no internet: no CDN, no web fonts, no fetch, no remote pictures. Write charts as inline SVG.
 In the page: brok.data(name) gives a source's value, brok.onData(fn) runs fn(data) at the start and after every refresh (draw everything there, and handle null), brok.load(key, fallback) and brok.save(key, value) keep what the user ticks or types, brok.ask("text") asks you to do something after the user confirms it (use it for buttons). Never put live numbers in the HTML by hand when a source can give them.
-Look: a dark base style is already there for headings, text, tables, buttons (class primary for the main one) and inputs, with colours --text --dim --rule --pink --hot --green --amber --red --blue --violet --cyan. Lead with the one thing that matters most, large. Split sections with space and thin lines, never with boxes or cards. Plain short words, no emoji, no gradients. Short quiet animations are welcome, none that run forever. It must work from 400 to 1200 px wide.`,
+Look: a dark base style is already there for headings, text, tables, buttons (class primary for the main one) and inputs, with colours --bg --text --dim --rule --pink --hot --green --amber --red --blue --violet --cyan. The user can switch the page to light, so take every colour for text and grounds from these names. Lead with the one thing that matters most, large. Split sections with space and thin lines, never with boxes or cards. Plain short words, no emoji, no gradients. Short quiet animations are welcome, none that run forever. It must work from 400 to 1200 px wide.`,
     inputSchema: {
       type: 'object',
       required: ['title'],
@@ -19,6 +19,7 @@ Look: a dark base style is already there for headings, text, tables, buttons (cl
         file: text('Instead of html: path of a file you wrote that holds it'),
         sources: SOURCES_INPUT,
         images: PICTURES_INPUT,
+        maps: MAPS_INPUT,
         refresh_minutes: {
           type: 'number',
           description: 'How often an open page reads its sources again, 1 to 1440. 5 by default',
@@ -52,6 +53,7 @@ Look: a dark base style is already there for headings, text, tables, buttons (cl
           description: 'The whole new list of sources, only when it changes. ' + SOURCES_INPUT.description,
         },
         images: PICTURES_INPUT,
+        maps: MAPS_INPUT,
         refresh_minutes: { type: 'number' },
         what: text('What changed, in a few words the user will see in the list of versions'),
       },

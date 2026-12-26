@@ -1,0 +1,113 @@
+@theme {
+  --color-map: #1b1b1d;
+  --color-map-time: #d0207c;
+  --color-rain: #8fc7ff;
+  --color-weather-span: #f5f5f5a8;
+  --text-weather: 34px;
+  --text-weather--line-height: 38px;
+  --text-plan: 17px;
+  --text-plan--line-height: 31px;
+  --tracking-weather: -0.045em;
+  --container-weather: 560px;
+  --container-plan: 640px;
+  --aspect-weather: 440 / 112;
+  --grid-template-columns-weather: 104px minmax(0, 1fr);
+  --text-shadow-map: 0 1px 3px #000;
+  --shadow-map-you: 0 0 0 6px #ffffff2e;
+  --shadow-map-pin: 0 0 0 2.5px var(--color-text), 0 6px 16px #000b;
+  --shadow-map-chosen: 0 0 0 2.5px var(--color-pink-mid), 0 8px 20px #000c;
+  --shadow-map-thumb: 0 0 0 2px var(--color-page), 0 0 0 4px var(--color-pink-mid);
+  --shadow-weather-dot: 0 0 0 4px var(--color-page);
+  --shadow-plan-word: 0 1px 0 #ff9fcf80;
+  --shadow-plan-chosen: 0 2px 0 var(--color-pink-soft);
+  --shadow-plan-spot: 0 0 0 5px #ff7fbf40;
+  --animate-map-pin: map-pin 520ms var(--ease-spring) calc(var(--place) * 90ms + 200ms) backwards;
+}
+
+@keyframes map-pin {
+  from {
+    opacity: 0;
+    transform: translateY(-26px) scale(0.6);
+  }
+}
+@keyframes weather-line {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@utility map-night {
+  filter: invert(1) hue-rotate(180deg) saturate(0.3) contrast(0.72) brightness(0.72);
+}
+@utility map-ground-motion {
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 620ms var(--ease-out);
+  }
+}
+@utility map-way {
+  fill: none;
+  stroke: var(--color-pink-mid);
+  stroke-width: 4px;
+  stroke-linecap: round;
+  stroke-dasharray: 1 9;
+  transition: opacity 260ms ease;
+}
+@utility map-pin-motion {
+  @media (prefers-reduced-motion: no-preference) {
+    transition: scale 340ms var(--ease-spring);
+  }
+}
+@utility weather-line {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: weather-line 900ms var(--ease-out) both;
+}
+@utility weather-dot-motion {
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      left 90ms linear,
+      top 90ms linear;
+  }
+}
+@utility plan-word {
+  font: inherit;
+  transition:
+    color 120ms ease,
+    box-shadow 120ms ease;
+}
+@utility plan-line {
+  &::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 49px;
+    top: 12px;
+    height: calc(100% - 12px);
+    width: 2px;
+    background: linear-gradient(var(--color-connector) 70%, transparent);
+  }
+}
+@utility plan-stop {
+  &::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: -18px;
+    top: 4px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--color-bar);
+    box-shadow: 0 0 0 4px var(--color-page);
+    transition:
+      background-color 160ms ease,
+      scale 260ms var(--ease-spring);
+  }
+}
+@utility plan-stop-on {
+  &::before {
+    background: var(--color-pink-mid);
+    scale: 1.25;
+  }
+}
