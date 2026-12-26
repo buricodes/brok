@@ -217,7 +217,10 @@ describe('the calendar', () => {
     assert.deepEqual((await notch()).soon, { title: 'Tea with Ana', start: event.start });
     assert.deepEqual(mac.asked.at(-1), [
       '/pim',
-      { op: 'events', args: { from: timeOf(TODAY, '00:00'), to: timeOf('2026-11-12', '00:00') } },
+      {
+        op: 'events',
+        args: { from: timeOf(TODAY, '00:00'), to: timeOf('2026-11-12', '00:00'), wholeNotes: true },
+      },
     ]);
     const { next } = await (await brok.post('/brok/app/meet-home')).json();
     assert.deepEqual(next, { ...event, who: ['Ana'], where: 'Kitchen', link: '', brief: null });
