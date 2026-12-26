@@ -8,7 +8,8 @@ import type { Phase } from '../dictation/Dictation.ts';
 import { Ghost } from '../dictation/Ghost.tsx';
 import type { GhostText } from '../dictation/ghostWords.ts';
 import { EMOJI_LIST, EmojiList, emojiId } from '../emoji/EmojiList.tsx';
-import { isMentioning, MENTION_LIST, mentionId } from '../mentions/MentionList.tsx';
+import { MENTION_LIST, mentionId } from '../mentions/MentionList.tsx';
+import { isMentioning } from '../mentions/mentions.ts';
 import { useCancelKey } from '../dictation/useCancelKey.ts';
 
 interface WordsFieldProps {
@@ -56,7 +57,7 @@ export function WordsField({ desk, phase, ghost, placeholder, ref }: WordsFieldP
       void desk.sending.send();
   }
 
-  const mentionList = isMentioning(mentioned) ? MENTION_LIST : undefined;
+  const mentionList = isMentioning(mentioned) && mentioned.found.length ? MENTION_LIST : undefined;
   const listId = found.length ? EMOJI_LIST : mentionList;
   const activeMention = mentioned.found.length ? mentionId(mentioned.at) : undefined;
   const activeId = found.length ? emojiId(at) : activeMention;

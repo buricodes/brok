@@ -24,6 +24,8 @@ type Answers = Parameters<Parameters<typeof withNewTab>[2]>[1];
 
 const SENDS_MESSAGE = /\/dm\/new2?\.json|\/(useSendMessageMutation|SendMessageMutation|SendDm\w*)(\?|$)/;
 const ONE_TO_ONE = /^\/(messages|i\/chat)\/\d+[-:]\d+\/?$/;
+const MADE = /"(id|id_str|event_id|message_id|dm_id|rest_id|encoded_message_event)"\s*:\s*"?\w/;
+const NOT_MADE = /"__typename"\s*:\s*"\w*(Fail|Error)/;
 const SHIFT = 8;
 const ENTER = { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, modifiers: SHIFT };
 
@@ -81,16 +83,14 @@ async function pressAndWait(tab: Tab, answers: Answers) {
   if (!received?.body) throw new PostStopped('unsure', DROPPED);
   const answer = readAnswer(received.body);
   if ((answer as Refused).why) throw new PostStopped((answer as Refused).why, (answer as Refused).text);
-  if (!isWhole(received.body)) throw new PostStopped('unsure', DROPPED);
+  if (isRefusal(received.status))
+    throw new PostStopped('fail', `X refused the message (${received.status}).`);
+  if (!saysItWasMade(received.body, received.status)) throw new PostStopped('unsure', DROPPED);
 }
 
-function isWhole(body: string) {
-  try {
-    return typeof JSON.parse(body) === 'object';
-  } catch {
-    return false;
-  }
-}
+const isRefusal = (status: number) => status >= 400 && status < 500;
+const saysItWasMade = (body: string, status: number) =>
+  status >= 200 && status < 300 && MADE.test(body) && !NOT_MADE.test(body);
 
 export const deliver = (port: number, delivery: Delivery) =>
   withNewTab(

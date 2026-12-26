@@ -48,6 +48,7 @@ export interface Asked {
 
 export const asked: Asked[] = [];
 export const refusals = new Map<string, string>();
+export const answers = new Map<string, object>();
 export const tools = {
   ...NO_TOOLS,
   note: vi.fn(),
@@ -65,6 +66,8 @@ function answerTo(address: string, { method, body }: RequestInit) {
   asked.push({ action, input: JSON.parse(String(body)) });
   const error = refusals.get(action);
   if (error) return Response.json({ error }, { status: 400 });
+  const answer = answers.get(action);
+  if (answer) return Response.json(answer);
   return Response.json({ token: 'token', url: '/brok/app/upload/token', path: '/up/file.png' });
 }
 
@@ -73,6 +76,7 @@ export function startAgain() {
   vi.clearAllMocks();
   asked.length = 0;
   refusals.clear();
+  answers.clear();
   vi.stubGlobal('fetch', async (address: string, request: RequestInit) => answerTo(address, request));
 }
 

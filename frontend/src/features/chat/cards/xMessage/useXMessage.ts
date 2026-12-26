@@ -16,8 +16,8 @@ interface Writing {
 
 const writingOf = keptStates<Writing>({ rev: 0, typed: null, tone: null });
 
-const wordsIn = ({ rev, text }: XMessage, { rev: typedRev, typed }: Writing) =>
-  typedRev === rev && typed !== null ? typed : text;
+const wordsIn = ({ rev, text, status }: XMessage, { rev: typedRev, typed }: Writing) =>
+  status === 'edit' && typedRev === rev && typed !== null ? typed : text;
 
 export function useXMessage(message: XMessage, { bot, tools }: ChatAround) {
   const { id, rev, handle } = message;
@@ -38,6 +38,7 @@ export function useXMessage(message: XMessage, { bot, tools }: ChatAround) {
 
   return {
     isBusy,
+    isLocked: message.status !== 'edit' || isBusy('tone') || isBusy('send'),
     text: wordsIn(message, state),
     tone: isBusy('tone') ? state.tone : message.tone,
     write(typed: string) {

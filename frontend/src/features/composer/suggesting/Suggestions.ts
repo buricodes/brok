@@ -34,7 +34,8 @@ export abstract class Suggestions<Item> extends Store<Suggested<Item>> {
     const before = this.before();
     const asked = this.#rules.asked(before);
     if (asked === null) this.#closedAt = '';
-    const isClosed = !!this.#closedAt && before.startsWith(this.#closedAt);
+    const isClosed =
+      before.startsWith(this.#closedAt) && before.lastIndexOf(this.#rules.sign) < this.#closedAt.length;
     if (asked === null || isClosed) return this.close();
     this.set({ asked, found: this.#rules.find(asked), at: 0, isSure: this.#rules.isSure(asked) });
   };
@@ -49,7 +50,7 @@ export abstract class Suggestions<Item> extends Store<Suggested<Item>> {
     if (!chosen) return false;
     const step = STEPS[key];
     if (step) this.set({ ...this.state, at: (at + step + found.length) % found.length, isSure: true });
-    else if (key === 'Escape') this.#dismiss();
+    else if (key === 'Escape') this.dismiss();
     else if (key === 'Tab' || (key === 'Enter' && isSure)) this.pick(chosen);
     else return false;
     return true;
@@ -64,10 +65,10 @@ export abstract class Suggestions<Item> extends Store<Suggested<Item>> {
   protected write(words: string) {
     const before = this.before();
     this.#field().replaceBefore(before.length - before.lastIndexOf(this.#rules.sign), words);
-    this.close();
+    this.dismiss();
   }
 
-  #dismiss() {
+  protected dismiss() {
     this.#closedAt = this.before();
     this.close();
   }

@@ -9,7 +9,12 @@ import { askedMention } from './mentions.ts';
 
 const mate = (id: string, name: string, purpose = '') => ({ id, name, purpose, color: '', shape: '' });
 const NOVA = mate('nova', 'Nova');
-const TEAM = [NOVA, mate('quill', 'Quill', 'Writes for you'), { ...mate('room', 'Launch'), members: [] }];
+const TEAM = [
+  NOVA,
+  mate('quill', 'Quill', 'Writes for you'),
+  mate('quill2', 'Quill 2'),
+  { ...mate('room', 'Launch'), members: [] },
+];
 const appOf = (id: string, name: string, change: Partial<App> = {}): App => ({
   ...{ id, kind: id, name, full: name, label: '', at: 1, bots: ['nova'], state: 'in' },
   ...{ wait: false, fault: '', ...change },
@@ -19,6 +24,7 @@ let sent: { action: string; body: Record<string, unknown> }[];
 const bodies = (action: string) => sent.filter(one => one.action === action).map(({ body }) => body);
 
 beforeEach(() => {
+  Element.prototype.scrollIntoView = vi.fn();
   sent = [];
   apps = {
     apps: [appOf('notion', 'Notion'), appOf('linear', 'Linear', { bots: [] })],
@@ -103,9 +109,40 @@ test('in the middle of a sentence the name is written out', () => {
   expect(field().value).toBe('Please ask @Quill ');
 });
 
+test('Enter after picking sends, also when another name starts the same way', async () => {
+  type('Please ask @qui');
+  key('Enter');
+  expect(screen.queryByRole('listbox')).toBeNull();
+  key('Enter');
+  await waitFor(() => expect(bodies('send')[0]?.text).toBe('Please ask @Quill'));
+});
+
+test('a second mention opens the list again', () => {
+  type('Please ask @qui');
+  key('Enter');
+  type('Please ask @Quill and @qui');
+  expect(screen.getByRole('option', { name: /Quill.*Writes/ })).toBeTruthy();
+});
+
+test('words typed while an app connects are kept', async () => {
+  type('@canva');
+  await screen.findByRole('option', { name: /Canva/ });
+  key('Enter');
+  type('@canva make a poster');
+  await waitFor(() => expect(bodies('app-connect')).toHaveLength(1));
+  await new Promise(resolve => setTimeout(resolve, 50));
+  expect(field().value).toBe('@canva make a poster');
+});
+
+test('Escape closes the words about a wrong name', () => {
+  type('@zzz');
+  key('Escape');
+  expect(screen.queryByText('No app or Bot with that name')).toBeNull();
+});
+
 test('the Bot itself and rooms are not offered, and a wrong name says so', async () => {
   type('@');
-  await screen.findByRole('option', { name: /Quill/ });
+  await screen.findByRole('option', { name: /Quill.*Writes/ });
   expect(screen.queryByRole('option', { name: /^(Nova|Launch)/ })).toBeNull();
   type('@zzz');
   expect(screen.getByText('No app or Bot with that name')).toBeTruthy();

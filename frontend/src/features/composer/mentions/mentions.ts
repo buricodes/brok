@@ -81,3 +81,6 @@ export function findMentions(everything: Mention[], asked: string) {
   const of = (type: Mention['type']) => found.filter(each => each.type === type).slice(0, MOST_OF_A_KIND);
   return [...of('app'), ...of('bot')];
 }
+
+export const isMentioning = ({ found, asked }: { found: Mention[]; asked: string | null }) =>
+  found.length > 0 || (!!asked && !asked.includes(' '));

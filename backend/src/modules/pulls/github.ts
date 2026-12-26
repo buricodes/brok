@@ -15,7 +15,8 @@ const GITHUB_COMMAND = process.env.BROK_GH || 'gh';
 const GITHUB_SITE = process.env.BROK_HUB || 'https://api.github.com';
 const COMMAND_MS = 20_000;
 const COMMAND_BYTES = 20e6;
-const PAGE = 'per_page=100';
+const PAGE_SIZE = 100;
+const MOST_PAGES = 30;
 
 function runCommand(args: string[]) {
   const options = {
@@ -50,12 +51,21 @@ export async function readPull({ owner, repository, number }: PullLink): Promise
   const place = `${home}/pulls/${number}`;
   const ask = async <Answer>(address: string) =>
     JSON.parse(await (viewer ? runCommand([address]) : askWebsite(address))) as Answer;
+  const askAll = async <Item>(address: string) => {
+    const all: Item[] = [];
+    for (let page = 1; page <= MOST_PAGES; page++) {
+      const items = await ask<Item[]>(`${address}?per_page=${PAGE_SIZE}&page=${page}`);
+      all.push(...items);
+      if (items.length < PAGE_SIZE) break;
+    }
+    return all;
+  };
   const [pull, files, comments, reviews, codeComments, about] = await Promise.all([
     ask<GitHubPull>(place),
-    ask<GitHubFile[]>(`${place}/files?${PAGE}`),
-    ask<GitHubRemark[]>(`${home}/issues/${number}/comments?${PAGE}`),
-    ask<GitHubRemark[]>(`${place}/reviews?${PAGE}`),
-    ask<GitHubRemark[]>(`${place}/comments?${PAGE}`),
+    askAll<GitHubFile>(`${place}/files`),
+    askAll<GitHubRemark>(`${home}/issues/${number}/comments`),
+    askAll<GitHubRemark>(`${place}/reviews`),
+    askAll<GitHubRemark>(`${place}/comments`),
     ask<GitHubRepository>(home),
   ]);
   return { pull, files, comments, reviews, codeComments, repository: about, viewer };

@@ -28,7 +28,9 @@ const answers = [
 ];
 const found = answers.find(([pattern]) => pattern.test(address));
 if (!found) process.exit(1);
-process.stdout.write(JSON.stringify(found[1]));
+const page = Number(/[?&]page=(\\d+)/.exec(address)?.[1] ?? 1);
+const answer = Array.isArray(found[1]) ? found[1].slice((page - 1) * 100, page * 100) : found[1];
+process.stdout.write(JSON.stringify(answer));
 `;
 
 export const startingHub = () => ({

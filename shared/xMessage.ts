@@ -27,6 +27,7 @@ export interface XMessage {
   rev: number;
   fault?: { why: string; text: string } | null;
   sendAt?: number;
+  isQueued?: boolean;
   waitMs?: number;
   isPressed?: boolean;
   sentAt?: number;

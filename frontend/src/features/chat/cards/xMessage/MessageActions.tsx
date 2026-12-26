@@ -33,13 +33,17 @@ const Quiet = ({ children }: { children: ReactNode }) => (
 );
 
 export function MessageActions({ message, tools, bot }: MessageActionsProps) {
-  const { status, sentAt, sendAt = 0, waitMs = 0 } = message;
+  const { status, sentAt, sendAt = 0, waitMs = 0, isQueued } = message;
   if (status === 'edit') return <Editing {...{ message, tools, bot }} />;
   if (status === 'unsure') return <Unsure message={message} tools={tools} />;
   if (status === 'wait')
     return (
       <Line>
-        <Quiet>Goes out in {Math.round(waitMs / 1000)} seconds</Quiet>
+        <Quiet>
+          {isQueued
+            ? `Goes out once ${bot.name}’s browser is free`
+            : `Goes out in ${Math.round(waitMs / 1000)} seconds`}
+        </Quiet>
         <UndoButton
           key={sendAt}
           endsAt={sendAt}

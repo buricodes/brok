@@ -54,8 +54,10 @@ export function addMessage(
   Attention.needs(agentId);
 }
 
-export const lastOpen = (agentId: string) =>
-  messageIn((db.transcripts[agentId] ?? []).findLast(row => messageIn(row)?.status === 'edit'));
+export const openFor = (agentId: string, wanted: string) =>
+  (db.transcripts[agentId] ?? []).map(messageIn).findLast(message => {
+    return message?.status === 'edit' && message.handle.toLowerCase() === wanted.toLowerCase();
+  });
 
 export function sentToday(agentId: string) {
   const isToday = (message: XMessage | null) => (message?.sentAt ?? 0) > now() - 86_400_000;

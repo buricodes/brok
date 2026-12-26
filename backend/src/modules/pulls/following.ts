@@ -6,12 +6,13 @@ import { changeWatch, findWatch, isOver, openWatches } from './card.ts';
 import { everyFile, mainChange } from './code.ts';
 import { mergePull, readPull } from './github.ts';
 import { latestRemarks } from './remarks.ts';
-import { standingOf } from './standing.ts';
+import { STILL_CHECKING, standingOf } from './standing.ts';
 import type { PullReading } from './types.ts';
 
 const LOOK_MS = Number(process.env.BROK_PULL_LOOK) || 2 * 60_000;
 const WITHOUT_ACCOUNT_LOOKS = 10;
 const NO_ANSWER = 'GitHub does not answer. Brok keeps trying.';
+const NEW_CODE = 'Something new was added to it. Look it over, then press again.';
 const reading = new Map<string, Promise<void>>();
 let looks = 0;
 let tellBot: (agentId: string, words: string) => void = () => {};
@@ -54,7 +55,8 @@ function tellNews(agentId: string, before: PullWatch, after: Omit<PullWatch, 'id
     tellBot(agentId, `The pull request ${name} is ${after.stage}. You no longer watch it.`);
     return;
   }
-  if (after.stage === 'ready' && before.stage === 'waiting') {
+  if (after.stage === 'ready' && before.toldHead !== after.head) {
+    changeWatch(agentId, before.id, { toldHead: after.head });
     alert('Ready for you to merge');
     Attention.needs(agentId);
   }
@@ -70,10 +72,15 @@ function tellNews(agentId: string, before: PullWatch, after: Omit<PullWatch, 'id
 
 async function look(agentId: string, before: PullWatch, isAfterMerge: boolean) {
   const link = linkTo(before.link);
-  const after = watchFrom(await readPull(link), link, before.file);
+  const found = await readPull(link);
+  if (!found.viewer && !before.hasNoAccount) throw new Error(NO_ANSWER);
+  const after = watchFrom(found, link, before.file);
   const latest = findWatch(agentId, before.id);
   if (isOver(latest) || (latest.stage === 'merging' && !isAfterMerge)) return;
-  changeWatch(agentId, before.id, after);
+  const isUndecided = after.note === STILL_CHECKING && after.head === latest.head && !isAfterMerge;
+  if (isUndecided) Object.assign(after, { stage: latest.stage, note: latest.note });
+  const hasNewCode = latest.hasNewCode || (!!latest.head && latest.head !== after.head);
+  changeWatch(agentId, before.id, { ...after, hasNewCode });
   tellNews(agentId, latest, after);
 }
 
@@ -99,16 +106,20 @@ export async function lookAtAll() {
 }
 
 export async function filesOf(agentId: string, id: string) {
-  const { files } = await readPull(linkTo(findWatch(agentId, id).link));
-  return { files: everyFile(files) };
+  const watch = findWatch(agentId, id);
+  const link = linkTo(watch.link);
+  const found = await readPull(link);
+  const { head, lines, file, fileCount, title } = watchFrom(found, link, watch.file);
+  if (!isOver(findWatch(agentId, id)))
+    changeWatch(agentId, id, { head, lines, file, fileCount, title, hasNewCode: false });
+  return { ...everyFile(found.files, fileCount), head };
 }
 
 async function mergeNow(watch: PullWatch, head: string) {
   const link = linkTo(watch.link);
   const found = await readPull(link);
   if (found.pull.merged) return;
-  if (found.pull.head.sha !== head)
-    throw new Error('Something new was added to it. Look it over, then press again.');
+  if (found.pull.head.sha !== head) throw new Error(NEW_CODE);
   const { stage, note } = standingOf(found);
   if (stage !== 'ready') throw new Error(`It cannot be merged now. ${note}.`);
   await mergePull(link, head, found.repository).catch(async () => {
@@ -120,6 +131,7 @@ async function mergeNow(watch: PullWatch, head: string) {
 export async function merge(agentId: string, id: string, head: string) {
   const watch = findWatch(agentId, id);
   if (watch.stage !== 'ready') throw new Error('It is not ready to be merged.');
+  if (watch.hasNewCode) throw new Error(NEW_CODE);
   changeWatch(agentId, id, { stage: 'merging' });
   try {
     await mergeNow(watch, head);

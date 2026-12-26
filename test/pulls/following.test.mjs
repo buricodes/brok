@@ -89,7 +89,8 @@ test('asking twice keeps one card, and the Bot may choose the file', async () =>
 
 test('every file can be read, also one without lines', async () => {
   await follow({});
-  const { files } = await filesOf('ledger', watch().id);
+  const { files, left, head } = await filesOf('ledger', watch().id);
+  assert.deepEqual([left, head], [0, 'abc123']);
   assert.deepEqual(
     files.map(({ path: name, lines }) => [name, lines.length]),
     [
@@ -161,6 +162,53 @@ test('something new since the last look is never merged unseen', async () => {
   hub.change(data => (data.pull.head.sha = 'def456'));
   await assert.rejects(press(), /Something new/);
   assert.deepEqual([hub.read().merges, watch().head, watch().stage], [[], 'def456', 'ready']);
+  await assert.rejects(press(), /Something new/);
+  assert.deepEqual(hub.read().merges, []);
+  await filesOf('ledger', watch().id);
+  await press();
+  assert.equal(hub.read().merges.length, 1);
+});
+
+test('the user as the last reviewer is not waited for', async () => {
+  hub.change(data => {
+    makeReady(data).requested_reviewers = [{ login: 'sam' }];
+  });
+  await follow({});
+  assert.equal(watch().stage, 'ready');
+});
+
+test('GitHub thinking again changes nothing and tells nothing twice', async () => {
+  const start = Date.now() - 1;
+  await follow({});
+  for (const state of ['clean', 'unknown', 'clean']) {
+    hub.change(data => (makeReady(data).mergeable_state = state));
+    await lookAtAll();
+    assert.equal(watch().stage, 'ready');
+  }
+  hub.change(data => (data.viewer = ''));
+  await lookAtAll();
+  assert.deepEqual([watch().stage, watch().hasNoAccount], ['ready', false]);
+  assert.equal(Attention.recentAlerts(start).filter(({ title }) => /Ready/.test(title)).length, 1);
+});
+
+test('the newest comment is found behind many, and long or odd ones are read quickly', async () => {
+  const said = (id, body) => ({
+    ...{ id, body, user: { login: 'mara' } },
+    created_at: new Date(Date.UTC(2026, 0, 6, 0, id)).toISOString(),
+  });
+  hub.change(data => {
+    data.comments = Array.from({ length: 248 }, (_, id) => said(id, `Note ${id}`));
+    data.comments.push(said(248, '<'.repeat(65_000)), said(249, '['.repeat(65_000)));
+    data.comments.push(said(250, 'mergeable_state is Map<string, number> when a < b and c > d, see #218'));
+  });
+  await follow({});
+  assert.equal(
+    watch().remarks.at(-1).text,
+    'mergeable_state is Map<string, number> when a < b and c > d, see #218',
+  );
+  const from = performance.now();
+  await lookAtAll();
+  assert.ok(performance.now() - from < 3000);
 });
 
 test('a refusal is told, and a lost answer is checked, never pressed twice', async () => {

@@ -15,9 +15,10 @@ const timers = new Map<string, NodeJS.Timeout>();
 
 function requireAllowed(agentId: string) {
   const agent = db.agents[agentId];
-  if (!agent?.xPosting) throw new Error(`Sending is off for ${agent?.name ?? 'this Bot'}. Turn it on first.`);
+  if (!agent?.xPosting)
+    throw new PostStopped('fail', `Sending is off for ${agent?.name ?? 'this Bot'}. Turn it on first.`);
   if (sentToday(agentId) >= MOST_A_DAY)
-    throw new Error(`That is ${MOST_A_DAY} messages in a day. More looks like spam to X.`);
+    throw new PostStopped('fail', `That is ${MOST_A_DAY} messages in a day. More looks like spam to X.`);
   return agent;
 }
 
@@ -25,9 +26,13 @@ export function sendSoon(agentId: string, message: XMessage) {
   requireAllowed(agentId);
   if (!message.text.trim()) throw new Error('Write something first.');
   const wait = { sendAt: now() + UNDO_TIME, waitMs: UNDO_TIME };
-  changeMessage(agentId, message.id, { ...message, ...wait, status: 'wait', fault: null });
-  const go = () => inTurn(() => send(agentId, message.id));
-  timers.set(message.id, setTimeout(go, UNDO_TIME));
+  changeMessage(agentId, message.id, { ...message, ...wait, isQueued: false, status: 'wait', fault: null });
+  const go = async () => {
+    changeMessage(agentId, message.id, { isQueued: true });
+    await inTurn(() => send(agentId, message.id, wait.sendAt));
+  };
+  const goSafely = () => void go().catch((error: Error) => console.error('x message', error.message));
+  timers.set(message.id, setTimeout(goSafely, UNDO_TIME));
 }
 
 export function takeBack(agentId: string, id: string) {
@@ -64,10 +69,10 @@ async function deliverFrom(agentId: string, { id, handle, text }: XMessage) {
   save();
 }
 
-async function send(agentId: string, id: string) {
+async function send(agentId: string, id: string, sendAt: number) {
   timers.delete(id);
   const { message } = findMessage(agentId, id);
-  if (message.status !== 'wait') return;
+  if (message.status !== 'wait' || message.sendAt !== sendAt) return;
   changeMessage(agentId, id, { status: 'sending', isPressed: false });
   Signins.borrow(agentId, true);
   Box.hold(agentId);

@@ -202,6 +202,11 @@ export async function startFakeX(port) {
   function takeMessage(response, body) {
     const code = Number(site.mode.answer);
     if (code) return response.end(JSON.stringify({ errors: [{ code, message: 'You cannot send this.' }] }));
+    if (site.mode.status) {
+      response.writeHead(site.mode.status);
+      return response.end(JSON.stringify({ title: 'Too Many Requests' }));
+    }
+    if (site.mode.made === false) return response.end(JSON.stringify({ data: {} }));
     site.messages.push(JSON.parse(body));
     if (site.mode.answer === 'dropped') return dropHalfway(response);
     return response.end(JSON.stringify({ entries: [{ message: { id: '1' } }] }));

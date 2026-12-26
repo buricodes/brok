@@ -41,7 +41,7 @@ function Followed({ pull, around, isNew }: FollowedProps) {
         <span className="min-w-0 wrap-anywhere">{title}</span>
       </h4>
       <p className="m-0 mt-2 ps-28 text-detail wrap-anywhere text-dim">{`${repo} #${number}`}</p>
-      {tools.files ? <EveryFile files={tools.files} /> : <PullCode lines={lines} name={file} />}
+      {tools.files ? <EveryFile {...tools.files} /> : <PullCode lines={lines} name={file} />}
       <ul className="m-0 list-none p-0">
         {remarks.map(remark => (
           <Remark key={remark.id} remark={remark} isNew={!known.has(remark.id)} />

@@ -58,6 +58,7 @@ test('typing is saved, and Send sends what is on the screen, once', async () => 
   expect(actionsAsked()).toEqual(['xm-edit']);
   fireEvent.change(box(), { target: { value: 'Yes, at one' } });
   press('Send');
+  expect(box().readOnly).toBe(true);
   press('Send');
   await act(() => vi.advanceTimersByTimeAsync(1000));
   expect(actionsAsked()).toEqual(['xm-edit', 'xm-send']);
@@ -96,6 +97,14 @@ test('Undo is there while it waits, and gone once it went out', async () => {
   show(messageRow({ status: 'sent', sentAt: new Date(2026, 0, 1, 9, 5).getTime() }));
   expect(screen.getByText('Sent at 09:05')).toBeTruthy();
   expect(screen.queryByRole('button')).toBeNull();
+});
+
+test('once it is going out the card shows what goes out, not what was typed after', () => {
+  const { show } = showCard(messageRow(), mayPost);
+  fireEvent.change(box(), { target: { value: 'typed too late' } });
+  show(messageRow({ status: 'wait', isQueued: true, sendAt: 1, waitMs: 10_000 }));
+  expect(box().value).toBe('Yes, gladly');
+  expect(screen.getByText('Goes out once Quill’s browser is free')).toBeTruthy();
 });
 
 test('trouble is told with the way out, and a doubt is never sent again by itself', async () => {

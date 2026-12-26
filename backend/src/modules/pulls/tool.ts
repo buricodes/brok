@@ -17,10 +17,11 @@ async function followPull(agentId: string, { link: address, file }: FollowReques
   const words = watchFrom(found, link, String(file ?? ''));
   const open = openWatches().find(entry => entry.agentId === agentId && entry.watch.link === link.link);
   if (open) {
-    changeWatch(agentId, open.watch.id, words);
+    const hasNewCode = open.watch.hasNewCode || open.watch.head !== words.head;
+    changeWatch(agentId, open.watch.id, { ...words, hasNewCode });
     return 'You already follow it, and the card in this chat is up to date.';
   }
-  addWatch(agentId, words);
+  addWatch(agentId, { ...words, toldHead: words.stage === 'ready' ? words.head : undefined });
   return 'The pull request is in this chat as a card that keeps itself up to date and stops once it is merged or closed. The user merges it there, so never merge it yourself. No routine or watch is needed for it. Do not repeat what the card shows.';
 }
 

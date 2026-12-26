@@ -9,6 +9,7 @@ interface Standing {
 }
 
 const MOST_NAMES = 2;
+export const STILL_CHECKING = 'GitHub is still checking it';
 const READY = ['clean', 'has_hooks'];
 const NOTES: Record<string, string> = {
   dirty: 'It clashes with newer changes',
@@ -35,12 +36,12 @@ export function standingOf(reading: PullReading): Standing {
   const unhappy = askedForChanges(reading);
   if (unhappy.length) return waiting(`${namesIn(unhappy)} asked for changes`);
   const asked = [
-    ...(pull.requested_reviewers ?? []).map(({ login }) => login),
+    ...(pull.requested_reviewers ?? []).map(({ login }) => login).filter(login => login !== viewer),
     ...(pull.requested_teams ?? []).map(({ name }) => name),
   ];
   if (asked.length) return waiting(`Waiting for ${namesIn(asked)}`);
   const state = pull.mergeable_state ?? '';
-  if (!READY.includes(state)) return waiting(NOTES[state] ?? 'GitHub is still checking it');
+  if (!READY.includes(state)) return waiting(NOTES[state] ?? STILL_CHECKING);
   if (!viewer || !repository.permissions?.push) return waiting('Ready, but somebody else has to merge it');
   return { stage: 'ready', note: 'Only you are left' };
 }

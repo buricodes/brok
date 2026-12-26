@@ -36,6 +36,8 @@ sandbox.writeDatabase({
 });
 const { db } = await import('../../backend/src/lib/store.ts');
 const { OPS, setTell, TOOLS } = await import('../../backend/src/modules/x/index.ts');
+const { findMessage } = await import('../../backend/src/modules/x/messages/card.ts');
+const { inTurn } = await import('../../backend/src/modules/x/schedule/index.ts');
 const told = [];
 setTell((agentId, text) => told.push(text));
 const draft = (agentId, input) => TOOLS.find(({ name }) => name === 'draft_x_message').run(agentId, input);
@@ -74,7 +76,7 @@ test('a restart never sends, and never guesses', () => {
 test('the card holds one person, and an old version is never sent', async () => {
   assert.throws(() => draft('quill', { to: '@a, @b', text: 'Hi' }), /one person/);
   assert.throws(() => draft('quill', { to: '@ines', text: ' ' }), /words of the message/);
-  assert.throws(() => draft('quill', { change: true, text: 'Hi' }), /no open message/);
+  assert.throws(() => draft('quill', { to: '@ines', change: true, text: 'Hi' }), /no open message to @ines/);
   draft('quill', {
     to: '@ines',
     name: 'Ines Prado',
@@ -84,7 +86,8 @@ test('the card holds one person, and an old version is never sent', async () => 
   const { handle, name, theirs } = last('quill');
   assert.deepEqual([handle, name, theirs], ['ines', 'Ines Prado', ['2', '3', '4', '5']]);
   const { rev } = last('quill');
-  draft('quill', { change: true, text: 'Yes, Friday' });
+  assert.throws(() => draft('quill', { to: 'tom', change: true, text: 'Hi' }), /no open message to @tom/);
+  draft('quill', { to: '@Ines', change: true, text: 'Yes, Friday' });
   await act('xm-edit', { rev, text: 'old words' });
   assert.equal(last('quill').text, 'Yes, Friday');
   assert.throws(() => act('xm-send', { rev }), /changed in the meantime/);
@@ -115,6 +118,32 @@ test('Undo stops it', { skip }, async () => {
   assert.deepEqual([last('quill').status, site.messages], ['edit', []]);
 });
 
+test('words for one person never land in the card of another', () => {
+  draft('quill', { to: 'ines', text: 'For Ines' });
+  const ines = last('quill').id;
+  draft('quill', { to: 'tom', text: 'For Tom' });
+  draft('quill', { to: 'ines', change: true, text: 'Shorter for Ines' });
+  assert.equal(last('quill').text, 'For Tom');
+  assert.equal(findMessage('quill', ines).message.text, 'Shorter for Ines');
+});
+
+test('a second Send gets its whole time to undo, even behind a busy browser', { skip }, async () => {
+  site.reset();
+  draft('quill', { to: 'ines', text: 'Wait for me' });
+  let free;
+  inTurn(() => new Promise(resolve => (free = resolve)));
+  act('xm-send');
+  await until(() => last('quill').isQueued, 'it waits for the browser');
+  act('xm-undo');
+  act('xm-send');
+  const { sendAt } = last('quill');
+  free();
+  await until(() => last('quill').status !== 'wait', 'it goes out');
+  assert.ok(Date.now() >= sendAt);
+  await over();
+  assert.equal(site.messages.length, 1);
+});
+
 for (const [place, handle, path] of [
   ['the old messages page', 'ines', '/messages/11-22'],
   ['the new chat page', NEW_TALK, '/i/chat/11-22'],
@@ -140,6 +169,8 @@ const STOPS = [
   ['another account is signed in', 'ines', { handle: 'other' }, 'edit', 'who'],
   ['nobody is signed in', 'ines', { signedIn: false }, 'edit', 'out'],
   ['X refuses it', 'ines', { answer: 349 }, 'edit', 'fail'],
+  ['X is too busy', 'ines', { status: 429 }, 'edit', 'fail'],
+  ['X answers without a message', 'ines', { made: false }, 'unsure', 'unsure'],
   ['the line drops', 'ines', { answer: 'dropped' }, 'unsure', 'unsure'],
 ];
 for (const [what, handle, mode, status, why] of STOPS)
@@ -151,6 +182,6 @@ for (const [what, handle, mode, status, why] of STOPS)
     await over();
     const { fault } = last('quill');
     assert.deepEqual([last('quill').status, fault.why], [status, why], fault.text);
-    assert.equal(site.messages.length, status === 'unsure' ? 1 : 0);
+    assert.equal(site.messages.length, mode.answer === 'dropped' ? 1 : 0);
     assert.match(told.at(-1), /Do not send it yourself/);
   });

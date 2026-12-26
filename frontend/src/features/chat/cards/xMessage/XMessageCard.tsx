@@ -31,7 +31,6 @@ interface PrivateMessageProps {
 function PrivateMessage({ message, around, isNew }: PrivateMessageProps) {
   const tools = useXMessage(message, around);
   const { status, theirs } = message;
-  const isOpen = status === 'edit';
   return (
     <section aria-label={`Private message to ${message.name}`} className="flex max-w-talk flex-col gap-6">
       <Person message={message} />
@@ -55,7 +54,7 @@ function PrivateMessage({ message, around, isNew }: PrivateMessageProps) {
           boxLook="max-h-mail placeholder:text-draft-text"
           isNew={isNew}
           isWaiting={tools.isBusy('tone')}
-          isLocked={!isOpen || tools.isBusy('tone')}
+          isLocked={tools.isLocked}
           onWrite={tools.write}
         />
       </div>
@@ -67,8 +66,10 @@ function PrivateMessage({ message, around, isNew }: PrivateMessageProps) {
 const Person = ({ message: { name, handle, picture } }: Pick<PrivateMessageProps, 'message'>) => (
   <div className="mb-4 flex min-w-0 items-center gap-12">
     <OutsidePhoto address={picture} name={name} className="size-34 flex-none rounded-half" />
-    <p className="m-0 min-w-0 truncate text-body">
-      <b className="font-semibold">{name}</b>{' '}
+    <p className="m-0 flex min-w-0 flex-wrap items-baseline gap-x-6 text-body">
+      <b title={name} className="max-w-full min-w-0 truncate font-semibold">
+        {name}
+      </b>
       <span className="text-dim">{`@${handle}, private message on X`}</span>
     </p>
   </div>

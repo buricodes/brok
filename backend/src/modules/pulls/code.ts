@@ -27,7 +27,7 @@ export function linesOf(patch = ''): CodeLine[] {
 const lineOf = (kind: CodeLine['kind'], number: number, line: string): CodeLine => ({
   kind,
   number,
-  text: line.slice(1, LONGEST_LINE + 1),
+  text: line.length > LONGEST_LINE + 1 ? `${line.slice(1, LONGEST_LINE + 1)}…` : line.slice(1),
 });
 
 const isNextTo = (line: CodeLine | undefined, other: CodeLine | undefined) =>
@@ -57,7 +57,7 @@ export function mainChange(files: GitHubFile[], wanted: string) {
   return { file: file?.filename ?? '', lines: firstChange(linesOf(file?.patch)) };
 }
 
-export const everyFile = (files: GitHubFile[]): PullFile[] =>
+const shownFiles = (files: GitHubFile[]): PullFile[] =>
   files.slice(0, MOST_FILES).map(({ filename, patch }) => {
     const lines = linesOf(patch);
     return {
@@ -66,3 +66,8 @@ export const everyFile = (files: GitHubFile[]): PullFile[] =>
       more: Math.max(0, lines.length - MOST_IN_FILE),
     };
   });
+
+export const everyFile = (files: GitHubFile[], fileCount: number) => ({
+  files: shownFiles(files),
+  left: Math.max(0, fileCount - MOST_FILES),
+});

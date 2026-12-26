@@ -1,8 +1,8 @@
-import type { PullFile } from '@shared/pullWatch.ts';
+import type { PullFiles } from '@shared/pullWatch.ts';
 import { counted } from '@/lib/counted.ts';
 import { PullCode } from './PullCode.tsx';
 
-export const EveryFile = ({ files }: { files: PullFile[] }) => (
+export const EveryFile = ({ files, left }: Pick<PullFiles, 'files' | 'left'>) => (
   <ul className="m-0 list-none p-0">
     {files.map(({ path, lines, more }) => (
       <li key={path} className="mt-14">
@@ -19,5 +19,10 @@ export const EveryFile = ({ files }: { files: PullFile[] }) => (
         )}
       </li>
     ))}
+    {left > 0 && (
+      <li className="mt-14 text-detail text-dim">
+        {counted(left, 'more file', 'more files')} on GitHub, not shown here
+      </li>
+    )}
   </ul>
 );

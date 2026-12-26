@@ -30,6 +30,8 @@ export interface PullWatch {
   endedAt?: number;
   fault?: string;
   hasNoAccount?: boolean;
+  toldHead?: string;
+  hasNewCode?: boolean;
 }
 
 const codeLineSchema = z.object({
@@ -38,7 +40,12 @@ const codeLineSchema = z.object({
   text: z.string(),
 });
 const pullFileSchema = z.object({ path: z.string(), lines: z.array(codeLineSchema), more: z.number() });
-export const pullFilesSchema = z.object({ files: z.array(pullFileSchema) });
+export const pullFilesSchema = z.object({
+  files: z.array(pullFileSchema),
+  left: z.number(),
+  head: z.string(),
+});
+export type PullFiles = z.infer<typeof pullFilesSchema>;
 export type PullFile = z.infer<typeof pullFileSchema>;
 
 export const pullCardSchema = z.object({ agentId: z.string(), id: z.string() });

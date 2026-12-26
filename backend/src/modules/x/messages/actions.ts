@@ -10,8 +10,11 @@ import { messageInTone } from './tones.ts';
 
 const reading =
   <Input>(schema: ZodType<Input>, run: (input: Input) => unknown) =>
-  (input: unknown) =>
-    run(schema.parse(input));
+  (input: unknown) => {
+    const read = schema.safeParse(input);
+    if (!read.success) throw new Error('Brok could not read that message. It may be too long.');
+    return run(read.data);
+  };
 
 async function changeTone(read: MessageRewrite) {
   const message = latestMessage(read);
