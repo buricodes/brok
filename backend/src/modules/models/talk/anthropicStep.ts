@@ -47,6 +47,11 @@ function standInFor(model: string) {
   return /^claude-/.test(model) ? 'claude-haiku-5-5' : '';
 }
 
+function withoutThinking(request: StepTalk['request']) {
+  const { thinking, ...rest } = request || {};
+  return rest;
+}
+
 const ask = ({ provider, settings, talk, tools }: StepAsked, model: string, extra: StepTalk['request']) =>
   fetch(`${provider.base}/messages`, {
     method: 'POST',
@@ -84,7 +89,7 @@ async function askWithStandIn(asked: StepAsked) {
   if (!mayTryAnother || isOtherThingMissing) throw failure(response, problem);
 
   console.log(`model ${model} ${response.status}, answering on ${standIn}`);
-  const second = await ask(asked, standIn, talk.keepThoughts ? null : talk.request);
+  const second = await ask(asked, standIn, talk.keepThoughts ? null : withoutThinking(talk.request));
   if (!second.ok) throw failure(second, await problemOf(second));
   return { response: second, model: standIn };
 }

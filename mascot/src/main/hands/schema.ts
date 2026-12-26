@@ -45,7 +45,8 @@ export const pressSchema = z.object({
 });
 export const focusSchema = z.object({ n: number, label: words, agreed });
 export const dragSchema = z.object({ ...spot, toX: number, toY: number, agreed });
-export const openSchema = z.object({ target: z.string() });
+export const openSchema = z.object({ target: z.string(), app: words });
+export const findSchema = z.object({ text: z.string() });
 export const typeSchema = z.object({
   text: z.string(),
   replace: anything,
@@ -63,4 +64,5 @@ export type Press = z.output<typeof pressSchema>;
 export type Focus = z.output<typeof focusSchema>;
 export type Drag = z.output<typeof dragSchema>;
 export type Typing = z.output<typeof typeSchema>;
+export type Opening = z.output<typeof openSchema>;
 export type Scroll = z.output<typeof scrollSchema>;

@@ -9,6 +9,7 @@ import { modelOf } from './mind.ts';
 import type { Job, Message, Spending } from './types.ts';
 
 const MOST_TOKENS = 4096;
+const MOST_TOKENS_THINKING = 16_000;
 const TRY_AGAIN_AFTER_MS = 1500;
 const WORTH_ANOTHER_TRY = / (429|5\d\d):|fetch failed/;
 const COUNTED: [keyof Spending, string][] = [
@@ -23,10 +24,10 @@ export const cachedInstructions = (): SystemText[] => [
 ];
 
 function thinkingFor(model: string) {
-  if (/haiku-[5-9]/.test(model)) return { thinking: { type: 'disabled' } };
-  if (/sonnet-5-5/.test(model))
-    return { thinking: { type: 'between_tools' }, output_config: { effort: 'low' } };
-  return {};
+  if (/haiku-[5-9]/.test(model)) return { max_tokens: MOST_TOKENS, thinking: { type: 'disabled' } };
+  const effort = { max_tokens: MOST_TOKENS_THINKING, output_config: { effort: 'low' } };
+  if (/sonnet-5-5/.test(model)) return { ...effort, thinking: { type: 'between_tools' } };
+  return /(sonnet|opus)-[5-9]/.test(model) ? effort : { max_tokens: MOST_TOKENS };
 }
 
 async function askTwice(job: Job, talk: StepTalk): Promise<Answer> {
@@ -51,7 +52,6 @@ export async function think(job: Job, history: Message[]): Promise<Answer> {
     signal: job.abort.signal,
     system: job.mind.apiProvider === 'anthropic' ? cachedInstructions() : SYSTEM,
     request: {
-      max_tokens: MOST_TOKENS,
       cache_control: { type: 'ephemeral' },
       ...thinkingFor(model!),
     },

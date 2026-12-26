@@ -13,7 +13,10 @@ const QUIET_MS = 1200;
 const FRONT_QUIET_MS = 2500;
 const LONGEST_WAIT_MS = 60_000;
 const CHECK_EVERY_MS = 150;
-const COMES_FORWARD_MS = 250;
+const SETTLES_MS = 120;
+const COMES_FORWARD_TRIES = 3;
+const COMES_FORWARD_MS = 600;
+const CHECK_FRONT_EVERY_MS = 50;
 
 const isPace = (speed: unknown): speed is keyof typeof PACES =>
   typeof speed === 'string' && Object.hasOwn(PACES, speed);
@@ -126,10 +129,22 @@ export class Job {
     const front = this.appInFront();
     if (front?.pid === app.pid) return null;
     if (front && !this.#giveBack) this.#giveBack = front;
-    await this.#needs.ask('activate', { pid: app.pid });
-    await wait(COMES_FORWARD_MS);
-    if (this.appInFront()?.pid !== app.pid) return { error: `${app.name} did not come to the front.` };
-    return this.check();
+    const isForward = await this.#bringForward(app);
+    return this.check() || (isForward ? null : { error: `${app.name} did not come to the front.` });
+  }
+
+  async #bringForward(app: MacApp) {
+    for (let tried = 0; tried < COMES_FORWARD_TRIES && !this.check(); tried++) {
+      await this.#needs.ask('activate', { pid: app.pid });
+      const until = Date.now() + COMES_FORWARD_MS;
+      while (Date.now() < until) {
+        await wait(CHECK_FRONT_EVERY_MS);
+        if (this.appInFront()?.pid !== app.pid) continue;
+        await wait(SETTLES_MS);
+        return true;
+      }
+    }
+    return false;
   }
 
   async handBack() {

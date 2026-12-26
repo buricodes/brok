@@ -1,6 +1,7 @@
 import { readAs } from '../lib/read.ts';
 import { wait } from '../lib/wait.ts';
 import { realClick, realDrag, scroll } from './click.ts';
+import { findText } from './find.ts';
 import { focusItem, pressItem } from './items.ts';
 import { CHANGED, OFF_LIMITS } from './limits.ts';
 import { openTarget } from './open.ts';
@@ -17,6 +18,7 @@ type Action = (tools: Tools, given: unknown) => Result;
 const actions: Record<string, Action> = {
   press: (tools, given) => pressItem(tools, readAs(Step.pressSchema, given)),
   focus: (tools, given) => focusItem(tools, readAs(Step.focusSchema, given)),
+  find: (tools, given) => findText(tools, readAs(Step.findSchema, given)),
   open: (tools, given) => openTarget(tools, readAs(Step.openSchema, given)),
   type: (tools, given) => typeText(tools, readAs(Step.typeSchema, given)),
   key: (tools, given) => pressKeys(tools, readAs(Step.keySchema, given)),

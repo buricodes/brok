@@ -1,6 +1,8 @@
 import { execFile } from 'node:child_process';
 import { wait } from '../lib/wait.ts';
 import type { MacApp } from '../native/types.ts';
+import { browserNamed, browserOf, isWebPage } from './browsers.ts';
+import type { Opening } from './schema.ts';
 import type { Result, Tools } from './types.ts';
 
 const OPEN_MS = 15_000;
@@ -15,6 +17,10 @@ const runOpen = (given: string[]) =>
     ),
   );
 
+const findOpener = (apps: MacApp[], bundleId: string, current: MacApp | null) =>
+  apps.find(app => app.bundleId === bundleId && app.pid === current?.pid) ||
+  apps.find(app => app.bundleId === bundleId);
+
 function findNamed(apps: MacApp[], target: string, known: Set<number>) {
   const wanted = target.toLowerCase();
   return (
@@ -24,17 +30,28 @@ function findNamed(apps: MacApp[], target: string, known: Set<number>) {
   );
 }
 
-export async function openTarget({ askNow, job }: Tools, { target }: { target: string }): Result {
-  const isLink = /^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith('/');
-  const known = new Set(askNow('running').map(app => app.pid));
-  const opened = await runOpen(['-g', ...(isLink ? [target] : ['-a', target])]);
-  if (!opened.ok) return { error: opened.text || `Could not open ${target}.` };
+function chooseApp({ askNow, job }: Tools, target: string, wanted: string) {
+  if (isWebPage(target)) {
+    const browser = wanted ? browserNamed(wanted) : browserOf(job.app);
+    if (browser) return { bundleId: browser.bundleId, given: ['-b', browser.bundleId, target] };
+  }
   const url = target.startsWith('/') ? `file://${encodeURI(target)}` : target;
-  const handler = isLink ? askNow('handler', { url }).bundleId : '';
+  return { bundleId: askNow('handler', { url }).bundleId, given: [target] };
+}
+
+export async function openTarget(tools: Tools, { target, app: wanted }: Opening): Result {
+  const { askNow, job } = tools;
+  const isLink = /^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith('/');
+  if (isWebPage(target) && wanted && !browserNamed(wanted))
+    return { error: `“${wanted}” is not a browser Brok knows. Leave app out to use the current one.` };
+  const known = new Set(askNow('running').map(app => app.pid));
+  const chosen = isLink ? chooseApp(tools, target, wanted) : { bundleId: '', given: ['-a', target] };
+  const opened = await runOpen(['-g', ...chosen.given]);
+  if (!opened.ok) return { error: opened.text || `Could not open ${target}.` };
   for (let tried = 0; tried < TRIES; tried++) {
     await wait(TRY_EVERY_MS);
     const apps = askNow('running');
-    const app = isLink ? apps.find(each => each.bundleId === handler) : findNamed(apps, target, known);
+    const app = isLink ? findOpener(apps, chosen.bundleId, job.app) : findNamed(apps, target, known);
     if (app && (!isLink || tried > LINK_TRIES)) {
       job.app = app;
       break;

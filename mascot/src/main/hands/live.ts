@@ -12,7 +12,7 @@ export async function live({ ask, job }: Tools, { n, x, y }: z.output<typeof liv
   const { pid, name, bundleId } = app;
   const focused = await ask('focused', { pid });
   const target = n === undefined ? null : await ask('where', { n });
-  const under = x === undefined ? null : await ask('at', { x, y });
+  const under = x === undefined ? null : await ask('at', { x, y, pid });
   return { app: { name, bundleId, pid }, offLimits: OFF_LIMITS.has(bundleId), focused, target, under };
 }
 

@@ -135,6 +135,7 @@ export interface Step {
   n?: number;
   say?: string;
   target?: string;
+  app?: string;
   text?: string;
   replace?: boolean;
   rich?: boolean;

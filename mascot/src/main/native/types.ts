@@ -155,6 +155,7 @@ export interface NativeAnswers {
   onScreen: { bundles: string[] };
   press: Outcome;
   release: Outcome;
+  reveal: Outcome;
   request: Outcome;
   rightHit: Point & { seq: number };
   rightTap: Outcome;

@@ -12,7 +12,7 @@ const PAUSE_ANSWER_MS = 90_000;
 const SAY_WAITING_AFTER_MS = 400;
 const NEEDS_FRONT = new Set(['click', 'drag', 'menu']);
 const SHORTCUT = /\b(cmd|command|ctrl|control|alt|option)\b/i;
-const KEEPS_TYPED_LINE = new Set(['scroll', 'wait', 'point']);
+const KEEPS_TYPED_LINE = new Set(['scroll', 'find', 'wait', 'point']);
 
 const needsFront = (step: Step) =>
   NEEDS_FRONT.has(step.kind) ||

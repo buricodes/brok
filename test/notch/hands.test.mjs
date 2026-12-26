@@ -156,6 +156,63 @@ test('a menu item is chosen in front', async () => {
   await act({ kind: 'menu', path: ['File', 'Save'] });
   assert.deepEqual(mac.log.at(-1), ['menu', { pid: NOTES.pid, path: ['File', 'Save'] }]);
 });
+test('an app that is slow to come forward is asked again', async () => {
+  mac.front = BROWSER;
+  mac.ignoresActivate = 1;
+  assert.deepEqual(await act({ kind: 'click', x: 100, y: 100, agreed: ['Save'] }), { ok: true });
+  assert.deepEqual(did(), ['activate', 'activate', 'click', 'activate']);
+});
+test('an app that never comes forward is not clicked', async () => {
+  mac.front = BROWSER;
+  mac.ignoresActivate = 99;
+  const result = await act({ kind: 'click', x: 100, y: 100, agreed: ['Save'] });
+  assert.equal(result.error, 'Notes did not come to the front.');
+  assert.ok(!did().includes('click'));
+});
+test('a spot is read inside the app Brok works in, also when it is covered', async () => {
+  mac.under = { own: true };
+  const { under } = await hands.run('live', { x: 100, y: 100 });
+  assert.deepEqual(under, { role: 'Button', label: 'Save', pid: NOTES.pid });
+});
+test('finding text happens behind, and says when it is not there', async () => {
+  mac.front = BROWSER;
+  assert.deepEqual(await act({ kind: 'find', text: 'Budget' }), { ok: true });
+  assert.deepEqual(mac.log, [['reveal', { pid: NOTES.pid, text: 'Budget' }]]);
+  mac.reveal = () => ({ error: 'none' });
+  assert.match((await act({ kind: 'find', text: 'Budget' })).error, /“Budget” is not in this window/);
+  mac.reveal = () => ({ error: 'stuck' });
+  assert.match((await act({ kind: 'find', text: 'Budget' })).error, /could not be brought into view/);
+});
+const CHROME = { pid: 40, name: 'Google Chrome', bundleId: 'com.google.Chrome' };
+const openIn = async (app, step) => {
+  mac.running.push(CHROME);
+  mac.front = app;
+  await hands.run('end');
+  await hands.run('begin', {});
+  return hands.run('act', { kind: 'open', pid: app.pid, ...step });
+};
+test('a link opens in the browser the job is in, not in the usual one', async () => {
+  assert.deepEqual(await openIn(CHROME, { target: 'https://example.com' }), { ok: true });
+  assert.deepEqual(mac.opened, [['-g', '-b', CHROME.bundleId, 'https://example.com']]);
+  assert.equal((await hands.run('live', {})).app.name, 'Google Chrome');
+});
+test('a link opens in the browser the user named', async () => {
+  assert.deepEqual(await openIn(NOTES, { target: 'https://example.com', app: 'chrome' }), { ok: true });
+  assert.deepEqual(mac.opened, [['-g', '-b', CHROME.bundleId, 'https://example.com']]);
+  assert.equal((await hands.run('live', {})).app.name, 'Google Chrome');
+});
+test('outside a browser a link opens in the usual one', async () => {
+  await openIn(NOTES, { target: 'https://example.com' });
+  assert.deepEqual(mac.opened, [['-g', 'https://example.com']]);
+  assert.equal((await hands.run('live', {})).app.name, 'Brave');
+});
+test('only a browser can be named, and only for web pages', async () => {
+  const refused = await openIn(NOTES, { target: 'https://example.com', app: 'Terminal' });
+  assert.match(refused.error, /not a browser/);
+  assert.deepEqual(mac.opened, []);
+  await openIn(NOTES, { target: '/tmp/a.sh', app: 'Terminal' });
+  assert.deepEqual(mac.opened, [['-g', '/tmp/a.sh']]);
+});
 test('an unknown step does nothing', async () =>
   assert.match((await act({ kind: 'explode' })).error, /Unknown step/));
 test('showing somebody where to click waits for their own click', async () => {

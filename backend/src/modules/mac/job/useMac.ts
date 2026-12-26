@@ -45,6 +45,8 @@ function newJob(agentId: string, goal: string, mind: Settings): Job {
     typed: false,
     rounds: 0,
     thinkMs: 0,
+    failsInARow: 0,
+    saidNo: false,
     waiting: false,
     stopped: '',
     abort: new AbortController(),

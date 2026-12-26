@@ -1,3 +1,4 @@
+import childProcess from 'node:child_process';
 import { loadFresh } from './mac-app.mjs';
 
 export const NOTES = { pid: 10, name: 'Notes', bundleId: 'com.apple.Notes' };
@@ -22,6 +23,7 @@ export function fakeMac(program) {
       2: { role: 'TextField', label: 'Name', x: 100, y: 200 },
     },
     under: { pid: NOTES.pid, role: 'Button', label: 'Save' },
+    behind: { role: 'Button', label: 'Save' },
     refuses: new Set(),
     trusted: true,
     clipboard: { text: 'mine' },
@@ -30,6 +32,13 @@ export function fakeMac(program) {
     shown: [],
     cards: [],
     pointing: [],
+    opened: [],
+    activations: 0,
+    ignoresActivate: 0,
+  };
+  childProcess.execFile = (file, given, options, done) => {
+    mac.opened.push(given);
+    done(null, '', '');
   };
   const answers = {
     front: () => mac.front,
@@ -45,9 +54,10 @@ export function fakeMac(program) {
       pid,
     }),
     where: ({ n }) => mac.items[n] || { error: 'That item is gone.' },
-    at: () => mac.under,
+    at: ({ pid }) => (pid ? { ...mac.behind, pid } : mac.under),
     focused: () => ({ role: 'TextField', selected: '' }),
     activate: ({ pid }) => {
+      if (mac.activations++ < mac.ignoresActivate) return { ok: true };
       mac.front = mac.running.find(app => app.pid === pid);
       return { ok: true };
     },
@@ -55,6 +65,7 @@ export function fakeMac(program) {
       bundles: mac.running.filter(app => app !== PASSWORDS || mac.passwordsOpen).map(app => app.bundleId),
     }),
     windowId: () => ({}),
+    reveal: ({ text }) => mac.reveal?.(text) || { ok: true },
     handler: () => ({ bundleId: BROWSER.bundleId }),
   };
   const QUIET = new Set([

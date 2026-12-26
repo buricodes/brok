@@ -42,6 +42,11 @@ function prepareText(step: Step) {
   else delete step.html;
 }
 
+function prepareFind(step: Step) {
+  step.text = String(step.text || '').trim();
+  if (!step.text) throw new Error('find needs text.');
+}
+
 function prepareMenu(step: Step) {
   step.path = (step.path || []).map(String);
   if (!step.path.length) throw new Error('menu needs a path.');
@@ -94,6 +99,7 @@ export function resolveStep(job: Job, given: Step): Step {
     return { ...step, mark, at: item || findTextOnScreen(job, step.text) };
   }
   if (step.kind === 'type') prepareText(step);
+  if (step.kind === 'find') prepareFind(step);
   if (step.kind === 'menu') prepareMenu(step);
   if (step.kind === 'open') prepareTarget(step);
   if (isTinyDrag(step)) step.kind = 'click';

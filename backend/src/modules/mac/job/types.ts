@@ -52,6 +52,8 @@ export interface Job {
   typed: boolean;
   rounds: number;
   thinkMs: number;
+  failsInARow: number;
+  saidNo: boolean;
   waiting: boolean;
   pausing?: boolean;
   stopped: string;

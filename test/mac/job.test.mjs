@@ -424,6 +424,64 @@ test('a model that stumbles is asked once more', async () => {
   assert.equal(Mac.progress(), null);
 });
 
+const models = () => api.asked.map(({ model }) => model.split('-')[1]);
+const bad = act('Trying', { kind: 'press', n: 99 });
+const fine = act('Going on', { kind: 'say', text: 'still here' });
+
+test('two failures in a row bring in the stronger model, one does not', async () => {
+  api.script.push(bad, fine, bad, bad, done);
+  await useMac('Look');
+  assert.deepEqual(models(), ['haiku', 'haiku', 'haiku', 'haiku', 'sonnet']);
+  const { thinking, output_config, max_tokens } = api.asked.at(-1);
+  assert.deepEqual([thinking, output_config, max_tokens], [undefined, { effort: 'low' }, 16_000]);
+});
+
+test('giving up gets one second look by the stronger model', async () => {
+  api.script.push(finish('I am stuck.', false), finish('Found it.'));
+  assert.equal(await useMac('Look'), 'Done.\n\nFound it.');
+  assert.deepEqual(models(), ['haiku', 'sonnet']);
+  assert.match(failedStep(), /take a fresh look before giving up/);
+  api.reset();
+  api.script.push(finish('Stuck.', false), finish('They have to sign in.', false));
+  assert.equal(await useMac('Look'), 'Not finished.\n\nThey have to sign in.');
+});
+
+test('after a no from the user nothing tries again', async () => {
+  api.script.push(act('Sending', { kind: 'press', n: 3 }), finish('They said no.', false));
+  await Promise.all([answerNext(2), useMac('Send it')]);
+  assert.deepEqual(models(), ['haiku', 'haiku']);
+});
+
+test('a job that takes long goes on with the stronger model', async () => {
+  for (let round = 0; round < 19; round++) api.script.push(fine);
+  api.script.push(done);
+  await useMac('Look');
+  assert.deepEqual([models()[17], models()[18]], ['haiku', 'sonnet']);
+});
+
+test('a model the user chose for this is never swapped', async () => {
+  Config.set({ macModel: 'claude-haiku-5-5' });
+  api.script.push(bad, bad, finish('Stuck.', false));
+  await useMac('Look');
+  Config.set({ macModel: '' });
+  assert.deepEqual(models(), ['haiku', 'haiku', 'haiku']);
+});
+
+test('find brings text into view and needs words', async () => {
+  api.script.push(act('Finding', { kind: 'find', text: ' Budget ' }), act('Finding', { kind: 'find' }), done);
+  await useMac('Look');
+  assert.deepEqual(hands.asked.find(([op]) => op === 'act')[1].text, 'Budget');
+  assert.match(failedStep(), /brought “Budget” into view/);
+  assert.match(failedStep(), /find needs text/);
+});
+
+test('the stand in model is not asked to leave thinking out', async () => {
+  api.script.push({ status: 529 }, done);
+  await useMac('Look');
+  assert.deepEqual(models(), ['haiku', 'sonnet']);
+  assert.equal(api.asked[1].thinking, undefined);
+});
+
 test('new downloads are part of the report, half finished ones are not', async () => {
   fs.mkdirSync(path.join(home, 'Downloads'), { recursive: true });
   api.script.push(() => {

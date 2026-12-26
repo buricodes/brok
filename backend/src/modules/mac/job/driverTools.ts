@@ -30,6 +30,7 @@ export const DRIVER_TOOLS = [
                   'key',
                   'menu',
                   'scroll',
+                  'find',
                   'click',
                   'drag',
                   'read',
@@ -42,12 +43,15 @@ export const DRIVER_TOOLS = [
                   'wait',
                 ],
                 description:
-                  'open: an app name or web address (target). fill: fill in several fields of a form in one step (fields: each with n and text; it never presses submit). press: a numbered control (n, count 2 to double click, right for a right click). focus: put the cursor in field n. type: text into the focused field (text, replace true to clear it first). key: keys such as return, escape, cmd+l, cmd+shift+t. menu: a menu bar item (path). scroll: down or up (dy pixels, about 600 is a screen; negative is up; n to scroll inside that item). click: a spot in the last picture (x, y, label saying what is there). drag: x, y to toX, toY in the last picture. read: all text of the window. look: get a picture of the screen. capture: save a picture of the screen for the user or another Bot. point: show the user where n is, with a short label. draw: mark something on the screen for the user (mark, n or text, label for a short note by it); marks fade after 30 seconds. show: teach mode, ring control n with label saying what to do, then wait for the user to click it themselves. say: one short line spoken out loud (text). wait: ms.',
+                  'open: an app name or web address (target); a web address opens in the browser you are working in, or in the browser named in app. fill: fill in several fields of a form in one step (fields: each with n and text; it never presses submit). press: a numbered control (n, count 2 to double click, right for a right click). focus: put the cursor in field n. type: text into the focused field (text, replace true to clear it first). key: keys such as return, escape, cmd+l, cmd+shift+t. menu: a menu bar item (path). scroll: down or up (dy pixels, about 600 is a screen; negative is up; n of something inside a panel or list to scroll that one). find: bring some text or a control into view wherever it is in the window, also inside panels (text). click: a spot in the last picture (x, y, label saying what is there). drag: x, y to toX, toY in the last picture. read: all text of the window. look: get a picture of the screen. capture: save a picture of the screen for the user or another Bot. point: show the user where n is, with a short label. draw: mark something on the screen for the user (mark, n or text, label for a short note by it); marks fade after 30 seconds. show: teach mode, ring control n with label saying what to do, then wait for the user to click it themselves. say: one short line spoken out loud (text). wait: ms.',
               },
               n: number('Number from the latest list'),
               say: text('For draw: one short line spoken out loud as the mark appears'),
               target: text('For open'),
-              text: text('For type, or for draw: some visible text to mark instead of n'),
+              app: text('For open with a web address: which browser, only when the user named one'),
+              text: text(
+                'For type; for find: the words to look for; for draw: some visible text to mark instead of n',
+              ),
               replace: { type: 'boolean' },
               rich: {
                 type: 'boolean',

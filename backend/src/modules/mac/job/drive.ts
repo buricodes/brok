@@ -6,6 +6,7 @@ import { fenced } from './describeScreen.ts';
 import { forgetOldScreens, resultOf } from './history.ts';
 import { runSteps } from './runSteps.ts';
 import { showScreen } from './showScreen.ts';
+import { noteResult, secondLook } from './stronger.ts';
 import { think } from './think.ts';
 import type { DriverCall, Job, Message, Report } from './types.ts';
 
@@ -60,11 +61,20 @@ async function carryOutCall(job: Job, history: Message[], call: DriverCall) {
   Brain.step(job.agentId, 'useMac', job.doing);
   const { log, wantsPicture, hasFailed } = await runSteps(job, steps);
   if (job.stopped) return;
+  noteResult(job, hasFailed);
   const hasChanged = steps.some(step => CHANGES_SCREEN.has(step.kind));
   const screen = await showScreen(job, { wantsPicture, hasChanged });
   const said = job.steers.splice(0).map(words => `The user just said: ${words}`);
   const text = [steps.length ? log.join('\n') : 'No steps given.', ...said].join('\n');
   history.push(resultOf(job, call.id, [{ type: 'text', text }, ...screen], hasFailed));
+}
+
+function finishCall(job: Job, history: Message[], call: DriverCall): Report | null {
+  const report = { done: !!call.args.done, report: String(call.args.report || '') };
+  const lookAgain = secondLook(job, report);
+  if (!lookAgain) return report;
+  history.push(resultOf(job, call.id, [{ type: 'text', text: lookAgain }], false));
+  return null;
 }
 
 export async function drive(job: Job): Promise<Report | null> {
@@ -74,8 +84,11 @@ export async function drive(job: Job): Promise<Report | null> {
     const { text, calls }: { text: string; calls: DriverCall[] } = await think(job, history);
     if (!calls.length) return { done: true, report: text };
     for (const call of calls) {
-      if (call.name === 'finish' && !job.steers.length)
-        return { done: !!call.args.done, report: String(call.args.report || '') };
+      if (call.name === 'finish' && !job.steers.length) {
+        const report = finishCall(job, history, call);
+        if (report) return report;
+        continue;
+      }
       if (call.name === 'finish') call.args.steps = [];
       await carryOutCall(job, history, call);
       if (job.stopped) break;

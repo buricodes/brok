@@ -21,6 +21,7 @@ const DONE: Record<string, (step: Step) => string> = {
   key: step => `pressed ${step.keys}`,
   menu: step => `chose ${step.path!.join(' > ')}`,
   scroll: step => `scrolled ${step.dy! > 0 ? 'down' : 'up'}`,
+  find: step => `brought “${step.text}” into view`,
   click: step => `clicked ${step.label || 'there'}`,
   drag: () => 'dragged',
   point: step => `pointed at “${step.label}”`,

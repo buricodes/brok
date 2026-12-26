@@ -1,4 +1,4 @@
-export { CLAUDE, NAMES } from './claudeFamilies.ts';
+export { CLAUDE, familyOf, NAMES } from './claudeFamilies.ts';
 export { PROVIDERS, headersFor as hdrs, listModels, providerOf as prov } from './providers.ts';
 export { complete } from './question.ts';
 export { heal } from './talk/history.ts';

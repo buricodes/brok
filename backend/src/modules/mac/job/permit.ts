@@ -36,7 +36,9 @@ async function askForCommand(job: Job, { line }: ShellVerdict, app: string) {
       description: `I want to type “${line.slice(0, 300)}” into ${app}`,
     }),
   );
-  if (decision.behavior !== 'allow') throw new Error((decision as { message: string }).message);
+  if (decision.behavior === 'allow') return;
+  job.saidNo = true;
+  throw new Error((decision as { message: string }).message);
 }
 
 async function askForStep(job: Job, { what, key }: AskVerdict, app: string) {
@@ -48,7 +50,9 @@ async function askForStep(job: Job, { what, key }: AskVerdict, app: string) {
       what: `${what} in ${app}`,
     } as AskedFirst),
   );
-  if (!isAllowed) throw new Error('The user said no to this. Do not try it another way.');
+  if (isAllowed) return;
+  job.saidNo = true;
+  throw new Error('The user said no to this. Do not try it another way.');
 }
 
 export async function permit(job: Job, step: Step, live: LiveState) {
