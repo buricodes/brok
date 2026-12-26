@@ -5,7 +5,7 @@ interface Labelled {
   label?: string;
   value: string;
 }
-interface Contact {
+export interface Contact {
   name?: string;
   nickname?: string;
   organisation?: string;

@@ -2,6 +2,7 @@ import * as Config from '../../../config/config.ts';
 import * as Platform from '../../../lib/platform.ts';
 import { db } from '../../../lib/store.ts';
 import type { Agent } from '../../../types/data.ts';
+import * as AboutYou from '../../aboutYou/index.ts';
 import * as Apps from '../../apps/index.ts';
 import { Rules, Secrets } from '../../approvals/index.ts';
 import { Background } from '../../bots/index.ts';
@@ -80,6 +81,7 @@ export const systemPrompt = (agent: Agent, fresh = false, brain: Brain = null) =
     agent.persona && 'Who you have become so far (keep this alive and build on it):\n' + agent.persona,
     !fresh && Handover.systemNote(agent),
     rememberedFacts(),
+    AboutYou.promptNote(agent),
     Inbox.feedbackNote(agent.id),
     Reactions.promptNote(agent),
     ownRules(agent),

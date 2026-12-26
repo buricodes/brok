@@ -13,6 +13,7 @@
 @import './handy.css';
 @import './photo.css';
 @import './posted.css';
+@import './about.css';
 @import '../components/contextMenu/contextMenu.css';
 @source '../**/*.tsx';
 @source not '../**/*.test.tsx';

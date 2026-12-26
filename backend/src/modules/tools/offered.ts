@@ -1,4 +1,5 @@
 import * as Platform from '../../lib/platform.ts';
+import { TOOLS as ABOUT_YOU } from '../aboutYou/index.ts';
 import * as Apps from '../apps/index.ts';
 import { Phone } from '../computers/index.ts';
 import * as DayLog from '../day/index.ts';
@@ -56,6 +57,7 @@ const EVERY_TOOL: BotTool[] = [
   ...FILMS,
   ...HANDY,
   ...POSTED,
+  ...ABOUT_YOU,
 ];
 const TOOLS = Platform.MAC ? EVERY_TOOL : EVERY_TOOL.filter(tool => !ONLY_ON_MAC.has(tool.name));
 

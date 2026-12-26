@@ -130,6 +130,27 @@ test('the hand-off card wins over the kind of message and shows its buttons only
   expect(screen.queryByRole('button', { name: "I'm done" })).toBeNull();
 });
 
+test('a form that comes filled in says where each answer is from, until it is changed', async () => {
+  const fields = [
+    { id: 'time', label: 'Time', type: 'text', defaultValue: '20:00', source: 'The free table' },
+    { id: 'tel', label: 'Phone', type: 'tel', defaultValue: '+41 79', source: 'About you' },
+    { id: 'eat', label: 'Allergies', type: 'text' },
+  ];
+  const formRequest = { title: 'Taberna Alta', button: 'Send to Taberna Alta', fields };
+  showChat([card({ type: 'user-form', formRequest })]);
+  expect(screen.getByText('You can skip it')).toBeTruthy();
+  expect(screen.getByLabelText('Phone').getAttribute('aria-describedby')).toBe(
+    screen.getByText('About you').id,
+  );
+  type('Time', '21:00');
+  expect(screen.queryByText('The free table')).toBeNull();
+  press('Send to Taberna Alta');
+  const values = { time: '21:00', tel: '+41 79', eat: '' };
+  await waitFor(() => expect(asksFor('form')).toEqual([{ ...aboutCard, values }]));
+  press('Do it myself');
+  await waitFor(() => expect(asksFor('form-dismiss')).toEqual([{ ...aboutCard, escalate: true }]));
+});
+
 test('words and addresses from outside never become code', () => {
   const message = { type: 'widget', widget: { prompt: ATTACK, options: [{ label: ATTACK }] } };
   showChat([

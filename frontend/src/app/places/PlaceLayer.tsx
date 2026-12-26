@@ -4,6 +4,7 @@ import { enter } from '@/lib/enter.ts';
 import { useStore } from '@/lib/Store.ts';
 import { Part } from '../Part.tsx';
 import { placeStore, type OpenPlace, type PlaceName } from '../state/place.ts';
+import { AboutPlace } from './aboutPlace.tsx';
 import { BrainPlace, DayPlace, InboxPlace } from './frames.tsx';
 import { FreshPlace, FriendPlace, HirePlace, ReadyPlace, SharePlace, SkillPlace } from './botPlaces.tsx';
 import { LibraryPlace, PagesPlace } from './madePlaces.tsx';
@@ -25,6 +26,7 @@ const PLACES: Record<Exclude<PlaceName, 'chat'>, (props: PlaceProps) => ReactNod
   routines: RoutinesPlace,
   skill: SkillPlace,
   fresh: FreshPlace,
+  about: AboutPlace,
 };
 const FILLS_THE_WINDOW: PlaceName[] = ['inbox', 'day', 'brain', 'tasks', 'meeting'];
 const COMES_IN_BY_ITSELF: PlaceName[] = ['tasks', 'library', 'skill', 'fresh'];

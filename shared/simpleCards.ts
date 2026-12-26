@@ -12,12 +12,15 @@ export interface FormFieldRequest {
   secret?: boolean;
   placeholder?: string;
   defaultValue?: string;
+  source?: string;
   options?: { value: string; label: string }[];
 }
 
 export interface FormRequest {
   title?: string;
   instruction?: string;
+  picture?: string;
+  button?: string;
   fields?: FormFieldRequest[];
 }
 

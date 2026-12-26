@@ -19,6 +19,7 @@ function OwnAccountMenu() {
       news={{ name: name || 'Claude account', percent, left: setUpLeft.length }}
       onFinishSetUp={() => void attempt(() => openWelcome(setUpLeft[0]))}
       onMobile={() => note('Brok for your phone is coming soon')}
+      onAbout={() => openPlace('about')}
       onSettings={openSettings}
       onShortcuts={toggleShortcuts}
     />

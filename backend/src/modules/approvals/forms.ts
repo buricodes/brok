@@ -15,17 +15,20 @@ interface Waiting extends FormListener {
   resolve: (answer: string) => void;
 }
 
+const LONGEST_BUTTON = 60;
 const waiting = new Map<string, Waiting>();
 
 export function ask(
   agentId: string,
-  { title, instruction, fields = [] }: FormAsk,
+  { title, instruction, fields = [], picture, button }: FormAsk,
   { onValues }: FormListener = {},
 ): Promise<string> {
   waiting.get(agentId)?.resolve('(form superseded by a new one)');
   const formRequest = {
     title: String(title || 'Details'),
     ...(instruction ? { instruction: String(instruction) } : {}),
+    ...(picture ? { picture: String(picture) } : {}),
+    ...(button ? { button: String(button).slice(0, LONGEST_BUTTON) } : {}),
     fields: (Array.isArray(fields) ? fields : []).map(tidyField),
   };
   const row = Transcript.append(agentId, {

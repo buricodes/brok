@@ -19,6 +19,7 @@ export const PLACE_NAMES = [
   'routines',
   'skill',
   'fresh',
+  'about',
 ] as const;
 export type PlaceName = (typeof PLACE_NAMES)[number];
 

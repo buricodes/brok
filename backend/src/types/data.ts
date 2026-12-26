@@ -1,3 +1,4 @@
+import type { AboutLine } from '../../../shared/aboutYou.ts';
 import type { Learnt, NewsNote, SpaceAsk, TeamWork } from '../../../shared/postedCards.ts';
 import type { PlacesFound, Plan, Weather } from '../../shared/handyCards.ts';
 import type { TalkNote } from '../../shared/talks.ts';
@@ -216,6 +217,7 @@ export interface Settings {
   billsGoTo?: string;
   noWeeklySpam?: boolean;
   spaceAskedAt?: number;
+  aboutYou?: AboutLine[];
   googleOut?: Record<string, boolean>;
 }
 

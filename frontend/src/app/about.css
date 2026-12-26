@@ -1,0 +1,28 @@
+@theme {
+  --container-about: 860px;
+  --container-form: 612px;
+  --container-photo: 540px;
+  --grid-template-columns-form: 186px minmax(0, 400px);
+  --grid-template-columns-form-line: 96px minmax(0, 1fr) auto;
+  --blur-unseen: 5px;
+  --shadow-form-missing: 0 1px 0 var(--color-pink-mid);
+  --animate-form-answer: form-answer 420ms var(--ease-out) calc(var(--place) * 90ms + 120ms) backwards;
+}
+@keyframes form-answer {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+    filter: blur(4px);
+  }
+}
+@utility about-value {
+  transition:
+    filter 220ms ease,
+    opacity 220ms ease;
+}
+@utility about-face {
+  transition:
+    opacity 160ms ease,
+    filter 160ms ease,
+    translate 220ms var(--ease-spring);
+}

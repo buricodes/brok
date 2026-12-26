@@ -24,6 +24,7 @@ const PLACES = [
   { name: 'Library', place: 'library', also: 'files documents pictures tables videos' },
   { name: 'Your day', place: 'day', also: 'time focus' },
   { name: 'Brain', place: 'brain', also: 'map memory' },
+  { name: 'About you', place: 'about', also: 'email address phone birthday details forms' },
 ];
 
 const toDo = (name: string, also: string, run: () => unknown, note = ''): Thing => ({

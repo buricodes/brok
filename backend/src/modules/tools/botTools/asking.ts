@@ -1,10 +1,17 @@
 import * as Approvals from '../../approvals/index.ts';
 import { Forms, Questions as Asks, Secrets } from '../../approvals/index.ts';
+import { valueFor } from '../../aboutYou/index.ts';
+import { linkIn } from '../../handy/index.ts';
 import { text } from './schema.ts';
 import type { BotTool, PermissionCheck } from '../types.ts';
 
 type Question = Parameters<typeof Asks.ask>[1];
 type FormRequest = Parameters<typeof Forms.ask>[1];
+interface GivenField {
+  about?: unknown;
+  value?: unknown;
+  source?: unknown;
+}
 type SecretWish = Parameters<typeof Secrets.request>[1];
 
 export const approve: BotTool = {
@@ -41,16 +48,30 @@ export const askUser: BotTool = {
   run: async (agentId: string, question: Question) => 'User answered: ' + (await Asks.ask(agentId, question)),
 };
 
+function filledIn(agentId: string, field: GivenField) {
+  const { about, value, source, ...rest } = field;
+  const known = about ? valueFor(agentId, about) : undefined;
+  if (known) return { ...rest, defaultValue: known, source: 'About you' };
+  return value === undefined || value === null ? rest : { ...rest, defaultValue: value, source };
+}
+
+function askWithAnswers(agentId: string, form: FormRequest) {
+  const fields = Array.isArray(form.fields) ? form.fields.map(field => filledIn(agentId, field)) : [];
+  return Forms.ask(agentId, { ...form, picture: linkIn(form.picture), fields });
+}
+
 export const askForm: BotTool = {
   name: 'ask_form',
   description:
-    'Ask the user for several pieces of information at once with a proper form (name, email, address, options...). Use instead of ask_user when you need multiple fields together. Password/otp/secret fields are collected securely and never returned to you. Returns the submitted values (secrets hidden).',
+    'Ask the user for several pieces of information at once with a proper form (name, email, address, options...). Fill in everything you already know, so the user only looks it over: give value and, in source, where it is from in a few words ("You said it", "The free table"), or set about to take a line of what the user wrote down about themselves. Never fill in a guess. Use instead of ask_user when you need multiple fields together. Password/otp/secret fields are collected securely and never returned to you. Returns the submitted values (secrets hidden).',
   inputSchema: {
     type: 'object',
     required: ['title', 'fields'],
     properties: {
       title: text('Form title'),
       instruction: text('Optional line shown above the fields'),
+      picture: text('Optional: link to a photo of the place or thing this is for'),
+      button: text('Optional: what the button says, like "Send to Taberna Alta"'),
       fields: {
         type: 'array',
         items: {
@@ -62,6 +83,9 @@ export const askForm: BotTool = {
             type: text('text|email|password|otp|tel|textarea|checkbox|select|date'),
             required: { type: 'boolean' },
             placeholder: text('Optional'),
+            value: text('What you already know'),
+            source: text('Where the value is from, at most 5 words'),
+            about: text('A line from about_user, like Mobile'),
             options: {
               type: 'array',
               items: { type: 'object', properties: { value: text(''), label: text('') } },
@@ -71,7 +95,8 @@ export const askForm: BotTool = {
       },
     },
   },
-  run: async (agentId: string, form: FormRequest) => 'User submitted:\n' + (await Forms.ask(agentId, form)),
+  run: async (agentId: string, form: FormRequest) =>
+    'User submitted:\n' + (await askWithAnswers(agentId, form)),
 };
 
 export const requestSecret: BotTool = {

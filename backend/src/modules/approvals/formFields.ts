@@ -1,5 +1,6 @@
 import type { AskedField, FormField, FormValues } from './types.ts';
 
+const LONGEST_SOURCE = 40;
 const TYPES = new Set<unknown>([
   'text',
   'email',
@@ -25,6 +26,8 @@ export function tidyField(field: AskedField, place: number): FormField {
   if (field.placeholder) tidy.placeholder = String(field.placeholder);
   if (field.defaultValue != null) tidy.defaultValue = String(field.defaultValue);
   if (type === 'password' || type === 'otp' || field.secret) tidy.secret = true;
+  if (tidy.secret) delete tidy.defaultValue;
+  if (tidy.defaultValue && field.source) tidy.source = String(field.source).slice(0, LONGEST_SOURCE);
   if (type === 'select') tidy.options = (field.options || []).map(tidyOption);
   return tidy;
 }

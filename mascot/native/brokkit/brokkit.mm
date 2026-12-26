@@ -196,20 +196,7 @@ static id opCompleteReminder(NSDictionary *a) {
   return reminderJSON(r);
 }
 
-static id opContacts(NSDictionary *a) {
-  NSString *q = [str(a[@"query"]) stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
-  if (!q.length) return @{ @"error": @"Say who to look for." };
-  CNContactStore *cs = [CNContactStore new];
-  NSArray *keys = @[ [CNContactFormatter descriptorForRequiredKeysForStyle:CNContactFormatterStyleFullName], CNContactOrganizationNameKey, CNContactJobTitleKey,
-    CNContactPhoneNumbersKey, CNContactEmailAddressesKey, CNContactBirthdayKey, CNContactNicknameKey, CNContactPostalAddressesKey ];
-  NSPredicate *p;
-  NSString *digits = [[q componentsSeparatedByCharactersInSet:[NSCharacterSet decimalDigitCharacterSet].invertedSet] componentsJoinedByString:@""];
-  if ([q containsString:@"@"]) p = [CNContact predicateForContactsMatchingEmailAddress:q];
-  else if (digits.length >= 5 && digits.length * 2 >= q.length) p = [CNContact predicateForContactsMatchingPhoneNumber:[CNPhoneNumber phoneNumberWithStringValue:q]];
-  else p = [CNContact predicateForContactsMatchingName:q];
-  NSError *err = nil;
-  NSArray *found = [cs unifiedContactsMatchingPredicate:p keysToFetch:keys error:&err];
-  if (err) return @{ @"error": err.localizedDescription ?: @"Could not search contacts." };
+static NSArray *contactRows(NSArray *found) {
   NSMutableArray *out = [NSMutableArray array];
   for (CNContact *c in found) {
     NSMutableArray *phones = [NSMutableArray array], *emails = [NSMutableArray array], *addrs = [NSMutableArray array];
@@ -223,6 +210,29 @@ static id opContacts(NSDictionary *a) {
     if (out.count >= 25) break;
   }
   return out;
+}
+
+static id opContacts(NSDictionary *a) {
+  NSString *q = [str(a[@"query"]) stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+  BOOL me = [a[@"me"] boolValue];
+  if (!me && !q.length) return @{ @"error": @"Say who to look for." };
+  CNContactStore *cs = [CNContactStore new];
+  NSArray *keys = @[ [CNContactFormatter descriptorForRequiredKeysForStyle:CNContactFormatterStyleFullName], CNContactOrganizationNameKey, CNContactJobTitleKey,
+    CNContactPhoneNumbersKey, CNContactEmailAddressesKey, CNContactBirthdayKey, CNContactNicknameKey, CNContactPostalAddressesKey ];
+  NSPredicate *p;
+  NSString *digits = [[q componentsSeparatedByCharactersInSet:[NSCharacterSet decimalDigitCharacterSet].invertedSet] componentsJoinedByString:@""];
+  if ([q containsString:@"@"]) p = [CNContact predicateForContactsMatchingEmailAddress:q];
+  else if (digits.length >= 5 && digits.length * 2 >= q.length) p = [CNContact predicateForContactsMatchingPhoneNumber:[CNPhoneNumber phoneNumberWithStringValue:q]];
+  else p = [CNContact predicateForContactsMatchingName:q];
+  NSError *err = nil;
+  if (me) {
+    CNContact *own = [cs unifiedMeContactWithKeysToFetch:keys error:nil];
+    if (!own) return @[];
+    return contactRows(@[ own ]);
+  }
+  NSArray *found = [cs unifiedContactsMatchingPredicate:p keysToFetch:keys error:&err];
+  if (err) return @{ @"error": err.localizedDescription ?: @"Could not search contacts." };
+  return contactRows(found);
 }
 
 

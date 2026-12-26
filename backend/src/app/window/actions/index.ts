@@ -19,6 +19,7 @@ import { OPS as AUDIO } from '../../../modules/voice/audio.ts';
 import { OPS as WATCHES } from '../../../modules/watches/index.ts';
 import { OPS as WELCOME } from '../../../modules/welcome/index.ts';
 import { OPS as X_POSTS } from '../../../modules/x/index.ts';
+import { ABOUT_YOU } from './aboutYou.ts';
 import { ACCOUNT } from './account.ts';
 import { ARRANGEMENT } from './arrangement.ts';
 import { BOTS } from './bots.ts';
@@ -38,6 +39,7 @@ export type Action = (input: never) => unknown;
 
 const ACTIONS: Record<string, Action> = {
   ...SETTINGS,
+  ...ABOUT_YOU,
   ...AUDIO,
   ...MEETINGS,
   ...WELCOME,

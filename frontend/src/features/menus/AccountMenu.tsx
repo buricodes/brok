@@ -10,12 +10,20 @@ export interface AccountNews {
 interface AccountMenuProps {
   news: AccountNews;
   onFinishSetUp: () => void;
+  onAbout: () => void;
   onMobile: () => void;
   onSettings: (page: string) => void;
   onShortcuts: () => void;
 }
 
-export function AccountMenu({ news, onFinishSetUp, onMobile, onSettings, onShortcuts }: AccountMenuProps) {
+export function AccountMenu({
+  news,
+  onAbout,
+  onFinishSetUp,
+  onMobile,
+  onSettings,
+  onShortcuts,
+}: AccountMenuProps) {
   return (
     <>
       <AccountRow {...news} />
@@ -26,6 +34,9 @@ export function AccountMenu({ news, onFinishSetUp, onMobile, onSettings, onShort
         aside={<span className="ms-auto text-tail-left text-text-quiet">{`${news.left} left`}</span>}
       >
         Finish setting up
+      </MenuRow>
+      <MenuRow icon="user" onClick={onAbout}>
+        About you
       </MenuRow>
       <MenuRow icon="phone" onClick={onMobile}>
         Get Brok for mobile

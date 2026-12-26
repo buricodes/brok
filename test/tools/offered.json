@@ -106,7 +106,8 @@
       "show_team_work",
       "update_team_work",
       "show_news",
-      "show_space"
+      "show_space",
+      "about_user"
     ],
     "darwin key worker": [
       "approve",
@@ -214,7 +215,8 @@
       "show_team_work",
       "update_team_work",
       "show_news",
-      "show_space"
+      "show_space",
+      "about_user"
     ],
     "darwin key api": [
       "ask_user",
@@ -320,7 +322,8 @@
       "show_team_work",
       "update_team_work",
       "show_news",
-      "show_space"
+      "show_space",
+      "about_user"
     ],
     "darwin main": [
       "approve",
@@ -426,7 +429,8 @@
       "show_team_work",
       "update_team_work",
       "show_news",
-      "show_space"
+      "show_space",
+      "about_user"
     ],
     "darwin worker": [
       "approve",
@@ -532,7 +536,8 @@
       "show_team_work",
       "update_team_work",
       "show_news",
-      "show_space"
+      "show_space",
+      "about_user"
     ],
     "darwin api": [
       "ask_user",
@@ -636,7 +641,8 @@
       "show_team_work",
       "update_team_work",
       "show_news",
-      "show_space"
+      "show_space",
+      "about_user"
     ],
     "linux key main": [
       "approve",
@@ -724,7 +730,8 @@
       "show_team_work",
       "update_team_work",
       "show_news",
-      "show_space"
+      "show_space",
+      "about_user"
     ],
     "linux key worker": [
       "approve",
@@ -812,7 +819,8 @@
       "show_team_work",
       "update_team_work",
       "show_news",
-      "show_space"
+      "show_space",
+      "about_user"
     ],
     "linux key api": [
       "ask_user",
@@ -898,7 +906,8 @@
       "show_team_work",
       "update_team_work",
       "show_news",
-      "show_space"
+      "show_space",
+      "about_user"
     ],
     "linux main": [
       "approve",
@@ -986,7 +995,8 @@
       "show_team_work",
       "update_team_work",
       "show_news",
-      "show_space"
+      "show_space",
+      "about_user"
     ],
     "linux worker": [
       "approve",
@@ -1074,7 +1084,8 @@
       "show_team_work",
       "update_team_work",
       "show_news",
-      "show_space"
+      "show_space",
+      "about_user"
     ],
     "linux api": [
       "ask_user",
@@ -1160,7 +1171,8 @@
       "show_team_work",
       "update_team_work",
       "show_news",
-      "show_space"
+      "show_space",
+      "about_user"
     ]
   },
   "words": {
@@ -1220,7 +1232,7 @@
     },
     "ask_form": {
       "name": "ask_form",
-      "description": "Ask the user for several pieces of information at once with a proper form (name, email, address, options...). Use instead of ask_user when you need multiple fields together. Password/otp/secret fields are collected securely and never returned to you. Returns the submitted values (secrets hidden).",
+      "description": "Ask the user for several pieces of information at once with a proper form (name, email, address, options...). Fill in everything you already know, so the user only looks it over: give value and, in source, where it is from in a few words (\"You said it\", \"The free table\"), or set about to take a line of what the user wrote down about themselves. Never fill in a guess. Use instead of ask_user when you need multiple fields together. Password/otp/secret fields are collected securely and never returned to you. Returns the submitted values (secrets hidden).",
       "inputSchema": {
         "type": "object",
         "required": ["title", "fields"],
@@ -1232,6 +1244,14 @@
           "instruction": {
             "type": "string",
             "description": "Optional line shown above the fields"
+          },
+          "picture": {
+            "type": "string",
+            "description": "Optional: link to a photo of the place or thing this is for"
+          },
+          "button": {
+            "type": "string",
+            "description": "Optional: what the button says, like \"Send to Taberna Alta\""
           },
           "fields": {
             "type": "array",
@@ -1257,6 +1277,18 @@
                 "placeholder": {
                   "type": "string",
                   "description": "Optional"
+                },
+                "value": {
+                  "type": "string",
+                  "description": "What you already know"
+                },
+                "source": {
+                  "type": "string",
+                  "description": "Where the value is from, at most 5 words"
+                },
+                "about": {
+                  "type": "string",
+                  "description": "A line from about_user, like Mobile"
                 },
                 "options": {
                   "type": "array",
@@ -4182,6 +4214,14 @@
     "show_space": {
       "name": "show_space",
       "description": "Show how much room is free on the user's computer, with Brok's own old films and photos to clear. Use it when the user asks about space or when something fails because the disk is full.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    "about_user": {
+      "name": "about_user",
+      "description": "Read what the user wrote down about themselves for you, such as their full name, email, phone number or address. Use it when a form, a booking or a letter needs it. Give it only to the site or person this task is about. A line that is missing here is one the user did not write down or does not share with you: ask for it, and never guess.",
       "inputSchema": {
         "type": "object",
         "properties": {}

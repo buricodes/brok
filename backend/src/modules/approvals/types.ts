@@ -154,6 +154,7 @@ export interface AskedField {
   required?: unknown;
   placeholder?: unknown;
   defaultValue?: unknown;
+  source?: unknown;
   secret?: unknown;
   options?: (string | { value?: unknown; label?: unknown })[];
 }
@@ -165,6 +166,7 @@ export interface FormField {
   required?: boolean;
   placeholder?: string;
   defaultValue?: string;
+  source?: string;
   secret?: boolean;
   options?: { value: string; label: string }[];
 }
@@ -173,6 +175,8 @@ export interface FormAsk {
   title?: unknown;
   instruction?: unknown;
   fields?: AskedField[];
+  picture?: unknown;
+  button?: unknown;
 }
 
 export type FormValues = Record<string, string | undefined>;
