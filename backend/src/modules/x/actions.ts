@@ -6,6 +6,7 @@ import * as Schedule from './schedule/index.ts';
 import { postLength } from './length.ts';
 import { prepareClip, isInside } from './clips.ts';
 import { makeCard } from './convert.ts';
+import { OPS as MESSAGES } from './messages/actions.ts';
 import type { Card, CardRequest, Item, ItemRequest, Post } from './types.ts';
 
 interface OpenItem {
@@ -189,4 +190,5 @@ export const OPS = {
   'x-short': onOpenItem(shorten),
   'x-on': switchPosting,
   'x-long': allowLongPosts,
+  ...MESSAGES,
 };

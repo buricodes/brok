@@ -10,13 +10,14 @@ const queued = new Set<string>();
 let queue: Promise<unknown> = Promise.resolve();
 export const isQueued = (itemId: string) => queued.has(itemId);
 
+export function inTurn(work: () => Promise<unknown>) {
+  queue = queue.then(work).catch(error => console.error('x post', error.message));
+  return queue;
+}
+
 export function enqueue(agentId: string, cardId: string, itemId: string) {
   queued.add(itemId);
-  queue = queue
-    .then(() => post(agentId, cardId, itemId))
-    .catch(error => console.error('x post', error.message))
-    .finally(() => queued.delete(itemId));
-  return queue;
+  return inTurn(() => post(agentId, cardId, itemId)).finally(() => queued.delete(itemId));
 }
 
 async function post(agentId: string, cardId: string, itemId: string) {

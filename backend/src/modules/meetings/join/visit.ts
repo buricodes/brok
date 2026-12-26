@@ -66,7 +66,11 @@ export async function visitCall(call: Call) {
     if (!(error instanceof CannotJoin)) console.error('meeting visit:', (error as Error).message);
     tell(visit.title, `I could not get into the call. ${why}.`);
   } finally {
-    saveSeat(visit.key, { doneFor: visit.start || now(), why, sentOutAt: visit.isLeaving ? now() : undefined });
+    saveSeat(visit.key, {
+      doneFor: visit.start || now(),
+      why,
+      sentOutAt: visit.isLeaving ? now() : undefined,
+    });
     setVisit(null);
   }
 }

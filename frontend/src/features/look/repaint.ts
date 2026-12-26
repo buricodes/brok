@@ -7,7 +7,7 @@ export type Values = Record<string, string>;
 
 const HEX = /#[0-9a-f]{3,8}\b/gi;
 const ALWAYS_THE_SAME =
-  /^--color-(brok|white|black|shade|shade-strong|remove|clip-|picture|film-|site-|reading|sheet|ink|address|paper|marker|night|map-time|talk-word|code-|work-paper|command|typed)|^--shadow-(photo|pin|spot|marked|wipe)|^--text-shadow/;
+  /^--color-(brok|white|black|shade|shade-strong|remove|clip-|picture|film-|site-|reading|sheet|ink|address|paper|marker|night|map-time|talk-word|code-|work-paper|command|typed|draft)|^--shadow-(photo|pin|spot|marked|wipe)|^--text-shadow/;
 const GREY_SPREAD = 13;
 const LIGHTEST_ON_PAPER = 0.62;
 const TEXT_LEVEL = 0xf5;

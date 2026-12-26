@@ -149,7 +149,7 @@ test('posting on X is only there for Bots that were asked about it', async () =>
   await waitFor(() => expect(onTeamChanged).toHaveBeenCalled());
   expect(sent).toEqual([{ address: '/brok/app/x-on', body: { agentId: 'nova', on: false } }]);
   await open('Brok');
-  await waitFor(() => expect(screen.queryByText('Posts on X')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('Posts and messages on X')).toBeNull());
 });
 
 test('pausing one Bot and pausing every Bot are different requests', async () => {

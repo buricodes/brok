@@ -8,15 +8,14 @@ interface NetworkEvent {
   request: { method: string; url: string };
 }
 
-const CREATE_POST = /\/(CreateTweet|CreateNoteTweet)(\?|$)/;
+export const CREATE_POST = /\/(CreateTweet|CreateNoteTweet)(\?|$)/;
 
-export function recordAnswers(tab: Tab) {
+export function recordAnswers(tab: Tab, wanted: RegExp) {
   const requests: string[] = [];
   const bodies = new Map<string, string | null>();
   tab.onEvent = (method, event: NetworkEvent) => {
     if (method === 'Network.requestWillBeSent') {
-      if (event.request.method === 'POST' && CREATE_POST.test(event.request.url))
-        requests.push(event.requestId);
+      if (event.request.method === 'POST' && wanted.test(event.request.url)) requests.push(event.requestId);
       return;
     }
     if (!requests.includes(event.requestId)) return;

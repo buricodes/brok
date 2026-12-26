@@ -15,6 +15,7 @@
 @import './posted.css';
 @import './about.css';
 @import './mentions.css';
+@import './xMessage.css';
 @import './look.css';
 @import '../components/contextMenu/contextMenu.css';
 @source '../**/*.tsx';

@@ -1,5 +1,6 @@
 import { db } from '../../lib/store.ts';
 import * as Cards from './cards.ts';
+import { MESSAGE_TOOL } from './messages/tool.ts';
 import type { Clip, Draft, DraftRequest } from './types.ts';
 
 const MOST_ITEMS = 8;
@@ -81,4 +82,5 @@ export const TOOLS = [
     },
     run: draftPost,
   },
+  MESSAGE_TOOL,
 ];

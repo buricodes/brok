@@ -67,9 +67,10 @@ async function newWords(sitting: Sitting) {
 
 async function answer(sitting: Sitting, words: string) {
   const { visit, live, chat, names } = sitting;
-  const isCalled = new RegExp(`(^|[^\\p{L}])${names.bot.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}([^\\p{L}]|$)`, 'iu').test(
-    words,
-  );
+  const isCalled = new RegExp(
+    `(^|[^\\p{L}])${names.bot.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}([^\\p{L}]|$)`,
+    'iu',
+  ).test(words);
   if (!isCalled || !visit.mayAnswer || sitting.answers >= MOST_ANSWERS) return;
   sitting.answers++;
   changeVisit({ state: 'answering' });

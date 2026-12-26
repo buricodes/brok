@@ -80,6 +80,7 @@ export default tseslint.config(
     files: [
       'backend/src/modules/logins/inSignInPage.ts',
       'backend/src/modules/x/page.ts',
+      'backend/src/modules/x/messages/page.ts',
       'backend/src/modules/film/inPage.ts',
       'backend/src/modules/meetings/join/inCall.ts',
       'test/helpers/fake-x.mjs',

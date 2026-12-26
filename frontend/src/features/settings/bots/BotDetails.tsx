@@ -53,7 +53,7 @@ export function BotDetails({ bot, isMain, actions, onChangeModel, onSaid }: BotD
       />
       {bot.posting && (
         <ChoiceLine
-          title="Posts on X"
+          title="Posts and messages on X"
           note="Only what you approve in its chat"
           label={`Posting on X for ${bot.name}`}
           options={POSTING}

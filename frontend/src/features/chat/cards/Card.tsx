@@ -17,6 +17,7 @@ import { TeamCard } from './team/TeamCard.tsx';
 import { SpaceCard } from './space/SpaceCard.tsx';
 import { NewsCard } from './news/NewsCard.tsx';
 import { PostCard } from './post/PostCard.tsx';
+import { XMessageCard } from './xMessage/XMessageCard.tsx';
 import { AppCard } from './app/AppCard.tsx';
 import { ApprovalCard } from './approval/ApprovalCard.tsx';
 import { FileChangeCard } from './google/FileChangeCard.tsx';
@@ -51,6 +52,7 @@ const CARDS: Record<string, ComponentType<CardProps>> = {
   'space-card': SpaceCard,
   'news-card': NewsCard,
   'x-card': PostCard,
+  'x-message': XMessageCard,
   'auto-review-approval': ApprovalCard,
   'app-ask': AppCard,
   'login-ask': LoginCard,

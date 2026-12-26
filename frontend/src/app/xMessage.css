@@ -1,0 +1,10 @@
+@theme {
+  --color-draft: #d0207c;
+  --color-draft-text: #fff;
+  --container-talk: 640px;
+  --container-their-words: 440px;
+  --container-draft: 460px;
+}
+@utility draft-motion {
+  transition: opacity 200ms ease;
+}

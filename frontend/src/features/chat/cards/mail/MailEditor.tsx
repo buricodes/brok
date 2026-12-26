@@ -3,8 +3,8 @@ import type { Mail, Tone } from '@shared/mailCard.ts';
 import { cn } from '@/lib/cn.ts';
 import { CardButton } from '../shared/CardButton.tsx';
 import { CardLink } from '../shared/CardLink.tsx';
+import { ArrivingText } from '../shared/ArrivingText.tsx';
 import { Fault } from '../shared/CardWords.tsx';
-import { MailBody } from './MailBody.tsx';
 import { MailFileChip } from './MailFileChip.tsx';
 import { MailHead } from './MailHead.tsx';
 import type { MailTools } from './useMail.ts';
@@ -43,8 +43,10 @@ export function MailEditor({ mail, tools, botName, isNew, toLine }: MailEditorPr
             'mt-14 mb-10 field-sizing-content text-mail-subject font-semibold tracking-title wrap-anywhere text-text',
           )}
         />
-        <MailBody
-          body={words.body}
+        <ArrivingText
+          text={words.body}
+          look="text-mail text-text"
+          boxLook="max-h-mail min-h-50 placeholder:text-dim"
           isNew={isNew}
           isWaiting={tools.isBusy('tone')}
           isLocked={isLocked}
