@@ -9,14 +9,14 @@ import * as Pages from '../../modules/pages/index.ts';
 import { pictureFile } from '../../modules/watches/index.ts';
 import { actionFor } from './actions/index.ts';
 import { sendEvents } from './events.ts';
-import { sendFile, sendIcon, sendMeeting, sendPreview } from './files.ts';
+import { sendFile, sendHtml, sendIcon, sendMeeting, sendPreview } from './files.ts';
 import { sendAnswer, sendNotFound, sendPageFile, sendPhoto } from './reply.ts';
 import { rowsOf, windowState } from './state.ts';
 
 const HOME = '/brok/app';
 const PAGE_IMAGE = 'page-image/';
 const SCRIPT_OR_STYLE = /^\/brok\/((?:web\/)?[a-z]+\.(js|css))$/;
-const FRAMED_PAGE = 'app/page-frame';
+const FRAMED = ['page-frame', 'html-frame'];
 const WINDOW_PAGE = 'web/index.html';
 
 type Reader = (req: IncomingMessage, res: ServerResponse, url: URL) => unknown;
@@ -24,7 +24,7 @@ type Reader = (req: IncomingMessage, res: ServerResponse, url: URL) => unknown;
 export const isPageFile = (address: string) => SCRIPT_OR_STYLE.test(address);
 
 function sendWindow(req: IncomingMessage, res: ServerResponse) {
-  const framed = `http://${req.headers.host}/brok/${FRAMED_PAGE}`;
+  const framed = FRAMED.map(name => `http://${req.headers.host}${HOME}/${name}`).join(' ');
   res.setHeader(
     'content-security-policy',
     `img-src 'self' data: blob:; media-src 'self' data: blob:; frame-ancestors 'none'; frame-src http://127.0.0.1:*/vnc.html ${framed}`,
@@ -49,6 +49,7 @@ const READERS: Record<string, Reader> = {
   events: sendEvents,
   rows: (_, res, url) => sendAnswer(res, rowsOf(url.searchParams)),
   file: (req, res, url) => sendFile(req, res, url.searchParams.get('path')),
+  'html-frame': (req, res, url) => sendHtml(req, res, url.searchParams.get('path') ?? ''),
   look: (_, res, url) => sendPreview(res, url),
   'file-icon': (_, res, url) => sendIcon(res, url.searchParams.get('path')),
   'notch-picture': (_, res) => sendPageFile(res, 'notch.webp', 'image/webp'),

@@ -1,3 +1,5 @@
+import { nextListLine } from './nextListLine.ts';
+
 export class MessageField {
   #box: HTMLTextAreaElement;
 
@@ -43,6 +45,14 @@ export class MessageField {
   replaceBefore(length: number, words: string) {
     const caret = this.#box.selectionStart;
     this.#box.setRangeText(words, caret - length, caret, 'end');
+  }
+
+  continueList() {
+    const { value, selectionStart: caret, selectionEnd } = this.#box;
+    const next = caret === selectionEnd ? nextListLine(value.slice(0, caret)) : null;
+    if (!next) return false;
+    this.replaceBefore(next.removed, next.added);
+    return true;
   }
 
   insert(words: string) {

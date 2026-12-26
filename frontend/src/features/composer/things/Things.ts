@@ -83,6 +83,21 @@ export class Things {
     this.#tools.onAdded();
   }
 
+  move(id: number, step: number) {
+    const target = this.#files().at(this.#placeOf(id) + step);
+    if (this.#placeOf(id) + step >= 0 && target) this.moveTo(id, target.id);
+  }
+
+  moveTo(id: number, targetId: number) {
+    const [from, to] = [id, targetId].map(each => this.shown.findIndex(thing => thing.id === each));
+    const moved = this.shown[from ?? -1];
+    if (!moved || to === undefined || to < 0 || from === to) return;
+    this.show(this.shown.filter(thing => thing !== moved).toSpliced(to, 0, moved));
+  }
+
+  #files = () => this.shown.filter(isFile);
+  #placeOf = (id: number) => this.#files().findIndex(file => file.id === id);
+
   markBroken = (id: number) => this.#tools.shelf.change(id, { broken: true });
 
   async addFiles(files: File[], pasted?: Partial<FileThing>) {

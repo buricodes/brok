@@ -4,7 +4,7 @@ const fileFactsSchema = z.object({
   path: z.string(),
   name: z.string(),
   size: z.number(),
-  kind: z.enum(['table', 'pdf', 'archive', 'other']),
+  kind: z.enum(['table', 'pdf', 'page', 'archive', 'other']),
   count: z.number().nullable(),
 });
 export type FileFacts = z.infer<typeof fileFactsSchema>;

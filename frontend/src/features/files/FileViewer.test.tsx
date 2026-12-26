@@ -98,3 +98,11 @@ test('a long PDF shows its first page and offers the rest', async () => {
   fireEvent.error(page);
   expect(await screen.findByText(/cannot show this file/)).toBeTruthy();
 });
+
+test('an HTML file opens sealed in a frame', async () => {
+  show({ 'file-facts': factsOf('page', 'Plan.html') });
+  const titled = await screen.findAllByTitle('Plan.html');
+  const frame = titled.find(({ tagName }) => tagName === 'IFRAME');
+  expect(frame?.getAttribute('sandbox')).toBe('allow-scripts');
+  expect(frame?.getAttribute('src')).toMatch(/^\/brok\/app\/html-frame\?path=/);
+});

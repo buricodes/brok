@@ -6,6 +6,7 @@ import { RoundButton } from '@/components/RoundButton.tsx';
 import { factsQuery } from '@/lib/chatFiles.ts';
 import { wordsOf } from '@/lib/saving.ts';
 import { ArchiveViewer } from './ArchiveViewer.tsx';
+import { PageViewer } from './PageViewer.tsx';
 import { PdfViewer } from './PdfViewer.tsx';
 import { TableViewer } from './TableViewer.tsx';
 import { ViewerNote, type ViewerActions, type ViewerProps } from './ViewerFrame.tsx';
@@ -13,6 +14,7 @@ import { ViewerNote, type ViewerActions, type ViewerProps } from './ViewerFrame.
 const VIEWERS: Record<FileKind, ComponentType<ViewerProps>> = {
   table: TableViewer,
   pdf: PdfViewer,
+  page: PageViewer,
   archive: ArchiveViewer,
   other: PdfViewer,
 };

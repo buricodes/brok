@@ -102,3 +102,20 @@ test('files stay with their own chat, also while they are still being added', as
   openedBot = 'brok';
   expect(things.shown).toMatchObject([{ path: '/files/a.pdf' }]);
 });
+
+test('files can be put in another order, and stop at the ends', () => {
+  const things = make();
+  const file = (id: number) => ({ id, name: `${id}.pdf`, path: `/${id}.pdf` });
+  things.show([file(1), { id: 9, quote: { who: 'You', text: 'hi' } }, file(2), file(3)]);
+  const order = () => things.shown.filter(isFile).map(({ id }) => id);
+  things.move(3, -1);
+  expect(order()).toEqual([1, 3, 2]);
+  things.move(3, -1);
+  things.move(3, -1);
+  expect(order()).toEqual([3, 1, 2]);
+  things.moveTo(3, 2);
+  expect(order()).toEqual([1, 2, 3]);
+  things.moveTo(3, 77);
+  things.move(3, 1);
+  expect(order()).toEqual([1, 2, 3]);
+});

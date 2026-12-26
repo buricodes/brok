@@ -27,6 +27,9 @@ const isSendKey = ({ key, shiftKey, metaKey, ctrlKey, nativeEvent }: KeyboardEve
   !nativeEvent.isComposing &&
   (!isPreferred('cmdEnter', false) || metaKey || ctrlKey);
 
+const isNewLine = (event: KeyboardEvent) =>
+  event.key === 'Enter' && !event.nativeEvent.isComposing && !isSendKey(event);
+
 export function WordsField({ desk, phase, ghost, placeholder, ref }: WordsFieldProps) {
   const ghostBox = useRef<HTMLDivElement>(null);
   const { emoji, mentions } = desk;
@@ -43,6 +46,10 @@ export function WordsField({ desk, phase, ghost, placeholder, ref }: WordsFieldP
 
   function pressKey(event: KeyboardEvent) {
     if (!event.nativeEvent.isComposing && pressInList(event)) return event.preventDefault();
+    if (isNewLine(event) && desk.field().continueList()) {
+      event.preventDefault();
+      return desk.typed();
+    }
     if (!isSendKey(event)) return;
     event.preventDefault();
     if (desk.field().words.trim() || desk.things.shown.some(thing => !isMention(thing)))

@@ -15,6 +15,7 @@ const FRESH_MS = 60_000;
 const COUNTED: Record<FileKind, [one: string, many: string] | null> = {
   table: ['row', 'rows'],
   pdf: ['page', 'pages'],
+  page: null,
   archive: ['file', 'files'],
   other: null,
 };
@@ -44,6 +45,7 @@ export const saveEntries = (place: string, ids?: number[]) =>
 
 export const lookAddress = (place: string, isLarge = false) =>
   `/brok/app/look?path=${encodeURIComponent(place)}${isLarge ? '&large' : ''}`;
+export const pageAddress = (place: string) => `/brok/app/html-frame?path=${encodeURIComponent(place)}`;
 export const iconAddress = (place: string) => `/brok/app/file-icon?path=${encodeURIComponent(place)}`;
 
 export function countInWords({ kind, count }: FileFacts) {

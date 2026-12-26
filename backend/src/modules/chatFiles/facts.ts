@@ -9,12 +9,15 @@ const KINDS: Record<string, FileKind> = {
   '.csv': 'table',
   '.tsv': 'table',
   '.pdf': 'pdf',
+  '.html': 'page',
+  '.htm': 'page',
   '.zip': 'archive',
 };
 const MOST_KEPT = 500;
 const COUNTERS: Record<FileKind, (file: string) => Promise<number | null>> = {
   table: async file => (await readTable(file)).total,
   pdf: pagesIn,
+  page: async () => null,
   archive: countIn,
   other: async () => null,
 };

@@ -16,6 +16,10 @@ const SHOWN_FOLDERS = [
   path.join(os.homedir(), 'Downloads'),
 ];
 const SENT_ADDRESS = /^http:\/\/127\.0\.0\.1:\d+\/files\/(sent-[0-9a-f]{16})\//;
+const HTML_FILE = /\.html?$/i;
+const LARGEST_HTML = 20e6;
+const SEALED =
+  "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'";
 const MEETING_ID = /^meet_\w+$/;
 
 const isFile = (file: string) => !!fs.statSync(file, { throwIfNoEntry: false })?.isFile();
@@ -46,6 +50,20 @@ export function shownFile(place: string) {
     return real && file.startsWith(real + path.sep);
   });
   return isShown && isFile(file) ? file : null;
+}
+
+export function sendHtml(req: IncomingMessage, res: ServerResponse, place: string) {
+  const file = shownFile(place);
+  if (!file || !HTML_FILE.test(file) || fs.statSync(file).size > LARGEST_HTML) return notThere(res);
+  res.writeHead(200, {
+    'content-type': 'text/html; charset=utf-8',
+    'cache-control': 'no-store',
+    'x-content-type-options': 'nosniff',
+    'x-dns-prefetch-control': 'off',
+    'referrer-policy': 'no-referrer',
+    'content-security-policy': `${SEALED}; frame-ancestors http://${req.headers.host}`,
+  });
+  res.end(fs.readFileSync(file));
 }
 
 export async function sendPreview(res: ServerResponse, { searchParams }: URL) {

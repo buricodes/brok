@@ -3,6 +3,7 @@ import { isMention, type Thing } from '../composer.ts';
 import type { Desk } from '../Desk.ts';
 import { QuoteChip, SpotChip } from './Chips.tsx';
 import { FileTile } from './FileTile.tsx';
+import { MovableTile } from './MovableTile.tsx';
 
 export function ThingList({ desk, things }: { desk: Desk; things: Thing[] }) {
   return (
@@ -27,11 +28,13 @@ function OneThing({ thing, desk }: { thing: Thing; desk: Desk }) {
   if ('spot' in thing) return <SpotChip spot={thing.spot} onRemove={remove} />;
   if (isMention(thing)) return null;
   return (
-    <FileTile
-      file={thing}
-      onRemove={remove}
-      onBroken={() => desk.things.markBroken(thing.id)}
-      onPutBack={() => desk.putPasteBack(thing.id)}
-    />
+    <MovableTile file={thing} things={desk.things}>
+      <FileTile
+        file={thing}
+        onRemove={remove}
+        onBroken={() => desk.things.markBroken(thing.id)}
+        onPutBack={() => desk.putPasteBack(thing.id)}
+      />
+    </MovableTile>
   );
 }

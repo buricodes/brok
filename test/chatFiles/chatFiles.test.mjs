@@ -8,6 +8,7 @@ import { useSandbox } from '../helpers/sandbox.mjs';
 const { folder } = useSandbox();
 const downloads = path.join(process.env.HOME, 'Downloads');
 const { CHAT_FILES } = await import('../../backend/src/app/window/actions/chatFiles.ts');
+const { sendHtml } = await import('../../backend/src/app/window/files.ts');
 const { keepSent } = await import('../../backend/src/lib/files.ts');
 
 const work = path.join(folder, 'bots', 'nova');
@@ -185,4 +186,42 @@ test('locked, damaged and lying zips say what is wrong', async () => {
   const liar = write('liar.zip', zipOf([{ name: 'a', content: 'x'.repeat(9999), size: 3 }]));
   await assert.rejects(save(liar), /damaged/);
   assert.equal((await factsOf(tiny)).count, null);
+});
+
+test('an HTML file is shown sealed, and only from the folders of the Bots', async () => {
+  const page = write('plan.html', '<h1>Plan</h1><script>1</script>');
+  assert.equal((await factsOf(page)).kind, 'page');
+  const ask = place => {
+    const answer = { status: 0, headers: {}, body: '' };
+    sendHtml(
+      { headers: { host: '127.0.0.1:1' } },
+      {
+        writeHead: (status, headers = {}) => Object.assign(answer, { status, headers }),
+        end: (body = '') => (answer.body = String(body)),
+      },
+      place,
+    );
+    return answer;
+  };
+  const { status, headers, body } = ask(page);
+  assert.deepEqual([status, body], [200, '<h1>Plan</h1><script>1</script>']);
+  const seal = headers['content-security-policy'];
+  for (const rule of [
+    'sandbox allow-scripts;',
+    "default-src 'none'",
+    "connect-src 'none'",
+    'frame-ancestors http://127.0.0.1:1',
+  ])
+    assert.ok(seal.includes(rule), rule);
+  assert.ok(!seal.includes('same-origin'));
+  const outside = path.join(folder, 'outside.html');
+  fs.writeFileSync(outside, 'private');
+  fs.symlinkSync(outside, path.join(work, 'link.html'));
+  for (const place of [
+    outside,
+    path.join(work, 'link.html'),
+    write('a.txt', 'x'),
+    path.join(work, 'gone.html'),
+  ])
+    assert.equal(ask(place).status, 404, place);
 });
