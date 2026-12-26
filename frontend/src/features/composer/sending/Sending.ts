@@ -1,6 +1,6 @@
 import { callBrok } from '@/lib/api.ts';
 import { doneSchema, wordsOf } from '@/lib/saving.ts';
-import { isUploading, type ComposerTools, type Thing } from '../composer.ts';
+import { isMention, isUploading, type ComposerTools, type Thing } from '../composer.ts';
 import type { Dictation } from '../dictation/Dictation.ts';
 import type { MessageField } from '../field/MessageField.ts';
 import type { Things } from '../things/Things.ts';
@@ -41,7 +41,7 @@ export class Sending {
     const botId = tools.openedBot();
     const words = field().words.trim();
     const given = things.shown;
-    if (!words && !given.length) return void (await this.#stopWork(botId));
+    if (!words && given.every(isMention)) return void (await this.#stopWork(botId));
     if (given.some(isUploading))
       return void tools.onNote('Your files are still being added. Send again in a moment.');
     dictation.sent(words);

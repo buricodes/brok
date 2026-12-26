@@ -13,6 +13,7 @@ const { Follow, put } = standInNews<ComposerNews>();
 
 const mate = (id: string, name: string) => ({ id, name, color: '', shape: '' });
 const BROK = mate('brok', 'Brok');
+const TEAM = [BROK, { ...mate('quill', 'Quill'), purpose: 'Writes for you' }];
 const asked = vi.fn();
 let answers: Record<string, unknown>;
 let handle: ComposerHandle;
@@ -22,6 +23,7 @@ let tools: ComposerTools;
 
 const newsOf = (change: Partial<ComposerNews> = {}): ComposerNews => ({
   bot: BROK,
+  team: TEAM,
   mainBot: 'brok',
   isLive: false,
   model: 'Sonnet',

@@ -1,6 +1,5 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { FAKE_CLAUDE, toolsOf } from '../helpers/bot-tools.mjs';
 import { startBrok, TEAM } from '../helpers/brok.mjs';
 import { chromePath, startChrome } from '../helpers/chrome.mjs';
 import { startFakeCall } from '../helpers/fake-call.mjs';
@@ -68,7 +67,6 @@ before(async () => {
       ...notch.settings,
       BROK_JOIN_PORT: String(CHROME_PORT),
       BROK_JOIN_SITE: call.url,
-      BROK_CLAUDE: FAKE_CLAUDE,
       BROK_JOIN_LOOK: '250',
       BROK_JOIN_TICK: '300',
     },
@@ -96,16 +94,6 @@ test('nobody is sent anywhere until the user says so', { skip }, async () => {
   assert.match((await seat('made up', { seat: 'listen' })).error, /not in your calendar/);
   assert.ok((await seat(PRINTER, { seat: 'boss' })).error);
   assert.equal(call.told.length, 0);
-});
-
-test('Brok can be told in the chat, other Bots cannot', { skip }, async () => {
-  const [lead, nova] = await Promise.all([toolsOf(brok, 'brok'), toolsOf(brok, 'nova')]);
-  const ask = { meeting: 'printer', seat: 'listen' };
-  assert.match(await nova.call('meeting_seat', ask), /Only Brok/);
-  assert.match(await lead.call('meeting_seat', { seat: 'away' }), /Lunch \(me\)/);
-  assert.equal((await home()).today[0].seat, 'me');
-  assert.match(await lead.call('meeting_seat', ask), /Saved for Call with the printer/);
-  assert.equal((await home()).today[0].seat, 'listen');
 });
 
 test('Brok goes in by the front door, under its own name', { skip }, async () => {

@@ -2,11 +2,13 @@ import { useRef, type KeyboardEvent, type RefObject } from 'react';
 import { cn } from '@/lib/cn.ts';
 import { useStore } from '@/lib/Store.ts';
 import { isPreferred } from '@/lib/preferences.ts';
+import { isMention } from '../composer.ts';
 import type { Desk } from '../Desk.ts';
 import type { Phase } from '../dictation/Dictation.ts';
 import { Ghost } from '../dictation/Ghost.tsx';
 import type { GhostText } from '../dictation/ghostWords.ts';
 import { EMOJI_LIST, EmojiList, emojiId } from '../emoji/EmojiList.tsx';
+import { isMentioning, MENTION_LIST, mentionId } from '../mentions/MentionList.tsx';
 import { useCancelKey } from '../dictation/useCancelKey.ts';
 
 interface WordsFieldProps {
@@ -27,17 +29,30 @@ const isSendKey = ({ key, shiftKey, metaKey, ctrlKey, nativeEvent }: KeyboardEve
 
 export function WordsField({ desk, phase, ghost, placeholder, ref }: WordsFieldProps) {
   const ghostBox = useRef<HTMLDivElement>(null);
-  const { emoji } = desk;
+  const { emoji, mentions } = desk;
   const { found, at } = useStore(emoji);
+  const mentioned = useStore(mentions);
   const isDictating = phase === 'listening' || phase === 'polishing';
   useCancelKey(isDictating, desk.dictation.cancel);
 
+  function pressInList(event: KeyboardEvent) {
+    if (emoji.press(event) || mentions.press(event)) return true;
+    const isAtStart = desk.field().selection.every(place => place === 0);
+    return event.key === 'Backspace' && isAtStart && desk.things.removeLastMention();
+  }
+
   function pressKey(event: KeyboardEvent) {
-    if (!event.nativeEvent.isComposing && emoji.press(event)) return event.preventDefault();
+    if (!event.nativeEvent.isComposing && pressInList(event)) return event.preventDefault();
     if (!isSendKey(event)) return;
     event.preventDefault();
-    if (desk.field().words.trim() || desk.things.shown.length) void desk.sending.send();
+    if (desk.field().words.trim() || desk.things.shown.some(thing => !isMention(thing)))
+      void desk.sending.send();
   }
+
+  const mentionList = isMentioning(mentioned) ? MENTION_LIST : undefined;
+  const listId = found.length ? EMOJI_LIST : mentionList;
+  const activeMention = mentioned.found.length ? mentionId(mentioned.at) : undefined;
+  const activeId = found.length ? emojiId(at) : activeMention;
 
   return (
     <div className="relative flex min-w-0 flex-1">
@@ -49,9 +64,12 @@ export function WordsField({ desk, phase, ghost, placeholder, ref }: WordsFieldP
         placeholder={placeholder}
         readOnly={isDictating}
         aria-autocomplete="list"
-        aria-controls={found.length ? EMOJI_LIST : undefined}
-        aria-activedescendant={found.length ? emojiId(at) : undefined}
-        onBlur={emoji.close}
+        aria-controls={listId}
+        aria-activedescendant={activeId}
+        onBlur={() => {
+          emoji.close();
+          mentions.leave();
+        }}
         onInput={desk.typed}
         onKeyDown={pressKey}
         onPaste={event => desk.paste(event)}

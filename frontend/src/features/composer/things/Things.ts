@@ -8,7 +8,15 @@ import {
 import { callBrok, putFileWithProgress } from '@/lib/api.ts';
 import { countWords, mediaKindOf } from '@/lib/files.ts';
 import { wordsOf } from '@/lib/saving.ts';
-import { isFile, type ComposerTools, type FileThing, type QuoteThing, type Thing } from '../composer.ts';
+import type { Mention } from '../mentions/mentions.ts';
+import {
+  isFile,
+  isMention,
+  type ComposerTools,
+  type FileThing,
+  type QuoteThing,
+  type Thing,
+} from '../composer.ts';
 
 const MOST_QUOTES = 6;
 const LONGEST_QUOTE = 600;
@@ -27,7 +35,7 @@ interface AddedWhere {
   botId?: string;
   place?: number;
 }
-type WithoutId = Omit<FileThing, 'id'> | Omit<QuoteThing, 'id'> | { spot: Spot };
+type WithoutId = Omit<FileThing, 'id'> | Omit<QuoteThing, 'id'> | { spot: Spot } | { mention: Mention };
 
 const isQuote = (thing: Thing): thing is QuoteThing => 'quote' in thing;
 
@@ -129,6 +137,17 @@ export class Things {
     }
     this.#tools.onAdded();
     return true;
+  }
+
+  addMention = (mention: Mention) => {
+    const isThere = this.shown.some(thing => isMention(thing) && thing.mention.id === mention.id);
+    if (!isThere) this.#add({ mention });
+  };
+
+  removeLastMention() {
+    const last = this.shown.findLast(isMention);
+    if (last) this.remove(last.id);
+    return !!last;
   }
 
   async pointAt() {

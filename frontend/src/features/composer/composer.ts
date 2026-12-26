@@ -1,10 +1,11 @@
 import type { Spot } from '@shared/composer.ts';
 import type { ShownFile } from '@/lib/files.ts';
-import type { TeamMate } from '@/components/TeamFace.tsx';
+import type { Mate, Mention } from './mentions/mentions.ts';
 import type { ThingShelf } from './things/ThingShelf.ts';
 
 export interface ComposerNews {
-  bot: TeamMate;
+  bot: Mate;
+  team: Mate[];
   mainBot: string;
   isLive: boolean;
   model: string;
@@ -19,6 +20,10 @@ export interface SpotThing {
   id: number;
   spot: Spot;
 }
+export interface MentionThing {
+  id: number;
+  mention: Mention;
+}
 export interface FileThing extends ShownFile {
   id: number;
   name: string;
@@ -29,9 +34,11 @@ export interface FileThing extends ShownFile {
   start?: string;
   isNew?: boolean;
 }
-export type Thing = QuoteThing | SpotThing | FileThing;
+export type Thing = QuoteThing | SpotThing | MentionThing | FileThing;
 
-export const isFile = (thing: Thing): thing is FileThing => !('quote' in thing) && !('spot' in thing);
+export const isFile = (thing: Thing): thing is FileThing =>
+  !('quote' in thing) && !('spot' in thing) && !('mention' in thing);
+export const isMention = (thing: Thing): thing is MentionThing => 'mention' in thing;
 export const isUploading = (thing: Thing) => isFile(thing) && !thing.path;
 
 export interface Dictating {

@@ -1,0 +1,14 @@
+@theme {
+  --container-mention-list: 336px;
+  --container-composer: 480px;
+  --spacing-mention-height: min(420px, 60vh);
+}
+@utility mention-token {
+  animation: mention-token 220ms var(--ease-out) both;
+}
+@keyframes mention-token {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.94);
+  }
+}

@@ -1,0 +1,26 @@
+const HINTS: Record<string, string> = {
+  notion: 'Find or write a page',
+  linear: 'See, add or close a task',
+  stripe: 'Payments and invoices',
+  zapier: 'Slack, Gmail and many more',
+  jira: 'See, add or close a task',
+  canva: 'Your designs',
+  todoist: 'Your list',
+  airtable: 'Look up or fill a table',
+  monday: 'Projects and boards',
+  clickup: 'Tasks and documents',
+  sentry: 'What went wrong',
+  vercel: 'Sites and what went live',
+  cloudflare: 'Sites and domains',
+  supabase: 'Your database',
+  neon: 'Your database',
+  intercom: 'What customers ask',
+  webflow: 'Edit your site',
+  granola: 'Notes of your meetings',
+  posthog: 'How people use it',
+  miro: 'Your boards',
+  huggingface: 'Models and data',
+  square: 'Sales and orders',
+};
+
+export const hintFor = (kind: string) => HINTS[kind] ?? 'Ask or change something';

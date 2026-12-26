@@ -3,6 +3,7 @@ import type { ComposerHandle, ComposerTools } from './composer.ts';
 import { Dictation } from './dictation/Dictation.ts';
 import { EmojiSearch } from './emoji/EmojiSearch.ts';
 import { MessageField } from './field/MessageField.ts';
+import { MentionSearch } from './mentions/MentionSearch.ts';
 import { Sending } from './sending/Sending.ts';
 import { Things } from './things/Things.ts';
 
@@ -15,6 +16,7 @@ export class Desk extends Store<{ hasWords: boolean }> {
   dictation: Dictation;
   sending: Sending;
   emoji: EmojiSearch;
+  mentions: MentionSearch;
   #field: MessageField | null = null;
   #draftTimer = 0;
 
@@ -28,6 +30,7 @@ export class Desk extends Store<{ hasWords: boolean }> {
     this.dictation = new Dictation({ onNote, onDraft, openedBot, field, onChange: look });
     const { things, dictation } = this;
     this.emoji = new EmojiSearch(field, this.typed);
+    this.mentions = new MentionSearch({ field, onToken: things.addMention, onPicked: this.typed });
     this.sending = new Sending({ tools, things, dictation, field, onChange: look });
   }
 
@@ -47,7 +50,7 @@ export class Desk extends Store<{ hasWords: boolean }> {
 
   look = () => {
     const hasWords = !!this.#field?.words.trim();
-    if (!hasWords) this.emoji.close();
+    if (!hasWords) for (const list of [this.emoji, this.mentions]) list.close();
     if (hasWords !== this.state.hasWords) this.set({ hasWords });
   };
 
@@ -60,6 +63,7 @@ export class Desk extends Store<{ hasWords: boolean }> {
     this.dictation.typed();
     this.look();
     this.emoji.look();
+    this.mentions.look();
     clearTimeout(this.#draftTimer);
     this.#draftTimer = window.setTimeout(this.tools.onDraft, DRAFT_PAUSE_MS);
   };

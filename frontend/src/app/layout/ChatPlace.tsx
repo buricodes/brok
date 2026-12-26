@@ -84,8 +84,10 @@ function OwnComposer() {
   const { main, agents, live } = useStore(team);
   const { botId, rows, modelName } = useStore(chatStore);
   const bot = agents.find(({ id }) => id === botId);
+  const mates = useMemo(() => agents.map(chatBotOf), [agents]);
   const news = {
-    ...{ bot: bot ? chatBotOf(bot) : NOBODY, mainBot: main, isLive: live.includes(botId) },
+    team: mates,
+    ...{ bot: mates.find(({ id }) => id === botId) ?? NOBODY, mainBot: main, isLive: live.includes(botId) },
     ...{ model: bot?.room ? '' : modelName, films: filmChoiceOf(bot, rows) },
   };
   return <Composer news={news} tools={composerTools} />;
