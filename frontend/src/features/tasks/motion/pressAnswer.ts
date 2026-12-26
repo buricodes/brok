@@ -13,7 +13,11 @@ export async function pressAnswer(pressed: Element) {
 
   for (const button of row.querySelectorAll('[data-answers] button')) {
     if (button === pressed) {
-      const chosen = { transform: 'scale(1.06)', background: '#ff9fcf', color: '#121212' };
+      const chosen = {
+        transform: 'scale(1.06)',
+        background: 'var(--color-pink-soft)',
+        color: 'var(--color-page)',
+      };
       keep(button, [{ transform: 'scale(.92)' }, chosen], 240);
     } else keep(button, [{ opacity: 1 }, { opacity: 0, transform: 'scale(.9)' }], 160);
   }

@@ -52,7 +52,7 @@ function Source({ from, note }: Pick<SentThing, 'from' | 'note'>) {
           href={safeAddress(from.url) || undefined}
           target="_blank"
           rel="noreferrer"
-          className={`${ONE_LINE} hover:text-white hover:underline`}
+          className={`${ONE_LINE} hover:text-brightest hover:underline`}
         >
           {place}
         </a>

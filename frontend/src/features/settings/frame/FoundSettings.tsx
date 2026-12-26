@@ -20,7 +20,7 @@ export function FoundSettings({ found, places, onGo }: FoundSettingsProps) {
           key={words}
           type="button"
           onClick={() => onGo(place)}
-          className="relative mb-2 flex h-46 w-full items-center gap-10 rounded-button px-10 text-nav transition-[color] duration-120 ease-[ease] hover:text-white"
+          className="relative mb-2 flex h-46 w-full items-center gap-10 rounded-button px-10 text-nav transition-[color] duration-120 ease-[ease] hover:text-brightest"
         >
           <span className="block min-w-0">
             <span className="block truncate">{words}</span>

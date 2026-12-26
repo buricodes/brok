@@ -1,0 +1,36 @@
+@theme {
+  --shadow-theme: inset 0 0 0 1px #80808059;
+  --shadow-chosen-theme: 0 0 0 2.5px var(--color-side), 0 0 0 4.5px var(--color-pink-mid);
+  --shadow-chosen-color: 0 0 0 2.5px var(--color-side), 0 0 0 4.5px var(--dot);
+  --font-rounded: ui-rounded, 'SF Pro Rounded', sans-serif;
+}
+@layer base {
+  .side-look {
+    --panel-width: 308px;
+  }
+  [data-paper]
+    :is(
+      img[src^='data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjZjVmNWY1'],
+      [data-logo='notion'],
+      [data-logo='sentry'],
+      [data-logo='vercel'],
+      [data-logo='intercom'],
+      [data-logo='granola'],
+      [data-logo='square']
+    ):not([data-night] *) {
+    filter: invert(0.88);
+  }
+  .look-changing :is(body, aside, main, #side, [data-words], #composer) {
+    transition:
+      background-color 300ms ease,
+      color 300ms ease;
+  }
+}
+@utility theme-disc {
+  background: linear-gradient(90deg, var(--theme-side) 34%, var(--theme-bubble) 34%);
+}
+@utility look-dot-motion {
+  transition:
+    scale 220ms var(--ease-spring),
+    box-shadow 160ms ease;
+}

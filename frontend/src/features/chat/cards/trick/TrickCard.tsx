@@ -78,7 +78,7 @@ export const TrickCard = memo(function TrickCard({ row, around }: CardProps) {
             type="button"
             aria-expanded={isOpen}
             onClick={() => setIsShown(!isOpen)}
-            className="min-h-32 rounded-segment px-6 text-detail leading-22 text-muted hover:text-white"
+            className="min-h-32 rounded-segment px-6 text-detail leading-22 text-muted hover:text-brightest"
           >
             {isOpen ? 'Hide what it said' : 'Show what it said'}
           </button>

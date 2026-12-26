@@ -31,6 +31,7 @@ export function TakeOver({ news, onEnd, onProblem }: TakeOverProps) {
   return (
     <div
       role="dialog"
+      data-night=""
       aria-modal="true"
       aria-label="Bot computer"
       className={cn('fixed inset-0 z-40 flex-col bg-black', isOpen ? 'computer-open' : 'computer-closed')}

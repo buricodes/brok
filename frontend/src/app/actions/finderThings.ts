@@ -10,7 +10,7 @@ import { chatBotOf, latestFirst, team } from '../state/team.ts';
 import { changeLook, makeRoom, pauseBot } from './bots.tsx';
 import { interview, openChat, openedBot, startFresh } from './chat.ts';
 import { addFiles } from './files.ts';
-import { openWelcome, toggleShortcuts } from './overlays.ts';
+import { openLook, openWelcome, toggleShortcuts } from './overlays.ts';
 import { openPlace } from './places.ts';
 import { openSettings } from './settings.ts';
 import { nameOfSettings } from '../settings/names.ts';
@@ -80,6 +80,7 @@ export function readThings(): Around {
     toDo('Start a meeting', 'record notes call', () => openPlace('meeting')),
     ...(bot ? inOpenChat(bot) : []),
     toDo('Let Brok get to know you', 'interview questions', interview),
+    toDo('Make it yours', 'look theme colours letters text size dark light', openLook),
     toDo('Shortcuts', 'keyboard keys', toggleShortcuts, shortcutName('/', ' ')),
     toDo('Getting started', 'help set up tour', () => openWelcome()),
     ...PLACES.map(({ name, place, also }): Thing => ({

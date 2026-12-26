@@ -7,7 +7,7 @@ const STEP_MS = 90;
 
 const LOOKS: Record<Stop['kind'], string> = {
   failed: 'text-bright before:bg-amber',
-  next: 'text-white before:bg-pink',
+  next: 'text-brightest before:bg-pink',
   later: 'text-bright before:bg-share-4',
 };
 

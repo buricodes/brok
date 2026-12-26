@@ -103,6 +103,15 @@ export const MENU_ICONS = {
       </>
     ),
   },
+  palette: {
+    weight: 1.8,
+    shape: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 3v18M12 8l7-1.5M12 13l9-1M12 18l6-1" />
+      </>
+    ),
+  },
   user: {
     weight: 1.8,
     shape: (

@@ -32,7 +32,7 @@ export function AppLogo({ kind, name, size, isPlain, className }: AppLogoProps) 
   const stretch = Math.sqrt(Math.min(WIDEST, Math.max(NARROWEST, ratio)));
   return (
     <img
-      data-logo
+      data-logo={kind.split('~')[0]}
       src={`data:image/svg+xml;base64,${drawing}`}
       alt=""
       style={{ width: `${(size * stretch).toFixed(1)}px`, height: `${(size / stretch).toFixed(1)}px` }}

@@ -27,7 +27,7 @@ export function WeatherDays({ days, chosen, today, onChoose }: WeatherDaysProps)
             onClick={() => onChoose(place)}
             className={cn(
               'tone-motion flex min-w-0 flex-1 flex-col items-center gap-4 rounded-row pt-8 pb-7 text-label',
-              isChosen ? 'bg-raised text-white' : 'text-muted hover:text-white',
+              isChosen ? 'bg-raised text-brightest' : 'text-muted hover:text-brightest',
             )}
           >
             <span>{dayName(day, today)}</span>

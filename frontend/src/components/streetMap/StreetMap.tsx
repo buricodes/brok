@@ -50,7 +50,7 @@ export function StreetMap({ zoom, centre, centres, size, className, children }: 
         href="https://www.openstreetmap.org/copyright"
         target="_blank"
         rel="noreferrer"
-        className="absolute inset-e-10 bottom-7 text-tiny text-caption no-underline text-shadow-map hover:text-white"
+        className="absolute inset-e-10 bottom-7 text-tiny text-caption no-underline text-shadow-map hover:text-brightest"
       >
         © OpenStreetMap
       </a>

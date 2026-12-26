@@ -31,7 +31,7 @@ export function SkillText({ lines, showsGone, hasFolds, opened, onOpen }: SkillT
             key={`more${part.hiddenFrom}`}
             type="button"
             onClick={() => onOpen(part.hiddenFrom)}
-            className="my-6 -ml-8 block min-h-36 rounded-button px-8 text-detail leading-28 text-dim transition-colors duration-120 hover:text-white"
+            className="my-6 -ml-8 block min-h-36 rounded-button px-8 text-detail leading-28 text-dim transition-colors duration-120 hover:text-brightest"
           >
             {`Show the ${part.hiddenLines} lines that stayed the same`}
           </button>
@@ -81,7 +81,7 @@ function Words({ piece: { look, text }, order }: { piece: Piece; order: number }
   return (
     <span
       style={{ animationDelay: `${Math.min(LAST_STAGGER, order) * STAGGER_MS}ms` }}
-      className="new-skill-words rounded-code px-3 py-2 text-white only:-ms-3 motion-safe:animate-skill-mark"
+      className="new-skill-words rounded-code px-3 py-2 text-brightest only:-ms-3 motion-safe:animate-skill-mark"
     >
       {text}
     </span>

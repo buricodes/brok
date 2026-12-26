@@ -64,7 +64,7 @@ const Times = ({ times, time, onPick }: TimesProps) => (
         onClick={() => onPick(each)}
         className={cn(
           'tone-motion h-32 rounded-pill px-11 text-body tabular-nums active:scale-96',
-          each === time ? 'bg-map-time text-white' : 'text-muted hover:bg-fill hover:text-white',
+          each === time ? 'bg-map-time text-brightest' : 'text-muted hover:bg-fill hover:text-brightest',
         )}
       >
         {each}

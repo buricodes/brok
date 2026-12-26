@@ -29,7 +29,7 @@ export function TimeChoices({ card, tools }: TimeChoicesProps) {
             onClick={() => tools.chooseTime(name)}
             className={cn(
               'post-time-motion min-h-32 rounded-button px-11 text-small leading-22 font-medium',
-              time === name ? 'bg-chosen text-white' : 'text-legend hover:text-white',
+              time === name ? 'bg-chosen text-brightest' : 'text-legend hover:text-brightest',
             )}
           >
             {words}

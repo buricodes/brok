@@ -22,7 +22,7 @@ export const QuietButton = ({ className, ...rest }: ComponentProps<'button'>) =>
   <button
     type="button"
     className={cn(
-      'min-h-32 rounded-button px-8 text-small leading-22 font-medium text-muted transition-[color] duration-120 ease-[ease] hover:text-white',
+      'min-h-32 rounded-button px-8 text-small leading-22 font-medium text-muted transition-[color] duration-120 ease-[ease] hover:text-brightest',
       className,
     )}
     {...rest}

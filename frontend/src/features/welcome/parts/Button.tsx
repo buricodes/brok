@@ -3,8 +3,8 @@ import { cn } from '@/lib/cn.ts';
 
 const LOOKS = {
   plain: 'bg-undo hover:bg-raised-hover-strong',
-  primary: 'bg-text text-page hover:bg-white',
-  words: 'text-nav hover:text-white',
+  primary: 'bg-text text-page hover:bg-brightest',
+  words: 'text-nav hover:text-brightest',
 };
 const SIZES = {
   usual: 'min-h-44 rounded-menu text-welcome-button',

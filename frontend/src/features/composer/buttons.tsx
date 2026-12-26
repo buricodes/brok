@@ -61,7 +61,7 @@ export const SendButton = ({ canSend, isStop, onPress }: SendButtonProps) => (
     title={isStop ? 'Stop' : 'Send'}
     disabled={!isStop && !canSend}
     onClick={onPress}
-    className={cn(ROUND, 'bg-text text-page enabled:hover:bg-white disabled:opacity-30')}
+    className={cn(ROUND, 'bg-send text-page enabled:hover:brightness-110 disabled:opacity-30')}
   >
     {isStop ? <StopIcon className="size-16" /> : <ComposerIcon name="send" className="size-16" />}
   </button>

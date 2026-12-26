@@ -44,7 +44,7 @@ function Words({ words }: { words: string }) {
       {quotes.map((quote, place) => (
         <div
           key={place}
-          className="-mt-1 mb-6 line-clamp-3 border-0 border-s-3 border-solid border-pink-mid ps-9 text-small whitespace-normal text-text-soft"
+          className="-mt-1 mb-6 line-clamp-3 border-0 border-s-3 border-solid border-own-bar ps-9 text-small whitespace-normal opacity-70"
         >
           {quote}
         </div>

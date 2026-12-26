@@ -20,7 +20,7 @@ export const PressButton = (props: Omit<SoftButtonProps, 'className'>) => (
   <SoftButton
     className={cn(
       'press-motion flex-initial! items-center-safe! enabled:active:scale-96',
-      props.look === 'primary' ? 'hover:bg-white' : 'hover:bg-fill-strong',
+      props.look === 'primary' ? 'hover:bg-brightest' : 'hover:bg-fill-strong',
     )}
     {...props}
   />

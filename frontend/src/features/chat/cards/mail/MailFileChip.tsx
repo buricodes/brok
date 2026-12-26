@@ -29,7 +29,7 @@ export const MailFileChip = ({ file: { path, name, size }, onRemove }: MailFileC
       type="button"
       aria-label={`Remove ${name}`}
       onClick={onRemove}
-      className="moment-motion grid size-32 flex-none place-items-center rounded-half text-dim hover:bg-fill hover:text-white"
+      className="moment-motion grid size-32 flex-none place-items-center rounded-half text-dim hover:bg-fill hover:text-brightest"
     >
       <RemoveIcon />
     </button>

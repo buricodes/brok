@@ -1,4 +1,5 @@
 import { FileViewer } from '@/features/files/index.ts';
+import { LookPanel } from '@/features/look/index.ts';
 import { PageViewer } from '@/features/pages/index.ts';
 import { SidePanel } from '@/features/side/index.ts';
 import type { Bot } from '@shared/window.ts';
@@ -10,6 +11,7 @@ import { openTakeOver } from '../actions/overlays.ts';
 import { pageViewerActions } from '../actions/pageMenus.tsx';
 import { showPlace } from '../actions/places.ts';
 import { Part } from '../Part.tsx';
+import { lookStore } from '../state/look.ts';
 import { attempt, note } from '../state/note.ts';
 import { sidePanel } from '../state/sidePanel.ts';
 import { messageBox } from '../state/messageBox.ts';
@@ -32,13 +34,16 @@ export function OwnSidePanel() {
         isWide && 'side-wide',
         isPage && 'side-page',
         isFile && 'side-file',
+        shown?.kind === 'look' && 'side-look',
       )}
     >
       {!hasOwnHead && (
         <div className="flex h-60 flex-none items-center justify-end gap-8 pr-12 pl-18">
-          <button type="button" title="Wider" onClick={sidePanel.toggleWide} className={ROUND}>
-            <WindowIcon name="wider" />
-          </button>
+          {shown?.kind === 'bot' && (
+            <button type="button" title="Wider" onClick={sidePanel.toggleWide} className={ROUND}>
+              <WindowIcon name="wider" />
+            </button>
+          )}
           <button type="button" title="Close" onClick={sidePanel.close} className={ROUND}>
             <WindowIcon name="close" />
           </button>
@@ -58,6 +63,11 @@ export function OwnSidePanel() {
             <BotPanel botId={shown.botId} />
           </Part>
         )}
+        {shown?.kind === 'look' && (
+          <Part name="Look">
+            <LookBeside />
+          </Part>
+        )}
         {isFile && (
           <Part key={shown.place} name="The file beside the chat">
             <FileViewer place={shown.place} onAsk={messageBox.addFile} onClose={sidePanel.close} />
@@ -71,6 +81,11 @@ export function OwnSidePanel() {
       </div>
     </div>
   );
+}
+
+function LookBeside() {
+  const look = useStore(lookStore);
+  return <LookPanel look={look} onChange={lookStore.change} onStartOver={lookStore.startOver} />;
 }
 
 const sideBotOf = (bot: Bot, mainBot: string) => ({

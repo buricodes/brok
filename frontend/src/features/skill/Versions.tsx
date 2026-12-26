@@ -33,8 +33,8 @@ export function Versions({ versions, chosen, onChoose }: VersionsProps) {
             DOT,
             ROAD,
             place === chosen
-              ? 'text-white before:scale-130 before:bg-pink'
-              : 'text-muted before:bg-share-4 hover:text-white hover:before:bg-caption',
+              ? 'text-brightest before:scale-130 before:bg-pink'
+              : 'text-muted before:bg-share-4 hover:text-brightest hover:before:bg-caption',
           )}
         >
           <span>

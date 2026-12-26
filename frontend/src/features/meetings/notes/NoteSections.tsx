@@ -24,7 +24,7 @@ export function OwnLines({ lines }: { lines: string[] }) {
     <div className="mt-4">
       {lines.map((text, place) => (
         <div key={place} className={LINE}>
-          <span data-me={place} className={cn(TEXT, 'font-own text-white')}>
+          <span data-me={place} className={cn(TEXT, 'font-own text-brightest')}>
             {text}
           </span>
         </div>
@@ -90,7 +90,7 @@ function Note({ meeting, row, isOpen, isFresh, wait }: NoteProps) {
         <div className={cn(LINE, isFresh && LATE)}>
           <span
             data-me={row.mine ?? undefined}
-            className={cn(TEXT, isMine ? 'font-own text-white' : 'text-added')}
+            className={cn(TEXT, isMine ? 'font-own text-brightest' : 'text-added')}
           >
             {row.text}
           </span>

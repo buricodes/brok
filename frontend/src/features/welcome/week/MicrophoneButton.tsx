@@ -15,7 +15,7 @@ export function MicrophoneButton({ isListening, onPress }: MicrophoneButtonProps
         'absolute top-0 right-0 grid size-44 place-items-center rounded-half welcome-press-motion active:scale-96',
         isListening
           ? 'bg-pink-soft text-page'
-          : 'bg-microphone text-nav hover:bg-button-hover hover:text-white',
+          : 'bg-microphone text-nav hover:bg-button-hover hover:text-brightest',
       )}
     >
       {isListening ? (

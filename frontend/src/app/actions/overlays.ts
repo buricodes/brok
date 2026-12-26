@@ -23,6 +23,12 @@ export function openFinder() {
   finderStore.open();
 }
 
+export function openLook() {
+  menuStore.close();
+  dialogStore.close();
+  sidePanel.openLook();
+}
+
 export function toggleShortcuts() {
   if (shortcutsStore.state) return shortcutsStore.close();
   menuStore.close();

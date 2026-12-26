@@ -19,7 +19,7 @@ export function Drawing({ source, isWhole }: DrawingProps) {
     height.current = now;
   }, [drawn]);
   return (
-    <div ref={box} data-drawing="" className="mt-8 mb-12 max-w-full min-w-0">
+    <div ref={box} data-drawing="" data-night="" className="mt-8 mb-12 max-w-full min-w-0">
       {!drawn && (
         <div className="grid min-h-120 place-items-center text-small leading-[inherit] text-text-soft">
           <span className="animate-drawing motion-reduce:animate-none">Drawing…</span>

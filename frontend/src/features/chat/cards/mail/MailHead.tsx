@@ -128,7 +128,7 @@ function FromMenu({ from, onChoose }: FromMenuProps) {
         aria-label={`Sent from ${from}, change`}
         aria-haspopup="menu"
         onClick={event => void open(event).catch(() => undefined)}
-        className="flex h-30 min-w-0 items-center gap-3 rounded-segment text-text hover:text-white"
+        className="flex h-30 min-w-0 items-center gap-3 rounded-segment text-text hover:text-brightest"
       >
         <span className="truncate">{from}</span>
         <Icon name="chevron" className="size-14 flex-none text-dim" />

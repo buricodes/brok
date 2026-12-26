@@ -35,8 +35,8 @@ export function DeviceButton(props: DeviceButtonProps) {
         'group/device absolute flex h-54 w-device animate-arrive touch-none items-center gap-12 rounded-device',
         'device-motion leading-18 select-none [-webkit-tap-highlight-color:transparent] active:scale-98',
         SIDES[side],
-        isInUse ? 'cursor-grab text-white' : 'hover:text-device-hover',
-        !isInUse && (isOver ? 'text-white' : 'text-device'),
+        isInUse ? 'cursor-grab text-brightest' : 'hover:text-device-hover',
+        !isInUse && (isOver ? 'text-brightest' : 'text-device'),
       )}
       style={{ top, animationDelay: `${row * ARRIVES_AFTER_MS}ms` }}
     >
@@ -44,7 +44,7 @@ export function DeviceButton(props: DeviceButtonProps) {
         data-mic={side === 'mic' ? name : undefined}
         className={cn(
           'device-dot-motion grid size-42 flex-none place-items-center rounded-half group-hover/device:scale-108',
-          isOver && 'scale-120 bg-white text-page',
+          isOver && 'scale-120 bg-brightest text-page',
           !isOver && isInUse && 'scale-106 bg-pink-mid text-page',
           !isOver && isSuggested && 'animate-beckon bg-pink-faint text-pink-soft',
           !isOver && !isInUse && !isSuggested && 'bg-device-dot',

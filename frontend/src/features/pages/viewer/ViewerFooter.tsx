@@ -118,7 +118,7 @@ function Line({ comment, number, onRemove }: LineProps) {
         type="button"
         aria-label={`Remove comment ${number}`}
         onClick={onRemove}
-        className="grid size-28 flex-none place-items-center rounded-segment text-dim hover:bg-fill hover:text-white"
+        className="grid size-28 flex-none place-items-center rounded-segment text-dim hover:bg-fill hover:text-brightest"
       >
         <Icon name="cross" weight={1.8} className="size-13" />
       </button>

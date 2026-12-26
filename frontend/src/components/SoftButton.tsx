@@ -3,9 +3,9 @@ import { cn } from '@/lib/cn.ts';
 
 const LOOKS = {
   soft: 'bg-fill enabled:hover:bg-fill-strong',
-  primary: 'bg-text text-page enabled:hover:bg-white',
+  primary: 'bg-text text-page enabled:hover:bg-brightest',
   chosen: 'bg-pink text-white enabled:hover:bg-pink-hover',
-  ghost: 'bg-transparent text-muted enabled:hover:text-white',
+  ghost: 'bg-transparent text-muted enabled:hover:text-brightest',
 };
 
 export interface SoftButtonProps extends ComponentProps<'button'> {

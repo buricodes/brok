@@ -29,6 +29,7 @@ export function PhotoViewer({ src, name, bot, mainBot, onClose, onMarkUp, onSave
       aria-modal="true"
       aria-label={name || 'Picture'}
       onKeyDown={event => event.key === 'Tab' && keepTabInside(event)}
+      data-night=""
       className="photo-viewer fixed inset-0 grid gap-10 px-20 pb-24"
     >
       <header className="flex min-w-0 items-center gap-12 text-detail">

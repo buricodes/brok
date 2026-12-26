@@ -131,7 +131,10 @@ export function showChosen(box: HTMLElement, index: number) {
   const rows = partsOf(box);
   box
     .querySelector('[data-current-page] [data-pill]')
-    ?.animate({ backgroundColor: ['#ff2d96', '#26262b'] }, { duration: 260, easing: 'ease-out' });
+    ?.animate(
+      { backgroundColor: ['var(--color-menu-ring)', 'var(--color-menu-pill)'] },
+      { duration: 260, easing: 'ease-out' },
+    );
   for (const [place, row] of rows.entries())
     if (place !== index)
       row.animate({ opacity: [1, 0.25] }, { duration: 120, fill: 'forwards', easing: 'ease-out' });

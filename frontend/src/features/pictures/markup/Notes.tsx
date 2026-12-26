@@ -26,7 +26,7 @@ export function Notes({ work, state }: { work: MarkUp; state: MarkUpState }) {
             type="button"
             aria-label={`Remove mark ${place + 1}`}
             onClick={() => work.drop(id)}
-            className="grid h-34 w-32 flex-none place-items-center rounded-segment text-axis hover:text-white"
+            className="grid h-34 w-32 flex-none place-items-center rounded-segment text-axis hover:text-brightest"
           >
             <CrossIcon className="size-13" />
           </button>

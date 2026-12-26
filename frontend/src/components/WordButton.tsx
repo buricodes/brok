@@ -15,7 +15,11 @@ export function WordButton({ size = 'usual', className = 'text-nav', ...rest }: 
   return (
     <button
       type="button"
-      className={cn('rounded-button font-medium whitespace-nowrap hover:text-white', SIZES[size], className)}
+      className={cn(
+        'rounded-button font-medium whitespace-nowrap hover:text-brightest',
+        SIZES[size],
+        className,
+      )}
       {...rest}
     />
   );

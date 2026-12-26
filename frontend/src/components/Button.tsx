@@ -8,7 +8,7 @@ const SHAPE = cn(
 
 const LOOKS = {
   plain: 'bg-button font-semibold enabled:hover:bg-button-hover disabled:text-disabled',
-  primary: 'bg-text font-semibold text-page enabled:hover:bg-white disabled:bg-text/69',
+  primary: 'bg-text font-semibold text-page enabled:hover:bg-brightest disabled:bg-text/69',
   quiet: 'bg-transparent font-strong text-muted enabled:hover:bg-chip disabled:text-disabled',
   danger: 'bg-button font-semibold text-problem enabled:hover:bg-button-hover disabled:text-disabled',
 };

@@ -23,7 +23,7 @@ export function HiddenBots({ bots, mainBot, isOpen, onToggleHidden, ...actions }
         type="button"
         onClick={onToggleHidden}
         aria-expanded={isOpen}
-        className="group/faces flex h-44 w-full animate-hidden-bots items-center gap-10 rounded-row px-10 text-start text-detail leading-22 font-medium text-dim transition-colors duration-120 ease-[ease] hover:text-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pink-soft motion-reduce:animate-none"
+        className="group/faces flex h-44 w-full animate-hidden-bots items-center gap-10 rounded-row px-10 text-start text-detail leading-22 font-medium text-dim transition-colors duration-120 ease-[ease] hover:text-brightest focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pink-soft motion-reduce:animate-none"
       >
         <span className="flex">
           {bots.slice(0, MOST_FACES).map(bot => (

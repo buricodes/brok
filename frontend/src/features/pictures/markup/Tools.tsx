@@ -4,7 +4,7 @@ import type { MarkUp, MarkUpState } from './MarkUp.ts';
 
 const TOOL =
   'tool-motion flex min-h-40 items-center gap-7 rounded-tool px-14 text-small leading-[inherit] font-medium whitespace-nowrap enabled:active:scale-96 disabled:opacity-45';
-const IDLE = 'text-tool-words enabled:hover:bg-chip enabled:hover:text-white';
+const IDLE = 'text-tool-words enabled:hover:bg-chip enabled:hover:text-brightest';
 const CHOICES = [
   { tool: 'draw', words: 'Draw', shape: <path d="m4 20 1-4L16 5l3 3L8 19z" /> },
   {

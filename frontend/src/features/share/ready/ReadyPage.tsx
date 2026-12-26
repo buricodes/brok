@@ -16,7 +16,7 @@ const KINDS = [
 const FIRST = 'prep';
 const NARROW = 712;
 const KIND_BUTTON =
-  'min-h-34 rounded-button px-10 transition-[color] duration-120 ease-[ease] hover:text-white';
+  'min-h-34 rounded-button px-10 transition-[color] duration-120 ease-[ease] hover:text-brightest';
 
 interface ReadyPageProps {
   nameOf: (botId: string) => string | undefined;
@@ -64,7 +64,7 @@ export function ReadyPage({ nameOf, onTeamChanged, onSayHello, onPickFile, onSai
             className={cn(
               KIND_BUTTON,
               kind === id
-                ? 'font-semibold text-white underline decoration-pink decoration-2 underline-offset-7'
+                ? 'font-semibold text-brightest underline decoration-pink decoration-2 underline-offset-7'
                 : 'font-medium text-dim',
             )}
           >

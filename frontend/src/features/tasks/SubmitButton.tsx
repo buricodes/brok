@@ -20,7 +20,7 @@ export function SubmitButton({ size, isDisabled, children }: SubmitButtonProps) 
       className={cn(
         'group/submit inline-flex min-h-40 flex-none press-motion items-center justify-center gap-7',
         'bg-text text-action font-semibold tracking-control whitespace-nowrap text-page',
-        'enabled:hover:bg-white enabled:active:scale-96 disabled:cursor-default disabled:bg-text/69',
+        'enabled:hover:bg-brightest enabled:active:scale-96 disabled:cursor-default disabled:bg-text/69',
         SIZES[size],
       )}
     >

@@ -20,7 +20,7 @@ export function SpeakerName({ meeting, line, isNaming, onName }: SpeakerNameProp
       type="button"
       title="Name this person"
       onClick={() => onName(true)}
-      className="-my-2 min-h-24 min-w-0 text-start font-semibold underline-offset-3 hover:text-white hover:underline"
+      className="-my-2 min-h-24 min-w-0 text-start font-semibold underline-offset-3 hover:text-brightest hover:underline"
     >
       {line.who}
     </button>

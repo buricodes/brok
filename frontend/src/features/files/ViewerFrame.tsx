@@ -76,7 +76,7 @@ export function OpenElsewhere({ path, children }: OpenElsewhereProps) {
     <button
       type="button"
       onClick={() => revealFile(path, true)}
-      className="text-text underline underline-offset-3 hover:text-white"
+      className="text-text underline underline-offset-3 hover:text-brightest"
     >
       {children}
     </button>

@@ -45,8 +45,8 @@ export function KindFilter({ chosen, countKind, onChoose }: KindFilterProps) {
         className={cn(
           'min-h-34 rounded-button px-10 transition-[color] duration-120 ease-[ease]',
           kind === chosen
-            ? 'font-semibold text-white underline decoration-pink decoration-2 underline-offset-7'
-            : 'font-medium text-dim hover:text-white',
+            ? 'font-semibold text-brightest underline decoration-pink decoration-2 underline-offset-7'
+            : 'font-medium text-dim hover:text-brightest',
         )}
       >
         {`${title} `}
@@ -75,7 +75,7 @@ export function WayFilter({ ways, chosen, onChoose }: WayFilterProps) {
           onClick={() => onChoose(way)}
           className={cn(
             'min-h-32 rounded-button px-9 text-note leading-20 font-medium transition-colors duration-120 ease-[ease]',
-            way === chosen ? 'bg-track-soft text-white' : 'text-dim hover:text-white',
+            way === chosen ? 'bg-track-soft text-brightest' : 'text-dim hover:text-brightest',
           )}
         >
           {title}

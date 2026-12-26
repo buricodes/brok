@@ -21,7 +21,7 @@ export function ServerRow({ server, bots, isAsked, changes, onRemove }: ServerRo
       note={target}
       isNoteOneLine
       picture={
-        <div className="grid size-34 flex-none place-items-center rounded-field bg-logo text-control font-mark text-white shadow-logo">
+        <div className="grid size-34 flex-none place-items-center rounded-field bg-logo text-control font-mark text-brightest shadow-logo">
           {name.charAt(0).toUpperCase()}
         </div>
       }

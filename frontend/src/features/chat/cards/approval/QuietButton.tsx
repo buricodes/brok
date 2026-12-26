@@ -8,7 +8,7 @@ export const QuietButton = (props: Omit<ComponentProps<'button'>, 'type' | 'clas
   <button
     type="button"
     className={cn(
-      'link-motion min-h-32 rounded-button px-8 text-detail leading-22 font-medium text-muted hover:text-white active:scale-96',
+      'link-motion min-h-32 rounded-button px-8 text-detail leading-22 font-medium text-muted hover:text-brightest active:scale-96',
       PINK_FOCUS,
     )}
     {...props}

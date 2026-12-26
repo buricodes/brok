@@ -49,7 +49,7 @@ export function AppRowTitle({ app, title, note, isWaiting, isWarning, onOpenRule
           strokeLinecap="round"
           strokeLinejoin="round"
           aria-hidden="true"
-          className="arrow-motion ms-6 inline align-[-1px] text-more group-hover/title:translate-x-3 group-hover/title:text-white"
+          className="arrow-motion ms-6 inline align-[-1px] text-more group-hover/title:translate-x-3 group-hover/title:text-brightest"
         >
           <path d="m6 3.5 4.5 4.5L6 12.5" />
         </svg>

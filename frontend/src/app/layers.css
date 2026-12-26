@@ -7,7 +7,7 @@
     overflow: hidden;
     visibility: hidden;
     background: var(--color-side);
-    border-left: 1px solid #ffffff0a;
+    border-left: 1px solid var(--color-chip-hover);
     transition:
       width 200ms cubic-bezier(0.2, 0, 0, 1),
       visibility 0s 200ms;
@@ -47,7 +47,7 @@
     display: none;
     min-width: 220px;
     padding: 6px;
-    background: #1c1c1c;
+    background: var(--color-picker);
     border: 1px solid var(--color-line);
     border-radius: 14px;
     box-shadow: 0 18px 50px #000a;
@@ -211,19 +211,19 @@
     transition-delay: 0s;
   }
   .more-inside {
-    background: #2a2a2d;
+    background: var(--color-picked);
     color: var(--color-text);
   }
   .more-shown:active {
     scale: 0.94;
   }
   .more-button:focus-visible {
-    outline: 2px solid #ff9fcf;
+    outline: 2px solid var(--color-pink-soft);
     outline-offset: 2px;
   }
   @media (hover: hover) {
     .more-button:hover {
-      background: #323235;
+      background: var(--color-button-hover);
       color: var(--color-white);
     }
   }

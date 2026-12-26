@@ -65,7 +65,7 @@ export function BillRow({
           onClick={onSave}
           className={cn(
             'press-motion col-start-3 row-span-2 row-start-1 grid size-34 place-items-center rounded-half hover:bg-fill active:scale-96 @card:col-start-auto @card:row-span-1 @card:row-start-auto',
-            isSaved ? 'text-pink-soft' : 'text-muted hover:text-white',
+            isSaved ? 'text-pink-soft' : 'text-muted hover:text-brightest',
           )}
         >
           <Icon

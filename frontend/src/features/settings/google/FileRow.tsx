@@ -96,7 +96,7 @@ function FileUse({ file, onLeaving, changes, ...team }: FileUseProps) {
         type="button"
         aria-label={`Take ${name} away`}
         onClick={() => onLeaving(true)}
-        className="col-3 row-1 grid size-32 place-items-center rounded-button text-close transition-colors duration-120 hover:text-white broad:col-auto broad:row-auto"
+        className="col-3 row-1 grid size-32 place-items-center rounded-button text-close transition-colors duration-120 hover:text-brightest broad:col-auto broad:row-auto"
       >
         <Icon name="cross" className="size-14" />
       </button>

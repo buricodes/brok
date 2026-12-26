@@ -82,7 +82,7 @@ function LoginUse({ login, onStep, changes, ...team }: Omit<LoginRowProps, 'plac
         aria-pressed={ask}
         aria-label={`${words}. Change it for ${name}`}
         onClick={() => changes.askFirst(id, !ask)}
-        className="col-[2/-1] -ms-8 min-h-40 justify-self-start rounded-button px-8 text-action leading-20 text-muted hover:text-white broad:col-auto broad:ms-0 broad:justify-self-auto"
+        className="col-[2/-1] -ms-8 min-h-40 justify-self-start rounded-button px-8 text-action leading-20 text-muted hover:text-brightest broad:col-auto broad:ms-0 broad:justify-self-auto"
       >
         <span key={words} className="inline-block animate-word-in">
           {words}
@@ -92,7 +92,7 @@ function LoginUse({ login, onStep, changes, ...team }: Omit<LoginRowProps, 'plac
         type="button"
         aria-label={`More for ${name}`}
         onClick={() => onStep('manage')}
-        className="col-3 row-1 grid size-36 place-items-center rounded-field text-more hover:text-white broad:col-auto broad:row-auto"
+        className="col-3 row-1 grid size-36 place-items-center rounded-field text-more hover:text-brightest broad:col-auto broad:row-auto"
       >
         <Icon name="more" className="size-18" />
       </button>

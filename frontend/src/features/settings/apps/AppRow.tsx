@@ -119,7 +119,7 @@ function MoreButton({ name, onClick }: { name: string; onClick: () => void }) {
       type="button"
       aria-label={`More for ${name}`}
       onClick={onClick}
-      className="dots-motion -ms-6 grid size-36 flex-none place-items-center rounded-field text-more hover:bg-chip hover:text-white active:scale-96"
+      className="dots-motion -ms-6 grid size-36 flex-none place-items-center rounded-field text-more hover:bg-chip hover:text-brightest active:scale-96"
     >
       <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <circle cx="5" cy="12" r="1.8" />

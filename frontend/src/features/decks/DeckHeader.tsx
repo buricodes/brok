@@ -84,7 +84,7 @@ const WordButton = ({ className, ...rest }: ComponentProps<'button'>) => (
   <button
     type="button"
     className={cn(
-      'min-h-32 flex-none rounded-button px-8 font-medium whitespace-nowrap hover:text-white',
+      'min-h-32 flex-none rounded-button px-8 font-medium whitespace-nowrap hover:text-brightest',
       className,
     )}
     {...rest}

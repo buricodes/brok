@@ -14,6 +14,7 @@
 @import './photo.css';
 @import './posted.css';
 @import './about.css';
+@import './look.css';
 @import '../components/contextMenu/contextMenu.css';
 @source '../**/*.tsx';
 @source not '../**/*.test.tsx';
@@ -53,6 +54,20 @@
   --color-fill-strong: #f5f5f52e;
   --color-line: #f5f5f514;
   --color-white: #fff;
+  --color-brok: #ff2d96;
+  --color-brightest: #fff;
+  --color-own: var(--color-fill-strong);
+  --color-own-text: var(--color-text);
+  --color-own-bar: var(--color-pink-mid);
+  --color-send: var(--color-text);
+  --color-code-words: #e4e4e7;
+  --color-lit: #a4a4a8;
+  --color-weave: #3a3a40;
+  --color-weave-soft: #2f2f35;
+  --color-weave-faint: #232327;
+  --color-face-row: #141414;
+  --color-face-row-open: #202020;
+  --color-lifted: #202022;
   --color-black: #000;
   --color-page-cover: #161617;
   --color-pink-hover: #ff4aa6;
@@ -270,6 +285,8 @@
   --text-paste--line-height: 20px;
   --text-found: 15px;
   --text-found--line-height: 20px;
+  --text-message: 15px;
+  --text-message--line-height: 1.4667;
   --text-body: 15px;
   --text-body--line-height: 22px;
   --text-heading: 17px;
@@ -1742,10 +1759,10 @@
   }
 }
 @utility around-open-row {
-  --around: #202020;
+  --around: var(--color-face-row-open);
 }
 @utility around-row {
-  --around: #141414;
+  --around: var(--color-face-row);
 }
 @utility sidebar-row-motion {
   transition:
@@ -1788,7 +1805,7 @@
   background: radial-gradient(120% 70% at 50% 120%, #3a2a1a 0%, #1d1915 35%, #121212 70%);
 }
 @utility struck {
-  background: linear-gradient(#ff2d96, #ff2d96) 0 58% / 100% 2px no-repeat;
+  background: linear-gradient(var(--color-pink), var(--color-pink)) 0 58% / 100% 2px no-repeat;
 }
 @utility added-motion {
   transition:
@@ -1953,30 +1970,30 @@
   }
 }
 @utility away-swatch {
-  background: repeating-linear-gradient(135deg, #3a3a40 0 2px, #1c1c1f 2px 4px);
+  background: repeating-linear-gradient(135deg, var(--color-weave) 0 2px, var(--color-track-dark) 2px 4px);
 }
 @utility away-run {
-  background: repeating-linear-gradient(135deg, #2f2f35 0 2px, transparent 2px 5px);
+  background: repeating-linear-gradient(135deg, var(--color-weave-soft) 0 2px, transparent 2px 5px);
 }
 @utility away-bar {
-  background: repeating-linear-gradient(135deg, #3a3a40 0 2px, #26262a 2px 5px);
+  background: repeating-linear-gradient(135deg, var(--color-weave) 0 2px, var(--color-chip-lit) 2px 5px);
 }
 @utility away-key {
-  background: repeating-linear-gradient(135deg, #3a3a40 0 2px, transparent 2px 5px);
-  box-shadow: inset 0 0 0 1px #ffffff14;
+  background: repeating-linear-gradient(135deg, var(--color-weave) 0 2px, transparent 2px 5px);
+  box-shadow: inset 0 0 0 1px var(--color-track-soft);
 }
 @utility paused-run {
   background: repeating-linear-gradient(135deg, #ffb22447 0 2px, transparent 2px 6px);
 }
 @utility future-run {
-  background: repeating-linear-gradient(90deg, #232327 0 1px, transparent 1px 6px);
+  background: repeating-linear-gradient(90deg, var(--color-weave-faint) 0 1px, transparent 1px 6px);
 }
 @utility hour-lines {
   &::before {
     content: '';
     position: absolute;
     inset: -6px 0;
-    background-image: linear-gradient(90deg, #ffffff0d 1px, transparent 1px);
+    background-image: linear-gradient(90deg, var(--color-grid-line) 1px, transparent 1px);
     background-size: calc(100% / var(--hours)) 100%;
     pointer-events: none;
   }
@@ -1993,7 +2010,7 @@
 }
 
 @utility system-scrollbar {
-  scrollbar-color: #ffffff80 transparent;
+  scrollbar-color: var(--color-text-quiet) transparent;
 }
 
 @utility unseen {
@@ -2007,12 +2024,13 @@
 
 @utility shimmer {
   width: fit-content;
-  background: linear-gradient(100deg, #a4a4a8 35%, #fff 50%, #a4a4a8 65%) 100% 0/250% 100%;
+  background: linear-gradient(100deg, var(--color-lit) 35%, var(--color-brightest) 50%, var(--color-lit) 65%)
+    100% 0/250% 100%;
   background-clip: text;
   color: transparent;
   @media (prefers-reduced-motion: reduce) {
     background: none;
-    color: #a4a4a8;
+    color: var(--color-lit);
   }
 }
 @utility passing-light {
@@ -2146,7 +2164,7 @@
     margin: 2px 0;
   }
   & li::marker {
-    color: #f5f5f58a;
+    color: var(--color-text-quiet);
   }
   & :is(p, li, h1, h2, h3, h4, blockquote, td, th) code {
     padding: 0 3px;
@@ -2155,18 +2173,18 @@
       'SF Mono',
       Menlo,
       monospace;
-    color: #f5f5f5a8;
+    color: var(--color-text-soft);
   }
   & blockquote {
     margin: 6px 0;
     padding: 0 12px;
-    border-left: 2px solid #f5f5f52e;
-    color: #f5f5f5a8;
+    border-left: 2px solid var(--color-fill-strong);
+    color: var(--color-text-soft);
   }
   & hr {
     margin: 12px 0;
     border: 0;
-    border-top: 1px solid #f5f5f514;
+    border-top: 1px solid var(--color-fill);
   }
   & b {
     font-weight: 600;
@@ -2174,9 +2192,9 @@
   & [data-path] {
     cursor: pointer;
     text-decoration: underline;
-    text-decoration-color: #f5f5f544;
+    text-decoration-color: var(--color-text-faint);
     &:hover {
-      color: #f5f5f5;
+      color: var(--color-text);
     }
   }
   & [data-code] pre {
@@ -2196,7 +2214,7 @@
       'SF Mono',
       Menlo,
       monospace;
-    color: #e4e4e7;
+    color: var(--color-code-words);
     counter-reset: line;
     tab-size: 2;
     white-space: pre;
@@ -2229,7 +2247,7 @@
     min-width: 0;
     padding: 0;
     font: inherit;
-    color: #f5f5f5;
+    color: var(--color-text);
     white-space: normal;
   }
   & [data-table] table {
@@ -2243,15 +2261,15 @@
   & [data-table] :is(th, td) {
     max-width: 340px;
     padding: 9px 18px 9px 0;
-    border-bottom: 1px solid #ffffff14;
+    border-bottom: 1px solid var(--color-track-soft);
     text-align: start;
     vertical-align: top;
   }
   & [data-table] th {
-    border-bottom-color: #ffffff26;
+    border-bottom-color: var(--color-track-strong);
     font-size: 12.5px;
     font-weight: 500;
-    color: #f5f5f5a8;
+    color: var(--color-text-soft);
     white-space: nowrap;
   }
   & [data-table] [data-align='end'] {
@@ -2357,7 +2375,13 @@
   scrollbar-width: none;
 }
 @utility tidying-words {
-  background: linear-gradient(90deg, #f5f5f58a 35%, #fff 50%, #f5f5f58a 65%) 100% 0/250% 100%;
+  background: linear-gradient(
+      90deg,
+      var(--color-text-quiet) 35%,
+      var(--color-brightest) 50%,
+      var(--color-text-quiet) 65%
+    )
+    100% 0/250% 100%;
   background-clip: text;
   color: transparent;
 }
@@ -2396,7 +2420,7 @@
   font-style: italic;
   font-weight: 400;
   letter-spacing: 0;
-  color: #ff9fcf;
+  color: var(--color-pink-soft);
 }
 @utility work-chevron-motion {
   transition: rotate 0.2s var(--ease-out);
@@ -2432,7 +2456,7 @@
     padding-right: 14px;
     font-variant-numeric: tabular-nums;
     text-align: right;
-    color: #8a8a90;
+    color: var(--color-count);
     opacity: 0.75;
     user-select: none;
     content: counter(line);
@@ -2490,10 +2514,10 @@
 }
 @utility mark-up {
   #modal:has(&) {
-    background: #0b0b0c;
+    background: var(--color-night);
   }
   & button:focus-visible {
-    outline: 2px solid #ff9fcf;
+    outline: 2px solid var(--color-pink-soft);
     outline-offset: 2px;
   }
   @media (prefers-reduced-motion: reduce) {
@@ -2565,7 +2589,7 @@
 }
 @utility working-when-still {
   @media (prefers-reduced-motion: reduce) {
-    color: #a4a4a8;
+    color: var(--color-lit);
   }
 }
 @property --counted {

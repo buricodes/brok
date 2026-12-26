@@ -11,12 +11,14 @@ const forBot = {
   onTasks: vi.fn(),
   onRoutines: vi.fn(),
   onAbout: vi.fn(),
+
   onFresh: vi.fn(),
 };
 const forModel = { onChoose: vi.fn(), onMore: vi.fn() };
 const forFiles = { onAddFiles: vi.fn(), onPointAt: vi.fn(), onShowArea: vi.fn() };
 const forAccount = {
   onAbout: vi.fn(),
+  onLook: vi.fn(),
   onFinishSetUp: vi.fn(),
   onMobile: vi.fn(),
   onSettings: vi.fn(),

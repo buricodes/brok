@@ -60,7 +60,7 @@ export function PullRequestCard({ link, request }: PullRequestCardProps) {
           href={safeAddress(link)}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex h-32 items-center rounded-field bg-text px-14 text-detail leading-[inherit] font-medium text-page no-underline hover:bg-white"
+          className="inline-flex h-32 items-center rounded-field bg-text px-14 text-detail leading-[inherit] font-medium text-page no-underline hover:bg-brightest"
         >
           Open on GitHub
         </a>

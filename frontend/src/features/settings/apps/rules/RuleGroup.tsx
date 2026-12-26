@@ -29,7 +29,7 @@ export function RuleGroup({ title, tools, rules, bot, mainBot, onChange }: RuleG
               type="button"
               aria-label={`${label} for all of: ${title}`}
               onClick={() => onChange(everyTool, rule)}
-              className="min-h-34 rounded-segment text-action leading-20 font-medium text-dim transition-colors duration-120 hover:text-white"
+              className="min-h-34 rounded-segment text-action leading-20 font-medium text-dim transition-colors duration-120 hover:text-brightest"
             >
               {label}
             </button>

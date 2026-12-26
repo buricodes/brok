@@ -51,7 +51,7 @@ export function RuleRow({ rule, bots, mainBot, isNew, onTurn, onRemove }: RuleRo
         data-delete-button=""
         aria-label={`Remove the rule: ${rule.does}`}
         onClick={onRemove}
-        className="grid size-32 place-items-center rounded-half text-dim transition-colors duration-120 hover:bg-ghost-hover hover:text-white"
+        className="grid size-32 place-items-center rounded-half text-dim transition-colors duration-120 hover:bg-ghost-hover hover:text-brightest"
       >
         <Icon name="close" className="size-14" />
       </button>
@@ -66,7 +66,7 @@ function LevelButton({ rule, onTurn }: Pick<RuleRowProps, 'rule' | 'onTurn'>) {
       type="button"
       aria-label={`${rule.does}: ${words}. Click to change`}
       onClick={onTurn}
-      className="level-motion flex min-h-34 min-w-118 items-center gap-8 rounded-button px-8 text-detail font-medium whitespace-nowrap text-muted hover:bg-chip-hover hover:text-white active:scale-96 max-roomy:col-start-2 max-roomy:row-start-2 max-roomy:-ms-8 max-roomy:justify-self-start"
+      className="level-motion flex min-h-34 min-w-118 items-center gap-8 rounded-button px-8 text-detail font-medium whitespace-nowrap text-muted hover:bg-chip-hover hover:text-brightest active:scale-96 max-roomy:col-start-2 max-roomy:row-start-2 max-roomy:-ms-8 max-roomy:justify-self-start"
     >
       <i className={cn('size-8 flex-none rounded-half transition-colors duration-200', dot)} />
       {words}

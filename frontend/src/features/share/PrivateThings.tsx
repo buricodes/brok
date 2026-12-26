@@ -55,7 +55,7 @@ function PrivateLine({ thing, isKept, onKeep }: PrivateLineProps) {
           <del
             className={cn(
               'relative box-decoration-clone no-underline',
-              isKept ? 'text-white' : 'struck text-struck motion-safe:animate-strike',
+              isKept ? 'text-brightest' : 'struck text-struck motion-safe:animate-strike',
             )}
           >
             {hit}

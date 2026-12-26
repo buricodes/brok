@@ -47,7 +47,7 @@ export function FileLine({ file, isOwn, onSave }: FileLineProps) {
           aria-label={`Save ${name}`}
           title="Save in Downloads"
           onClick={onSave}
-          className="fade-motion me-6 grid size-30 flex-none place-items-center rounded-half text-muted opacity-0 group-hover/file:opacity-100 hover:bg-fill hover:text-white focus-visible:opacity-100"
+          className="fade-motion me-6 grid size-30 flex-none place-items-center rounded-half text-muted opacity-0 group-hover/file:opacity-100 hover:bg-fill hover:text-brightest focus-visible:opacity-100"
         >
           <Icon name="save" className="size-17" />
         </button>

@@ -69,6 +69,7 @@ export function BrainPage() {
   return (
     <div
       ref={page}
+      data-night=""
       tabIndex={-1}
       onKeyDown={event => event.key === 'Escape' && clear()}
       className="relative h-full brain-sky text-control leading-20 text-text select-none outline-none"

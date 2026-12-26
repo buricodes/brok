@@ -89,7 +89,7 @@ function PartList({ draft, onPick }: PartsProps) {
           type="button"
           aria-pressed={path === draft.part}
           onClick={() => onPick(path)}
-          className="flex min-h-40 items-center gap-10 border-b border-rule py-8 wrap-anywhere text-legend before:size-8 before:flex-none before:rounded-half before:shadow-part-off before:transition-[background-color,box-shadow] before:duration-150 before:ease-[ease] aria-pressed:font-strong aria-pressed:text-white aria-pressed:before:bg-pink aria-pressed:before:shadow-part-on"
+          className="flex min-h-40 items-center gap-10 border-b border-rule py-8 wrap-anywhere text-legend before:size-8 before:flex-none before:rounded-half before:shadow-part-off before:transition-[background-color,box-shadow] before:duration-150 before:ease-[ease] aria-pressed:font-strong aria-pressed:text-brightest aria-pressed:before:bg-pink aria-pressed:before:shadow-part-on"
         >
           {text}
         </button>

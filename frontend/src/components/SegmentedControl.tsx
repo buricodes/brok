@@ -35,7 +35,7 @@ export function SegmentedControl<Value extends string | number>(props: Segmented
           onClick={() => onChange(option.value)}
           className={cn(
             'relative h-28 px-14 text-center text-action leading-20 whitespace-nowrap transition-colors duration-120',
-            index === chosen ? 'text-white' : 'text-muted',
+            index === chosen ? 'text-brightest' : 'text-muted',
           )}
         >
           {option.label}

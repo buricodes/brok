@@ -54,8 +54,8 @@ function PlaceButton({ place, isOpen, weekUsed, onClick }: PlaceButtonProps) {
       aria-current={isOpen ? 'page' : undefined}
       onClick={onClick}
       className={cn(
-        'relative mb-2 flex h-34 w-full items-center gap-10 rounded-button px-10 transition-[color] duration-120 ease-[ease] hover:text-white',
-        isOpen ? 'text-white' : 'text-nav',
+        'relative mb-2 flex h-34 w-full items-center gap-10 rounded-button px-10 transition-[color] duration-120 ease-[ease] hover:text-brightest',
+        isOpen ? 'text-brightest' : 'text-nav',
       )}
     >
       <svg

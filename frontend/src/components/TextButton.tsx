@@ -8,7 +8,7 @@ export function TextButton({ className, ...rest }: TextButtonProps) {
     <button
       type="button"
       className={cn(
-        'inline-flex min-h-28 flex-none items-center text-detail whitespace-nowrap text-muted hover:text-white',
+        'inline-flex min-h-28 flex-none items-center text-detail whitespace-nowrap text-muted hover:text-brightest',
         className,
       )}
       {...rest}

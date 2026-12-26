@@ -61,7 +61,7 @@ function ReadThis({ words }: { words: number }) {
             className={cn(
               WORD,
               'transition-colors duration-160 ease-[ease]',
-              index < words ? 'animate-hop text-white' : 'text-word',
+              index < words ? 'animate-hop text-brightest' : 'text-word',
             )}
           >
             {word}

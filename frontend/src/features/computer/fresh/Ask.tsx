@@ -61,7 +61,7 @@ export function Ask({ name, fresh, onCancel }: AskProps) {
             aria-pressed={isAlone}
             onClick={fresh.toggleAlone}
             className={cn(
-              'level-motion min-h-32 rounded-button px-8 text-detail font-medium hover:text-white active:scale-96',
+              'level-motion min-h-32 rounded-button px-8 text-detail font-medium hover:text-brightest active:scale-96',
               isAlone ? 'text-pink-soft' : 'text-muted',
             )}
           >

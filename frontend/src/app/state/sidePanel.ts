@@ -11,6 +11,7 @@ export interface SideState {
     | { kind: 'bot'; botId: string; tab: SideTab }
     | { kind: 'page'; pageId: string }
     | { kind: 'file'; place: string }
+    | { kind: 'look' }
     | null;
   isOpen: boolean;
   isWide: boolean;
@@ -48,6 +49,8 @@ class SidePanelStore extends Store<SideState> {
   openFile(place: string) {
     this.#show({ kind: 'file', place }, false);
   }
+
+  openLook = () => this.#show({ kind: 'look' }, false);
 
   close = () => {
     if (!this.state.isOpen) return;

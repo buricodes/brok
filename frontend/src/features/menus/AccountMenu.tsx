@@ -11,6 +11,7 @@ interface AccountMenuProps {
   news: AccountNews;
   onFinishSetUp: () => void;
   onAbout: () => void;
+  onLook: () => void;
   onMobile: () => void;
   onSettings: (page: string) => void;
   onShortcuts: () => void;
@@ -20,6 +21,7 @@ export function AccountMenu({
   news,
   onAbout,
   onFinishSetUp,
+  onLook,
   onMobile,
   onSettings,
   onShortcuts,
@@ -37,6 +39,9 @@ export function AccountMenu({
       </MenuRow>
       <MenuRow icon="user" onClick={onAbout}>
         About you
+      </MenuRow>
+      <MenuRow icon="palette" onClick={onLook}>
+        Make it yours
       </MenuRow>
       <MenuRow icon="phone" onClick={onMobile}>
         Get Brok for mobile

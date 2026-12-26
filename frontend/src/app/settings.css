@@ -10,15 +10,9 @@
     border-radius: 18px;
     outline: none;
     box-shadow:
-      0 0 0 1px #ffffff17,
+      0 0 0 1px var(--color-rule),
       0 40px 100px #000a;
-    font:
-      13.5px/20px -apple-system,
-      BlinkMacSystemFont,
-      'SF Pro Text',
-      Inter,
-      system-ui,
-      sans-serif;
+    font: 13.5px/20px var(--font-sans);
   }
   .settings-dialog :is(h2, h3, p, ul) {
     margin: 0;
@@ -35,7 +29,7 @@
     flex: none;
   }
   .settings-dialog :focus-visible {
-    outline: 2px solid #ff9fcf;
+    outline: 2px solid var(--color-pink-soft);
     outline-offset: 2px;
   }
   .settings-nav {
@@ -43,7 +37,7 @@
     overflow: auto;
     overscroll-behavior: contain;
     background: var(--color-side);
-    border-inline-end: 1px solid #ffffff0d;
+    border-inline-end: 1px solid var(--color-grid-line);
   }
   .settings-page {
     padding: 30px 60px 48px 40px;
@@ -59,13 +53,13 @@
     display: block;
     height: 30px;
     margin-top: -30px;
-    background: linear-gradient(#121212 25%, #12121200);
+    background: linear-gradient(var(--color-page) 25%, transparent);
     pointer-events: none;
   }
   .settings-dialog pre {
     margin: 12px 0 0;
     padding: 12px 14px;
-    background: #1b1b1c;
+    background: var(--color-popover);
     border-radius: 12px;
     font:
       12px/19px ui-monospace,
@@ -86,7 +80,7 @@
   .settings-dialog input[type='range']::-webkit-slider-runnable-track {
     height: 4px;
     border-radius: 4px;
-    background: linear-gradient(to right, #f5f5f5 var(--v), #ffffff26 var(--v));
+    background: linear-gradient(to right, var(--color-text) var(--v), var(--color-track-strong) var(--v));
   }
   .settings-dialog input[type='range']::-webkit-slider-thumb {
     -webkit-appearance: none;

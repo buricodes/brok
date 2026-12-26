@@ -22,8 +22,8 @@ export function BotPicker({ bots, mainBot, chosen, onChoose }: BotPickerProps) {
             onClick={() => onChoose(bot.id)}
             className={cn(
               'rule-owner-motion flex min-h-44 max-w-240 items-center gap-8 rounded-field ps-6 pe-10',
-              'text-detail font-medium hover:text-white active:scale-96',
-              isChosen ? 'text-white' : 'text-dim',
+              'text-detail font-medium hover:text-brightest active:scale-96',
+              isChosen ? 'text-brightest' : 'text-dim',
             )}
           >
             <span className={cn('rule-owner-face-motion flex-none', isChosen ? 'scale-112' : 'opacity-45')}>

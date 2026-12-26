@@ -42,7 +42,7 @@ export function UpdateRow({ version, progress, isDone, onAction }: UpdateRowProp
           type="button"
           onClick={() => onAction(action)}
           className={cn(
-            'relative grid h-28 flex-none animate-swap place-items-center rounded-full bg-text px-12 text-detail leading-20 text-page transition-[scale,background-color] duration-150 ease-out after:absolute after:-inset-x-4 after:-inset-y-8 hover:bg-white active:scale-96',
+            'relative grid h-28 flex-none animate-swap place-items-center rounded-full bg-text px-12 text-detail leading-20 text-page transition-[scale,background-color] duration-150 ease-out after:absolute after:-inset-x-4 after:-inset-y-8 hover:bg-brightest active:scale-96',
             note && 'ms-44',
           )}
         >

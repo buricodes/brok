@@ -133,7 +133,7 @@ function Tones({ mail, tools, isOff }: { mail: Mail; tools: MailTools; isOff: bo
         'tone-motion h-30 rounded-pill px-12 text-detail enabled:active:scale-96',
         tone === chosen
           ? 'bg-pink-soft font-semibold text-tone-ink'
-          : 'text-muted shadow-tone enabled:hover:text-white disabled:opacity-45',
+          : 'text-muted shadow-tone enabled:hover:text-brightest disabled:opacity-45',
       )}
     >
       {label}

@@ -40,7 +40,7 @@ export function PageList({ bots, mainBot, onOpen, onAsk }: PageListProps) {
             key={name}
             type="button"
             onClick={() => onAsk(words)}
-            className="example-motion min-h-32 rounded-field px-10 text-action leading-22 font-medium text-muted hover:text-white active:scale-96"
+            className="example-motion min-h-32 rounded-field px-10 text-action leading-22 font-medium text-muted hover:text-brightest active:scale-96"
           >
             {name}
           </button>

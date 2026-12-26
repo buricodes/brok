@@ -125,7 +125,9 @@ function Chips({ label, chips }: { label: string; chips: Chip[] }) {
             onClick={onPress}
             className={cn(
               'chip-motion min-h-32 rounded-field px-11 text-note wrap-anywhere active:scale-96',
-              isChosen ? 'bg-chosen font-semibold text-white' : 'font-medium text-legend hover:text-white',
+              isChosen
+                ? 'bg-chosen font-semibold text-brightest'
+                : 'font-medium text-legend hover:text-brightest',
             )}
           >
             {text}

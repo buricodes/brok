@@ -75,7 +75,7 @@ interface CellRowProps {
 
 function cellLook({ chg: isChanged }: Cell, isHead: boolean, isDone: boolean) {
   if (isDone && (isChanged || !isHead)) return 'font-normal text-caption';
-  if (isChanged) return 'font-semibold text-white';
+  if (isChanged) return 'font-semibold text-brightest';
   return isHead ? 'font-semibold text-dim' : 'text-count';
 }
 

@@ -25,7 +25,7 @@ export function TopicWords({ topics, isOn, onToggle }: TopicWordsProps) {
             aria-pressed={isOn(id)}
             onClick={() => onToggle(id)}
             className={cn(
-              'relative min-h-44 text-welcome-topic transition-colors duration-180 hover:text-white',
+              'relative min-h-44 text-welcome-topic transition-colors duration-180 hover:text-brightest',
               isOn(id) ? 'text-text' : 'text-dim',
             )}
           >

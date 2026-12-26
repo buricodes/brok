@@ -3,8 +3,8 @@ import { allGliding, faceIn } from './find.ts';
 
 export type Places = Map<string, number>;
 
-const PAGE = '#121212';
-const LIFTED = '#202022';
+const PAGE = 'var(--color-page)';
+const LIFTED = 'var(--color-lifted)';
 
 const nameOf = (row: HTMLElement) => row.dataset.glide ?? '';
 

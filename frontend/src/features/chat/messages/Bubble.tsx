@@ -2,10 +2,10 @@ import type { ReactNode } from 'react';
 import { FormattedText } from '@/components/formattedText/FormattedText.tsx';
 import { cn } from '@/lib/cn.ts';
 
-const SHAPE = 'rounded-bubble px-12 py-7 wrap-anywhere';
+const SHAPE = 'rounded-bubble px-12 py-7 text-message wrap-anywhere';
 
 export const OwnBubble = ({ children }: { children: ReactNode }) => (
-  <div data-words="" className={cn(SHAPE, 'max-w-own-bubble bg-fill-strong whitespace-pre-wrap')}>
+  <div data-words="" className={cn(SHAPE, 'max-w-own-bubble bg-own text-own-text whitespace-pre-wrap')}>
     {children}
   </div>
 );
