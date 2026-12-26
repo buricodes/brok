@@ -35,7 +35,7 @@ export function PlanActions({ item, place, rowId, around: { bot, tools } }: Plan
   const moves: Move[] = [
     follow && { label: 'Tell me if it changes', act: () => tools.ask(`Tell me if this changes: ${follow}`) },
     address && { label: 'Directions', act: () => openDirections(address) },
-    phone && { label: 'Call', act: () => call(phone) },
+    phone && { label: `Call ${phone}`, act: () => call(phone) },
     phone && { label: 'Send a message', act: () => write(phone) },
     start && {
       label: isInCalendar ? 'In your calendar' : 'Add to calendar',

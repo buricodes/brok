@@ -9,7 +9,7 @@ import { ReminderButton } from '../shared/ReminderButton.tsx';
 import { useIsNew } from '../shared/useIsNew.ts';
 import { WeatherCurve } from './WeatherCurve.tsx';
 import { WeatherDays } from './WeatherDays.tsx';
-import { dayName, skyAt } from './weatherWords.ts';
+import { dayName, skyAt, todayIn } from './weatherWords.ts';
 
 const SEEN_AFTER_MS = 2000;
 const MINUTE_MS = 60_000;
@@ -32,7 +32,7 @@ interface ShownWeatherProps {
 }
 
 function ShownWeather({ rowId, weather, around }: ShownWeatherProps) {
-  const now = useNow(MINUTE_MS);
+  const today = todayIn(weather, useNow(MINUTE_MS));
   const [chosen, setChosen] = useState(0);
   const [hour, setHour] = useState(weather.hour);
   const day = weather.days[chosen];
@@ -45,7 +45,7 @@ function ShownWeather({ rowId, weather, around }: ShownWeatherProps) {
           <p className="m-0 text-weather font-semibold tracking-weather tabular-nums">
             {Math.round(temperature)}°
           </p>
-          <p className="m-0 mt-4 text-detail">{`${dayName(day, now)} at ${hour}:00`}</p>
+          <p className="m-0 mt-4 text-detail">{`${dayName(day, today)} at ${hour}:00`}</p>
           <p className="m-0 text-detail text-dim">{skyAt(sky, hour)}</p>
         </div>
         <WeatherCurve
@@ -56,7 +56,7 @@ function ShownWeather({ rowId, weather, around }: ShownWeatherProps) {
           onLeave={() => setHour(weather.hour)}
         />
       </div>
-      <WeatherDays days={weather.days} chosen={chosen} now={now} onChoose={setChosen} />
+      <WeatherDays days={weather.days} chosen={chosen} today={today} onChoose={setChosen} />
       <div className="mt-8 flex min-h-32 flex-wrap items-center gap-x-12 gap-y-6">
         {weather.reminder && (
           <ReminderButton

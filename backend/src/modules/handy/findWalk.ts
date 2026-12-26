@@ -1,18 +1,12 @@
 import type { Spot, Walk } from '../../../../shared/handyCards.ts';
+import { isTooFar } from '../../../../shared/mapMath.ts';
 import { readMaps } from './askMaps.ts';
 
 const HOST = 'routing.openstreetmap.de';
-const MOST_METRES = 6000;
-const METRES_PER_DEGREE = 111_320;
 const MOST_POINTS = 160;
 
 interface Routes {
   routes?: { distance: number; duration: number; geometry: { coordinates: [number, number][] } }[];
-}
-
-function straightLine(from: Spot, to: Spot) {
-  const squeeze = Math.cos((from.lat * Math.PI) / 180);
-  return Math.hypot(to.lat - from.lat, (to.lng - from.lng) * squeeze) * METRES_PER_DEGREE;
 }
 
 function thinned(points: [number, number][]) {
@@ -23,7 +17,7 @@ function thinned(points: [number, number][]) {
 }
 
 export async function findWalk(from: Spot, to: Spot): Promise<Walk | undefined> {
-  if (straightLine(from, to) > MOST_METRES) return undefined;
+  if (isTooFar(from, to)) return undefined;
   const ends = `${from.lng},${from.lat};${to.lng},${to.lat}`;
   const address = `/routed-foot/route/v1/foot/${ends}?overview=full&geometries=geojson`;
   const answer = await readMaps<Routes>(HOST, address).catch(() => undefined);

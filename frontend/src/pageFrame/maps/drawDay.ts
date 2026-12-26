@@ -66,14 +66,14 @@ const drawPin = (name: string, place: number) =>
     `${place + 1}`,
   );
 
-const drawStop = ({ name, time, note }: MapStop, place: number, walk: MapDay['walks'][number] | undefined) =>
+const drawStop = ({ name, time, note }: MapStop, place: number, far: string) =>
   make(
     'button',
     { type: 'button', class: 'bm-stop' },
     make('small', {}, time ?? `Stop ${place + 1}`),
     make('b', {}, name),
     ...(note ? [make('small', {}, note)] : []),
-    make('small', {}, farInWords(place, walk)),
+    ...(far ? [make('small', {}, far)] : []),
   );
 
 function linkStops(stops: HTMLElement[][], ways: (Element | null)[][]) {
@@ -124,7 +124,7 @@ export function drawDay(day: MapDay, pictures: string) {
     placed.push({ element, point: placeOf(spot) });
     return element;
   });
-  const rows = stops.map((stop, place) => drawStop(stop, place, walks[place - 1]));
+  const rows = stops.map((stop, place) => drawStop(stop, place, farInWords(day, place)));
   linkStops([pins, rows], [lines, times]);
 
   const middle = make(

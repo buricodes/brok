@@ -89,9 +89,11 @@ export interface Routine {
   failStreak?: { since: number; count: number };
   recent?: { at: number; ok: boolean; said: string }[];
   lighter?: Lighter;
+  reminder?: string;
 }
 
 export interface NewRoutine {
+  reminder?: string;
   name: string;
   prompt: string;
   schedule: string;

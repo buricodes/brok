@@ -10,22 +10,24 @@ const QUICK_WAIT_MS = 30_000;
 
 const hasOwnModel = () => Config.mode() === 'api' || !!Config.get().apiKey;
 
-const runClaude = (options: string[], folder: string) =>
+const runClaude = (claude: string, options: string[], folder: string) =>
   new Promise<string>((resolve, reject) => {
     const child = execFile(
-      Config.claudeBin()!,
+      claude,
       options,
       {
         cwd: folder,
         timeout: LONGEST_WAIT_MS,
         env: { ...process.env, CLAUDECODE: '', ...Config.agentEnv() },
       },
-      (problem, said) => (problem ? reject(problem) : resolve(said)),
+      (problem, said) => (problem ? reject(new Error(`${said}\n${problem.message}`)) : resolve(said)),
     );
     child.stdin?.end();
   });
 
 async function lookOnPlan(data: string, system: string, question: string) {
+  const claude = Config.claudeBin();
+  if (!claude) throw new Error('not set up');
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'brok-photo-'));
   const photo = path.join(folder, 'photo.jpg');
   try {
@@ -36,7 +38,7 @@ async function lookOnPlan(data: string, system: string, question: string) {
       ...['--tools', 'Read', '--allowedTools', `Read(/${photo})`],
       ...['--setting-sources', 'project,local', '--no-session-persistence'],
     ];
-    return await runClaude(options, folder);
+    return await runClaude(claude, options, folder);
   } finally {
     fs.rmSync(folder, { recursive: true, force: true });
   }

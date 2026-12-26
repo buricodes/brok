@@ -3,6 +3,7 @@ import { BotFace, type PicturedBot } from '@/components/BotFace.tsx';
 import { WordButton } from '@/components/WordButton.tsx';
 import { pictureAddress } from '@/lib/safeAddress.ts';
 import { CloseButton } from '../CloseButton.tsx';
+import { keepTabInside } from '../keepTabInside.ts';
 import { AskBar } from './AskBar.tsx';
 import { Photo } from './Photo.tsx';
 import { usePhotoTalk } from './usePhotoTalk.ts';
@@ -27,6 +28,7 @@ export function PhotoViewer({ src, name, bot, mainBot, onClose, onMarkUp, onSave
       role="dialog"
       aria-modal="true"
       aria-label={name || 'Picture'}
+      onKeyDown={event => event.key === 'Tab' && keepTabInside(event)}
       className="photo-viewer fixed inset-0 grid gap-10 px-20 pb-24"
     >
       <header className="flex min-w-0 items-center gap-12 text-detail">

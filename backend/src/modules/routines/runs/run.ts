@@ -7,6 +7,7 @@ import { isRunning, isStopped } from './able.ts';
 import type { StartedRun } from './finish.ts';
 import { finishRun, MOST_EXTRA } from './finish.ts';
 import { openingOf } from './opening.ts';
+import { remind } from './reminder.ts';
 import { isConnected, startTurn } from './runner.ts';
 
 const joined = (...parts: (string | undefined)[]) => parts.filter(Boolean).join('\n\n');
@@ -63,7 +64,9 @@ async function askLighter(started: StartedRun) {
 
 export const runNow: RunNow = (id, why = 'manual', extra = '') => {
   const routine = routineWith(id);
-  if (!routine || !isConnected()) return undefined;
+  if (!routine) return undefined;
+  if (routine.reminder) return void remind(routine, routine.reminder);
+  if (!isConnected()) return undefined;
   const reason = reasonNotToRun(routine, why, extra);
   if (reason) return reason;
   const started: StartedRun = { routine, run: startRun(routine, why), why, extra, itemIds: [] };

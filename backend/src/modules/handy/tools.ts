@@ -51,6 +51,9 @@ const PLAN_ITEM = {
       'Optional: when it starts, YYYY-MM-DDTHH:MM local time. Gives a button to add it to the calendar',
     ),
     end: text('Optional: when it ends, same format'),
+    zone: text(
+      'Only when start, end and the reminder are in the local time of another place: its time zone, like America/New_York',
+    ),
     follow: text(
       'Optional: what to keep an eye on, like "the flight TP 941 on Friday". Gives a button for it',
     ),
@@ -100,7 +103,9 @@ export const TOOLS = [
       type: 'object',
       required: ['text', 'items'],
       properties: {
-        text: text('The whole message as plain text, a few short sentences, no Markdown'),
+        text: text(
+          'The whole message as plain text, a few short sentences, at most 1200 characters, no Markdown',
+        ),
         items: {
           type: 'array',
           items: PLAN_ITEM,

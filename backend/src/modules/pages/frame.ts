@@ -7,7 +7,7 @@ import type { DeckLook, Slide, StoredPage } from './types.ts';
 
 const STYLE = fs.readFileSync(inPublic('pageframe.css'), 'utf8');
 const PRINT_STYLE =
-  '<style>@page{size:A4;margin:12mm 0;background:PAPER}html{print-color-adjust:exact}tr,svg,img,figure,li,button{break-inside:avoid}h1,h2,h3{break-after:avoid}</style>';
+  '<style>@page{size:A4;margin:12mm 0;background:PAPER}html{print-color-adjust:exact}tr,svg,img,figure,li,button{break-inside:avoid}h1,h2,h3{break-after:avoid}.bm *{animation:none!important}</style>';
 const DARK_PAPER = '#121212';
 const LIGHT_PAPER = '#faf9f7';
 const WIDE_SLIDE_STYLE = '<style>.dsl{width:1920px!important;height:1080px}</style>';
@@ -51,9 +51,9 @@ function readingsFor(page: StoredPage) {
 export function drawPage(
   page: StoredPage,
   content: string,
-  { host, isPrint }: { host: string; isPrint: boolean },
+  { host, isPrint, version }: { host: string; isPrint: boolean; version?: number },
 ) {
-  const maps = readMaps(page);
+  const maps = readMaps(page, version);
   const given = forScript({
     key: page.id,
     data: readingsFor(page),

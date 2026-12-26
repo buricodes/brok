@@ -8,7 +8,6 @@ import type { Readings, Slide, StoredPage } from './types.ts';
 const FOLDER = path.join(Platform.DATA, 'pages');
 const READINGS = 'data.json';
 const STATE = 'state.json';
-const MAPS = 'maps.json';
 const LOOK = 'look.jpg';
 
 const storedPages = () => (db.pages ??= {});
@@ -57,8 +56,10 @@ export const readContent = (page: StoredPage, version = page.v) =>
   fs.readFileSync(contentFile(page, version), 'utf8');
 export const putContent = (page: StoredPage, content: string) =>
   putFile(page.id, path.basename(contentFile(page, page.v)), content);
-export const removeContent = (page: StoredPage, version: number) =>
-  fs.rmSync(contentFile(page, version), { force: true });
+export function removeContent(page: StoredPage, version: number) {
+  for (const file of [contentFile(page, version), path.join(folderOf(page.id), `maps${version}.json`)])
+    fs.rmSync(file, { force: true });
+}
 
 export const readSlides = (page: StoredPage): Slide[] => JSON.parse(readContent(page));
 export function firstSlideOf(page: StoredPage) {
@@ -76,8 +77,11 @@ export const putReadings = (page: StoredPage, readings: Readings) =>
 export const readState = (page: StoredPage) => readJson<Record<string, unknown>>(page.id, STATE, {});
 export const putState = (page: StoredPage, state: string) => putFile(page.id, STATE, state);
 
-export const readMaps = (page: StoredPage) => readJson<PageMaps>(page.id, MAPS, {});
-export const putMaps = (page: StoredPage, maps: PageMaps) => putFile(page.id, MAPS, JSON.stringify(maps));
+const mapsFile = (version: number) => `maps${version}.json`;
+export const readMaps = (page: StoredPage, version = page.v) =>
+  readJson<PageMaps>(page.id, mapsFile(version), {});
+export const putMaps = (page: StoredPage, maps: PageMaps) =>
+  putFile(page.id, mapsFile(page.v), JSON.stringify(maps));
 
 export const lookFile = (id: string) => path.join(folderOf(id), LOOK);
 export function putLook(id: string, picture: Buffer) {

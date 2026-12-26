@@ -6,11 +6,11 @@ import { dayName, daySpoken } from './weatherWords.ts';
 interface WeatherDaysProps {
   days: WeatherDay[];
   chosen: number;
-  now: number;
+  today: string;
   onChoose: (day: number) => void;
 }
 
-export function WeatherDays({ days, chosen, now, onChoose }: WeatherDaysProps) {
+export function WeatherDays({ days, chosen, today, onChoose }: WeatherDaysProps) {
   const highest = Math.max(...days.map(({ high }) => high));
   const lowest = Math.min(...days.map(({ low }) => low));
   const share = (degrees: number) => `${(degrees / Math.max(1, highest - lowest)) * 100}%`;
@@ -23,14 +23,14 @@ export function WeatherDays({ days, chosen, now, onChoose }: WeatherDaysProps) {
             key={day.date}
             type="button"
             aria-pressed={isChosen}
-            aria-label={daySpoken(day, now)}
+            aria-label={daySpoken(day, today)}
             onClick={() => onChoose(place)}
             className={cn(
               'tone-motion flex min-w-0 flex-1 flex-col items-center gap-4 rounded-row pt-8 pb-7 text-label',
               isChosen ? 'bg-raised text-white' : 'text-muted hover:text-white',
             )}
           >
-            <span>{dayName(day, now)}</span>
+            <span>{dayName(day, today)}</span>
             <SkyIcon sky={day.sky} />
             <span className="tabular-nums">{day.high}°</span>
             <span className="relative h-30 w-3 rounded-pill bg-track-soft">

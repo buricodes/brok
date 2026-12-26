@@ -35,6 +35,7 @@ export function create(agentId: string, given: NewRoutine): Routine {
     createdAt: now(),
     lastCheck: now(),
     runs: [],
+    ...(given.reminder ? { reminder: given.reminder } : {}),
     ...(when ? { when } : {}),
     ...(isEmail(schedule) ? { lastMailAt: now() } : {}),
   };

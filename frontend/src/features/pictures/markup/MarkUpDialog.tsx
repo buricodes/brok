@@ -8,7 +8,7 @@ import { MarkUp, type MarkUpNews, type Picture } from './MarkUp.ts';
 import { PictureStage } from './PictureStage.tsx';
 import { Notes } from './Notes.tsx';
 import { NextSteps } from './NextSteps.tsx';
-import { keepTabInside } from './keepTabInside.ts';
+import { keepTabInside } from '../keepTabInside.ts';
 import { titleFor } from './titles.ts';
 
 const painterSchema = z.object({ canEdit: z.boolean() });

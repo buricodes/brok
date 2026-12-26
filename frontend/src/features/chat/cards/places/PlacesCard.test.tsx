@@ -44,7 +44,7 @@ test('books the chosen time at the chosen place', () => {
 test('calls through Brok, with nothing offered that is not there', async () => {
   show({ list: [place('Alta', { phone: '+351 21 000' })] });
   expect(screen.queryByRole('button', { name: 'Website' })).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Call them' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Call +351 21 000' }));
   await vi.waitFor(() =>
     expect(asked).toEqual([{ action: 'call-number', input: { phone: '+351 21 000', isMessage: false } }]),
   );

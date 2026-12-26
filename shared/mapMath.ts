@@ -4,6 +4,9 @@ export const PIECE_SIZE = 256;
 const DEEPEST = 16;
 const FURTHEST = 2;
 
+const MOST_WALKED_METRES = 6000;
+const METRES_PER_DEGREE = 111_320;
+
 export interface Point {
   x: number;
   y: number;
@@ -65,4 +68,10 @@ export function centreOf(points: Point[]): Point {
     x: middle(Math.min(...across), Math.max(...across)),
     y: middle(Math.min(...down), Math.max(...down)),
   };
+}
+
+export function isTooFar(from: Spot, to: Spot) {
+  const squeeze = Math.cos((from.lat * Math.PI) / 180);
+  const degrees = Math.hypot(to.lat - from.lat, (to.lng - from.lng) * squeeze);
+  return degrees * METRES_PER_DEGREE > MOST_WALKED_METRES;
 }

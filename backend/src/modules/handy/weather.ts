@@ -99,6 +99,7 @@ export async function showWeather(agentId: string, request: WeatherRequest) {
     place: town.name,
     hour: hourIn(request.hour, forecast),
     readAt: Date.now(),
+    offset: forecast.utc_offset_seconds,
     days: daysOf(forecast),
     ...(reminder && { reminder }),
   };

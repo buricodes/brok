@@ -38,14 +38,15 @@ function serveDeck(
 export function serve(request: IncomingMessage, response: ServerResponse, url: URL) {
   const asked = url.searchParams;
   const page = findPage(asked.get('id')!);
-  const content = page ? contentOrNull(page, Number(asked.get('v')) || page.v) : null;
+  const version = Number(asked.get('v')) || page?.v || 0;
+  const content = page ? contentOrNull(page, version) : null;
   if (!page || content === null) {
     response.writeHead(404, { 'content-type': 'text/plain' });
     return response.end('That page is not there any more.');
   }
   const host = `http://${request.headers.host}`;
   if (page.deck) return serveDeck(response, page, content, host, asked);
-  const html = drawPage(page, content, { host, isPrint: asked.has('print') });
+  const html = drawPage(page, content, { host, isPrint: asked.has('print'), version });
   response.writeHead(200, pageHeaders(page, host));
   response.end(html);
 }

@@ -54,7 +54,9 @@ const cityIn = (address: string) => address.split(',').slice(-2).join(',').trim(
 
 async function onTheMap(place: Place, from: PlacesFound['from']): Promise<Place> {
   const { name, address } = place;
-  const spot = await findSpot(address, `${name}, ${address}`, `${name}, ${cityIn(address)}`);
+  const spot = await findSpot(address, `${name}, ${address}`, `${name}, ${cityIn(address)}`).catch(
+    () => undefined,
+  );
   if (!spot) return place;
   const walk = from && (await findWalk(from.spot, spot));
   return { ...place, spot, ...(walk && { walk }) };
@@ -62,7 +64,7 @@ async function onTheMap(place: Place, from: PlacesFound['from']): Promise<Place>
 
 async function startOfWalk(given: unknown): Promise<PlacesFound['from']> {
   const name = short(given, LONGEST.address);
-  const spot = name ? await findSpot(name) : undefined;
+  const spot = name ? await findSpot(name).catch(() => undefined) : undefined;
   return spot && { name, spot };
 }
 
@@ -81,7 +83,9 @@ export async function showPlaces(agentId: string, { places = [], from, people }:
   };
   Transcript.append(agentId, { kind: 'send-message', message: { type: 'places-card', places: found } });
   const lost = list.filter(({ spot }) => !spot).map(({ name }) => name);
-  const missing = lost.length ? ` Not found on the map: ${lost.join(', ')}. Check the address.` : '';
+  const missing = lost.length
+    ? ` Not found on the map: ${lost.join(', ')}. Check the address, unless the map service is away.`
+    : '';
   const noStart = short(from, 1) && !start ? ' The starting point was not found, so no walks are shown.' : '';
   const walks = list.flatMap(({ name, walk }) => (walk ? `${name}: ${walk.minutes} minutes on foot` : []));
   return `The places are in this chat on a map. Do not list them again, just say in one or two sentences which one you would pick and why.${walks.length ? ` ${walks.join(', ')}.` : ''}${missing}${noStart}`;

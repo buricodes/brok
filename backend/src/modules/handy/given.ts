@@ -1,7 +1,10 @@
 import type { Reminder } from '../../../../shared/handyCards.ts';
 
 const MOMENT = /^\d{4}-\d\d-\d\dT\d\d:\d\d$/;
-const PHONE = /^\+?[\d\s()./-]{5,24}$/;
+const OFFSET = /T.*(Z|[+-]\d\d:?\d\d)$/;
+const PHONE = /^\+?[\d\s().-]{5,24}$/;
+const FEWEST_DIGITS = 3;
+const MOST_DIGITS = 15;
 const CLOCK = /^([01]?\d|2[0-3]):[0-5]\d$/;
 
 export const short = (text: unknown, longest: number) =>
@@ -10,17 +13,51 @@ export const short = (text: unknown, longest: number) =>
     .trim()
     .slice(0, longest);
 
-export function momentIn(text: unknown) {
-  const moment = String(text ?? '')
-    .trim()
-    .replace(' ', 'T')
-    .slice(0, 16);
-  return MOMENT.test(moment) && !Number.isNaN(new Date(moment).getTime()) ? moment : undefined;
+const twoDigits = (number: number) => String(number).padStart(2, '0');
+const localMoment = (time: Date) =>
+  `${time.getFullYear()}-${twoDigits(time.getMonth() + 1)}-${twoDigits(time.getDate())}T${twoDigits(time.getHours())}:${twoDigits(time.getMinutes())}`;
+
+const wallTimeIn = (time: number, timeZone: string) => {
+  const parts = new Intl.DateTimeFormat('sv-SE', {
+    timeZone,
+    dateStyle: 'short',
+    timeStyle: 'medium',
+  }).format(time);
+  return Date.parse(`${parts.replace(' ', 'T')}Z`);
+};
+
+function fromZone(moment: string, timeZone: string) {
+  const wanted = Date.parse(`${moment}:00Z`);
+  const guess = wanted - (wallTimeIn(wanted, timeZone) - wanted);
+  return new Date(guess - (wallTimeIn(guess, timeZone) - wanted));
 }
 
-export function phoneIn(text: unknown) {
-  const phone = short(text, 24);
-  return PHONE.test(phone) ? phone : undefined;
+export function zoneIn(given: unknown) {
+  const zone = short(given, 60);
+  try {
+    return zone && new Intl.DateTimeFormat('en-GB', { timeZone: zone }).resolvedOptions().timeZone;
+  } catch {
+    return '';
+  }
+}
+
+export function momentIn(given: unknown, zone = '') {
+  const text = short(given, 40).replace(' ', 'T');
+  const moment = text.slice(0, 16);
+  if (!MOMENT.test(moment)) return undefined;
+  const day = new Date(`${moment}:00Z`);
+  if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 16) !== moment) return undefined;
+  if (OFFSET.test(text)) {
+    const time = new Date(text);
+    return Number.isNaN(time.getTime()) ? undefined : localMoment(time);
+  }
+  return zone ? localMoment(fromZone(moment, zone)) : moment;
+}
+
+export function phoneIn(given: unknown) {
+  const phone = short(given, 60).replace(/^(\+[\d\s]+)\(0\)/, '$1');
+  const digits = phone.replace(/\D/g, '').length;
+  return PHONE.test(phone) && digits >= FEWEST_DIGITS && digits <= MOST_DIGITS ? phone : undefined;
 }
 
 export function clockIn(text: unknown) {
@@ -37,9 +74,9 @@ export function linkIn(text: unknown) {
   }
 }
 
-export function reminderIn(given: unknown): Reminder | undefined {
+export function reminderIn(given: unknown, zone = ''): Reminder | undefined {
   const { at, text } = (given ?? {}) as { at?: unknown; text?: unknown };
-  const moment = momentIn(at);
+  const moment = momentIn(at, zone);
   const words = short(text, 200);
   return moment && words && new Date(moment).getTime() > Date.now() ? { at: moment, text: words } : undefined;
 }

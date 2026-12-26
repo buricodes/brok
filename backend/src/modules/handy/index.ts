@@ -3,7 +3,7 @@ import { removeOldPieces } from './mapPieces.ts';
 export { addToCalendar, callNumber, remindPlan, remindWeather } from './cardActions.ts';
 export { findSpot } from './findSpot.ts';
 export { findWalk } from './findWalk.ts';
-export { clockIn, short } from './given.ts';
+export { clockIn, linkIn, short } from './given.ts';
 export { mapPiece, serveMapPiece } from './mapPieces.ts';
 export { TOOLS } from './tools.ts';
 

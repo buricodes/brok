@@ -50,6 +50,7 @@ export interface Weather {
   place: string;
   hour: number;
   readAt: number;
+  offset: number;
   days: WeatherDay[];
   reminder?: Reminder;
 }

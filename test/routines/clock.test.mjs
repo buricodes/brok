@@ -147,6 +147,27 @@ test('a routine for one moment runs once and switches itself off', () => {
   assert.deepEqual(reasons('once'), ['schedule', 'retry']);
 });
 
+test('a single moment is not lost while the Bot is paused', () => {
+  openStage('2026-03-10 08:59', { once: { schedule: '@once 2026-03-10T09:00' } });
+  db.control = { pausedAll: false, paused: { nova: 1 }, caps: {}, botCaps: {} };
+  pass(2 * MINUTE);
+  assert.deepEqual([reasons('once'), db.routines.once.isEnabled], [[], true]);
+  db.control = undefined;
+  pass(20_000);
+  assert.deepEqual(reasons('once'), ['schedule']);
+});
+
+test('a reminder comes by itself, also while the Bot is paused', () => {
+  openStage('2026-03-10 08:59', { once: { schedule: '@once 2026-03-10T09:00', reminder: 'Take a jacket' } });
+  db.control = { pausedAll: false, paused: { nova: 1 }, caps: {}, botCaps: {} };
+  pass(2 * MINUTE);
+  db.control = undefined;
+  assert.equal(turns.length, 0);
+  assert.equal(db.routines.once.onceDone, true);
+  assert.equal(db.inbox[0].message, 'Take a jacket');
+  assert.equal(reasons('once').length, 1);
+});
+
 test('a morning routine runs at the first wake after four, once a day', () => {
   openStage('2026-03-10 03:59', { morning: { schedule: '@morning' }, daily: {} });
   assert.equal(Routines.wake(), 0);

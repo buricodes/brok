@@ -10,7 +10,7 @@ import {
   type PageMaps,
 } from '../../../../shared/pageMaps.ts';
 import { clockIn, findSpot, findWalk, mapPiece, short } from '../handy/index.ts';
-import { putMaps, putPicture, readMaps } from './repository.ts';
+import { putPicture } from './repository.ts';
 import { parseIfText } from './words.ts';
 import type { StoredPage } from './types.ts';
 
@@ -62,11 +62,9 @@ async function readDay({ name, stops: given }: GivenDay, place: number): Promise
   };
 }
 
-function checkDays(name: string, days: GivenDay[], html: string) {
+function checkDays(name: string, days: GivenDay[]) {
   if (!MAP_NAME.test(name) || UNSAFE_NAMES.includes(name))
     throw new Error('Each map needs a short name of letters and numbers.');
-  if (!html.includes(`data-map="${name}"`))
-    throw new Error(`Put <div data-map="${name}"></div> in the page where the map should be.`);
   if (!days.length || days.length > MOST_DAYS) throw new Error(`A map has 1 to ${MOST_DAYS} days.`);
   const isRightSize = days.every(({ stops }) => {
     const count = listOf(stops).length;
@@ -77,32 +75,43 @@ function checkDays(name: string, days: GivenDay[], html: string) {
 
 const piecesOf = (day: MapDay) => piecesFor([centreOfDay(day)], day.zoom, MAP_COVER);
 
-async function keepPieces(page: StoredPage, days: MapDay[]) {
+async function readPieces(days: MapDay[]) {
   const wanted = [...new Set(days.flatMap(piecesOf).map(({ name }) => name))];
-  const kept: string[] = [];
-  const keepOne = async (name: string) => {
+  const pieces = new Map<string, Buffer>();
+  const readOne = async (name: string) => {
     const picture = await mapPiece(name);
-    if (!picture) return;
-    putPicture(page.id, pictureOfPiece(name), picture);
-    kept.push(pictureOfPiece(name));
+    if (picture) pieces.set(pictureOfPiece(name), picture);
   };
   for (let start = 0; start < wanted.length; start += AT_ONCE)
-    await Promise.all(wanted.slice(start, start + AT_ONCE).map(keepOne));
-  page.images = [...new Set([...(page.images || []), ...kept])];
+    await Promise.all(wanted.slice(start, start + AT_ONCE).map(readOne));
+  return pieces;
 }
 
-export async function addMaps(page: StoredPage, given: unknown, html: string) {
-  if (!given) return;
-  const asked = Object.entries(parseIfText(given) as object).map(
+export interface FoundMaps {
+  maps: PageMaps;
+  pieces: Map<string, Buffer>;
+}
+
+export function checkPlaces(maps: PageMaps, html: string) {
+  for (const name of Object.keys(maps))
+    if (!html.includes(`data-map="${name}"`))
+      throw new Error(`Put <div data-map="${name}"></div> in the page where the map should be.`);
+}
+
+export async function findMaps(given: unknown, html: string): Promise<FoundMaps> {
+  const asked = Object.entries((parseIfText(given ?? {}) ?? {}) as object).map(
     ([name, days]) => [name, listOf<GivenDay>(days)] as const,
   );
   if (asked.length > MOST_MAPS) throw new Error(`A page can have up to ${MOST_MAPS} maps.`);
-  for (const [name, days] of asked) checkDays(name, days, html);
-  const maps: PageMaps = {};
-  for (const [name, days] of asked) {
-    maps[name] = [];
-    for (const [place, day] of days.entries()) maps[name].push(await readDay(day, place));
-  }
-  await keepPieces(page, Object.values(maps).flat());
-  putMaps(page, { ...readMaps(page), ...maps });
+  for (const [name, days] of asked) checkDays(name, days);
+  const maps: PageMaps = Object.fromEntries(asked.map(([name]) => [name, []]));
+  checkPlaces(maps, html);
+  for (const [name, days] of asked)
+    for (const [place, day] of days.entries()) maps[name]!.push(await readDay(day, place));
+  return { maps, pieces: await readPieces(Object.values(maps).flat()) };
+}
+
+export function keepPieces(page: StoredPage, pieces: Map<string, Buffer>) {
+  for (const [name, picture] of pieces) putPicture(page.id, name, picture);
+  if (pieces.size) page.images = [...new Set([...(page.images || []), ...pieces.keys()])];
 }

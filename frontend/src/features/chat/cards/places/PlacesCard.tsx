@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { PlacesFound } from '@shared/handyCards.ts';
+import { ScreenReaderStatus } from '@/components/ScreenReaderStatus.tsx';
 import type { ChatTools } from '../../chat.ts';
 import type { CardProps } from '../Card.tsx';
 import { FoundFrame } from '../shared/FoundFrame.tsx';
@@ -27,6 +28,7 @@ function ShownPlaces({ places, tools }: { places: PlacesFound; tools: ChatTools 
   return (
     <>
       <PlacesMap places={places} chosen={chosen} onChoose={setChosen} />
+      <ScreenReaderStatus>{place.name}</ScreenReaderStatus>
       <ChosenPlace key={chosen} {...{ places, place, chosen, tools }} onChoose={setChosen} />
     </>
   );

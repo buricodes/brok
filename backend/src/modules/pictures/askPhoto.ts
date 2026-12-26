@@ -53,12 +53,29 @@ function readAnswer(said: string, { at }: AskPhoto): PhotoAnswer {
   return { answer, next, ...(spot && { spot }) };
 }
 
+const FAULTS: [sign: RegExp, words: string][] = [
+  [/not set up/, 'Brok has no way to think yet. Set one up in Settings, Models.'],
+  [
+    /\b429\b|(hit|reached)\b.*\blimit|limit reached|credit balance/i,
+    'Your plan or key is used up for now. Try again later, or choose another in Settings, Models.',
+  ],
+  [/\b40[13]\b|invalid api key|log ?in/i, 'Your key or sign in was refused. Check it in Settings, Models.'],
+  [/^Error: 4\d\d\b/, 'The model you use cannot look at photos. Choose another in Settings, Models.'],
+];
+const TRY_AGAIN = 'The photo could not be read just now. Try again.';
+const faultInWords = (said: string) => FAULTS.find(([sign]) => sign.test(said))?.[1] ?? TRY_AGAIN;
+
 export async function askPhoto(asked: AskPhoto) {
   const data = asked.picture.slice(asked.picture.indexOf(',') + 1);
-  const said = await lookAt(data, SYSTEM, questionOf(asked)).catch(() => '');
+  let said = '';
+  try {
+    said = await lookAt(data, SYSTEM, questionOf(asked));
+  } catch (problem) {
+    throw new Error(faultInWords(String(problem)));
+  }
   try {
     return readAnswer(said, asked);
   } catch {
-    throw new Error('The photo could not be read just now. Try again.');
+    throw new Error(faultInWords(said));
   }
 }

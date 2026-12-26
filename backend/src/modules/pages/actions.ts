@@ -99,7 +99,12 @@ function putBack({ id, v }: PageRequest & { v: unknown }) {
   const page = Pages.needPage(id);
   const version = Number(v);
   if (!page.versions.some(kept => kept.v === version)) throw new Error('That version is not kept any more.');
-  writeVersion(page, Pages.readContent(page, version), `Back to version ${version}`);
+  writeVersion(
+    page,
+    Pages.readContent(page, version),
+    `Back to version ${version}`,
+    Pages.readMaps(page, version),
+  );
   saveAndTell();
   checkPage(page).then(tellWindow);
   return summaryOf(page);

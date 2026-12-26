@@ -23,7 +23,11 @@ function runOnce(routine: Routine, time: number) {
   if (routine.onceDone || !(onceAt(routine.schedule)! <= time)) return;
   routine.onceDone = true;
   routine.isEnabled = false;
-  runNow(routine.id, 'schedule');
+  if (runNow(routine.id, 'schedule')) {
+    routine.onceDone = false;
+    routine.isEnabled = true;
+    return;
+  }
   tellWindow(routine.agentId);
 }
 

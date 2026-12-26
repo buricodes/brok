@@ -45,6 +45,7 @@ export async function haiku(
       headers: { ...hdrs(provider, config.apiKey), 'content-type': 'application/json' },
       body: JSON.stringify({ model: config.apiModel, ...question }),
     });
+    if (picture && !answer.ok) throw new Error(`${answer.status}: ${(await answer.text()).slice(0, 500)}`);
     return answer.json();
   };
   const question = { role: 'user', content: contentOf(user, picture, !!provider.anthropic) };

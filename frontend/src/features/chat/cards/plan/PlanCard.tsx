@@ -1,6 +1,7 @@
-import { useId, useState, type PointerEvent } from 'react';
+import { useId, useState } from 'react';
 import type { Plan } from '@shared/handyCards.ts';
 import { cn } from '@/lib/cn.ts';
+import { hasMoved } from '@/lib/hasMoved.ts';
 import type { ChatAround } from '../../chat.ts';
 import type { CardProps } from '../Card.tsx';
 import { FoundFrame } from '../shared/FoundFrame.tsx';
@@ -28,8 +29,6 @@ interface ShownPlanProps {
   plan: Plan;
   around: ChatAround;
 }
-
-const hasMoved = ({ movementX, movementY }: PointerEvent) => !!(movementX || movementY);
 
 function roomFor({ list }: Plan) {
   const rows = list.map(({ detail }) => (detail ? ROW.withDetail : ROW.plain));

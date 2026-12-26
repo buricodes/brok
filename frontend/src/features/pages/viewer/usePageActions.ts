@@ -42,9 +42,17 @@ export function usePageActions({ id, title: before }: Page, { ask, post, onSaid 
   }
 
   async function turnLight(isLight: boolean) {
-    post({ type: 'light', on: isLight });
-    change({ isLight });
-    await callBrok('page-light', { id, isLight }, doneSchema).catch(problem => onSaid(wordsOf(problem)));
+    const show = (on: boolean) => {
+      post({ type: 'light', on });
+      change({ isLight: on });
+    };
+    show(isLight);
+    try {
+      await callBrok('page-light', { id, isLight }, doneSchema);
+    } catch (problem) {
+      show(!isLight);
+      onSaid(wordsOf(problem));
+    }
   }
 
   async function goBackTo(version: number) {

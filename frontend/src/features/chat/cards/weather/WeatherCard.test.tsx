@@ -4,7 +4,7 @@ import type { Reminder, WeatherDay } from '@shared/handyCards.ts';
 import { row } from '../../testing.ts';
 import { asked, showCard, startAgain } from '../testing.tsx';
 import { heightsOf, hourAt, rainOf } from './curve.ts';
-import { skyAt } from './weatherWords.ts';
+import { skyAt, todayIn } from './weatherWords.ts';
 
 const dateIn = (days: number) => {
   const day = new Date(Date.now() + days * 864e5);
@@ -25,7 +25,14 @@ const show = (reminder?: Reminder) =>
       kind: 'send-message',
       message: {
         type: 'weather-card',
-        weather: { place: 'Lisbon', hour: 20, readAt: Date.now(), days, ...(reminder && { reminder }) },
+        weather: {
+          place: 'Lisbon',
+          hour: 20,
+          readAt: Date.now(),
+          offset: -new Date().getTimezoneOffset() * 60,
+          days,
+          ...(reminder && { reminder }),
+        },
       },
     }),
   );
@@ -42,6 +49,15 @@ test('shows the hour asked about, and follows the pointer and the keys', () => {
   expect(hour.getAttribute('aria-valuetext')).toBe('12:00, 12 degrees, Sunny');
   fireEvent.click(screen.getByRole('button', { name: /Rain, 10 to 21 degrees/ }));
   expect(screen.getByText('13°')).toBeTruthy();
+});
+
+test('today is the day it is in that town', () => {
+  const late = Date.parse('2026-12-27T01:00Z');
+  const town = { place: 'a', hour: 1, readAt: 0, days: [], offset: -8 * 3600 };
+  expect([todayIn(town, late), todayIn({ ...town, offset: 3600 }, late)]).toEqual([
+    '2026-12-26',
+    '2026-12-27',
+  ]);
 });
 
 test('night is clear, not sunny', () => {

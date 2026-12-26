@@ -3,6 +3,7 @@ import type { Place, PlacesFound, Spot } from '@shared/handyCards.ts';
 import { between, pointOf, zoomFor, type Point } from '@shared/mapMath.ts';
 import { placedAt, StreetMap } from '@/components/streetMap/StreetMap.tsx';
 import { cn } from '@/lib/cn.ts';
+import { hasMoved } from '@/lib/hasMoved.ts';
 import { OutsidePhoto } from '../shared/OutsidePhoto.tsx';
 
 const SIZE = { width: 760, height: 276 };
@@ -74,7 +75,7 @@ export function PlacesMap({ places, chosen, onChoose }: PlacesMapProps) {
           type="button"
           aria-label={place.name}
           aria-pressed={number === chosen}
-          onPointerEnter={() => onChoose(number)}
+          onPointerMove={event => hasMoved(event) && onChoose(number)}
           onClick={() => onChoose(number)}
           style={{ ...placedAt(at, start), '--place': order } as CSSProperties}
           className={cn(

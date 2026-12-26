@@ -41,7 +41,7 @@ export function ChosenPlace({ places: { list, people }, place, chosen, tools, on
 }
 
 const About = ({ place }: { place: Place }) => (
-  <div aria-live="polite">
+  <div>
     <h3 className="m-0 text-title font-semibold tracking-ask wrap-anywhere">{place.name}</h3>
     <p className="m-0 mt-3 text-control text-dim">{factsOf(place)}</p>
     <p className="m-0 mt-3 line-clamp-3 text-control text-muted">{place.about ?? place.address}</p>
@@ -116,11 +116,7 @@ function Actions({ place, time, people, tools }: ActionsProps) {
       ) : (
         <CardButton onClick={goThere}>Directions</CardButton>
       )}
-      {phone && (
-        <CardLink title={phone} onClick={() => call(phone)}>
-          Call them
-        </CardLink>
-      )}
+      {phone && <CardLink onClick={() => call(phone)}>Call {phone}</CardLink>}
       {link && <CardLink onClick={() => openOutside(link)}>Website</CardLink>}
     </div>
   );

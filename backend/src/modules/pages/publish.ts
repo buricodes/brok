@@ -1,3 +1,4 @@
+import type { PageMaps } from '../../../../shared/pageMaps.ts';
 import { db } from '../../lib/store.ts';
 import * as Transcript from '../../lib/transcript.ts';
 import { checkPage } from './checkPage.ts';
@@ -52,8 +53,8 @@ async function reportOn(page: StoredPage, opening: string) {
   return opening + deck + describeReadings(page, readings) + seen;
 }
 
-export async function publishNew(page: StoredPage, content: string) {
-  writeVersion(page, content, 'First version');
+export async function publishNew(page: StoredPage, content: string, maps?: PageMaps) {
+  writeVersion(page, content, 'First version', maps);
   addPage(page);
   const report = await reportOn(
     page,
@@ -68,9 +69,10 @@ interface Change {
   content: string;
   what: unknown;
   usually: string;
+  maps?: PageMaps;
 }
-export async function publishChange(page: StoredPage, { content, what, usually }: Change) {
-  writeVersion(page, content, what || usually);
+export async function publishChange(page: StoredPage, { content, what, usually, maps }: Change) {
+  writeVersion(page, content, what || usually, maps);
   savePages();
   tellWindow();
   const report = await reportOn(

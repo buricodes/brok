@@ -28,6 +28,7 @@ export function PageFrames({ page, held, isFull, isCommenting, hear, top }: Page
       isFull={isFull}
       onOpen={opened => {
         port.current = opened;
+        post({ type: 'light', on: !!page.isLight });
         if (isCommenting) post({ type: 'mode', on: true });
       }}
       onMessage={message => {

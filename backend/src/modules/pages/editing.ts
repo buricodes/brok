@@ -2,9 +2,9 @@ import { db, now, rid } from '../../lib/store.ts';
 import { addPictures, checkLength, pictureNamesIn, readHtml } from './botFiles.ts';
 import { isLook } from './decks/looks.ts';
 import { checkSlides, editSlides, slidesAsText } from './decks/slides.ts';
-import { addMaps } from './maps.ts';
+import { checkPlaces, findMaps, keepPieces } from './maps.ts';
 import { publishChange, publishNew } from './publish.ts';
-import { countPages, needPage, readContent, readSlides } from './repository.ts';
+import { countPages, needPage, readContent, readMaps, readSlides } from './repository.ts';
 import { readSources } from './sources.ts';
 import { DEFAULT_MINUTES } from './summary.ts';
 import { parseIfText, shorten } from './words.ts';
@@ -55,9 +55,10 @@ export async function makePage(agentId: string, request: NewPageRequest) {
     every: readMinutes(request.refresh_minutes),
   });
   const html = readHtml(agentId, request);
+  const { maps, pieces } = await findMaps(request.maps, html);
   addPictures(page, request.images);
-  await addMaps(page, request.maps, html);
-  return publishNew(page, html);
+  keepPieces(page, pieces);
+  return publishNew(page, html, maps);
 }
 
 function applyEdits(html: string, edits: TextEdit[]) {
@@ -79,24 +80,36 @@ function nameEdits(count: number) {
   return `${count} small ${count === 1 ? 'change' : 'changes'}`;
 }
 
-export async function editPage(agentId: string, request: EditPageRequest) {
+function editedHtml(agentId: string, request: EditPageRequest, edits: TextEdit[]) {
   const page = needOwnPage(agentId, request.id);
   if (page.deck) throw new Error('This is a slide deck, change it with edit_deck.');
-  const edits = parseIfText(request.edits ?? []) as TextEdit[];
   const start = request.html || request.file ? readHtml(agentId, request) : readContent(page);
   const html = applyEdits(start, edits);
   checkLength(html);
-  const sources = request.sources ? readSources(request.sources) : page.sources;
   const changesMore =
     request.sources || request.title || request.images || request.maps || request.refresh_minutes;
   if (html === readContent(page) && !changesMore)
     throw new Error('Nothing would change. Pass edits, html or file.');
+  return { page, html };
+}
+
+export async function editPage(agentId: string, request: EditPageRequest) {
+  const edits = parseIfText(request.edits ?? []) as TextEdit[];
+  const sources = request.sources ? readSources(request.sources) : undefined;
+  const { maps, pieces } = await findMaps(request.maps, editedHtml(agentId, request, edits).html);
+  const { page, html } = editedHtml(agentId, request, edits);
+  checkPlaces(maps, html);
+  addPictures(page, request.images);
+  keepPieces(page, pieces);
   if (request.title) page.title = readTitle(request.title);
   if (request.refresh_minutes) page.every = readMinutes(request.refresh_minutes);
-  page.sources = sources;
-  addPictures(page, request.images);
-  await addMaps(page, request.maps, html);
-  return publishChange(page, { content: html, what: request.what, usually: nameEdits(edits.length) });
+  if (sources) page.sources = sources;
+  return publishChange(page, {
+    content: html,
+    what: request.what,
+    usually: nameEdits(edits.length),
+    maps: { ...readMaps(page), ...maps },
+  });
 }
 
 export async function makeDeck(agentId: string, request: NewDeckRequest) {

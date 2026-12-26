@@ -19,11 +19,12 @@ const Pictures = await import('../../backend/src/modules/pictures/index.ts');
 
 const asked = [];
 let said;
+let status = 200;
 const model = http.createServer(async (request, response) => {
   let body = '';
   for await (const part of request) body += part;
   asked.push(JSON.parse(body));
-  response.end(JSON.stringify({ choices: [{ message: { content: said } }] }));
+  response.writeHead(status).end(JSON.stringify({ choices: [{ message: { content: said } }] }));
 });
 before(() => new Promise(resolve => model.listen(PORT, '127.0.0.1', resolve)));
 after(() => {
@@ -58,6 +59,19 @@ test('an answer about the whole photo has no spot, a strange one is left out', a
 
 test('no answer is a plain problem', async () => {
   for (said of ['I cannot help', '{"answer":""}']) await assert.rejects(ask(), /could not be read just now/);
+});
+
+test('a problem that trying again cannot solve says what to do', async () => {
+  for (const [code, words] of [
+    [429, /used up/],
+    [401, /refused/],
+    [400, /cannot look at photos/],
+    [500, /Try again\.$/],
+  ]) {
+    status = code;
+    await assert.rejects(ask(), words);
+  }
+  status = 200;
 });
 
 test('a photo is saved under its own name and never over another', () => {

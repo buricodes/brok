@@ -11,6 +11,7 @@ export const sandbox = useSandbox({
   BROK_CLAUDE: '/usr/bin/false',
 });
 fs.writeFileSync(path.join(sandbox.folder, 'mascot.token'), 'token');
+process.env.BROK_OPENED = path.join(sandbox.folder, 'opened');
 
 const mailFile = path.join(sandbox.folder, 'mail.json');
 fs.writeFileSync(

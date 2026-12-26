@@ -10,6 +10,9 @@ interface Found {
   lon: string;
 }
 
+const MAPS_AWAY =
+  'The map service does not answer just now, so the address could not be looked up. It is not wrong. Try again in a minute.';
+
 const known = new Map<string, Spot | undefined>();
 let last: Promise<unknown> = Promise.resolve();
 
@@ -35,9 +38,14 @@ async function lookUp(words: string) {
 }
 
 export async function findSpot(...waysToSay: string[]) {
+  let isAway = false;
   for (const words of waysToSay.filter(Boolean)) {
-    const spot = await lookUp(words).catch(() => undefined);
+    const spot = await lookUp(words).catch(() => {
+      isAway = true;
+      return undefined;
+    });
     if (spot) return spot;
   }
+  if (isAway) throw new Error(MAPS_AWAY);
   return undefined;
 }
