@@ -1,9 +1,5 @@
 import type { ZodType } from 'zod';
-import {
-  messageCardSchema,
-  messageRewriteSchema,
-  type MessageRewrite,
-} from '../../../../shared/xMessage.ts';
+import { messageCardSchema, messageRewriteSchema, type MessageRewrite } from '../../../../shared/xMessage.ts';
 import { changeMessage, findMessage, latestMessage, openMessage } from './card.ts';
 import { sendSoon, takeBack } from './sending.ts';
 import { messageInTone } from './tones.ts';
