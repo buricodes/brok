@@ -48,6 +48,7 @@ function replay(socket: Socket, first: Buffer) {
 }
 
 export const server = net.createServer(socket => {
+  socket.on('error', () => socket.destroy());
   socket.once('data', (first: Buffer) => {
     if (first.subarray(0, HTTP2_START.length).toString() === HTTP2_START) {
       streaming.emit('connection', replay(socket, first));
