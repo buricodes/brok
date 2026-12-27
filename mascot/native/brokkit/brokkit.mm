@@ -450,6 +450,8 @@ static id opOcr(NSDictionary *a) {
   return @{ @"lines": out };
 }
 
+static const CGFloat kTallestMenuBar = 80;
+
 static id opTopBar(NSDictionary *a) {
   CGRect d = CGRectMake([a[@"x"] doubleValue], [a[@"y"] doubleValue], [a[@"w"] doubleValue], [a[@"h"] doubleValue]);
   BOOL shown = NO, menu = NO, full = NO;
@@ -458,7 +460,7 @@ static id opTopBar(NSDictionary *a) {
     CGRect r;
     int layer = [w[(id)kCGWindowLayer] intValue];
     if ([w[(id)kCGWindowOwnerPID] intValue] == getpid() || ![w[(id)kCGWindowAlpha] doubleValue] || !CGRectMakeWithDictionaryRepresentation((CFDictionaryRef)w[(id)kCGWindowBounds], &r) || !CGRectIntersectsRect(r, d)) continue;
-    if (layer == kCGMainMenuWindowLevel && r.size.width >= d.size.width - 2 && r.origin.y + r.size.height > d.origin.y + 1) { shown = YES; high = r.origin.y + r.size.height - d.origin.y; }
+    if (layer == kCGMainMenuWindowLevel && r.size.height <= kTallestMenuBar && r.size.width >= d.size.width - 2 && r.origin.y + r.size.height > d.origin.y + 1) { shown = YES; high = r.origin.y + r.size.height - d.origin.y; }
     if (layer == kCGPopUpMenuWindowLevel) menu = YES;
     if (layer == 0 && r.origin.y <= d.origin.y + 1 && r.size.width >= d.size.width - 1 && r.size.height >= d.size.height - 1) full = YES;
   }
