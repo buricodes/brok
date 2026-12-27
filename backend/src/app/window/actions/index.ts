@@ -1,8 +1,10 @@
 import { OPS as APPS } from '../../../modules/apps/index.ts';
 import { Reminders, Rules, Tricks } from '../../../modules/approvals/index.ts';
 import * as BotFiles from '../../../modules/bots/sharing/index.ts';
+import { OPS as CHECKS } from '../../../modules/checks/index.ts';
 import { OPS as MAIL_CARDS } from '../../../modules/email/index.ts';
 import { OPS as FILMS } from '../../../modules/film/index.ts';
+import { OPS as FOLDERS } from '../../../modules/folders/index.ts';
 import { OPS as GOOGLE_FILES } from '../../../modules/google/index.ts';
 import { OPS as HELPERS } from '../../../modules/hire/index.ts';
 import { OPS as LIBRARY } from '../../../modules/library/index.ts';
@@ -63,6 +65,8 @@ const ACTIONS: Record<string, Action> = {
   ...PULLS,
   ...X_POSTS,
   ...FILMS,
+  ...FOLDERS,
+  ...CHECKS,
   ...LIBRARY,
   ...SKILLS,
   ...ROUTINES,

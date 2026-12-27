@@ -86,6 +86,28 @@ const SCENES = {
     result();
     setTimeout(() => {}, 1200);
   },
+  async edit(words) {
+    const { url } = JSON.parse(given[given.indexOf('--mcp-config') + 1]).mcpServers.brok;
+    const [, file, content] = /file:(\S+) as:(\S+)/.exec(words);
+    const input = { file_path: file, old_string: 'a', new_string: 'b' };
+    const id = startTool('Edit', input);
+    const answer = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: { name: 'approve', arguments: { tool_name: 'Edit', input } },
+      }),
+    });
+    const { result: said } = await answer.json();
+    const isAllowed = JSON.parse(said.content[0].text).behavior === 'allow';
+    if (isAllowed) fs.writeFileSync(file, content);
+    endTool(id, isAllowed ? 'edited' : 'denied', !isAllowed);
+    text('The page is changed');
+    result();
+  },
   forever() {
     startTool('Bash', { command: 'sleep 600' });
   },
@@ -143,5 +165,5 @@ input.on('line', async line => {
   note({ heard: words });
   say({ ...message, isReplay: true });
   const scene = /scene:(\w+)(?![\s\S]*scene:)/.exec(words)?.[1];
-  await SCENES[scene || (/<handover>/.test(words) ? 'handover' : 'hello')]();
+  await SCENES[scene || (/<handover>/.test(words) ? 'handover' : 'hello')](words);
 });

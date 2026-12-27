@@ -8,6 +8,7 @@ export const botSettingsSchema = botLookSchema.extend({
   notify: z.enum(['all', 'important', 'mute']),
   again: z.enum(['once', 'daily', 'never']),
   films: z.enum(['auto', 'ask', 'never']),
+  checks: z.enum(['auto', 'never']),
   posting: z.enum(['on', 'off']).nullable(),
   logins: z.enum(['shared', 'private']),
   reach: z.string(),

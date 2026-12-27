@@ -18,6 +18,7 @@
 @import './xMessage.css';
 @import './pullWatch.css';
 @import './look.css';
+@import './trust.css';
 @import '../components/contextMenu/contextMenu.css';
 @source '../**/*.tsx';
 @source not '../**/*.test.tsx';

@@ -15,6 +15,8 @@ import { PlanCard } from './plan/PlanCard.tsx';
 import { WeatherCard } from './weather/WeatherCard.tsx';
 import { TeamCard } from './team/TeamCard.tsx';
 import { SpaceCard } from './space/SpaceCard.tsx';
+import { FreelyCard } from './work/FreelyCard.tsx';
+import { WorkCard } from './work/WorkCard.tsx';
 import { NewsCard } from './news/NewsCard.tsx';
 import { PostCard } from './post/PostCard.tsx';
 import { PullCard } from './pullWatch/PullCard.tsx';
@@ -52,6 +54,8 @@ const CARDS: Record<string, ComponentType<CardProps>> = {
   'team-card': TeamCard,
   'space-card': SpaceCard,
   'news-card': NewsCard,
+  'work-card': WorkCard,
+  'freely-card': FreelyCard,
   'x-card': PostCard,
   'x-message': XMessageCard,
   'pull-watch': PullCard,

@@ -6,6 +6,7 @@ import * as AboutYou from '../../aboutYou/index.ts';
 import * as Apps from '../../apps/index.ts';
 import { Rules, Secrets } from '../../approvals/index.ts';
 import { Background } from '../../bots/index.ts';
+import * as Folders from '../../folders/index.ts';
 import * as GoogleFiles from '../../google/index.ts';
 import * as Inbox from '../../inbox/index.ts';
 import * as MacControl from '../../mac/index.ts';
@@ -65,7 +66,7 @@ const ownRules = ({ reachRules }: Agent) =>
     ? `The user's own rules for messages you start yourself (notify_user, routine reports, scheduled finds; not replies to them). Follow them over your own judgement:\n${reachRules}`
     : '';
 const notesFor = ({ id }: Agent) =>
-  id ? [Rules.promptNote(id), Apps.promptNote(id), GoogleFiles.promptNote(id)] : [];
+  id ? [Rules.promptNote(id), Apps.promptNote(id), GoogleFiles.promptNote(id), Folders.promptNote(id)] : [];
 
 export const systemPrompt = (agent: Agent, fresh = false, brain: Brain = null) =>
   together([

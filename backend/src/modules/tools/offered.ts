@@ -2,9 +2,11 @@ import * as Platform from '../../lib/platform.ts';
 import { TOOLS as ABOUT_YOU } from '../aboutYou/index.ts';
 import * as Apps from '../apps/index.ts';
 import { Phone } from '../computers/index.ts';
+import { TOOLS as CHECKS } from '../checks/index.ts';
 import * as DayLog from '../day/index.ts';
 import { TeamTools } from '../bots/index.ts';
 import { TOOLS as FILMS } from '../film/index.ts';
+import { TOOLS as FOLDERS } from '../folders/index.ts';
 import * as GoogleFiles from '../google/index.ts';
 import { TOOLS as HANDY } from '../handy/index.ts';
 import * as Signins from '../logins/index.ts';
@@ -60,6 +62,8 @@ const EVERY_TOOL: BotTool[] = [
   ...POSTED,
   ...PULLS,
   ...ABOUT_YOU,
+  ...FOLDERS,
+  ...CHECKS,
 ];
 const TOOLS = Platform.MAC ? EVERY_TOOL : EVERY_TOOL.filter(tool => !ONLY_ON_MAC.has(tool.name));
 

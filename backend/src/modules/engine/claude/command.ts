@@ -31,6 +31,7 @@ const secretRules = () => {
       `/${path.join(Platform.DATA, 'claude-local')}/**`,
       `/${path.join(Platform.DATA, 'day')}/**`,
       `/${path.join(Platform.DATA, 'watch')}/**`,
+      `/${path.join(Platform.DATA, 'folder-copies')}/**`,
       `/${path.join(Platform.DATA, 'pages')}/**`,
       `/${path.join(Platform.DATA, 'Partitions')}/**`,
       `/${path.join(Platform.DATA, 'meetings')}/**`,

@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import * as Files from '../../lib/files.ts';
 import * as Platform from '../../lib/platform.ts';
+import { PICTURES } from '../../modules/folders/index.ts';
 import * as Previews from '../../modules/library/index.ts';
 import { iconOf } from '../../modules/chatFiles/index.ts';
 import { audioFile } from '../../modules/meetings/index.ts';
@@ -13,6 +14,7 @@ const SHOWN_FOLDERS = [
   Files.UPLOADS,
   path.join(os.homedir(), 'Brok'),
   path.join(Platform.DATA, 'bots'),
+  PICTURES,
   path.join(os.homedir(), 'Downloads'),
 ];
 const SENT_ADDRESS = /^http:\/\/127\.0\.0\.1:\d+\/files\/(sent-[0-9a-f]{16})\//;

@@ -113,7 +113,9 @@
       "show_news",
       "show_space",
       "follow_pull_request",
-      "about_user"
+      "about_user",
+      "show_work",
+      "check_result"
     ],
     "darwin key worker": [
       "approve",
@@ -228,7 +230,9 @@
       "show_news",
       "show_space",
       "follow_pull_request",
-      "about_user"
+      "about_user",
+      "show_work",
+      "check_result"
     ],
     "darwin key api": [
       "ask_user",
@@ -341,7 +345,9 @@
       "show_news",
       "show_space",
       "follow_pull_request",
-      "about_user"
+      "about_user",
+      "show_work",
+      "check_result"
     ],
     "darwin main": [
       "approve",
@@ -454,7 +460,9 @@
       "show_news",
       "show_space",
       "follow_pull_request",
-      "about_user"
+      "about_user",
+      "show_work",
+      "check_result"
     ],
     "darwin worker": [
       "approve",
@@ -567,7 +575,9 @@
       "show_news",
       "show_space",
       "follow_pull_request",
-      "about_user"
+      "about_user",
+      "show_work",
+      "check_result"
     ],
     "darwin api": [
       "ask_user",
@@ -678,7 +688,9 @@
       "show_news",
       "show_space",
       "follow_pull_request",
-      "about_user"
+      "about_user",
+      "show_work",
+      "check_result"
     ],
     "linux key main": [
       "approve",
@@ -773,7 +785,9 @@
       "show_news",
       "show_space",
       "follow_pull_request",
-      "about_user"
+      "about_user",
+      "show_work",
+      "check_result"
     ],
     "linux key worker": [
       "approve",
@@ -868,7 +882,9 @@
       "show_news",
       "show_space",
       "follow_pull_request",
-      "about_user"
+      "about_user",
+      "show_work",
+      "check_result"
     ],
     "linux key api": [
       "ask_user",
@@ -961,7 +977,9 @@
       "show_news",
       "show_space",
       "follow_pull_request",
-      "about_user"
+      "about_user",
+      "show_work",
+      "check_result"
     ],
     "linux main": [
       "approve",
@@ -1056,7 +1074,9 @@
       "show_news",
       "show_space",
       "follow_pull_request",
-      "about_user"
+      "about_user",
+      "show_work",
+      "check_result"
     ],
     "linux worker": [
       "approve",
@@ -1151,7 +1171,9 @@
       "show_news",
       "show_space",
       "follow_pull_request",
-      "about_user"
+      "about_user",
+      "show_work",
+      "check_result"
     ],
     "linux api": [
       "ask_user",
@@ -1244,7 +1266,9 @@
       "show_news",
       "show_space",
       "follow_pull_request",
-      "about_user"
+      "about_user",
+      "show_work",
+      "check_result"
     ]
   },
   "words": {
@@ -4442,6 +4466,69 @@
       "inputSchema": {
         "type": "object",
         "properties": {}
+      }
+    },
+    "show_work": {
+      "name": "show_work",
+      "description": "After you build or change something the user can see in a browser (a web page, web app or game), call this once as your last step, before your final message. Brok then takes a picture for the user and has another Bot check it. Not for programs without a page.",
+      "inputSchema": {
+        "type": "object",
+        "required": ["folder", "title"],
+        "properties": {
+          "folder": {
+            "type": "string",
+            "description": "Full path of the project folder"
+          },
+          "title": {
+            "type": "string",
+            "description": "What is new, as one short plain sentence for the user, for example \"The keynote has a stage now\""
+          },
+          "url": {
+            "type": "string",
+            "description": "Where it runs, for example http://localhost:5173. Start the server in the background and leave it running."
+          },
+          "file": {
+            "type": "string",
+            "description": "Instead of url: full path of an .html file"
+          },
+          "also_ports": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "Other local ports it needs"
+          },
+          "steps": {
+            "type": "array",
+            "maxItems": 6,
+            "items": {
+              "type": "object"
+            },
+            "description": "Only if the first screen does not show the work: how to get there, for example [{\"click\":\"Play\"},{\"wait\":3}]. Also {\"type\":\"Ada\",\"into\":\"Name\"}, {\"press\":\"Enter\"}, {\"see\":\"Welcome\"}."
+          }
+        }
+      }
+    },
+    "check_result": {
+      "name": "check_result",
+      "description": "Only while you check a teammate's work because Brok asked you to: give the result for one numbered point. The page in your browser is photographed as proof at that moment.",
+      "inputSchema": {
+        "type": "object",
+        "required": ["wish", "works", "saw"],
+        "properties": {
+          "wish": {
+            "type": "number",
+            "description": "Its number in the list"
+          },
+          "works": {
+            "type": "string",
+            "enum": ["yes", "no", "unsure"]
+          },
+          "saw": {
+            "type": "string",
+            "description": "One short plain sentence about what you saw"
+          }
+        }
       }
     }
   }

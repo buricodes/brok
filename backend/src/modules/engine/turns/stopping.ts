@@ -11,9 +11,11 @@ const KILL_AFTER_MS = 3000;
 const NAME_LENGTH = 80;
 
 export function interrupt(agentId: string) {
-  if (!running.get(agentId)?.waking) Jobs.stopping(agentId);
+  const job = running.get(agentId);
+  if (!job?.waking) Jobs.stopping(agentId);
   MacControl.stop(agentId);
-  running.get(agentId)?.child?.kill('SIGINT');
+  if (job) job.isStopped = true;
+  job?.child?.kill('SIGINT');
 }
 
 export function stopForPause(agentId: string) {

@@ -18,7 +18,8 @@ const isTold = (row: ChatRow) => isWritten(row) && !row.b.boxRequestId;
 
 export const Row = memo(function Row({ row, around, isStuck, ...rest }: RowProps) {
   const { id, b } = row;
-  if (b.kind === 'message' && b.role === 'user') return <OwnMessage body={b} around={around} />;
+  if (b.kind === 'message' && b.role === 'user')
+    return <OwnMessage rowId={row.id} body={b} around={around} />;
   if (isTold(row))
     return (
       <BotMessage

@@ -3,7 +3,7 @@ import { Button } from '@/components/Button.tsx';
 import { useModels } from '../useModels.ts';
 import { BotLine } from './BotLine.tsx';
 import { ChoiceLine } from './ChoiceLine.tsx';
-import { ACCESS, accessOf, FILMS, NOTIFY, POSTING, REMINDERS } from './choices.ts';
+import { ACCESS, accessOf, CHECKS, FILMS, NOTIFY, POSTING, REMINDERS } from './choices.ts';
 import { ReachRules } from './ReachRules.tsx';
 import type { BotActions } from './useBots.ts';
 import { WorkerDetails } from './WorkerDetails.tsx';
@@ -51,6 +51,16 @@ export function BotDetails({ bot, isMain, actions, onChangeModel, onSaid }: BotD
         value={bot.films}
         onChange={films => actions.choose(bot.id, { films })}
       />
+      {!isMain && (
+        <ChoiceLine
+          title="Has its work checked"
+          note="Another Bot tries out what it built and compares it with your words"
+          label={`Checks for ${bot.name}`}
+          options={CHECKS}
+          value={bot.checks}
+          onChange={checks => actions.choose(bot.id, { checks })}
+        />
+      )}
       {bot.posting && (
         <ChoiceLine
           title="Posts and messages on X"

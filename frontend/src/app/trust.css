@@ -1,0 +1,66 @@
+@theme {
+  --container-job: 720px;
+  --container-beside-proof: 680px;
+  --container-beside-questions: 600px;
+  --container-check: 884px;
+  --container-freely: 760px;
+  --grid-template-columns-check: minmax(200px, 320px) minmax(0, 520px);
+  --grid-template-columns-freely: minmax(0, 1.2fr) minmax(0, 1fr);
+  --color-picture-ink: #17150f;
+  --aspect-look: 16 / 10;
+}
+@utility asked-words {
+  display: inline;
+  border-radius: 2px;
+  padding-block-end: 2px;
+  text-align: start;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat;
+  box-decoration-break: clone;
+  transition:
+    color 160ms ease,
+    opacity 160ms ease;
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      color 160ms ease,
+      opacity 160ms ease,
+      background-size 520ms var(--ease-out);
+  }
+}
+@utility asked-known {
+  background-size: 100% 1.5px;
+}
+@utility proof-picture {
+  transition: opacity 260ms ease;
+}
+@utility look-thumb {
+  transition: opacity 160ms ease;
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity 160ms ease,
+      translate 220ms var(--ease-out);
+  }
+}
+@utility struck-line {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  transition: color 260ms ease calc(var(--place) * 45ms);
+  &::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 50%;
+    height: 1.5px;
+    background: var(--color-pink-mid);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    @media (prefers-reduced-motion: no-preference) {
+      transition: transform 320ms var(--ease-out) calc(var(--place) * 45ms);
+    }
+  }
+}
+@utility struck-through {
+  &::after {
+    transform: none;
+  }
+}

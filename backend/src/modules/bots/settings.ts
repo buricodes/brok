@@ -18,6 +18,7 @@ interface BotChanges {
   blockedTools?: unknown;
   again?: string;
   films?: string;
+  checks?: string;
   reach?: unknown;
   logins?: string;
 }
@@ -36,6 +37,7 @@ const NOTIFY = ['all', 'important', 'mute'];
 const LOGINS = ['shared', 'private'];
 const ASK_AGAIN = ['once', 'daily', 'never'];
 const FILMS = ['auto', 'ask', 'never'];
+const CHECKS = ['auto', 'never'];
 
 function requireOneOf(value: string | undefined, allowed: string[], message: string) {
   if (value && !allowed.includes(value)) throw new Refusal(message);
@@ -64,6 +66,7 @@ export const settingsOf = (agent: Agent) => ({
   reach: agent.reachRules || '',
   again: agent.askAgain || 'once',
   films: agent.films || 'auto',
+  checks: agent.checks || 'auto',
 });
 
 export function setMostComputers(value: unknown) {
@@ -102,6 +105,10 @@ const CHANGES = {
   films(agent: Agent, how?: string) {
     requireOneOf(how || 'missing', FILMS, 'Unknown setting');
     agent.films = how === 'auto' ? undefined : how;
+  },
+  checks(agent: Agent, how?: string) {
+    requireOneOf(how || 'missing', CHECKS, 'Unknown setting');
+    agent.checks = how === 'auto' ? undefined : how;
   },
   reach(agent: Agent, rules: unknown) {
     if (typeof rules !== 'string') return;

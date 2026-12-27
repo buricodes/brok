@@ -25,6 +25,10 @@ export const FILMS: Choice<BotSettings['films']>[] = [
   { value: 'ask', label: 'When I ask' },
   { value: 'never', label: 'Never' },
 ];
+export const CHECKS: Choice<BotSettings['checks']>[] = [
+  { value: 'auto', label: 'On' },
+  { value: 'never', label: 'Off' },
+];
 export const POSTING: Choice<NonNullable<BotSettings['posting']>>[] = [
   { value: 'on', label: 'On' },
   { value: 'off', label: 'Off' },

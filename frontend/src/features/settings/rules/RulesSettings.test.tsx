@@ -28,12 +28,15 @@ const member = (id: string, name: string, room = false) => ({
 const TEAM = [member('brok', 'Brok'), member('nova', 'Nova'), member('launch', 'Launch', true)];
 
 let rules: Rule[];
+let folders: object[];
 let refuses: (body: Record<string, unknown>) => boolean;
 let sent: { address: string; body: Record<string, unknown> }[];
 
 function answerTo(address: string, body: Record<string, unknown>) {
   if (address === '/brok/app/rules') return { rules };
+  if (address === '/brok/app/folder-free') return { folders };
   sent.push({ address, body });
+  if (address === '/brok/app/folder-freely') return { folders: [] };
   if (refuses(body)) return { error: 'Not allowed' };
   if (address === '/brok/app/rule-add') {
     rules = [rule('new', { does: String(body.text) }), ...rules];
@@ -58,6 +61,7 @@ function show() {
 const button = (name: string | RegExp) => screen.findByRole('button', { name });
 
 beforeEach(() => {
+  folders = [];
   rules = [rule('push')];
   refuses = () => false;
   sent = [];
@@ -138,4 +142,12 @@ test('shows the words of the user once', () => {
   expect(wordsOfRule(same)).toEqual({ title: 'Open pages at work', quote: '' });
   const other = rule('a', { words: 'You may ship it' });
   expect(wordsOfRule(other)).toEqual({ title: 'Push code', quote: '“You may ship it”' });
+});
+
+test('folders without questions are listed and can be switched off', async () => {
+  folders = [{ folderId: 'fold', folder: 'game', place: '~/code/game', botId: 'nova' }];
+  show();
+  fireEvent.click(await screen.findByRole('switch', { name: 'Nova works in game without asking' }));
+  await waitFor(() => expect(screen.queryByText('Folders without questions')).toBeNull());
+  expect(sent[0]?.body).toEqual({ agentId: 'nova', folderId: 'fold', isOn: false });
 });

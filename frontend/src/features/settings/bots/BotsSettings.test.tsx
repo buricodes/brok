@@ -14,6 +14,7 @@ const bot = (id: string, name: string, more: Partial<BotSettings> = {}): BotSett
   notify: 'all',
   again: 'once',
   films: 'auto',
+  checks: 'auto',
   posting: null,
   logins: 'shared',
   reach: '',
@@ -145,7 +146,8 @@ test('posting on X is only there for Bots that were asked about it', async () =>
   team.bots[1] = bot('nova', 'Nova', { posting: 'on' });
   const { onTeamChanged } = show();
   await open('Nova');
-  fireEvent.click(await screen.findByRole('button', { name: 'Off' }));
+  const posting = await screen.findByRole('group', { name: 'Posting on X for Nova' });
+  fireEvent.click(within(posting).getByRole('button', { name: 'Off' }));
   await waitFor(() => expect(onTeamChanged).toHaveBeenCalled());
   expect(sent).toEqual([{ address: '/brok/app/x-on', body: { agentId: 'nova', on: false } }]);
   await open('Brok');

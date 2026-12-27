@@ -5,6 +5,8 @@ import type { Agent } from '../../../types/data.ts';
 import * as Approvals from '../../approvals/index.ts';
 import { Control } from '../../bots/index.ts';
 import * as BotComputer from '../../computers/index.ts';
+import * as Checks from '../../checks/index.ts';
+import * as Folders from '../../folders/index.ts';
 import * as Inbox from '../../inbox/index.ts';
 import { Focus } from '../../mac/index.ts';
 import * as MacControl from '../../mac/index.ts';
@@ -48,8 +50,28 @@ function runNextWaiting() {
   }
 }
 
+async function endWork(agentId: string, state: Job, hasWorked: boolean, said?: string) {
+  const worked = hasWorked && !state.failed;
+  const isHidden = !!state.quiet || !!state.tid;
+  const isRoutine = Mcp.routineRuns.has(agentId);
+  const shown = await Folders.finishJob(agentId, { worked, isHidden });
+  await Checks.workEnded({
+    agentId,
+    asked: state.asked || '',
+    said,
+    worked,
+    isHidden,
+    isRoutine,
+    isStopped: !!state.isStopped,
+    seen: shown?.seen,
+  });
+}
+
 function finish(agentId: string, state: Job, worked: boolean, said?: string) {
   running.delete(agentId);
+  endWork(agentId, state, worked, said).catch((problem: Error) =>
+    console.log(`after the job of ${agentId}: ${problem.message}`),
+  );
   Transcript.setLive(agentId, false);
   Mcp.routineRuns.delete(agentId);
   if (!state.queue.length && !WaitingTurns.has(agentId)) clearWaiting(agentId);
@@ -129,8 +151,9 @@ export function runTurn(
     WaitingTurns.tellAll(done, false);
     return runNextWaiting();
   }
-  const hold: Job = { waking: true, child: { kill() {} }, queue: [], done, later: [] };
+  const hold: Job = { waking: true, child: { kill() {} }, queue: [], done, later: [], tid };
   running.set(agentId, hold);
+  Folders.startJob(agentId);
   Transcript.setLive(agentId, true);
   if (fresh) Mcp.routineRuns.add(agentId);
   else Jobs.turnStart(agentId, text);

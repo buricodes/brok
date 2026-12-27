@@ -18,10 +18,14 @@ export function takeNext(isBusy: (agentId: string) => boolean) {
   return place < 0 ? null : waiting.splice(place, 1)[0]!;
 }
 
-export function drop(agentId: string) {
+function dropWhere(isMeant: (job: WaitingJob) => boolean) {
   for (let place = waiting.length - 1; place >= 0; place--) {
-    if (waiting[place]!.agentId !== agentId) continue;
+    if (!isMeant(waiting[place]!)) continue;
     const [job] = waiting.splice(place, 1);
     tellAll(job!.done, false);
   }
 }
+
+export const drop = (agentId: string) => dropWhere(job => job.agentId === agentId);
+export const dropChat = (agentId: string, tid: string) =>
+  dropWhere(job => job.agentId === agentId && job.tid === tid);

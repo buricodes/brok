@@ -8,6 +8,7 @@ import * as Engine from '../modules/engine/index.ts';
 import { Rooms, Roster, Teams } from '../modules/bots/index.ts';
 import * as Subagents from '../modules/engine/subagents.ts';
 import * as Gateway from '../modules/gateway/index.ts';
+import * as Folders from '../modules/folders/index.ts';
 import * as GoogleFiles from '../modules/google/index.ts';
 import * as Meetings from '../modules/meetings/index.ts';
 import * as MacControl from '../modules/mac/index.ts';
@@ -126,6 +127,7 @@ export function connectModules() {
   });
   XPosts.setTell(Engine.tellQuietly);
   Pulls.setTell(Engine.tellQuietly);
+  Folders.setTell(Engine.tellQuietly);
   GoogleFiles.setTell(Engine.tellQuietly);
   Reminders.use(Engine);
   Attention.onNeed(showAgain);

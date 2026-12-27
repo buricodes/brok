@@ -152,6 +152,9 @@ export function allows({ cmds, notMain }: RuleMatch, step: string[]) {
 
 export const quoted = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+export const mentionsRisky = (written: string) =>
+  [...RISKY].some(risky => !DELETING.includes(risky) && mentions(risky.split(' '), written));
+
 export function mentions(command: string[], written: string) {
   if (DELETING.includes(command[0]!)) return DELETES.test(written);
   const words = command.map(quoted).join('(?:\\s+-\\S+(?:\\s+(?!-)[^\\s-]\\S*)?)*?\\s+');

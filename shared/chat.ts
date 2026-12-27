@@ -1,3 +1,5 @@
+import type { Check } from './checks.ts';
+import type { FreelyCard, WorkCard } from './folders.ts';
 import type { Film } from './film.ts';
 import type { PageNews } from './pages.ts';
 import type { Reminder } from './reminder.ts';
@@ -37,6 +39,8 @@ export interface CardMessage {
   team?: TeamWork;
   space?: SpaceAsk;
   news?: NewsNote;
+  work?: WorkCard;
+  freely?: FreelyCard;
   x?: PostCard;
   dm?: XMessage;
   pull?: PullWatch;
@@ -58,6 +62,7 @@ export interface RowBody extends Partial<SentFile> {
   lookup?: boolean;
   reaction?: MessageReaction;
   waiting?: boolean;
+  check?: Check;
   stall?: boolean;
   replyTo?: string;
   status?: string;

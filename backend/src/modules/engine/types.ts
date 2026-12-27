@@ -28,6 +28,7 @@ export interface Job {
   quiet?: boolean;
   asked?: string;
   failed?: boolean;
+  isStopped?: boolean;
   note?: ((text: string) => unknown) | null;
   steer?: ((text: string) => boolean) | null;
   info?: () => JobReport;

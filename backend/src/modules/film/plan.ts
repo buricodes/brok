@@ -52,3 +52,8 @@ export function readPlan({ title, steps }: FilmRequest): Plan {
     );
   return { title: oneLine(title, 70) || 'What I made', parts };
 }
+
+export const readActions = (steps: unknown[]) =>
+  steps
+    .slice(0, MOST_ACTIONS)
+    .map((step, index) => readAction(step as Record<string, unknown> | null, `Step ${index + 1}`));

@@ -1,17 +1,18 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { headersFor, LIBRARY } from '../computers/index.ts';
+import { LIBRARY } from '../computers/index.ts';
 import { db } from '../../lib/store.ts';
 import * as Platform from '../../lib/platform.ts';
 import { freeName, safeName } from '../../lib/downloads.ts';
-import { Tab } from '../logins/index.ts';
+import type { Tab } from '../logins/index.ts';
 import * as Cards from './cards.ts';
 import { Camera, shotList } from './camera.ts';
 import { computerFor } from './computer.ts';
 import { checkAnswer, openPlace } from './place.ts';
 import { Player } from './player.ts';
 import { Pointer } from './pointer.ts';
+import { openWindow, prepare, SIZE } from './window.ts';
 import { FilmStopped, sleep } from './words.ts';
 import type { FrameEvent } from './camera.ts';
 import type { Computer, FilmFailure, FilmRequest, Job, Plan, PlannedPart } from './types.ts';
@@ -34,7 +35,6 @@ interface Recorded {
   starts: number[];
 }
 
-const SIZE = { width: 1280, height: 800 };
 const LONGEST_MS = 3 * 60_000;
 const HOLD_MS = 20_000;
 const STOPPED = 'You stopped it';
@@ -54,34 +54,6 @@ const encoding = (seconds: number) => (folder: string) => [
   ...['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-threads', '2', '-movflags', '+faststart'],
 ];
 
-async function openWindow(port: number) {
-  const version = await (
-    await fetch(`http://127.0.0.1:${port}/json/version`, {
-      headers: headersFor(port),
-      signal: AbortSignal.timeout(8000),
-    })
-  ).json();
-  const browser = await Tab.open(port, version, { isBrowser: true });
-  const { browserContextId } = (await browser.send('Target.createBrowserContext')) as {
-    browserContextId: string;
-  };
-  const { targetId } = (await browser.send('Target.createTarget', {
-    url: 'about:blank',
-    browserContextId,
-  })) as {
-    targetId: string;
-  };
-  const tab = await Tab.open(port, { webSocketDebuggerUrl: `ws://x/devtools/page/${targetId}` });
-  return {
-    tab,
-    async close() {
-      tab.close();
-      await browser.send('Target.disposeBrowserContext', { browserContextId }).catch(() => {});
-      browser.close();
-    },
-  };
-}
-
 function listen(tab: Tab, camera: Camera, pointer: Pointer) {
   const faults: string[] = [];
   tab.onEvent = (method, event: PageEvent) => {
@@ -95,13 +67,6 @@ function listen(tab: Tab, camera: Camera, pointer: Pointer) {
     }
   };
   return faults;
-}
-
-async function prepare(tab: Tab) {
-  await tab.send('Runtime.enable');
-  await tab.send('Emulation.setDeviceMetricsOverride', { ...SIZE, deviceScaleFactor: 1, mobile: false });
-  await tab.send('Emulation.setFocusEmulationEnabled', { enabled: true });
-  await tab.send('Page.bringToFront');
 }
 
 async function playParts({ agentId, entryId, parts, player, camera }: Playing) {

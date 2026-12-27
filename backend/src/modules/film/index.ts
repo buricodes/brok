@@ -18,6 +18,10 @@ interface ReadyFilm extends StoredFilm {
   open: OpenedPage;
 }
 
+export { computerFor } from './computer.ts';
+export { openPlace, readAddress } from './place.ts';
+export { readActions } from './plan.ts';
+export { takeStill } from './still.ts';
 export { TOOLS, promptNote } from './tool.ts';
 
 const HOW = ['auto', 'ask', 'never'];

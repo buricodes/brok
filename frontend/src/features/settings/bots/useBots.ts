@@ -6,7 +6,7 @@ import { doneSchema, wordsOf } from '@/lib/saving.ts';
 const TEAM = ['bots'];
 const BLOCKED_SITES = ['blocked-sites'];
 
-type Choices = Partial<Pick<BotSettings, 'access' | 'notify' | 'again' | 'films' | 'logins'>>;
+type Choices = Partial<Pick<BotSettings, 'access' | 'notify' | 'again' | 'films' | 'checks' | 'logins'>>;
 type Typed = { reach: string } | { blockedTools: string } | { capDay: string } | { capMonth: string };
 
 interface BotChanges {

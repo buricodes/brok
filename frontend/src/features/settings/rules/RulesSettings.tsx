@@ -3,6 +3,7 @@ import type { BotLook } from '@shared/usage.ts';
 import { ProblemNote } from '@/components/ProblemNote.tsx';
 import { TextButton } from '@/components/TextButton.tsx';
 import { SettingsPage } from '../SettingsPage.tsx';
+import { FreeFolders } from './FreeFolders.tsx';
 import { NewRule } from './NewRule.tsx';
 import { RuleRow } from './RuleRow.tsx';
 import { useRules } from './useRules.ts';
@@ -59,6 +60,7 @@ export function RulesSettings({ team, mainBot, onProblem }: RulesSettingsProps) 
           <p className="mt-22 text-dim">When two rules disagree, the stricter one wins.</p>
         </>
       )}
+      <FreeFolders team={team} mainBot={mainBot} onProblem={onProblem} />
     </SettingsPage>
   );
 }

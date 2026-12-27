@@ -1,3 +1,5 @@
+import type { FreelyCard, WorkCard } from '../../../shared/folders.ts';
+import type { KeptFolder } from '../modules/folders/types.ts';
 import type { AboutLine } from '../../../shared/aboutYou.ts';
 import type { Learnt, NewsNote, SpaceAsk, TeamWork } from '../../../shared/postedCards.ts';
 import type { PlacesFound, Plan, Weather } from '../../shared/handyCards.ts';
@@ -82,6 +84,7 @@ export interface Agent {
   notify?: string;
   askAgain?: string;
   films?: string;
+  checks?: string;
   hidden?: boolean;
   reactions?: KeptReaction[];
   origin?: string;
@@ -159,6 +162,8 @@ export interface CardMessage {
   space?: SpaceAsk;
   news?: NewsNote;
   plan?: Plan;
+  work?: WorkCard;
+  freely?: FreelyCard;
   [more: string]: unknown;
 }
 
@@ -267,4 +272,5 @@ export interface Db {
   gundo?: Record<string, SavedUndo>;
   helperDrafts?: MadeBot[];
   helperIdeas?: HelperIdeas;
+  folders?: Record<string, KeptFolder>;
 }

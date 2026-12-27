@@ -1,8 +1,10 @@
 import * as BotComputer from '../computers/index.ts';
 import { logCheck } from './checkLog.ts';
 import { describeAction } from './describeAction.ts';
+import { whileChecking } from './lookingOnly.ts';
 import { modeWith, READ_ONLY, RUN_EVERYTHING } from './modes.ts';
 import { obviouslySafe } from './obviouslySafe.ts';
+import { freely, keepBefore, noteAsked } from './ownFolders.ts';
 import { refusalOf } from './refusals.ts';
 import { accessOf, alwaysAllowed } from './repository.ts';
 import { askFirst } from './requests/index.ts';
@@ -55,6 +57,8 @@ async function decideOne(
   const mode = modeWith(access);
   const refusal = refusalOf(action);
   if (refusal) return deny(refusal);
+  const checking = whileChecking(agentId, tool, input);
+  if (checking) return checking.may ? allow : deny(checking.why);
 
   const isSafe = app ? !!app.reads : obviouslySafe(agentId, tool, input);
   const hit = await Rules.check(agentId, tool, input, { app, safe: isSafe });
@@ -65,11 +69,15 @@ async function decideOne(
   if (mode === READ_ONLY) return deny(IN_READ_ONLY);
   if (hit?.level === 'free') return allow;
   if (!mustAsk && wasAlwaysAllowed(action)) return allow;
+  const free = mustAsk || app ? null : await freely(agentId, tool, input);
+  if (free) return { behavior: 'allow', updatedInput: free };
 
   const verdict = access === 'ask' && !mustAsk ? JUST_ASK : await review(action);
   logCheck('verdict', verdict.verdict);
   if (verdict.verdict === 'allow' && !app && !mustAsk) return allow;
-  return (await askUser(action, verdict)) ? allow : deny(DENIED);
+  const isAllowed = !!(await askUser(action, verdict));
+  if (!app) noteAsked(agentId, tool, input, isAllowed);
+  return isAllowed ? allow : deny(DENIED);
 }
 
 const STEPS = 'mcp__browser__browser_steps';
@@ -91,7 +99,8 @@ export async function decide(
 
 export async function decideAndWake(agentId: string, tool: string, input: ToolInput) {
   const decision = await decide(agentId, tool, input);
-  if (decision.behavior === 'allow' && tool === 'Bash')
-    await BotComputer.wakeFor(agentId, input.command).catch(() => {});
+  if (decision.behavior === 'deny') return decision;
+  await keepBefore(agentId, tool, input);
+  if (tool === 'Bash') await BotComputer.wakeFor(agentId, input.command).catch(() => {});
   return decision;
 }
