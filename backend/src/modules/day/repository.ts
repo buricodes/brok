@@ -6,7 +6,7 @@ import type { DayMemory, StoredRow } from './types.ts';
 
 const FOLDER = path.join(Platform.DATA, 'day');
 const ENDING = '.jsonl';
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
+export const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const DATE_LENGTH = 'YYYY-MM-DD'.length;
 
 fs.mkdirSync(FOLDER, { recursive: true });
@@ -75,7 +75,8 @@ export function deleteRowsBefore(firstKeptDay: string) {
   }
 }
 
-export function firstDay() {
-  const first = recordedFiles().sort()[0];
-  return first ? first.slice(0, DATE_LENGTH) : null;
-}
+export const recordedDays = () =>
+  recordedFiles()
+    .map(name => name.slice(0, DATE_LENGTH))
+    .sort();
+export const firstDay = () => recordedDays()[0] ?? null;

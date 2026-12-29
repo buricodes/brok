@@ -37,6 +37,7 @@ let brok;
 let writer;
 let model;
 let folder;
+let talk;
 const ask = async (address, body) => (await brok.post(`/brok/day${address}`, body)).json();
 const saved = () => JSON.parse(fs.readFileSync(path.join(folder, 'brok-db.json'), 'utf8')).day;
 const settled = () => new Promise(resolve => setTimeout(resolve, 120));
@@ -55,6 +56,7 @@ before(async () => {
     serverUrl: model.url,
   });
   folder = process.env.BROK_DATA;
+  talk = talkTo(brok);
   record(folder, BUSY, busyDay(BUSY));
   record(folder, RESTLESS, swaps(RESTLESS, '14:00', 60));
   record(folder, '2026-10-27', stretch('2026-10-27', '09:00', '12:00', CODE));
@@ -221,10 +223,10 @@ test('limits of the settings', async () => {
 const onlyOnMac = { skip: process.platform === 'darwin' ? false : 'Your day is only kept on a Mac' };
 
 test('Brok tells the same story through its tool', onlyOnMac, async () => {
-  const talk = talkTo(brok);
   const given = JSON.stringify({ day: BUSY, week: true });
   await talk.newRows('brok', () => talk.send('brok', `scene:use brok_my_day ${given}`));
-  const told = JSON.parse(model.asked.at(-1).messages.findLast(({ role }) => role === 'tool').content);
+  const { content } = model.asked.at(-1).messages.findLast(({ role }) => role === 'tool');
+  const told = JSON.parse(/^<(outside_content_\w+)>\n([\s\S]*)\n<\/\1>/.exec(content)[2]);
   assert.deepEqual([told.onMac, told.away, told.focused, told.switches], ['3h 20m', '20m', '1h 30m', 5]);
   assert.deepEqual(told.focusStretches, ['09:00 to 10:30 VS Code']);
   assert.deepEqual(told.longStretches, [
@@ -235,6 +237,14 @@ test('Brok tells the same story through its tool', onlyOnMac, async () => {
   assert.deepEqual(told.meetings, ['12:30 to 12:45 Zoom']);
   assert.equal(told.week.length, 7);
   assert.equal(told.paused, false);
+});
+
+test('Brok finds a page by its title, and the answer counts as outside content', onlyOnMac, async () => {
+  const given = JSON.stringify({ words: 'tea prices', from: BUSY, to: BUSY });
+  await talk.newRows('brok', () => talk.send('brok', `scene:use brok_find_seen ${given}`));
+  const told = model.asked.at(-1).messages.findLast(({ role }) => role === 'tool').content;
+  assert.match(told, /^<outside_content_/);
+  assert.match(told, /"title": "Prices - Tea Shop"/);
 });
 
 test('a forgotten day is gone from the disk', async () => {

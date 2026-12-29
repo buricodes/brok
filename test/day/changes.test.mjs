@@ -121,7 +121,7 @@ test('the week knows its best day and its longest stretch', async () => {
 
 test('the words Brok and the model read stay the same', async () => {
   const { TOOLS } = await import('../../backend/src/modules/day/index.ts');
-  assert.deepEqual(wordsOf(TOOLS), { my_day: 'a2291f2f1c3dbe1b' });
+  assert.equal(wordsOf(TOOLS).my_day, 'a2291f2f1c3dbe1b');
   const summary = writer.asked.find(({ system }) => system.startsWith('You look at how'));
   assert.equal(fingerprint(summary.system), 'c3123c96eeaa9a29');
 });

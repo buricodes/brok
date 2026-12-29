@@ -1,9 +1,9 @@
 import { refreshCalendar } from './calendar.ts';
 import { prepareEvening } from './evening.ts';
+import { isPrivate } from './hidden.ts';
 import { appendRows, deleteRowsBefore, memory, save } from './repository.ts';
 import { forgetSegments } from './segments.ts';
 import { isPaused } from './settings.ts';
-import { PRIVATE, siteOf } from './sites.ts';
 import { DAY_MS, dayOf, MINUTE_MS } from './time.ts';
 import type {
   Sample,
@@ -27,11 +27,6 @@ const TIDY_EVERY_MS = 10 * MINUTE_MS;
 let lastTidied = 0;
 
 const shortTitle = (title: string | undefined) => String(title || '').slice(0, LONGEST_TITLE);
-
-function isPrivate(app: string, title: string | undefined) {
-  const { never } = memory();
-  return never.includes(app) || never.includes(siteOf(app, title)) || PRIVATE.test(title || '');
-}
 
 function frontOf(front: Sample['front']): SeenRow['f'] {
   if (!front?.app) return null;

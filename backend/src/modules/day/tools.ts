@@ -1,4 +1,7 @@
+import { onlyLead, words } from '../bots/teamTools/shared.ts';
 import { reportOf } from './report.ts';
+import { findSeen } from './seen.ts';
+import type { SeenQuestion } from './seen.ts';
 import { isPaused } from './settings.ts';
 import { summaryOf } from './summary.ts';
 import { clockText, durationText, today } from './time.ts';
@@ -61,5 +64,20 @@ export const TOOLS = [
       const told = story(report, await summaryOf(day));
       return JSON.stringify(asked.week ? { ...told, week: lastSevenDays() } : told, null, 1);
     },
+  },
+  {
+    name: 'find_seen',
+    description:
+      'Find a page, document, chat or app the user had in front of them on this Mac in the last 90 days (“what was that Wikipedia page on Tuesday?”, “when did I last open the budget sheet?”). It searches window titles only: not the words on the page, not colours or pictures, and there is no link. Give the few words most likely to be in the title. Nothing found: try once more with other words or a wider range, then say you could not find it. Never guess a page. Use it only when the user asks about something they saw, and mention only what answers the question.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        words: words('Words likely to be in the title, for example “bees sleep”'),
+        site: words('Only this site or app, for example Wikipedia or Preview'),
+        from: words('First day, YYYY-MM-DD'),
+        to: words('Last day, YYYY-MM-DD. The same as from for a single day'),
+      },
+    },
+    run: onlyLead(async (asked: SeenQuestion) => JSON.stringify(await findSeen(asked), null, 1)),
   },
 ];
