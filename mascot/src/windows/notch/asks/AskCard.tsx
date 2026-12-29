@@ -22,7 +22,7 @@ export function AskCard({ place }: { place: number }) {
       </div>
       <div className="card">
         <div className="flex items-center gap-9">
-          <NotchFace bot={botOf(news, item.botId)} size={22} className="sway" />
+          <NotchFace bot={botOf(news, item.botId)} size={22} mood="waiting" className="sway" />
           <span className="text-13 font-semibold">
             <AskTitle item={item} />
           </span>

@@ -1,6 +1,6 @@
 import { Face } from '@/components/Face.tsx';
 import { cn } from '@/lib/cn.ts';
-import { FACE_COLORS, FACE_SHAPES } from '@shared/faces/index.ts';
+import { FACE_COLORS, FACE_SHAPES, mascotNameOf } from '@shared/faces/index.ts';
 
 export interface Look {
   shape: string;
@@ -20,7 +20,8 @@ export function LookPicker({ look, onChange }: LookPickerProps) {
           <button
             key={shape}
             type="button"
-            aria-label={shape}
+            aria-label={mascotNameOf(shape)}
+            title={mascotNameOf(shape)}
             aria-pressed={look.shape === shape}
             onClick={() => onChange({ ...look, shape })}
             className={cn(

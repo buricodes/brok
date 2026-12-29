@@ -11,7 +11,7 @@ export function MacLine() {
   return (
     <div className="ears wide">
       <span className="ear text-11">
-        <BrokFace size={21} className="bob" />
+        <BrokFace size={21} mood="working" className="bob" />
         <span className="doing">{news.mac.doing}</span>
       </span>
       {pending.length ? (

@@ -59,7 +59,7 @@ function NextEar() {
   if (!news.next) return null;
   return (
     <span className="ear num gap-5 text-11 text-pale" data-peek="next">
-      <NotchFace bot={botOf(news, news.next.botId)} size={14} className="sleep" />
+      <NotchFace bot={botOf(news, news.next.botId)} size={14} mood="asleep" className="sleep" />
       <span className="wd">{clockOf(news.next.at, time)}</span>
     </span>
   );

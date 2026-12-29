@@ -16,13 +16,19 @@ export function SendView() {
     case 'sent':
       return (
         <Outcome
-          face={<NotchFace bot={send.bot} size={36} className="cheer" />}
+          face={<NotchFace bot={send.bot} size={36} mood="done" className="cheer" />}
           title={`${send.bot.name} has it`}
           about={send.busy ? 'It reads this when its current step ends' : 'The answer comes here'}
         />
       );
     case 'failed':
-      return <Outcome face={<BrokFace size={36} />} title="That did not go through" about={send.text} />;
+      return (
+        <Outcome
+          face={<BrokFace size={36} mood="stuck" />}
+          title="That did not go through"
+          about={send.text}
+        />
+      );
     default:
       return null;
   }
@@ -44,7 +50,7 @@ function DropTiles() {
             data-give={bot.id}
             style={nth(Math.min(place, LAST_STAGGERED))}
           >
-            <NotchFace bot={bot} size={46} />
+            <NotchFace bot={bot} size={46} mood={bot.id === hotBot ? 'done' : 'idle'} />
             <span>{bot.name}</span>
           </div>
         ))}

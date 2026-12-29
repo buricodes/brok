@@ -12,15 +12,16 @@ import { WatchedChange } from './WatchedChange.tsx';
 export function DoneView() {
   const { notice, news } = useNotch();
   if (!notice) return null;
-  const { botId, botName, kind, title, message, from, to } = notice;
+  const { botId, botName, kind, title, message, from, to, settingsPage } = notice;
   const isTrick = kind === 'trick';
+  const mood = isTrick || settingsPage ? 'stuck' : 'done';
   return (
     <>
       <div className="ears px-14">
         {botId ? (
-          <NotchFace bot={botOf(news, botId)} size={22} className="ear" />
+          <NotchFace bot={botOf(news, botId)} size={22} mood={mood} className="ear" />
         ) : (
-          <BrokFace size={22} className="ear" />
+          <BrokFace size={22} mood={mood} className="ear" />
         )}
         <span className="ear">
           <NoticeSign notice={notice} />

@@ -1,3 +1,4 @@
+import { MASCOT_LIST } from '../../../../shared/faces/index.ts';
 import { Looks } from '../../bots/index.ts';
 import { botById } from '../repository.ts';
 import type { BotTool } from '../types.ts';
@@ -23,7 +24,8 @@ function chosen(list: string[], wish: unknown, what: string) {
 export const changeOwnLook: BotTool = {
   name: 'change_own_look',
   description:
-    'Change your own job title, face shape or colour in the app. Only when the user asks for it or agrees to it in this chat. Pass only what changes.',
+    'Change your own job title, face shape or colour in the app. Only when the user asks for it or agrees to it in this chat. Pass only what changes. The shapes are little characters: ' +
+    `${MASCOT_LIST}.`,
   inputSchema: {
     type: 'object',
     properties: {

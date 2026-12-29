@@ -4,6 +4,7 @@
 @source './**/*.tsx';
 @source '../../../../frontend/src/components/contextMenu';
 @source '../../../../frontend/src/components/Face.tsx';
+@source '../../../../frontend/src/components/Mascot.tsx';
 
 @layer components {
   :root {

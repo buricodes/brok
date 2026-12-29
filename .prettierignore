@@ -12,3 +12,4 @@ mascot/dist
 *.md
 package-lock.json
 test/**/*-recorded.json
+frontend/src/lib/mascots/models

@@ -1,3 +1,4 @@
+import { hearVoice, type MascotMood } from '@/lib/mascots/index.ts';
 import type { Mood } from '../mood.ts';
 import type { FacePlace } from '../stageLayout.ts';
 import type { Side } from '../sound.ts';
@@ -20,7 +21,9 @@ export interface ThreadsSource {
   drags: Drags;
 }
 
-export function animateThreads(svg: SVGSVGElement, source: ThreadsSource) {
+type OnMascotMood = (mood: MascotMood) => void;
+
+export function animateThreads(svg: SVGSVGElement, source: ThreadsSource, onMascotMood: OnMascotMood) {
   const parts = partsOf(svg);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const sparks = new Sparks(parts.sparks);
@@ -44,6 +47,8 @@ export function animateThreads(svg: SVGSVGElement, source: ThreadsSource) {
     if (!place.width) return;
     const frame: Frame = { time, passed, isStill: calm.matches };
     const mood = source.mood(time);
+    onMascotMood(mood.mascot ?? 'idle');
+    hearVoice(mood.speaker.level ?? 0);
     const age = time - born;
     const threadFrame = (side: Side) => ({
       ...frame,

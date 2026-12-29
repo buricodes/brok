@@ -12,7 +12,7 @@ const DRAWN_RADIUS = 14;
 export interface FaceParts {
   halo: SVGCircleElement;
   face: SVGGElement;
-  eyes: SVGGElement;
+  eyes: SVGGElement | null;
 }
 
 export class FaceMotion {
@@ -55,7 +55,7 @@ export class FaceMotion {
       'transform',
       `translate(${x + (mood.lean ?? 0)} ${y - this.#hop(radius, frame)}) rotate(${this.#tilt}) scale(${(radius / DRAWN_RADIUS) * this.#size}) translate(-20 -20)`,
     );
-    eyes.setAttribute(
+    eyes?.setAttribute(
       'transform',
       `translate(${this.#gaze} 0) translate(20 17) scale(1 ${this.#lid * blink}) translate(-20 -17)`,
     );

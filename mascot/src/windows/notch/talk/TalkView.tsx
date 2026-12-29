@@ -13,6 +13,11 @@ function labelOf({ phase, isCommand, isPolishing, isFinished }: NotchState) {
   return isPolishing ? 'Polishing' : 'Typing';
 }
 
+function moodOf({ phase, isFinished }: NotchState) {
+  if (isFinished) return 'done';
+  return phase === 'listening' ? 'listening' : 'working';
+}
+
 function hintOf({ phase, isHeld, isCommand, news }: NotchState) {
   if (phase !== 'listening') return '';
   if (!isHeld) return 'Click to stop';
@@ -33,7 +38,7 @@ function Dictating() {
     <>
       <div className="ears px-16">
         <span className="ear text-pink">
-          <BrokFace size={22} className="talking" />
+          <BrokFace size={22} mood={moodOf(state)} className="talking" />
           {labelOf(state)}
         </span>
         <TalkSign state={state} />

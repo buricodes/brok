@@ -71,7 +71,7 @@ export async function openNotch(chromePort, brok = REAL_BROK) {
   });
   await tab.send('Emulation.setFocusEmulationEnabled', { enabled: true });
   await tab.open(PAGE);
-  await tab.until(`!!window.heard?.onTalk && !!document.querySelector('#content .face svg')`);
+  await tab.until(`!!window.heard?.onTalk && !!document.querySelector('#content .face :is(svg, canvas)')`);
   await tab.send('Runtime.evaluate', { expression: '1', userGesture: true });
   const mouse = (type, x, y, more = {}) =>
     tab.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1, ...more });

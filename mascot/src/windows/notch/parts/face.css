@@ -1,5 +1,6 @@
 @layer components {
   .face {
+    position: relative;
     display: inline-block;
     flex: none;
     overflow: visible;

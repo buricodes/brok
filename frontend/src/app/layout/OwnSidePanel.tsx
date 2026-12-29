@@ -55,7 +55,7 @@ export function OwnSidePanel() {
           'min-h-0 flex-1 overscroll-contain',
           hasOwnHead
             ? 'flex flex-col overflow-hidden *:min-h-0 *:flex-1'
-            : 'overflow-y-auto px-16 pt-4 pb-16',
+            : 'overflow-y-auto px-16 pt-16 pb-16',
         )}
       >
         {shown?.kind === 'bot' && (

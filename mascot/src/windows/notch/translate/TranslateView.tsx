@@ -17,7 +17,7 @@ export function TranslateView() {
     <>
       <div className="ears px-14">
         <span className="ear">
-          <BrokFace size={22} className="sway" />
+          <BrokFace size={22} mood="thinking" className="sway" />
           Translating
         </span>
         <span className="ear text-11 text-pale">

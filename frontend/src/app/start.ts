@@ -1,6 +1,7 @@
 import { statusSchema } from '@shared/window.ts';
 import { getFromBrok } from '@/lib/api.ts';
 import { animateFaces } from '@/lib/faces/animateFaces.ts';
+import { canDrawMascots, mascots } from '@/lib/mascots/index.ts';
 import { openChat } from './actions/chat.ts';
 import { lastChat } from './actions/lastChat.ts';
 import { openWelcome } from './actions/overlays.ts';
@@ -19,8 +20,13 @@ const keyOfFace = (box: HTMLElement) =>
   `${box.dataset.fk ?? ''}${box.closest('aside') ? ':s' : ':m'}${box.dataset.at ?? ''}`;
 
 function startFaces() {
+  const isAsleep = () => !document.hasFocus();
+  if (canDrawMascots()) {
+    mascots().isResting = isAsleep;
+    return;
+  }
   animateFaces({
-    isAsleep: () => !document.hasFocus(),
+    isAsleep,
     keyOf: keyOfFace,
     isWorking: box => !!box.dataset.busy,
   });

@@ -14,7 +14,11 @@ export function AnswerView() {
   return (
     <div className="answ">
       <div className="hd">
-        {botId ? <NotchFace bot={botOf(news, botId)} size={34} /> : <BrokFace size={34} />}
+        {botId ? (
+          <NotchFace bot={botOf(news, botId)} size={34} mood="done" />
+        ) : (
+          <BrokFace size={34} mood="done" />
+        )}
         <div className="in" style={nth(0)}>
           <b>{title}</b>
           <small>{about}</small>

@@ -15,7 +15,7 @@ export function AskView() {
     <>
       <div className="ears px-14">
         <span className="ear">
-          <NotchFace bot={botOf(news, item.botId)} size={22} className="sway ringed" />
+          <NotchFace bot={botOf(news, item.botId)} size={22} mood="needs" className="sway ringed" />
           {item.botName}
         </span>
         <span className="ear text-11 text-amber">

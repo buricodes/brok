@@ -1,6 +1,7 @@
 import { drawShape, FACE_SHAPES } from './shapes.ts';
 
 export { drawShape, FACE_SHAPES };
+export { MASCOT_LIST, mascotNameOf, modelOf, type MascotName } from './mascots.ts';
 
 export interface FaceOwner {
   id?: string;
@@ -34,7 +35,8 @@ const OLD_COLOR_NAMES: Record<string, string> = {
 const NO_COLOR = '#f2f2f2';
 const MAIN_BOT_COLOR = 'magenta';
 const GIVEN_COLORS = ['green', 'cyan', 'blue', 'violet', 'red', 'orange', 'yellow'];
-const GIVEN_SHAPES = ['circle', 'square', 'pebble'];
+const MAIN_BOT_SHAPE = 'circle';
+const GIVEN_SHAPES = ['square', 'cloud', 'wedge'];
 const EYE_PLACES: Record<string, string> = {
   star: '-4.5 5',
   sparkle: '-4.5 6',
@@ -65,9 +67,10 @@ export function colorNameOf(color?: string | null) {
 const givenTo = (id: string | undefined, choices: string[]) =>
   choices[numberFrom(id ?? '') % choices.length] ?? '';
 
-function shapeOf({ id, shape }: FaceOwner) {
+function shapeOf({ id, shape }: FaceOwner, mainBot?: string | null) {
   if (shape && FACE_SHAPES.includes(shape)) return shape;
   if (shape === 'egg') return 'teardrop';
+  if (id && id === mainBot) return MAIN_BOT_SHAPE;
   return givenTo(id, GIVEN_SHAPES);
 }
 
@@ -80,7 +83,7 @@ function colorNameFor({ id, color }: FaceOwner, mainBot?: string | null) {
 
 export const lookOf = (bot: FaceOwner, mainBot?: string | null): Look => ({
   color: colorNameFor(bot, mainBot),
-  shape: shapeOf(bot),
+  shape: shapeOf(bot, mainBot),
 });
 
 export function drawFace(bot: FaceOwner, mainBot?: string | null) {

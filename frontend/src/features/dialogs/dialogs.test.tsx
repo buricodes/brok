@@ -42,7 +42,7 @@ test('a new Bot needs a name and is made once', async () => {
   );
   expect(isOff('Create')).toBe(true);
   fill('  Moss ');
-  await press('star');
+  await press('Star');
   await click(screen.getByTitle('green'));
   await press('Create');
   expect(asked.mock.calls).toEqual([

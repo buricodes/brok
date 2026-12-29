@@ -16,3 +16,4 @@
 @import './send/send.css';
 @source './**/*.tsx';
 @source '../../../../frontend/src/components/contextMenu';
+@source '../../../../frontend/src/components/Mascot.tsx';

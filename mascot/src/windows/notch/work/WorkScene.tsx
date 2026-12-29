@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import type { NotchBot, NotchNews, WorkingBot } from '@shared/notch.ts';
+import type { MascotMood } from '@/lib/mascots/index.ts';
 import { NotchFace } from '../parts/NotchFace.tsx';
 import { useHasChanged } from '../parts/useHasChanged.ts';
 import { colorIn } from '../state/bots.ts';
@@ -19,6 +20,8 @@ const POSES: Record<string, string> = {
   test: 'wk-look',
   talk: 'wk-hub',
 };
+
+const MOODS: Record<string, MascotMood> = { think: 'thinking', test: 'thinking', talk: 'talking' };
 
 function matesOf({ id, step }: WorkingBot, { bots }: NotchNews) {
   const isNamed = ({ name }: NotchBot) => new RegExp(`\\b${name.replace(/[^\w ]/g, '.')}\\b`, 'i').test(step);
@@ -62,7 +65,12 @@ export function WorkScene({ bot }: { bot: WorkingBot }) {
       style={{ '--c': colorIn(news, bot) } as CSSProperties}
       aria-hidden="true"
     >
-      <NotchFace bot={bot} size={FACE_SIZE} className={POSES[bot.kind] ?? 'wk-gulp'} />
+      <NotchFace
+        bot={bot}
+        size={FACE_SIZE}
+        mood={MOODS[bot.kind] ?? 'working'}
+        className={POSES[bot.kind] ?? 'wk-gulp'}
+      />
       <Scene kind={bot.kind} mates={matesOf(bot, news)} />
     </div>
   );

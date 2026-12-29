@@ -2134,7 +2134,7 @@
     },
     "change_own_look": {
       "name": "change_own_look",
-      "description": "Change your own job title, face shape or colour in the app. Only when the user asks for it or agrees to it in this chat. Pass only what changes.",
+      "description": "Change your own job title, face shape or colour in the app. Only when the user asks for it or agrees to it in this chat. Pass only what changes. The shapes are little characters: circle = round with a screen, star = star, clover = robot, wedge = one eye, flower = sprout, pebble = robot with a ring, heart = two friends, sparkle = moon, teardrop = flame, cloud = cloud, capsule = jellyfish, square = turtle, hex = dragon.",
       "inputSchema": {
         "type": "object",
         "properties": {

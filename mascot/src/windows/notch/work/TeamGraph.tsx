@@ -94,6 +94,6 @@ export const TeamGraph = ({ mates }: { mates: NotchBot[] }) => (
 
 const Mate = ({ bot, place, at }: { bot?: NotchBot; place: number; at: Spot }) => (
   <span className={`mate m${place}`} style={placed(at)}>
-    {bot ? <NotchFace bot={bot} size={place ? 22 : 36} /> : <em />}
+    {bot ? <NotchFace bot={bot} size={place ? 22 : 36} mood={place ? 'idle' : 'listening'} /> : <em />}
   </span>
 );

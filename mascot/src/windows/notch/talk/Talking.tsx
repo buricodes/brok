@@ -7,6 +7,7 @@ import { TalkSign } from './TalkSign.tsx';
 import { TalkWords } from './TalkWords.tsx';
 
 const LABELS = { listening: 'Listening', thinking: 'Thinking', speaking: 'Brok', idle: 'Brok' };
+const MOODS = { listening: 'listening', thinking: 'thinking', speaking: 'talking', idle: 'idle' } as const;
 const WAVE = [0.35, 0.6, 0.9, 0.5, 1, 0.7, 0.45, 0.8, 0.55, 0.95, 0.4, 0.75];
 const half = (place: number) => ({ '--d': WAVE.length - place, '--h': WAVE[place] }) as CSSProperties;
 
@@ -16,7 +17,7 @@ export function Talking() {
     <div className="talk-small">
       <div className="ears">
         <span className="ear text-pink">
-          <BrokFace size={20} className="talking" />
+          <BrokFace size={20} mood={MOODS[state.phase]} className="talking" />
           {LABELS[state.phase]}
         </span>
         <TalkSign state={state} />
@@ -37,7 +38,7 @@ function Jobs() {
     <ul className="talk-jobs" aria-label="Working on it meanwhile">
       {news.mac && (
         <li>
-          <BrokFace size={18} className="bob" />
+          <BrokFace size={18} mood="working" className="bob" />
           <span>
             <b>On your Mac</b>
             <small key={news.mac.doing}>{news.mac.doing}</small>
@@ -46,7 +47,7 @@ function Jobs() {
       )}
       {jobs.map(({ id, bot, title, step }) => (
         <li key={id}>
-          <NotchFace bot={bot} size={18} className="bob" />
+          <NotchFace bot={bot} size={18} mood="working" className="bob" />
           <span>
             <b>{title}</b>
             <small key={step}>{step}</small>

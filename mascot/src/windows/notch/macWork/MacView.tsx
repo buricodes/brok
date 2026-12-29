@@ -12,7 +12,7 @@ export function MacView() {
   const { steps, doing, goal, startedAt } = news.mac;
   return (
     <>
-      <PanelHead title="Brok" pose="bob">
+      <PanelHead title="Brok" pose="bob" mood="working">
         <span className="ear num font-medium text-soft">{elapsedSince(startedAt, time)}</span>
       </PanelHead>
       <div className="body flex flex-col gap-12 px-20 pt-10 pb-18">

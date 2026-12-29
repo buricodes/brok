@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { drawShape } from '@shared/faces/index.ts';
+import { Mascot } from '@/components/Mascot.tsx';
+import { canDrawMascots, type MascotMood } from '@/lib/mascots/index.ts';
 import { animateThreads, type ThreadsSource } from './animateThreads.ts';
 
 export interface FaceLook {
@@ -13,11 +15,12 @@ interface ThreadsProps {
 
 const SIDES = ['mic', 'speaker'];
 const EYES = [14, 22];
+const DRAWN_SIZE = 160;
 
 export function Threads({ face, source }: ThreadsProps) {
   const svg = useRef<SVGSVGElement>(null);
-  const shape = useMemo(() => ({ __html: drawShape(face.shape, face.color) }), [face.shape, face.color]);
-  useEffect(() => (svg.current ? animateThreads(svg.current, source) : undefined), [source]);
+  const [mood, setMood] = useState<MascotMood>('idle');
+  useEffect(() => (svg.current ? animateThreads(svg.current, source, setMood) : undefined), [source]);
   return (
     <svg
       ref={svg}
@@ -41,13 +44,37 @@ export function Threads({ face, source }: ThreadsProps) {
       <path data-part="beads" strokeWidth="11" className="stroke-white drop-shadow-bead" />
       <path data-part="sparks" strokeWidth="3" className="stroke-spark" />
       <g data-part="face">
-        <g dangerouslySetInnerHTML={shape} />
-        <g data-part="eyes" className="fill-page">
-          {EYES.map(x => (
-            <rect key={x} x={x} y="13" width="4" height="8" rx="2" />
-          ))}
-        </g>
+        {canDrawMascots() ? <SolidFace face={face} mood={mood} /> : <FlatFace face={face} />}
       </g>
     </svg>
+  );
+}
+
+function SolidFace({ face, mood }: { face: FaceLook; mood: MascotMood }) {
+  return (
+    <foreignObject
+      width={DRAWN_SIZE}
+      height={DRAWN_SIZE}
+      transform={`scale(${40 / DRAWN_SIZE})`}
+      className="overflow-visible"
+    >
+      <div className="relative size-full">
+        <Mascot wish={{ ...face, key: 'voice', mood, lid: 1, isStill: false }} />
+      </div>
+    </foreignObject>
+  );
+}
+
+function FlatFace({ face: { shape, color } }: { face: FaceLook }) {
+  const drawing = useMemo(() => ({ __html: drawShape(shape, color) }), [shape, color]);
+  return (
+    <>
+      <g dangerouslySetInnerHTML={drawing} />
+      <g data-part="eyes" className="fill-page">
+        {EYES.map(x => (
+          <rect key={x} x={x} y="13" width="4" height="8" rx="2" />
+        ))}
+      </g>
+    </>
   );
 }

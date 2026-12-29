@@ -40,13 +40,18 @@ export function ClosedNotch() {
 
 function BusyNotch() {
   const state = useNotch();
-  const pose = countBusy(state.news) ? 'bob' : 'sway';
+  const isWorking = countBusy(state.news) > 0;
   return (
     <div className="ears wide">
       <div className="ear stack">
         {busyFaces(state).map(bot => (
           <PeekEar key={bot.id} about={`bot:${bot.id}`} className="spot">
-            <NotchFace bot={bot} size={21} className={pose} />
+            <NotchFace
+              bot={bot}
+              size={21}
+              mood={isWorking ? 'working' : 'needs'}
+              className={isWorking ? 'bob' : 'sway'}
+            />
           </PeekEar>
         ))}
       </div>

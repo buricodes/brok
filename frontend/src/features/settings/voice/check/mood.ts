@@ -1,3 +1,4 @@
+import type { MascotMood } from '@/lib/mascots/index.ts';
 import type { ResultCode } from './results.ts';
 
 export interface ThreadLook {
@@ -18,6 +19,14 @@ export interface Mood {
   size?: number;
   isSwaying?: boolean;
   isParty?: boolean;
+  mascot?: MascotMood;
+}
+
+function mascotMoodOf({ step, code, isGreeting }: Moment): MascotMood {
+  if (step === 'live') return 'listening';
+  if (step === 'reply' || isGreeting) return 'talking';
+  if (step === 'end' && code) return code === 'good' ? 'done' : 'stuck';
+  return 'idle';
 }
 
 export interface Moment {
@@ -87,7 +96,12 @@ function listeningMood({ voiceLevel, isMicLow }: Moment): Mood {
   };
 }
 
-export function moodOf(moment: Moment, time: number): Mood {
+export const moodOf = (moment: Moment, time: number): Mood => ({
+  ...stageMoodOf(moment, time),
+  mascot: mascotMoodOf(moment),
+});
+
+function stageMoodOf(moment: Moment, time: number): Mood {
   const { step, code, replyLevel, isGreeting } = moment;
   if (step === 'live') return listeningMood(moment);
   if (step === 'reply') return { mic: RESTING, speaker: { level: replyLevel }, tilt: 5, gaze: 3 };

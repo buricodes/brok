@@ -82,7 +82,7 @@ test('The Brain draws the Bots and what they know', async ({ page }) => {
   await expect(brain.getByText('2 Bots')).toBeVisible();
   await expect(brain.getByText('1 memories')).toBeVisible();
   await expect(brain.locator('iframe')).toHaveCount(0);
-  await expect(brain.locator('canvas')).toBeVisible();
+  await expect(brain.locator('canvas:not(.fb)')).toBeVisible();
   await brain.getByPlaceholder('Ask the brain anything…').fill('What do I like?');
   await page.keyboard.press('Enter');
   await expect(brain.getByText('<i>Tea</i>')).toBeVisible();

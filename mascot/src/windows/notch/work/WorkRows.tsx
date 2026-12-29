@@ -20,7 +20,7 @@ export function WorkRows({ title, bots, place }: WorkRowsProps) {
       <div className="cap">{title}</div>
       {bots.map(bot => (
         <Press key={bot.id} className="row h-48" data-job={bot.id} onPress={() => showBot(bot.id)}>
-          <NotchFace bot={bot} size={26} className="bob" />
+          <NotchFace bot={bot} size={26} mood="working" className="bob" />
           <span className="rt">
             <b>{bot.name}</b>
             <span className="shim">{bot.step}</span>

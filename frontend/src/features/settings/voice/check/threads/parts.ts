@@ -22,7 +22,7 @@ export function partsOf(svg: SVGSVGElement): Parts {
   return {
     halo: find('halo'),
     face: find('face'),
-    eyes: find('eyes'),
+    eyes: svg.querySelector<SVGGElement>('[data-part="eyes"]'),
     mic: thread('mic'),
     speaker: thread('speaker'),
     beads: find('beads'),

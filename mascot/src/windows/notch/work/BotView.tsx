@@ -23,7 +23,7 @@ export function BotView() {
           <IconButton title="Back" onPress={() => showBot(null)}>
             <BackIcon />
           </IconButton>
-          <NotchFace bot={bot} size={20} className="bob" />
+          <NotchFace bot={bot} size={20} mood="working" className="bob" />
           {name}
         </span>
         <span className="ear gap-10 font-medium text-soft">
