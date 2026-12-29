@@ -26,11 +26,14 @@ export interface Brain {
   apiModel?: string;
   apiKey?: string;
   apiBaseUrl?: string;
+  source?: string;
 }
 export interface ApiRun {
   kind: 'api';
   brain: Brain;
   lane: string;
+  isSmall?: boolean;
+  room?: number;
 }
 export interface ClaudeRun {
   kind: 'claude';
@@ -160,6 +163,8 @@ export interface StepTalk {
   onUsage?: (model: string, usage: ApiUsage) => void;
 }
 export interface Talk extends StepTalk {
+  isSmall?: boolean;
+  room?: number;
   signal: AbortSignal;
   cwd: string;
   env?: Record<string, string>;

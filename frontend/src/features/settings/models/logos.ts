@@ -10,7 +10,8 @@ const MAKERS: [name: RegExp, logo: string][] = [
 ];
 
 export const serviceLogo = (service: string) => SERVICES[service] ?? service;
-export const makerLogo = (model: string) => MAKERS.find(([name]) => name.test(model))?.[1] ?? 'Ollama';
+export const makerLogo = (model: string) =>
+  MAKERS.find(([name]) => name.test(model))?.[1] ?? model.replace(/^./, first => first.toUpperCase());
 
 export function brainLogo({ via, model, provider = '' }: Brain | BrainWish) {
   if (via === 'plan') return 'Claude';

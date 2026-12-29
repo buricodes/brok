@@ -10,7 +10,7 @@ const OPTIONS: { value: PlanOut['how']; label: string }[] = [
   { value: 'local', label: 'This computer' },
 ];
 
-function inWords({ planOut, ollama }: Models) {
+function inWords({ planOut, ollama, found }: Models) {
   if (planOut.how === 'wait')
     return {
       title: 'Bots wait until it is back',
@@ -21,7 +21,7 @@ function inWords({ planOut, ollama }: Models) {
       title: 'Bots carry on with your Anthropic key',
       note: 'You pay for each run until the plan is back.',
     };
-  const model = planOut.model || ollama.models.find(({ ready, tools }) => ready && tools)?.id;
+  const model = planOut.model || [...ollama.models, ...found].find(({ ready, tools }) => ready && tools)?.id;
   return {
     title: `Bots carry on with ${model ?? 'an open model'} on this computer`,
     note: 'Free and slower. They go back to Claude by themselves.',

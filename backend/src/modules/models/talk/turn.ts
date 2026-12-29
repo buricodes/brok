@@ -5,6 +5,7 @@ import type { Config as Settings } from '../../../types/config.ts';
 import type { Block, Message, PictureBlock, Talk, Tool, ToolCall } from '../types.ts';
 import { providerOf, type Provider } from '../providers.ts';
 import { foldersIn, hideSecrets } from '../../../lib/secrets/index.ts';
+import { fitIn } from './fitIn.ts';
 import { forgetThoughts, heal } from './history.ts';
 import { OWN_TOOLS } from './ownTools.ts';
 import { askModel } from './step.ts';
@@ -14,10 +15,15 @@ interface Turn {
   settings: Settings;
   talk: Talk;
   tools: Tool[];
+  task: Message;
 }
 
 const MOST_STEPS = 60;
+const CHARACTERS_PER_ROOM = 1.8;
+const LEAST_FOR_THE_TALK = 8000;
 const RESULT_MAX = 30_000;
+const SMALL_RESULT_MAX = 8000;
+const NO_PICTURES = '\n(You cannot see pictures on this model. Say so if you need to.)';
 const BROK_PREFIX = 'brok_';
 const BIGGER_MODEL = /-(opus|sonnet)-5-6$/;
 const BIGGER_REQUEST = { max_tokens: 32_000, output_config: { effort: 'low' } };
@@ -27,6 +33,7 @@ const withoutPrefix = (name: string) => name.slice(BROK_PREFIX.length);
 function userMessage(text: string, provider: Provider): Message {
   const pictures = Vision.attachedImages(text);
   if (!pictures.length) return { role: 'user', content: text };
+  if (provider.isTextOnly) return { role: 'user', content: text + NO_PICTURES };
   const show: (file: string) => unknown = provider.anthropic ? Vision.anthropicImage : Vision.openaiImage;
   const shown = pictures.map(file => show(file)) as Block[];
   return { role: 'user', content: [{ type: 'text', text }, ...shown] };
@@ -61,7 +68,8 @@ async function answerCall(call: ToolCall, { talk, tools }: Turn) {
   result = talk.clean?.(result, placesOf(call.args, talk.cwd)) ?? hideSecrets(result);
   const { text, files } = Vision.splitImages(result);
   talk.onToolDone(handle as never, worked, text || result);
-  return { text: (text || 'Done.').slice(0, RESULT_MAX), files, worked };
+  const most = talk.isSmall ? SMALL_RESULT_MAX : RESULT_MAX;
+  return { text: (text || 'Done.').slice(0, most), files, worked };
 }
 
 async function answerInOneMessage(calls: ToolCall[], turn: Turn) {
@@ -100,13 +108,47 @@ function addWaiting({ talk, provider }: Turn) {
   last.content.push(...blocks);
 }
 
+function roomForTalk({ talk, tools }: Turn) {
+  const descriptions = tools.map(({ name, description, inputSchema }) => ({
+    name,
+    description,
+    inputSchema,
+  }));
+  const taken = JSON.stringify([talk.system, descriptions]).length;
+  return Math.max(LEAST_FOR_THE_TALK, talk.room! * CHARACTERS_PER_ROOM - taken);
+}
+
 async function workUntilDone(turn: Turn) {
+  const most = turn.talk.room ? roomForTalk(turn) : Infinity;
   const answerCalls = turn.provider.anthropic ? answerInOneMessage : answerOneByOne;
   for (let step = 0; step < MOST_STEPS && !turn.talk.signal.aborted; step++) {
+    fitIn(turn.talk.history, turn.task, most);
     const { text, calls } = await askModel(turn);
     if (!calls.length) return text;
     await answerCalls(calls, turn);
     addWaiting(turn);
+  }
+}
+
+const isLostLine = (error: unknown) =>
+  !!(error as NodeJS.ErrnoException).code || /terminated|aborted|fetch failed/.test((error as Error).message);
+
+async function workWhileAwake(turn: Turn) {
+  const { provider, settings, talk } = turn;
+  if (!provider.wake) return workUntilDone(turn);
+  const wanted = { id: settings.apiModel!, source: talk.brain!.source!, signal: talk.signal };
+  const { base, model, key, release, explain } = await provider.wake(wanted);
+  try {
+    return await workUntilDone({
+      ...turn,
+      provider: { ...provider, base },
+      settings: { ...settings, apiModel: model, apiKey: key },
+    });
+  } catch (error) {
+    if (talk.signal.aborted || !isLostLine(error)) throw error;
+    throw new Error(await explain(), { cause: error });
+  } finally {
+    release();
   }
 }
 
@@ -124,9 +166,10 @@ export async function turn(userText: string, talk: Talk): Promise<string | undef
   }));
   forgetThoughts(talk.history);
   heal(talk.history);
-  talk.history.push(userMessage(userText, provider));
+  const task = userMessage(userText, provider);
+  talk.history.push(task);
   try {
-    return await workUntilDone({ provider, settings, talk, tools: [...OWN_TOOLS, ...brokTools] });
+    return await workWhileAwake({ provider, settings, talk, task, tools: [...OWN_TOOLS, ...brokTools] });
   } finally {
     Vision.stripImages(talk.history);
     forgetThoughts(talk.history);

@@ -1,8 +1,8 @@
 import type { Brain } from '@shared/models.ts';
 import { Icon } from '@/components/Icon.tsx';
 import { cn } from '@/lib/cn.ts';
-import { makerLogo } from '@/lib/logos/makers.ts';
 import { brainLogo } from './logos.ts';
+import { MakerMark } from './MakerMark.tsx';
 import type { Picker } from './picker/usePicker.ts';
 
 interface ModelPillProps {
@@ -29,7 +29,7 @@ export function ModelPill({ target, brain, isChanging, picker }: ModelPillProps)
       >
         {brain ? (
           <>
-            <img src={makerLogo(brainLogo(brain))} width="15" height="15" alt="" />
+            <MakerMark name={brainLogo(brain)} size={15} />
             <span className="truncate">
               {`${brain.name} `}
               <span className="text-dim">{brain.where}</span>

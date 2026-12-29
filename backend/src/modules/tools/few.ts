@@ -1,0 +1,16 @@
+export const FOR_SMALL_MODELS = new Set([
+  'remember',
+  'list_memories',
+  'forget',
+  'ask_user',
+  'message_bot',
+  'list_bots',
+  'notify_user',
+  'send_file',
+  'save_to_library',
+  'task',
+  'list_tasks',
+  'create_routine',
+  'list_routines',
+  'delete_routine',
+]);

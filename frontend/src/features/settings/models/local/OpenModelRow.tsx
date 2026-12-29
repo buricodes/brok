@@ -39,12 +39,16 @@ export function OpenModelRow({ model, memory, download, onLook, onDownload, onSt
       <button type="button" onClick={onLook} className="min-w-0 flex-1">
         <b className="font-strong wrap-anywhere">{model.id}</b>
         <small className={cn('block text-note wrap-anywhere', problem ? 'text-problem' : 'text-dim')}>
-          {problem || `${model.gb} GB. ${model.note}`}
+          {problem || (model.gb ? `${model.gb} GB. ${model.note}` : model.note)}
         </small>
       </button>
       <span className="inline-flex w-112 flex-none items-center gap-7 text-action leading-20 text-muted">
-        <Dot tone={tone} />
-        {word}
+        {model.need > 0 && (
+          <>
+            <Dot tone={tone} />
+            {word}
+          </>
+        )}
       </span>
       <div {...actions} className="flex w-210 flex-none items-center justify-end gap-10 text-detail">
         <ModelState
@@ -79,6 +83,7 @@ function ModelState({ model, canRun, download, onDownload, onStop }: ModelStateP
         <TextButton onClick={onStop}>Stop</TextButton>
       </>
     );
+  if (model.wants) return <span className="text-dim">{`Needs ${model.wants}`}</span>;
   if (!canRun) return <span className="text-dim">Needs more memory</span>;
   return (
     <Button disabled={!!download && !download.error} onClick={onDownload}>

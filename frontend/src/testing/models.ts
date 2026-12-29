@@ -10,6 +10,7 @@ export const OPUS: Brain = {
 
 export const testModels = (more: Partial<Models> = {}): Models => ({
   ollama: { running: false, version: '', memGB: 24, models: [], pull: null },
+  found: [],
   claude: true,
   mode: 'claude',
   bots: [

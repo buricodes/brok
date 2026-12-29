@@ -1,6 +1,6 @@
 import { Icon } from '@/components/Icon.tsx';
 import { cn } from '@/lib/cn.ts';
-import { makerLogo } from '@/lib/logos/makers.ts';
+import { MakerMark } from '../MakerMark.tsx';
 
 interface OptionButtonProps {
   name: string;
@@ -24,9 +24,7 @@ export function OptionButton({ name, note, logo, isChosen, isOff, isQuiet, onCli
         isQuiet && 'text-dim',
       )}
     >
-      {logo && (
-        <img src={makerLogo(logo)} width="18" height="18" alt="" className={cn(isOff && 'opacity-45')} />
-      )}
+      {logo && <MakerMark name={logo} size={18} isOff={isOff} />}
       <span className="min-w-0 flex-1 wrap-anywhere">
         {name}
         {note && <small className="block text-label text-dim">{note}</small>}

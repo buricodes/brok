@@ -3,6 +3,7 @@ import { Accounts, Keys } from '../../accounts/index.ts';
 import type { Agent } from '../../../types/data.ts';
 import type { Choice, ModelWish } from '../types.ts';
 import { familyOf, knownFamily } from '../claudeFamilies.ts';
+import * as Found from '../found/index.ts';
 import * as Ollama from '../ollama/index.ts';
 import { findBot, isLeadBot, saveBot } from '../repository.ts';
 import { choiceOf } from './choice.ts';
@@ -10,7 +11,7 @@ import { describe } from './describe.ts';
 
 const PLACES = ['plan', 'key', 'local', 'server'];
 const WHEN_PLAN_IS_OUT = ['wait', 'key', 'local'];
-const MODEL_NAME_MAX = 120;
+const MODEL_NAME_MAX = 400;
 
 function checkWish(wish: ModelWish | null | undefined): Choice | null {
   if (!wish) return null;
@@ -25,7 +26,7 @@ function checkWish(wish: ModelWish | null | undefined): Choice | null {
   return {
     via: via!,
     model,
-    ...(via === 'key' ? { provider } : {}),
+    ...(via === 'key' || (via === 'local' && Found.isSource(provider)) ? { provider } : {}),
     ...(account ? { account } : {}),
   };
 }
@@ -57,9 +58,11 @@ async function chooseForWorker(agent: Agent, choice: Choice) {
   agent.model = choice.model;
 }
 
-async function canUseTools(model: string) {
+async function canUseTools({ model, provider }: Choice) {
+  if (provider) return Found.isUsable(model, provider);
   const { models } = await Ollama.look(true);
-  return models.find(local => local.id === model)?.tools;
+  const inOllama = models.find(local => local.id === model);
+  return inOllama ? inOllama.tools : Found.isUsable(model, Found.ON_DISK);
 }
 
 export async function choose(agentId: string, wish: ModelWish) {
@@ -67,7 +70,7 @@ export async function choose(agentId: string, wish: ModelWish) {
   if (!agent) throw new Error('No such Bot');
   const choice = checkWish(wish);
   if (!choice) throw new Error('Choose a model first.');
-  if (choice.via === 'local' && !(await canUseTools(choice.model)))
+  if (choice.via === 'local' && !(await canUseTools(choice)))
     throw new Error('That model is not on this computer, or it cannot use tools.');
   delete agent.brain;
   if (isLeadBot(agentId)) chooseForLead(agent, choice);
@@ -89,9 +92,14 @@ export function setPlanOut({ how, model }: { how: string; model?: string }) {
     Config.set({ planOut: how });
     return { how, model: '' };
   }
-  const usable = Ollama.last().models.filter(local => local.tools);
-  const picked = model || Config.get().planOutModel || usable[0]?.id;
-  if (!usable.some(local => local.id === picked)) throw new Error('Download an open model first.');
+  const usable = [
+    ...Ollama.last()
+      .models.filter(local => local.tools)
+      .map(local => local.id),
+    ...Found.usableOnDisk(),
+  ];
+  const picked = model || Config.get().planOutModel || usable[0];
+  if (!picked || !usable.includes(picked)) throw new Error('Download an open model first.');
   Config.set({ planOut: how, planOutModel: picked });
   return { how, model: picked };
 }

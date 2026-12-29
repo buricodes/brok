@@ -56,7 +56,7 @@ function Choices({ models, onGoTo, onModelChanged, onSaid }: ModelsSettingsProps
       <EachBot {...rows} />
       <EveryBot {...rows} onChooseDefault={changes.chooseDefault} />
       <PlanRunsOut models={models} onChange={changes.choosePlanOut} />
-      <OpenModels ollama={models.ollama} server={models.server} changes={changes} />
+      <OpenModels ollama={models.ollama} found={models.found} server={models.server} changes={changes} />
       {models.claude && <WithoutClaudeCode isOn={models.mode === 'api'} onChange={changes.runOnKey} />}
     </>
   );

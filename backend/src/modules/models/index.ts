@@ -4,6 +4,7 @@ export { complete } from './question.ts';
 export { heal } from './talk/history.ts';
 export { step } from './talk/step.ts';
 export { turn } from './talk/turn.ts';
+export * as Found from './found/index.ts';
 export * as Ollama from './ollama/index.ts';
 export { catchUp, markLane } from './choice/catchUp.ts';
 export { choiceOf, quick, quickModel } from './choice/choice.ts';

@@ -17,9 +17,10 @@ function planSource(hasClaude: boolean, week: Week['weekly'] | undefined) {
   };
 }
 
-function ollamaState({ running, models }: Models['ollama']) {
-  if (!running) return 'Not running';
+function localState({ ollama, found }: Models) {
+  const models = [...found, ...(ollama.running ? ollama.models : [])];
   const ready = models.filter(model => model.ready).length;
+  if (!ollama.running && !ready) return 'Not running';
   return `${ready} ${ready === 1 ? 'model' : 'models'} ready`;
 }
 
@@ -43,9 +44,9 @@ export function Sources({ models }: { models: Models }) {
         isOneLine
       />
       <Source
-        name="This computer, with Ollama"
+        name={models.found.length ? 'This computer' : 'This computer, with Ollama'}
         logo="Ollama"
-        state={ollamaState(models.ollama)}
+        state={localState(models)}
         note="Free, private, works offline"
       />
     </div>

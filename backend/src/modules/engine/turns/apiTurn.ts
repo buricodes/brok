@@ -22,6 +22,8 @@ import type { Message } from '../../models/types.ts';
 import type { ApiTurn, Engine, StepInput, TokenUse } from '../types.ts';
 
 const HISTORY_MAX = 80;
+const ON_A_SMALL_MODEL =
+  '\n\nYou run on a small model on this computer, with a short list of tools. Only use tools from that list. Use Bash to work with files and run commands. When a job needs something you do not have, such as email, connected apps or a browser, say so in one sentence and suggest another model in Settings, Models.';
 
 function historyOf(agentId: string, brain: ApiTurn['brain']) {
   db.apiHistory ??= {};
@@ -37,7 +39,10 @@ function trimHistory(history: Message[]) {
   }
 }
 function promptFor({ agent, brain, hasComputer, fresh }: ApiTurn) {
-  const prompt = systemPrompt(agent, fresh, brain).replace('mcp__brok__*', 'brok_*');
+  const limits = brain.isSmall
+    ? `${ON_A_SMALL_MODEL} Your own folder is ${path.join(WORK, agent.id)}, and Bash starts there.`
+    : '';
+  const prompt = systemPrompt(agent, fresh, brain).replace('mcp__brok__*', 'brok_*') + limits;
   if (!hasComputer) return prompt;
   return `${prompt}\n\nYou have your own Linux computer the user can watch; run commands in it with Bash: ${BotComputer.shellPrefix(agent.id)} '<command>'`;
 }
@@ -98,7 +103,9 @@ async function answered(run: Run, history: Message[], onUsage: ReturnType<typeof
       cwd,
       env: { ...Secrets.load(agentId) },
       signal,
-      brokTools: Mcp.toolSpecs(),
+      brokTools: Mcp.toolSpecs(turn.brain.isSmall),
+      isSmall: turn.brain.isSmall,
+      room: turn.brain.room,
       ...hooksOf(run),
     });
     return true;

@@ -319,6 +319,7 @@ test('everything the Models page shows', async () => {
       },
     ],
     defaultModel: 'opus',
+    found: [],
     routines: null,
     planOut: { how: 'wait', model: '' },
     server: { url: '', models: [] },

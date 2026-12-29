@@ -1,4 +1,4 @@
-import type { Brain, BrainWish, Models, Ollama } from '@shared/models.ts';
+import type { Brain, BrainWish, Models, Ollama, OpenModel } from '@shared/models.ts';
 import { makerLogo, serviceLogo } from '../logos.ts';
 import { APPS_GB } from '../local/memory.ts';
 
@@ -44,12 +44,27 @@ export const serverOptions = ({ server }: Models): ModelOption[] =>
     logo: 'LM Studio',
   }));
 
+function foundNote({ ready, tools, wants }: OpenModel) {
+  if (!ready) return `On this computer, but needs ${wants} to run`;
+  if (!tools) return 'Cannot use tools, so a Bot could only chat';
+  return 'Files, commands and reminders. No email, apps or browser';
+}
+
+const foundOptions = ({ found }: Models): ModelOption[] =>
+  found.map(model => ({
+    brain: { via: 'local', model: model.id, provider: model.source },
+    isOff: !model.ready || !model.tools,
+    name: model.id,
+    note: foundNote(model),
+    logo: makerLogo(model.id),
+  }));
+
 function localNote(tools: boolean, need: number, memory: number) {
   if (!tools) return 'Cannot use tools, so a Bot could only chat';
   return need > memory - APPS_GB ? `Uses tools. Tight on ${memory} GB` : 'Uses tools. Runs on this computer';
 }
 
-export function localOptions({ running, models, memGB }: Ollama): ModelOption[] {
+function ollamaOptions({ running, models, memGB }: Ollama): ModelOption[] {
   const ready = models.filter(model => model.ready);
   if (!running)
     return [
@@ -64,6 +79,12 @@ export function localOptions({ running, models, memGB }: Ollama): ModelOption[] 
     note: localNote(tools, need, memGB),
     logo: makerLogo(id),
   }));
+}
+
+export function localOptions(models: Models): ModelOption[] {
+  const found = foundOptions(models);
+  const others = ollamaOptions(models.ollama);
+  return found.length ? [...found, ...others.filter(({ isOff, brain }) => !isOff || brain)] : others;
 }
 
 export const keyOptions = ({ keys, names }: Models, isMainBot: boolean): ModelOption[] =>
@@ -101,5 +122,5 @@ export const isChosen = (current: Brain | null, brain?: BrainWish) =>
   !!current &&
   !!brain &&
   current.via === brain.via &&
-  current.model.includes(brain.model) &&
+  (brain.via === 'local' ? current.model === brain.model : current.model.includes(brain.model)) &&
   current.provider === (brain.provider ?? '');

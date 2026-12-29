@@ -1,4 +1,6 @@
 import * as Config from '../../config/config.ts';
+import * as Found from './found/index.ts';
+import type { Awake, Wanted } from './found/types.ts';
 import type { Brain } from './types.ts';
 
 export interface Provider {
@@ -6,6 +8,9 @@ export interface Provider {
   base: string;
   anthropic?: boolean;
   noKey?: boolean;
+  isTextOnly?: boolean;
+  wake?: (wanted: Wanted) => Promise<Awake>;
+  send?: typeof Found.patientFetch;
 }
 interface ModelsAsked {
   provider: string;
@@ -32,7 +37,17 @@ export const PROVIDERS: Record<string, Provider> = {
   custom: { name: 'Custom (OpenAI-compatible)', base: '', noKey: true },
 };
 
+const FOUND: Provider = {
+  name: 'The model on this computer',
+  base: '',
+  noKey: true,
+  isTextOnly: true,
+  wake: Found.wake,
+  send: Found.patientFetch,
+};
+
 export function providerOf(brain: Brain = Config.get()): Provider {
+  if (brain.apiProvider === 'found') return FOUND;
   const provider = PROVIDERS[brain.apiProvider || 'openai']!;
   const base = brain.apiProvider === 'custom' ? brain.apiBaseUrl : provider?.base;
   return { ...provider, base: base || brain.apiBaseUrl! };

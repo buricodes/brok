@@ -4,6 +4,7 @@ import * as Platform from '../../../lib/platform.ts';
 import { Accounts, Keys } from '../../accounts/index.ts';
 import type { ApiRun, Choice, Resolved, Run } from '../types.ts';
 import { CLAUDE, knownFamily } from '../claudeFamilies.ts';
+import * as Found from '../found/index.ts';
 import * as Ollama from '../ollama/index.ts';
 import { PROVIDERS } from '../providers.ts';
 import { isLeadBot } from '../repository.ts';
@@ -39,10 +40,19 @@ const claudeOnOllama = (model: string, name: string) => ({
   CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
 });
 
-async function onThisComputer(agentId: string, { model }: Choice): Promise<Run> {
-  if (!(await Ollama.look()).running)
+function onFound(model: string, source: string): Run {
+  const run = askDirectly('api:open', 'found', model);
+  return { ...run, brain: { ...run.brain, source }, isSmall: true, room: Found.roomOf(model, source) };
+}
+
+async function onThisComputer(agentId: string, { model, provider }: Choice): Promise<Run> {
+  if (provider) return onFound(model, provider);
+  const { running, models } = await Ollama.look();
+  if (!models.some(local => local.id === model) && Found.isOnDisk(model))
+    return onFound(model, Found.ON_DISK);
+  if (!running)
     throw new Error(
-      'Ollama is not running, so this model cannot answer. Open Ollama, or choose another model in Settings, Models.',
+      `${model} cannot answer. If it is in Ollama, open Ollama. Otherwise choose another model in Settings, Models.`,
     );
   const name = await Ollama.withRoom(model);
   if (talksDirectly(agentId)) return askDirectly('api:open', 'ollama', name);

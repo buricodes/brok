@@ -20,7 +20,8 @@ interface CallInTheMaking {
 const PROBLEM_MAX = 300;
 
 async function ask({ provider, settings, talk, tools }: StepAsked) {
-  const response = await fetch(`${provider.base}/chat/completions`, {
+  const send = provider.send ?? fetch;
+  const response = await send(`${provider.base}/chat/completions`, {
     method: 'POST',
     signal: talk.signal,
     headers: { ...headersFor(provider, settings.apiKey), 'content-type': 'application/json' },

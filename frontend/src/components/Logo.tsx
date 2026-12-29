@@ -7,7 +7,7 @@ export function Logo({ name }: { name?: string }) {
       {picture ? (
         <img src={picture} width="18" height="18" alt="" className="block flex-none" />
       ) : (
-        <span>?</span>
+        <span>{name?.[0] ?? '?'}</span>
       )}
     </div>
   );

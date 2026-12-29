@@ -138,6 +138,38 @@ test('a model that cannot use tools cannot be chosen', async () => {
   expect(within(list()).getByRole('button', { name: /^gemma:2b/ })).toHaveProperty('disabled', true);
 });
 
+test('any model found on this computer can be chosen while Ollama is not running', async () => {
+  models.found = [
+    openModel('acme-chat', 8, { ready: true, source: 'disk' }),
+    openModel('served-one', 0, { ready: true, source: '1234', note: 'Already running in LM Studio' }),
+  ];
+  show();
+  await screen.findByText(/^acme-chat leaves about 9 GB free/);
+  screen.getByText('2 models ready');
+  screen.getByText('Already running in LM Studio');
+  fireEvent.click(await pillOf('Nova'));
+  press(/^This computer/);
+  expect(within(list()).queryByRole('button', { name: /Ollama is not running/ })).toBeNull();
+  press(/^acme-chat/);
+  await waitFor(() =>
+    expect(sent.at(-1)?.body).toEqual({
+      agentId: 'nova',
+      brain: { via: 'local', model: 'acme-chat', provider: 'disk' },
+    }),
+  );
+});
+
+test('a model whose program is missing is shown, says what it needs and cannot be chosen', async () => {
+  models.found = [openModel('acme-chat', 8, { wants: 'llama.cpp' })];
+  show();
+  await screen.findByText('Needs llama.cpp');
+  expect(screen.queryByRole('button', { name: 'Download' })).toBeNull();
+  fireEvent.click(await pillOf('Nova'));
+  press(/^This computer/);
+  const option = within(list()).getByRole('button', { name: /^acme-chat.*needs llama\.cpp to run/ });
+  expect(option).toHaveProperty('disabled', true);
+});
+
 test('says how an open model fits before it is downloaded', async () => {
   models.ollama = {
     ...models.ollama,

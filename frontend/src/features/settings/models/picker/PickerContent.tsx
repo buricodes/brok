@@ -23,7 +23,7 @@ interface PickerContentProps {
 function optionsAt(place: ModelPlace, models: Models, isMainBot: boolean) {
   if (place === 'plan') return planOptions(models);
   if (place === 'server') return serverOptions(models);
-  return place === 'local' ? localOptions(models.ollama) : keyOptions(models, isMainBot);
+  return place === 'local' ? localOptions(models) : keyOptions(models, isMainBot);
 }
 
 export function PickerContent({ models, target, onChoose, onAddKey }: PickerContentProps) {

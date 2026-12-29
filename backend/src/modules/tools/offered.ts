@@ -22,6 +22,7 @@ import { TOOLS as TALKS } from '../talks/index.ts';
 import * as Watch from '../watches/index.ts';
 import { TOOLS as X_POSTS } from '../x/index.ts';
 import { OWN_TOOLS } from './botTools/index.ts';
+import { FOR_SMALL_MODELS } from './few.ts';
 import type { BotTool } from './types.ts';
 
 const NEEDS_MODEL = new Set(['use_mac', 'ask_for_mac_step']);
@@ -70,7 +71,8 @@ const TOOLS = Platform.MAC ? EVERY_TOOL : EVERY_TOOL.filter(tool => !ONLY_ON_MAC
 
 export const findTool = (name?: string) => TOOLS.find(tool => tool.name === name);
 export const offered = () => (MacControl.able() ? TOOLS : TOOLS.filter(tool => !NEEDS_MODEL.has(tool.name)));
-export const toolSpecs = (): ToolSpec[] =>
+export const toolSpecs = (isSmall = false): ToolSpec[] =>
   offered()
     .filter(tool => !ONLY_IN_CLAUDE_CODE.has(tool.name))
+    .filter(tool => !isSmall || FOR_SMALL_MODELS.has(tool.name))
     .map(({ name, description, inputSchema }) => ({ name, description, inputSchema }));

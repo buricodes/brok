@@ -2,6 +2,7 @@ import * as Config from '../../../config/config.ts';
 import { Accounts, Keys } from '../../accounts/index.ts';
 import type { Agent } from '../../../types/data.ts';
 import { NAMES, knownFamily } from '../claudeFamilies.ts';
+import * as Found from '../found/index.ts';
 import * as Ollama from '../ollama/index.ts';
 import { isLeadBot, listBots } from '../repository.ts';
 import { choiceOf } from './choice.ts';
@@ -24,9 +25,10 @@ const thinkingKeys = () =>
 
 export async function state() {
   const settings = Config.get();
-  const [ollama, plan] = await Promise.all([Ollama.state(), Accounts.menuStatus()]);
+  const [ollama, found, plan] = await Promise.all([Ollama.state(), Found.state(), Accounts.menuStatus()]);
   return {
     ollama,
+    found,
     plan,
     claude: !!Config.claudeBin(),
     mode: Config.mode(),

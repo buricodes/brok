@@ -1,4 +1,4 @@
-import type { Models, Ollama } from '@shared/models.ts';
+import type { Models, Ollama, OpenModel } from '@shared/models.ts';
 import { ButtonLink } from '@/components/Button.tsx';
 import { Dot } from '@/components/Dot.tsx';
 import { useKeptState } from '@/lib/useKeptState.ts';
@@ -8,13 +8,17 @@ import { MemoryBar } from './MemoryBar.tsx';
 import { ModelServer } from './ModelServer.tsx';
 import { OpenModelRow } from './OpenModelRow.tsx';
 
+const keyOf = ({ id, source = '' }: OpenModel) => `${source}:${id}`;
+
 interface OpenModelsProps {
   ollama: Ollama;
+  found: OpenModel[];
   server: Models['server'];
   changes: ModelChanges;
 }
 
-export function OpenModels({ ollama, server, changes }: OpenModelsProps) {
+export function OpenModels({ ollama, found, server, changes }: OpenModelsProps) {
+  const shown = [...found, ...(ollama.running ? ollama.models : [])];
   return (
     <SettingsSection
       title="Open models on this computer"
@@ -30,9 +34,8 @@ export function OpenModels({ ollama, server, changes }: OpenModelsProps) {
         )
       }
     >
-      {ollama.running ? (
-        <ModelList ollama={ollama} changes={changes} />
-      ) : (
+      {shown.length > 0 && <ModelList ollama={{ ...ollama, models: shown }} changes={changes} />}
+      {!ollama.running && (
         <p className="mt-14 max-w-section text-detail text-pretty text-dim">
           Ollama runs open models on this computer. Install it and open it, then come back here.
         </p>
@@ -45,20 +48,22 @@ export function OpenModels({ ollama, server, changes }: OpenModelsProps) {
 function ModelList({ ollama, changes }: Pick<OpenModelsProps, 'ollama' | 'changes'>) {
   const { models, memGB, pull } = ollama;
   const [looked, setLooked] = useKeptState('models.looked-at', '');
-  const shown = models.find(model => model.id === looked) ?? models.find(model => model.ready) ?? models[0];
+  const measured = models.filter(model => model.need > 0);
+  const shown =
+    measured.find(model => keyOf(model) === looked) ?? measured.find(model => model.ready) ?? measured[0];
   return (
     <>
-      {shown && <MemoryBar model={shown} models={models} memory={memGB} />}
+      {shown && <MemoryBar model={shown} models={measured} memory={memGB} />}
       <div className="mt-6">
         {models.map(model => (
           <OpenModelRow
-            key={model.id}
+            key={keyOf(model)}
             model={model}
             memory={memGB}
             download={pull}
-            onLook={() => setLooked(model.id)}
+            onLook={() => setLooked(keyOf(model))}
             onDownload={() => {
-              setLooked(model.id);
+              setLooked(keyOf(model));
               changes.download(model.id);
             }}
             onStop={changes.stopDownload}

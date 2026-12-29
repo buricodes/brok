@@ -21,6 +21,8 @@ const openModelSchema = z.object({
   note: z.string(),
   ready: z.boolean(),
   tools: z.boolean(),
+  wants: z.string().optional(),
+  source: z.string().optional(),
 });
 export type OpenModel = z.infer<typeof openModelSchema>;
 
@@ -54,6 +56,7 @@ export type BotModel = z.infer<typeof botModelSchema>;
 
 export const modelsSchema = z.object({
   ollama: ollamaSchema,
+  found: z.array(openModelSchema),
   claude: z.boolean(),
   mode: z.string(),
   bots: z.array(botModelSchema),

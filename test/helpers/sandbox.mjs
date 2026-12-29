@@ -9,6 +9,7 @@ export function useSandbox(settings = {}) {
     BROK_DATA: folder,
     BROK_LIBRARY: `${folder}-library`,
     BROK_WITHOUT_KEY: '1',
+    BROK_MODEL_PORTS: '',
     BROK_KEYS_FILE: path.join(folder, 'keys.json'),
     ...settings,
   });
