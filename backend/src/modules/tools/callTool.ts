@@ -1,5 +1,6 @@
-import { givesSecretPath, whileChecking } from '../approvals/index.ts';
+import { givesSecretPath, notePrivateTool, whileChecking } from '../approvals/index.ts';
 import type { ToolInput } from '../models/types.ts';
+import { cleanFor } from '../privacy/index.ts';
 import { fence } from './fence.ts';
 import { findTool } from './offered.ts';
 import type { BotTool } from './types.ts';
@@ -12,7 +13,9 @@ export async function answerOf(tool: BotTool, agentId: string, input?: ToolInput
   const checking = tool.name === 'approve' ? null : whileChecking(agentId, `mcp__brok__${tool.name}`, {});
   if (checking && !checking.may) throw new Error(checking.why);
   const answer = await tool.run(agentId, (input || {}) as never);
-  return fence(agentId, tool.name, input, String(answer));
+  notePrivateTool(agentId, tool.name);
+  const isDecision = tool.name === 'approve';
+  return fence(agentId, tool.name, input, isDecision ? String(answer) : cleanFor(agentId, String(answer)));
 }
 
 export async function callTool(agentId: string, name: string, input?: ToolInput) {

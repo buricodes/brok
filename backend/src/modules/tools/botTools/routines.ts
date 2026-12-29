@@ -1,3 +1,5 @@
+import { db } from '../../../lib/store.ts';
+import { askFirst, hasReadOutside } from '../../approvals/index.ts';
 import * as Conditions from '../../routines/conditions.ts';
 import { Mishaps } from '../../routines/index.ts';
 import * as Routines from '../../routines/index.ts';
@@ -18,6 +20,17 @@ const CONDITION = {
   },
 };
 
+async function mayPlan(agentId: string, name: string, what: string) {
+  if (!hasReadOutside(agentId)) return true;
+  return askFirst(agentId, {
+    command: what,
+    summary: `Set up “${name}”, which runs by itself`,
+    reason: `I want to set up “${name}” to run by itself. I read something from outside just now, so please check that this is what you want.`,
+    said: `I need your okay for a routine called ${name}, since it follows something from outside.`,
+  });
+}
+const NOT_WANTED = 'The user said no. Nothing was changed. Do not try again.';
+
 export const createRoutine: BotTool = {
   name: 'create_routine',
   description:
@@ -33,7 +46,8 @@ export const createRoutine: BotTool = {
       description: text('Optional human description of when it runs'),
     },
   },
-  run: (agentId: string, wish: RoutineWish) => {
+  run: async (agentId: string, wish: RoutineWish) => {
+    if (!(await mayPlan(agentId, wish.name, `${wish.schedule}\n${wish.prompt}`))) return NOT_WANTED;
     const routine = Routines.create(agentId, { ...wish, when: wish.only_when });
     const next = Routines.nextRun(routine.schedule);
     const condition = routine.when ? `, only ${Conditions.say(routine.when)}` : '';
@@ -77,6 +91,13 @@ export const listRoutines: BotTool = {
   run: (agentId: string) => JSON.stringify(Routines.forAgent(agentId).map(Routines.record), null, 1),
 };
 
+function ownRoutine(agentId: string, id: string) {
+  const isTheirs =
+    agentId === db.settings.mainAgentId || Routines.forAgent(agentId).some(one => one.id === id);
+  if (!isTheirs) throw new Error('You have no routine with that id. See list_routines.');
+  return id;
+}
+
 export const updateRoutine: BotTool = {
   name: 'update_routine',
   description: 'Change a routine (name, prompt, schedule, or enabled).',
@@ -92,9 +113,11 @@ export const updateRoutine: BotTool = {
       enabled: { type: 'boolean' },
     },
   },
-  run: (agentId: string, { id, name, prompt, schedule, enabled, only_when }: RoutineEdit) => {
+  run: async (agentId: string, { id, name, prompt, schedule, enabled, only_when }: RoutineEdit) => {
+    const routine = ownRoutine(agentId, id);
+    if (prompt && !(await mayPlan(agentId, name || 'a changed routine', prompt))) return NOT_WANTED;
     const change = { name, prompt, schedule, isEnabled: enabled, when: only_when };
-    return `Updated “${Routines.update(id, change).name}”.`;
+    return `Updated “${Routines.update(routine, change).name}”.`;
   },
 };
 
@@ -103,7 +126,7 @@ export const deleteRoutine: BotTool = {
   description: 'Delete a routine.',
   inputSchema: { type: 'object', required: ['id'], properties: { id: text('Routine id') } },
   run: (agentId: string, { id }: { id: string }) => {
-    Routines.remove(id);
+    Routines.remove(ownRoutine(agentId, id));
     return 'Deleted.';
   },
 };

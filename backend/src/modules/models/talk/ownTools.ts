@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { get } from '../../webRead/index.ts';
+import { get, parse, textOf } from '../../webRead/index.ts';
 import type { OwnTool } from '../types.ts';
 import { runCommand } from './shellCommand.ts';
 
@@ -49,11 +49,9 @@ function editFile(input: EditInput, { cwd }: { cwd: string }) {
 
 async function fetchPage({ url }: PageInput) {
   const page = await get(url);
-  const text = page.text
-    .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, '')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .slice(0, PAGE_MAX);
+  const isMarkup = /html|xml/i.test(page.type) || page.text.trimStart().startsWith('<');
+  const words = isMarkup ? textOf(parse(page.text)) : page.text;
+  const text = words.replace(/\s+/g, ' ').slice(0, PAGE_MAX);
   return `[${page.status}]\n${text}`;
 }
 

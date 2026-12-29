@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { startBrok } from '../helpers/brok.mjs';
 
 let brok;
-before(async () => (brok = await startBrok(9860)));
+before(async () => (brok = await startBrok(9424)));
 after(() => brok.stop());
 
 const READABLE = [

@@ -68,6 +68,7 @@ const ask = ({ provider, settings, talk, tools }: StepAsked, model: string, extr
         name: tool.name,
         description: tool.description,
         input_schema: tool.inputSchema,
+        ...(tool.isEager && { eager_input_streaming: true }),
       })),
     }),
   });
@@ -113,7 +114,10 @@ async function receive(response: Response, model: string, talk: StepTalk): Promi
     if (news.type === 'content_block_start')
       received.blocks[news.index] = { ...news.content_block, json: '' };
     if (news.type === 'content_block_delta') {
-      addToBlock(received.blocks[news.index]!, news.delta);
+      const block = received.blocks[news.index]!;
+      addToBlock(block, news.delta);
+      if (news.delta.type === 'input_json_delta')
+        talk.onInput?.({ index: news.index, name: block.name! }, news.delta.partial_json || '');
       if (news.delta.type !== 'text_delta') continue;
       received.text += news.delta.text;
       talk.onText(news.delta.text!);

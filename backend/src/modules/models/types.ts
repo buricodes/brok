@@ -121,6 +121,7 @@ export interface ToolSpec {
   name: string;
   description: string;
   inputSchema: Record<string, unknown>;
+  isEager?: boolean;
 }
 export interface OwnTool extends ToolSpec {
   brok?: undefined;
@@ -155,6 +156,7 @@ export interface StepTalk {
   keepThoughts?: boolean;
   onText: (part: string) => void;
   onTextEnd: () => void;
+  onInput?: (call: { index: number; name: string }, part: string) => void;
   onUsage?: (model: string, usage: ApiUsage) => void;
 }
 export interface Talk extends StepTalk {
@@ -164,6 +166,7 @@ export interface Talk extends StepTalk {
   brokTools: ToolSpec[];
   callBrok: (name: string, input: ToolInput) => Promise<string>;
   approve: (tool: string, input: ToolInput) => Promise<{ behavior: string; message?: string }>;
+  clean?: (result: string, folders: string[]) => string;
   guard?: (tool: string, input: ToolInput, result: string) => string | null | undefined;
   onTool: (name: string, input: ToolInput) => unknown;
   onToolDone: (handle: never, worked: boolean, result: string) => void;

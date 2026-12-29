@@ -94,7 +94,38 @@ async function takePicture(query: string) {
     file,
     count: Number(response.headers.get('x-displays')) || 1,
     index: Number(response.headers.get('x-display')) || 0,
+    shown: decodeURIComponent(response.headers.get('x-shown') || ''),
+    why: response.headers.get('x-why') || '',
   };
+}
+
+const WHY: Record<string, string> = {
+  selected: 'where they have text selected',
+  mouse: 'where their mouse is',
+  front: 'the window they are using',
+};
+
+export const WHICH_SCREEN = {
+  app: { type: 'string', description: 'The app or window they named, for example Slack' },
+  screen: {
+    type: 'string',
+    enum: ['left', 'middle', 'right', 'all'],
+    description: 'The screen they named. all only when they ask for every screen',
+  },
+};
+
+export interface WantedScreen {
+  screen?: unknown;
+  app?: unknown;
+}
+
+export async function captureWanted({ screen, app }: WantedScreen = {}) {
+  if (screen === 'all') return captureScreens();
+  const query = new URLSearchParams({ chosen: '1' });
+  if (app) query.set('app', String(app));
+  else if (screen) query.set('place', String(screen));
+  const { file, shown, why } = await takePicture(`?${query}`);
+  return [{ file, label: `${shown || 'The screen'}${WHY[why] ? ` (${WHY[why]})` : ''}` }];
 }
 
 export async function captureScreens() {

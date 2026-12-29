@@ -8,7 +8,7 @@ import { chromePath, startChrome } from '../helpers/chrome.mjs';
 import { openTab } from '../helpers/tab.mjs';
 import { chatRow } from '../helpers/sandbox.mjs';
 
-const CHROME_PORT = 9977;
+const CHROME_PORT = 9416;
 const canRun = chromePath && spawnSync('ffmpeg', ['-version']).status === 0;
 const skip = canRun ? false : 'Chrome or ffmpeg is not installed';
 const titles = ['Pick the bread', 'Choose a time', 'It lands on your list'];
@@ -55,12 +55,11 @@ function databaseWithFilms() {
 
 before(async () => {
   if (skip) return;
-  [brok, chrome] = await Promise.all([startBrok(9974, databaseWithFilms), startChrome(CHROME_PORT)]);
+  [brok, chrome] = await Promise.all([startBrok(9413, databaseWithFilms), startChrome(CHROME_PORT)]);
   tab = await openTab(CHROME_PORT);
   await tab.open(`${brok.url}/brok/app`);
   await tab.until('window.brokReady');
   await tab.read(`openAgent('forge')`);
-  await tab.until(`document.querySelectorAll('[data-line] video, [data-line] ol').length === 3`);
   await tab.until(`document.querySelector('[data-line="r:row2"]').innerText.includes('was deleted')`);
   await tab.until(`document.querySelector('[data-line="r:row3"] video')?.readyState > 0`);
 });

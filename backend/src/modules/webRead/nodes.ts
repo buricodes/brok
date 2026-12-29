@@ -1,9 +1,25 @@
-import { parseDocument } from 'htmlparser2';
+import { DomHandler, Parser } from 'htmlparser2';
 import type { PageNode } from './types.ts';
 
 type Test = (node: PageNode) => boolean;
 
-export const parse = (html: string) => parseDocument(html) as unknown as PageNode;
+const DEEPEST = 500;
+const PIECE = 2048;
+
+class ShallowHandler extends DomHandler {
+  get isTooDeep() {
+    return this.tagStack.length > DEEPEST;
+  }
+}
+
+export function parse(html: string) {
+  const handler = new ShallowHandler();
+  const parser = new Parser(handler);
+  for (let place = 0; place < html.length && !handler.isTooDeep; place += PIECE)
+    parser.write(html.slice(place, place + PIECE));
+  parser.end();
+  return handler.root as unknown as PageNode;
+}
 
 export const elementsIn = (node: Pick<PageNode, 'children'>) =>
   (node.children || []).filter(({ type }) => type === 'tag' || type === 'script' || type === 'style');

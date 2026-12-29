@@ -221,6 +221,9 @@ test('other Bots', async () => {
 });
 
 test('a question waits for its answer', async () => {
+  const isWorking = async () =>
+    (await (await brok.get('/brok/notch')).json()).working.some(({ id }) => id === 'nova');
+  await until(async () => !(await isWorking()), 'the job before is over');
   const asked = nova.call('ask_user', {
     question: 'Tea or coffee?',
     options: [{ label: 'Tea' }, { label: 'Coffee' }],

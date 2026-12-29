@@ -15,7 +15,7 @@ function noteStarts(running: string[], time: number) {
 }
 
 export function workingBots(time: number) {
-  const running = Engine.runningIds().filter(botId => db.agents[botId]);
+  const running = Engine.runningIds().filter(botId => db.agents[botId] && !Engine.isTidying(botId));
   noteStarts(running, time);
   const { steps } = Brain.live(0, []);
   return running.map(botId => {

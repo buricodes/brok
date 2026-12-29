@@ -1,5 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
+import { hideInside, hideSecrets } from './secrets/index.ts';
+
 const VERSION = '2025-06-18';
 const PARSE_ERROR = -32700;
 const UNKNOWN_METHOD = -32601;
@@ -39,9 +41,12 @@ const worked = ({ id }: RpcMessage, result: unknown) => ({ jsonrpc: '2.0', id, r
 async function call(tools: McpTools, message: RpcMessage, signal: AbortSignal) {
   try {
     const answer = await tools.call(message.params?.name ?? '', message.params?.arguments ?? {}, signal);
-    return answer ? worked(message, answer) : failed(message, UNKNOWN_TOOL, 'unknown tool');
+    const isDecision = message.params?.name === 'approve';
+    return answer
+      ? worked(message, isDecision ? answer : hideInside(answer))
+      : failed(message, UNKNOWN_TOOL, 'unknown tool');
   } catch (error) {
-    const text = 'Error: ' + (error as Error).message;
+    const text = 'Error: ' + hideSecrets((error as Error).message);
     return worked(message, { content: [{ type: 'text', text }], isError: true });
   }
 }

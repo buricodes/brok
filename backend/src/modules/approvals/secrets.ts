@@ -23,7 +23,7 @@ interface SecretAsk {
 const MADE_NAME = /_(SECRET|KEY|TOKEN|PASSWORD|SALT)$/;
 const USED_BY_BROK = /^(ANTHROPIC|CLAUDE|BROK)_/;
 const RANDOM_BYTES = 32;
-const HOW_TO_USE = '(in this turn run `set -a; . ./.secrets.env; set +a` first). Never print it.';
+export const HOW_TO_USE = '(in this turn run `set -a; . ./.secrets.env; set +a` first). Never print it.';
 const waiting = new Map<string, Waiting>();
 
 export const validName = (name: string) => /^[A-Z_][A-Z0-9_]{0,63}$/.test(name);
@@ -49,6 +49,16 @@ export function request(agentId: string, { name, label, help }: SecretAsk): Prom
     summary: label || name,
   });
   return new Promise(resolve => waiting.set(row.entryId, { agentId, name, row, resolve }));
+}
+
+export function keep(agentId: string, value: string) {
+  const saved = load(agentId);
+  const known = Object.keys(saved).find(name => saved[name] === value);
+  if (known) return known;
+  let number = 1;
+  while (saved[`PASTED_KEY_${number}`]) number++;
+  store(agentId, `PASTED_KEY_${number}`, value);
+  return `PASTED_KEY_${number}`;
 }
 
 export function make(agentId: string, name: string) {

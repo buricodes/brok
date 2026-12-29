@@ -81,6 +81,7 @@
       "ask_for_mac_step",
       "start_coding_session",
       "my_day",
+      "find_seen",
       "connect_app",
       "app_tools",
       "use_app",
@@ -198,6 +199,7 @@
       "ask_for_mac_step",
       "start_coding_session",
       "my_day",
+      "find_seen",
       "connect_app",
       "app_tools",
       "use_app",
@@ -314,6 +316,7 @@
       "ask_for_mac_step",
       "start_coding_session",
       "my_day",
+      "find_seen",
       "connect_app",
       "app_tools",
       "use_app",
@@ -428,6 +431,7 @@
       "edit_card",
       "start_coding_session",
       "my_day",
+      "find_seen",
       "connect_app",
       "app_tools",
       "use_app",
@@ -543,6 +547,7 @@
       "edit_card",
       "start_coding_session",
       "my_day",
+      "find_seen",
       "connect_app",
       "app_tools",
       "use_app",
@@ -657,6 +662,7 @@
       "edit_card",
       "start_coding_session",
       "my_day",
+      "find_seen",
       "connect_app",
       "app_tools",
       "use_app",
@@ -1814,10 +1820,20 @@
     },
     "see_screen": {
       "name": "see_screen",
-      "description": "Take a screenshot of the user's screen and look at it. Use only when the user asks you to look at, read, check or help with something on their screen (for example: what's this error, look at my screen, what do you think of this page). Never use it on your own initiative.",
+      "description": "Take a picture of what the user means on their screen and look at it. By itself it takes only the one window they mean: where they selected text, where their mouse rested while they spoke, or the window they are using. Pass app or screen when they name one. If it shows the wrong thing, ask which one they mean, do not go through every screen. Use only when the user asks you to look at, read, check or help with something on their screen (for example: what's this error, look at my screen, what do you think of this page). Never use it on your own initiative.",
       "inputSchema": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "app": {
+            "type": "string",
+            "description": "The app or window they named, for example Slack"
+          },
+          "screen": {
+            "type": "string",
+            "enum": ["left", "middle", "right", "all"],
+            "description": "The screen they named. all only when they ask for every screen"
+          }
+        }
       }
     },
     "generate_image": {
@@ -2546,7 +2562,16 @@
         "properties": {
           "screenshot": {
             "type": "boolean",
-            "description": "Also include a screenshot (for images, video or layout)"
+            "description": "Also include a picture of the one window they mean (for images, video or layout)"
+          },
+          "app": {
+            "type": "string",
+            "description": "The app or window they named, for example Slack"
+          },
+          "screen": {
+            "type": "string",
+            "enum": ["left", "middle", "right", "all"],
+            "description": "The screen they named. all only when they ask for every screen"
           }
         }
       }
@@ -3214,6 +3239,31 @@
           "week": {
             "type": "boolean",
             "description": "Also include the last 7 days"
+          }
+        }
+      }
+    },
+    "find_seen": {
+      "name": "find_seen",
+      "description": "Find a page, document, chat or app the user had in front of them on this Mac in the last 90 days (“what was that Wikipedia page on Tuesday?”, “when did I last open the budget sheet?”). It searches window titles only: not the words on the page, not colours or pictures, and there is no link. Give the few words most likely to be in the title. Nothing found: try once more with other words or a wider range, then say you could not find it. Never guess a page. Use it only when the user asks about something they saw, and mention only what answers the question.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "words": {
+            "type": "string",
+            "description": "Words likely to be in the title, for example “bees sleep”"
+          },
+          "site": {
+            "type": "string",
+            "description": "Only this site or app, for example Wikipedia or Preview"
+          },
+          "from": {
+            "type": "string",
+            "description": "First day, YYYY-MM-DD"
+          },
+          "to": {
+            "type": "string",
+            "description": "Last day, YYYY-MM-DD. The same as from for a single day"
           }
         }
       }

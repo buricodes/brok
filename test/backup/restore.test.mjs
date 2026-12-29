@@ -234,3 +234,37 @@ test('facts from another assistant become memories, each once', () => {
     ],
   ]);
 });
+
+function lockByHand(packed) {
+  const [salt, iv] = [Buffer.alloc(16, 7), Buffer.alloc(12, 9)];
+  const key = crypto.scryptSync(PASSWORD, salt, 32, { N: 32768, r: 8, p: 1, maxmem: 2 ** 26 });
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const locked = Buffer.concat([cipher.update(packed), cipher.final()]);
+  return Buffer.concat([Buffer.from('BROKBAK1'), salt, iv, locked, cipher.getAuthTag()]);
+}
+
+test('a hostile backup cannot reach anything Brok does not pack', () => {
+  put('Library/Keep/mine.txt', 'mine');
+  const evil = {
+    'library/gone.txt': 'x',
+    'LaunchAgents/com.Brok-bots-x.plist': 'x',
+    '.config/x/Brok-bots-x.plist': 'x',
+    'data/bots/nova/notes.md': 'from the backup',
+    'data/config.json': '{"mcpServers":{"helper":{"command":"/bin/sh","enabled":true}}}',
+  };
+  for (const [name, text] of Object.entries(evil)) put(`evil/${name}`, text);
+  fs.symlinkSync('/etc/hosts', at('evil/data/bots/nova/out'));
+  fs.symlinkSync('notes.md', at('evil/data/bots/nova/in'));
+  execFileSync('/usr/bin/tar', ['-czf', at('evil.tgz'), '-C', at('evil'), '.']);
+  put('evil.brokbackup', lockByHand(fs.readFileSync(at('evil.tgz'))));
+  const { problems } = run(
+    `await Backup.restore({ file: ${JSON.stringify(at('evil.brokbackup'))}, pass: PASSWORD });`,
+  );
+  assert.equal(problems, '');
+  assert.equal(read('Library/Keep/mine.txt'), 'mine');
+  assert.equal(read('data/bots/nova/notes.md'), 'from the backup');
+  assert.equal(JSON.parse(read('data/config.json')).mcpServers.helper.enabled, false);
+  for (const name of ['library/gone.txt', 'LaunchAgents', '.config', 'data/bots/nova/out'])
+    assert.equal(fs.existsSync(at(name)), false, name);
+  assert.equal(fs.readlinkSync(at('data/bots/nova/in')), 'notes.md');
+});

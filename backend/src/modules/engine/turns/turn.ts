@@ -23,6 +23,7 @@ import type { ApiTurn, ClaudeTurn, Engine, Job, WhenDone } from '../types.ts';
 import { clearWaiting } from '../waiting.ts';
 import { runApiTurn } from './apiTurn.ts';
 import { startHandover } from './handingOver.ts';
+import { cancelTidying, tidyWhenQuiet } from './tidying.ts';
 import * as WaitingTurns from './waitingTurns.ts';
 
 interface Asked {
@@ -84,7 +85,8 @@ function finish(agentId: string, state: Job, worked: boolean, said?: string) {
   WaitingTurns.tellAll(state.done, worked, said);
   if (state.queue.length) return runTurn(agentId, state.queue.join('\n\n'), state.later);
   const isDue = !state.quiet && worked && Handover.isDue(db.agents[agentId]);
-  if (isDue && startHandover(agentId, ENGINE)) return;
+  if (isDue && db.agents[agentId]!.wantsFresh && startHandover(agentId, ENGINE)) return;
+  if (isDue) tidyWhenQuiet(agentId, ENGINE);
   runNextWaiting();
 }
 
@@ -145,7 +147,9 @@ export function runTurn(
   fresh = false,
   tid: string | null = null,
 ): void {
+  cancelTidying(agentId);
   Approvals.setTask(agentId, text);
+  Approvals.startClean(agentId);
   const agent = db.agents[agentId];
   if (!agent || refused(agentId, text, tid)) {
     WaitingTurns.tellAll(done, false);

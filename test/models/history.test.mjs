@@ -323,7 +323,7 @@ test('what a web page says goes past the guard before the model reads it', async
   );
   const about = talk([], { guard: (tool, input, said) => `${tool} checked ${said}` });
   await turn('Go', about);
-  assert.equal(about.history[2].content[0].content, 'WebFetch checked [200]\n Hello there');
+  assert.equal(about.history[2].content[0].content, 'WebFetch checked [200]\nHello there');
 });
 
 test('a turn that was stopped asks nothing', async () => {

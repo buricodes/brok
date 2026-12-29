@@ -37,6 +37,9 @@ function install(signWith, more = {}) {
   try {
     fs.mkdirSync(path.join(folder, 'made/Brok.app'), { recursive: true });
     fs.writeFileSync(path.join(folder, 'made/Brok.app/new'), 'new');
+    const backend = path.join(folder, 'made/Brok.app/Contents/Resources/backend');
+    fs.mkdirSync(backend, { recursive: true });
+    fs.writeFileSync(path.join(backend, 'version.json'), '{"version":"0.4.0"}');
     fs.mkdirSync(path.join(folder, 'Apps/Brok.app'), { recursive: true });
     fs.writeFileSync(path.join(folder, 'Apps/Brok.app/old'), 'old');
     const zip = path.join(folder, 'Brok.zip');
@@ -60,7 +63,12 @@ function install(signWith, more = {}) {
     const calls = fs.existsSync(path.join(folder, 'calls'))
       ? fs.readFileSync(path.join(folder, 'calls'), 'utf8').split('\n')
       : [];
-    return { status, stdout, calls, installed: fs.readdirSync(path.join(folder, 'Apps/Brok.app')) };
+    return {
+      status,
+      stdout,
+      calls,
+      installed: fs.readdirSync(path.join(folder, 'Apps/Brok.app')).filter(name => name !== 'Contents'),
+    };
   } finally {
     fs.rmSync(folder, { recursive: true, force: true });
   }
@@ -71,6 +79,14 @@ test('a download signed by someone else is not installed', { skip }, () => {
   assert.equal(status, 1);
   assert.match(stdout, /not signed by Brok/);
   assert.deepEqual(installed, ['old']);
+});
+
+test('an old version dressed up as a new one is not installed', { skip }, () => {
+  const { status, stdout, installed } = install(privateKey, { BROK_VERSION: '9.9.9' });
+  assert.equal(status, 1);
+  assert.match(stdout, /not version 9\.9\.9/);
+  assert.deepEqual(installed, ['old']);
+  assert.ok(install(privateKey, { BROK_VERSION: '0.4.0' }).installed.includes('new'));
 });
 
 test('a download without a signature is not installed', { skip }, () => {

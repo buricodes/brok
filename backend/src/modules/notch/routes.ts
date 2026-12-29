@@ -40,6 +40,12 @@ export const posts = {
   }),
   '/brok/mac/stop': () => ({ ok: (MacControl.stop as () => boolean)() }),
   '/brok/mac/warm': () => ({ ok: MacControl.warm() }),
+  '/brok/mac/early': ({ input }: Posted<{ turn?: unknown; said?: unknown }>) => ({
+    ok: MacControl.Early.hear(input),
+  }),
+  '/brok/mac/early/drop': ({ input }: Posted<{ turn?: unknown }>) => ({
+    ok: MacControl.Early.drop(input.turn),
+  }),
   '/brok/card/state': ({ input }: Posted<{ id: string; gone?: boolean; done?: boolean[] }>) => ({
     ok: MacControl.cardState(input as Required<typeof input>),
   }),

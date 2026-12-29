@@ -23,6 +23,7 @@ before(async () => {
     BROK_CLAUDE: FAKE,
     BROK_FRESH_TOKENS: '500000',
     BROK_AFTER_ANSWER_MS: '20',
+    BROK_TIDY_MS: '200',
   });
   talk = talkTo(brok);
   log = process.env.FAKE_CLAUDE_LOG;
@@ -46,6 +47,15 @@ test('an answer arrives whole and the session is kept for the next message', asy
   const [first, second] = starts();
   assert.ok(!first.given.includes('--resume'));
   assert.match(second.given[second.given.indexOf('--resume') + 1], /^session-/);
+});
+
+test('other people on the computer see no address, key or instructions in the list of programs', async () => {
+  await talk.newRows('nova', () => talk.send('nova', 'scene:hello'));
+  const { given, typed } = starts().at(-1);
+  const { url } = JSON.parse(given[given.indexOf('--mcp-config') + 1]).mcpServers.brok;
+  assert.ok(!typed.join(' ').includes(url));
+  assert.doesNotMatch(typed.join(' '), /You are Nova/);
+  await until(() => !fs.existsSync(typed[typed.indexOf('--mcp-config') + 1]), 'the file is gone');
 });
 
 test('Claude is started with the right rights', async () => {

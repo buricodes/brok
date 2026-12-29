@@ -1,10 +1,12 @@
 import * as Config from '../../../config/config.ts';
 import * as Transcript from '../../../lib/transcript.ts';
 import * as Approvals from '../../approvals/index.ts';
+import * as Privacy from '../../privacy/index.ts';
 import * as QuickAnswer from '../quickAnswer/index.ts';
 import { MID_JOB } from '../prompt/texts.ts';
 import { running } from '../running.ts';
 import type { Job, SendOptions, WhenDone } from '../types.ts';
+import { giveWay } from './handingOver.ts';
 import { runTurn } from './turn.ts';
 import * as WaitingTurns from './waitingTurns.ts';
 
@@ -23,17 +25,20 @@ function markWaiting(agentId: string, rowId: string) {
 
 export function sendUserMessage(
   agentId: string,
-  text: string,
+  given: string,
   onDone?: Listener,
   options: SendOptions = {},
 ): Promise<void> | void {
+  const text = Privacy.tuckAway(agentId, given);
   const job = running.get(agentId);
-  if (options.rowId && (job || WaitingTurns.has(agentId))) markWaiting(agentId, options.rowId);
+  if (options.rowId && ((job && !job.isTidying) || WaitingTurns.has(agentId)))
+    markWaiting(agentId, options.rowId);
   if (job?.steer) return steer(agentId, job, text, onDone, options);
   if (job) {
     job.queue.push(text);
     if (options.fromUser) (job.fromUser ??= new Set()).add(text);
     job.later.push(...listeners(onDone));
+    if (options.fromUser) giveWay(agentId);
     return;
   }
   const waiting = WaitingTurns.chatOf(agentId);
@@ -80,7 +85,8 @@ async function steer(
   sendUserMessage(agentId, text, onDone, { fromUser });
 }
 
-export function runFresh(agentId: string, text: string, onDone?: Listener, tid?: string): void {
+export function runFresh(agentId: string, given: string, onDone?: Listener, tid?: string): void {
+  const text = Privacy.tuckAway(agentId, given);
   if (running.has(agentId) || isFull()) {
     WaitingTurns.add({ agentId, text, done: listeners(onDone), fresh: true, tid });
     Transcript.setLive(agentId, true);

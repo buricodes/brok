@@ -1,5 +1,6 @@
 import http from 'node:http';
 import type { IncomingMessage } from 'node:http';
+import { addressOf } from '../../lib/address.ts';
 import * as Guard from '../../lib/guard.ts';
 import { sendJson } from '../../lib/reply.ts';
 import * as Routines from '../routines/index.ts';
@@ -28,7 +29,8 @@ async function answerTo(req: IncomingMessage, url: URL, body: Buffer): Promise<R
 export function start(engine: Workers, rooms: Rooms) {
   Chat.connect(engine, rooms);
   const server = http.createServer((req, res) => {
-    if (!Guard.allowed(req)) return Guard.deny(res);
+    const url = addressOf(req);
+    if (!url || !Guard.allowed(req)) return Guard.deny(res);
     const parts: Buffer[] = [];
     let size = 0;
     req.on('data', (part: Buffer) => {
@@ -40,7 +42,7 @@ export function start(engine: Workers, rooms: Rooms) {
       } else parts.push(part);
     });
     req.on('end', () =>
-      answerTo(req, new URL(req.url!, 'http://x'), Buffer.concat(parts))
+      answerTo(req, url, Buffer.concat(parts))
         .then(reply => sendJson(res, reply.body, reply.status))
         .catch((error: Error) => {
           if (!res.headersSent) sendJson(res, { error: error.message }, 500);

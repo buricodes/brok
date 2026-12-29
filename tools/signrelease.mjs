@@ -1,12 +1,12 @@
 import { createPrivateKey, sign } from 'node:crypto';
 import fs from 'node:fs';
-import path from 'node:path';
+import { readUpdateKey } from './updatekey.mjs';
 
-const KEY = path.resolve(import.meta.dirname, '../build/update-key.pem');
+let key;
 
 export function signRelease(file) {
-  if (!fs.existsSync(KEY)) throw new Error('build/update-key.pem is missing. Restore it from your copy.');
+  key ??= createPrivateKey(readUpdateKey());
   const signature = `${file}.sig`;
-  fs.writeFileSync(signature, sign('sha256', fs.readFileSync(file), createPrivateKey(fs.readFileSync(KEY))));
+  fs.writeFileSync(signature, sign('sha256', fs.readFileSync(file), key));
   return signature;
 }

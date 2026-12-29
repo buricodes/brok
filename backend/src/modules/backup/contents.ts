@@ -6,7 +6,6 @@ import * as Platform from '../../lib/platform.ts';
 export const HOME = os.homedir();
 const DATA = path.relative(HOME, Platform.DATA);
 const BOT_CHATS = /Brok-bots-/;
-const DEEPEST_FOLDER = 8;
 
 const DATA_PARTS = [
   'brok-db.json',
@@ -20,34 +19,32 @@ const DATA_PARTS = [
   'lighter',
 ];
 const LIBRARY = 'library';
-const RESTORED_PARTS = new Set([...DATA_PARTS, LIBRARY]);
 
+const isRealFolder = (folder: string) => !!fs.lstatSync(folder, { throwIfNoEntry: false })?.isDirectory();
 const namesIn = (folder: string) => (fs.existsSync(folder) ? fs.readdirSync(folder) : []);
 
-function chatsOfBots() {
-  const accounts = path.join(HOME, DATA, 'claude-accounts');
+function chatsOfBots(home: string) {
+  const accounts = path.join(home, DATA, 'claude-accounts');
   return namesIn(accounts).flatMap(account => {
     const projects = path.join(accounts, account, 'projects');
     return namesIn(projects)
       .filter(project => BOT_CHATS.test(project))
-      .map(project => path.relative(HOME, path.join(projects, project)));
+      .map(project => path.relative(home, path.join(projects, project)));
   });
 }
 
-export const whatToPack = () =>
-  [...DATA_PARTS.map(part => `${DATA}/${part}`), `Brok/${LIBRARY}`, ...chatsOfBots()].filter(part =>
-    fs.existsSync(path.join(HOME, part)),
+const partsIn = (home: string) =>
+  [...DATA_PARTS.map(part => `${DATA}/${part}`), `Brok/${LIBRARY}`, ...chatsOfBots(home)].filter(part =>
+    fs.existsSync(path.join(home, part)),
   );
+export const whatToPack = () => partsIn(HOME);
 
-export function whatToRestore(unpacked: string) {
-  const parts: string[] = [];
-  const search = (folder: string, depth: number) => {
-    for (const entry of fs.readdirSync(path.join(unpacked, folder), { withFileTypes: true })) {
-      const part = path.join(folder, entry.name);
-      if (RESTORED_PARTS.has(entry.name) || BOT_CHATS.test(entry.name)) parts.push(part);
-      else if (entry.isDirectory() && depth < DEEPEST_FOLDER) search(part, depth + 1);
-    }
-  };
-  search('', 0);
-  return parts;
+function isReached(home: string, part: string) {
+  const folders = part.split('/').slice(0, -1);
+  if (!folders.every((_, place) => isRealFolder(path.join(home, ...folders.slice(0, place + 1)))))
+    return false;
+  return !fs.lstatSync(path.join(home, part)).isSymbolicLink();
 }
+
+export const whatToRestore = (unpacked: string) =>
+  partsIn(unpacked).filter(part => isReached(unpacked, part));

@@ -36,6 +36,7 @@ const ONLY_ON_MAC = new Set([
   'show_card',
   'edit_card',
   'my_day',
+  'find_seen',
   ...AppleApps.TOOLS.map(tool => tool.name),
 ]);
 

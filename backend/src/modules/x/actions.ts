@@ -113,6 +113,15 @@ function chooseClip({ item, posts, update, request }: OpenItem) {
   update({ posts: replacePost(posts, request.post, { clip }), fault: null });
 }
 
+function dropClip({ item, posts, update, request }: OpenItem) {
+  const { path: dropped } = request;
+  update({
+    clips: item.clips.filter(clip => clip.path !== dropped),
+    posts: posts.map(post => (post.clip === dropped ? { ...post, clip: '' } : post)),
+    fault: null,
+  });
+}
+
 async function addFile({ agentId, item, posts, update, request }: OpenItem) {
   const upload = path.resolve(String(request.path || ''));
   if (!isInside(upload, Files.UPLOADS)) throw new Error('Could not find that file.');
@@ -182,6 +191,7 @@ export const OPS = {
   'x-skip': onOpenItem(skip),
   'x-ask': onOpenItem(askForChange),
   'x-clip': onOpenItem(chooseClip),
+  'x-drop-clip': onOpenItem(dropClip),
   'x-file': onOpenItem(addFile),
   'x-more': onOpenItem(addPost),
   'x-less': onOpenItem(removePost),

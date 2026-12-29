@@ -36,6 +36,11 @@ export function add(input: unknown, values: Values = {}) {
   return { added };
 }
 
+const starts = ({ url, command, args }: ServerSpec) =>
+  url ? `connect to ${url}` : `run on this Mac: ${[command, ...(args || [])].join(' ')}`;
+export const describe = (input: unknown) =>
+  serversFrom(input).map(({ name, spec }) => ({ name, does: starts(spec) }));
+
 export function remove(name: string) {
   const servers = { ...readServers() };
   delete servers[name];

@@ -1,6 +1,9 @@
 #!/usr/bin/env node
+import fs from 'node:fs';
+
 const given = process.argv.slice(2);
-const prompt = given[given.indexOf('-p') + 1] || '';
+const isQuestion = given[given.indexOf('--output-format') + 1] === 'text' && given[0] !== 'auth';
+const prompt = isQuestion ? fs.readFileSync(0, 'utf8') : '';
 const said = prompt.split('<text>').at(-1);
 const tell = value => process.stdout.write(JSON.stringify(value));
 
@@ -22,7 +25,7 @@ const HELPERS = {
 };
 
 if (given[0] === 'auth') tell({ loggedIn: true, email: 'sam@example.com', subscriptionType: 'max' });
-else if (given[given.indexOf('--output-format') + 1] !== 'text') await import('./fake-claude.mjs');
+else if (!isQuestion) await import('./fake-claude.mjs');
 else if (/fill(s)? their week/.test(prompt)) {
   if (/vague/.test(said)) tell({ helpers: [], ask: 'What did you do too often last week?' });
   else if (!/broken/.test(said)) tell(HELPERS);

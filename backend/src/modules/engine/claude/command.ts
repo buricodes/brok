@@ -1,11 +1,13 @@
 import path from 'node:path';
 import * as Config from '../../../config/config.ts';
 import { browserUrlFor } from '../../browser/index.ts';
-import { urlFor } from '../../tools/index.ts';
+import { lookUrlFor, urlFor } from '../../tools/index.ts';
 import * as Platform from '../../../lib/platform.ts';
+import * as Privacy from '../../privacy/index.ts';
 import * as Plugins from '../../plugins/index.ts';
 import { PORT } from '../../../lib/rpc.ts';
 import { claudePrompt } from '../prompt/index.ts';
+import { guardedEnvironment } from './ownSettings.ts';
 import type { ClaudeTurn } from '../types.ts';
 
 const FALLBACK: Record<string, string> = { opus: 'sonnet', sonnet: 'opus', haiku: 'sonnet' };
@@ -34,6 +36,8 @@ const secretRules = () => {
       `/${path.join(Platform.DATA, 'folder-copies')}/**`,
       `/${path.join(Platform.DATA, 'pages')}/**`,
       `/${path.join(Platform.DATA, 'Partitions')}/**`,
+      `/${path.join(Platform.DATA, 'runs')}/**`,
+      `/${path.join(Platform.DATA, 'bin')}/**`,
       `/${path.join(Platform.DATA, 'meetings')}/**`,
       `/${path.join(Platform.DATA, 'meeting-audio')}/**`,
       '~/.claude*/.credentials.json',
@@ -60,6 +64,15 @@ const servers = (agentId: string, hasComputer: boolean) => ({
   ...Plugins.forBot(agentId),
 });
 
+const settingsFor = (agentId: string) =>
+  JSON.stringify({
+    permissions: { deny: secretRules() },
+    env: guardedEnvironment(),
+    disableAllHooks: false,
+    disableSkillShellExecution: true,
+    hooks: Privacy.hooksFor(lookUrlFor(agentId, PORT)),
+  });
+
 export function claudeArguments({
   agent,
   brain,
@@ -76,12 +89,12 @@ export function claudeArguments({
     ...['--output-format', 'stream-json'],
     '--verbose',
     '--include-partial-messages',
-    ...['--append-system-prompt', claudePrompt(agent, fresh, brain, hasComputer)],
+    ...['--append-system-prompt', Privacy.cleanFor(agent.id, claudePrompt(agent, fresh, brain, hasComputer))],
     ...['--permission-mode', 'manual'],
     ...['--permission-prompt-tool', 'mcp__brok__approve'],
     ...['--allowedTools', 'mcp__brok'],
     ...['--mcp-config', JSON.stringify({ mcpServers: servers(agent.id, hasComputer) })],
-    ...['--settings', JSON.stringify({ permissions: { deny: secretRules() } })],
+    ...['--settings', settingsFor(agent.id)],
     ...['--disallowedTools', ...blocked],
     ...(local ? ['--strict-mcp-config', '--tools', LOCAL_TOOLS] : []),
     ...(!local && Config.get().useChrome ? ['--chrome'] : []),

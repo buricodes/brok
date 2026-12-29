@@ -11,7 +11,8 @@ export interface Program {
 const PS = ['-axo', 'pid=,ppid=,etime=,pcpu=,command='];
 const PS_LIMITS = { maxBuffer: 8 << 20, timeout: 4000 };
 const PS_LINE = /^(\d+)\s+(\d+)\s+(\S+)\s+([\d.]+)\s+(.*)$/;
-const HELPERS = /@playwright\/mcp|mcp-server|\bmcp\b|chrome-native-host|caffeinate/;
+const HELPERS =
+  /@playwright\/mcp|mcp-server|\bmcp\b|chrome-native-host|caffeinate|privacy\/shell\/hideOutput/;
 const WRAPPER = /shell-snapshots|^\/bin\/(zsh|bash|sh) -c/;
 const MOST_SHOWN = 6;
 const MINUTE_MS = 60_000;

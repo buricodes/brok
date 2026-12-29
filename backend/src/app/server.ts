@@ -3,6 +3,8 @@ import http2 from 'node:http2';
 import net from 'node:net';
 import type { Socket } from 'node:net';
 import { Duplex } from 'node:stream';
+import { addressOf } from '../lib/address.ts';
+import { fromBrok } from '../lib/guard.ts';
 import * as Meetings from '../modules/meetings/index.ts';
 import { Deepgram as Dictation } from '../modules/voice/index.ts';
 import { onRequest } from './requests.ts';
@@ -10,10 +12,12 @@ import { onRequest } from './requests.ts';
 const HTTP2_START = 'PRI';
 
 const plain = http.createServer(onRequest);
-plain.on('upgrade', (req, socket, head) => {
-  const feature = req.url!.startsWith('/brok/meet-live') ? Meetings : Dictation;
+plain.on('upgrade', async (req, socket, head) => {
+  const address = addressOf(req);
+  if (!address || !fromBrok(req)) return socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
+  const feature = address.pathname.startsWith('/brok/meet-live') ? Meetings : Dictation;
   try {
-    feature.upgrade(req, socket as Socket, head);
+    await feature.upgrade(req, socket as Socket, head);
   } catch {
     socket.destroy();
   }

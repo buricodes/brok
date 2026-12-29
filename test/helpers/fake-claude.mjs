@@ -5,14 +5,20 @@ import { spawn } from 'node:child_process';
 
 const say = event => process.stdout.write(JSON.stringify(event) + '\n');
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-const given = process.argv.slice(2);
+const typed = process.argv.slice(2);
+const IN_A_FILE = ['--mcp-config', '--append-system-prompt-file'];
+const given = typed.map((word, at) =>
+  IN_A_FILE.includes(typed[at - 1])
+    ? fs.readFileSync(word, 'utf8')
+    : word.replace(/-prompt-file$/, '-prompt'),
+);
 const resumed = given.includes('--resume') ? given[given.indexOf('--resume') + 1] : '';
 const usage = { input_tokens: 10, output_tokens: 5 };
 const model = 'claude-opus-5-6';
 let steps = 0;
 
 const note = entry => fs.appendFileSync(process.env.FAKE_CLAUDE_LOG, JSON.stringify(entry) + '\n');
-note({ given, secret: process.env.ANTHROPIC_API_KEY || '' });
+note({ given, typed, secret: process.env.ANTHROPIC_API_KEY || '' });
 
 function text(words) {
   for (const part of words.match(/.{1,6}/gs))

@@ -47,6 +47,8 @@ const PRIVATE_IN_HOME = [
   'Library/Application Support/Arc',
   'Library/Application Support/Firefox',
 ];
+const FOLDERS_IN_GIT = ['hooks', 'info', 'modules', 'worktrees'];
+const FILES_IN_GIT = ['config', 'config.worktree', 'commondir', 'gitdir'];
 const DOWNLOADS_USE = ['.npm/_cacache', '.npm/_logs', '.npm/_locks', '.npm/_update-notifier-last-checked'];
 const RUNS_LATER = String.raw`/\.(git|ssh|husky|vscode|claude|github|config)(/|$)|/\.[^/]*rc$|/\.(bash_|z)?profile$`;
 
@@ -84,8 +86,13 @@ function whatStays({ path: place }: KeptFolder, keeps: string[]) {
 
 function profile(folder: KeptFolder, { mayDownload, mayCommit, keeps }: Freedom) {
   const gitFolder = path.join(folder.path, '.git');
+  const closed = (kind: string) => (name: string) => `(${kind} ${written(path.join(gitFolder, name))})`;
   const closedInGit = mayCommit
-    ? `(literal ${written(gitFolder)}) (subpath ${written(path.join(gitFolder, 'hooks'))}) (subpath ${written(path.join(gitFolder, 'info'))}) (literal ${written(path.join(gitFolder, 'config'))})`
+    ? [
+        `(literal ${written(gitFolder)})`,
+        ...FOLDERS_IN_GIT.map(closed('subpath')),
+        ...FILES_IN_GIT.map(closed('literal')),
+      ].join(' ')
     : `(subpath ${written(gitFolder)})`;
   const ports = [...BROK_PORTS, Number(process.env.BROK_PORT)].filter(Boolean);
   const network = mayDownload

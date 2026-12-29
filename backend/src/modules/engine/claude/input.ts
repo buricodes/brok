@@ -7,7 +7,9 @@ export class ClaudeInput {
   declare isOpen: boolean;
   declare sent: number;
   declare heard: number;
-  constructor(stream: Writable) {
+  readonly #clean: (text: string) => string;
+  constructor(stream: Writable, clean: (text: string) => string) {
+    this.#clean = clean;
     this.stream = stream;
     this.isOpen = true;
     this.sent = 0;
@@ -17,7 +19,9 @@ export class ClaudeInput {
   write(text: string) {
     if (!this.isOpen) return false;
     this.sent++;
-    this.stream.write(JSON.stringify({ type: 'user', message: { role: 'user', content: text } }) + '\n');
+    this.stream.write(
+      JSON.stringify({ type: 'user', message: { role: 'user', content: this.#clean(text) } }) + '\n',
+    );
     return true;
   }
   close() {

@@ -16,8 +16,23 @@ function plainText(markup: string) {
   return WebRead.tidy(WebRead.textOf(WebRead.parse(html))).replaceAll('\n', ' ');
 }
 
-const inside = (xml: string, tag: string) =>
-  new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</${tag}>`, 'i').exec(xml)?.[1] || '';
+function inside(xml: string, tag: string) {
+  const start = new RegExp(`<${tag}(?:\\s[^<>]*)?>`, 'i').exec(xml);
+  if (!start) return '';
+  const rest = xml.slice(start.index + start[0].length);
+  const end = rest.search(new RegExp(`</${tag}>`, 'i'));
+  return end < 0 ? '' : rest.slice(0, end);
+}
+
+function entriesIn(xml: string) {
+  const tag = /<(item|entry)[\s>]/i.exec(xml)?.[1];
+  if (!tag) return [];
+  const pieces = xml.split(new RegExp(`</${tag}>`, 'i'), MOST_ENTRIES + 1).slice(0, -1);
+  return pieces.flatMap(piece => {
+    const at = piece.search(new RegExp(`<${tag}[\\s>]`, 'i'));
+    return at < 0 ? [] : [piece.slice(at)];
+  });
+}
 
 function toItem(entry: string) {
   const text = plainText(inside(entry, 'title')) || 'Untitled';
@@ -26,8 +41,7 @@ function toItem(entry: string) {
 }
 
 export function readFeed(xml: string) {
-  const entries = [...xml.matchAll(/<(item|entry)[\s>][\s\S]*?<\/\1>/gi)].slice(0, MOST_ENTRIES);
-  const items = entries.map(([entry]) => toItem(entry));
+  const items = entriesIn(xml).map(toItem);
   return {
     items,
     text: items.map(({ text }) => text).join('\n'),

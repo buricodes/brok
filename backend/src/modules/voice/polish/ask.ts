@@ -1,5 +1,6 @@
 import type { Config as BrokConfig } from '../../../types/config.ts';
 import * as Config from '../../../config/config.ts';
+import { hideInside } from '../../../lib/secrets/index.ts';
 import { hdrs as headersFor, prov as providerOf } from '../../models/index.ts';
 
 const USUAL_TOKENS = 2048;
@@ -36,7 +37,7 @@ async function send<Answer>(config: BrokConfig, address: string, signal: AbortSi
       ...(headersFor(provider, config.apiKey) as Record<string, string>),
       'content-type': 'application/json',
     },
-    body: JSON.stringify(body),
+    body: JSON.stringify(hideInside(body)),
   });
   return (await response.json()) as Answer;
 }

@@ -3,6 +3,7 @@ import type { KeptFolder } from '../modules/folders/types.ts';
 import type { AboutLine } from '../../../shared/aboutYou.ts';
 import type { Learnt, NewsNote, SpaceAsk, TeamWork } from '../../../shared/postedCards.ts';
 import type { PlacesFound, Plan, Weather } from '../../shared/handyCards.ts';
+import type { MacWork } from '../../shared/macWork.ts';
 import type { TalkNote } from '../../shared/talks.ts';
 import type { Arrangement } from '../../shared/arrangement.ts';
 import type { MessageReaction } from '../../shared/reactions.ts';
@@ -51,6 +52,7 @@ export interface Agent {
   persona?: string;
   personaHistory?: { text: string; at: number }[];
   lastReflectAt?: number;
+  privateAt?: number;
   lane?: string;
   laneSeen?: Record<string, number>;
   model?: string;
@@ -156,6 +158,7 @@ export interface CardMessage {
   bills?: Bills;
   spam?: SpamFinds;
   talk?: TalkNote;
+  mac?: MacWork;
   places?: PlacesFound;
   weather?: Weather;
   team?: TeamWork;
@@ -265,6 +268,7 @@ export interface Db {
   pages?: Record<string, StoredPage>;
   savings?: Record<string, Saving>;
   later?: Record<string, WaitingMessage>;
+  knownSites?: Record<string, number>;
   askAgain?: Record<string, OpenQuestion>;
   askAgainDay?: QuestionDay;
   signins?: SavedLogin[];

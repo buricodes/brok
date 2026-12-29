@@ -8,6 +8,7 @@ import * as Models from '../../models/index.ts';
 import { Secrets, Tricks } from '../../approvals/index.ts';
 import { WORK } from '../../skills/index.ts';
 import * as Transcript from '../../../lib/transcript.ts';
+import * as Privacy from '../../privacy/index.ts';
 import * as Usage from '../../usage/usage.ts';
 import { failAlert } from '../alerts.ts';
 import { systemPrompt } from '../prompt/index.ts';
@@ -75,8 +76,9 @@ function hooksOf({ turn, transcript, words }: Run) {
   return {
     callBrok: (name: string, input: StepInput) => Mcp.callTool(agentId, name, input),
     approve: (tool: string, input: StepInput) => Approvals.decideAndWake(agentId, tool, input),
+    clean: (result: string, folders: string[]) => Privacy.cleanFor(agentId, result, folders),
     guard: (tool: string, input: StepInput, result: string) => Tricks.clean(agentId, tool, input, result),
-    takeWaiting: () => takeWaiting(turn),
+    takeWaiting: () => Privacy.cleanFor(agentId, takeWaiting(turn)),
     onText: (part: string) => words.add(part),
     onTextEnd: () => words.end(),
     onTool: (name: string, input: StepInput) => startStep(agentId, transcript, name, input),
@@ -88,10 +90,10 @@ async function answered(run: Run, history: Message[], onUsage: ReturnType<typeof
   const agentId = turn.agent.id;
   const cwd = path.join(WORK, agentId);
   try {
-    await Models.turn(turn.text, {
+    await Models.turn(Privacy.cleanFor(agentId, turn.text), {
       onUsage,
       brain: turn.brain.brain,
-      system: promptFor(turn),
+      system: Privacy.cleanFor(agentId, promptFor(turn)),
       history,
       cwd,
       env: { ...Secrets.load(agentId) },

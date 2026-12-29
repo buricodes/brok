@@ -3,7 +3,7 @@ import { ENGINE } from './turns/turn.ts';
 import './start.ts';
 
 export { noteRoutine, tellQuietly } from './carryOver.ts';
-export { runningIds } from './running.ts';
+export { isTidying, runningIds } from './running.ts';
 export { canHandOver } from './turns/handingOver.ts';
 export { kickstart, runFresh, sendUserMessage } from './turns/sending.ts';
 export { interrupt, liveReading, stopStep } from './turns/stopping.ts';

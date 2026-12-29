@@ -172,9 +172,9 @@ test('signing in with another account', async () => {
     if (next) fs.writeFileSync(login, JSON.stringify(next));
     else fs.rmSync(login, { force: true });
     const id = Accounts.add();
+    await until(() => stage.claudeCalls().some(line => line.includes('auth login')), 'the sign in started');
     const during = next?.waits ? (await Accounts.list()).signingIn.length : null;
     if (next?.waits) Accounts.cancelSignIn(id);
-    await until(() => stage.claudeCalls().some(line => line.includes('auth login')), 'the sign in started');
     await settle(900);
     return { id, during, kept: fs.existsSync(stage.folderOf(id)) };
   };

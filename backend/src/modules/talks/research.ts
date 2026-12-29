@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 import * as Config from '../../config/config.ts';
+import { hideSecrets } from '../../lib/secrets/index.ts';
 import * as Platform from '../../lib/platform.ts';
 import { Tricks } from '../approvals/index.ts';
 import * as Models from '../models/index.ts';
@@ -208,7 +209,8 @@ function findingsIn(answer: string): Findings {
   }
 }
 
-export async function lookUp(research: Research): Promise<Findings> {
+export async function lookUp(asked: Research): Promise<Findings> {
+  const research = { ...asked, task: hideSecrets(asked.task) };
   const { agentId } = research;
   const run = await Models.resolve(agentId);
   const startedAt = Date.now();

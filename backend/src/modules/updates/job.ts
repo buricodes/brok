@@ -98,11 +98,11 @@ async function waitForQuiet() {
   }
 }
 
-function replaceBrok(file: string) {
+function replaceBrok(file: string, version: string) {
   noteStage('restart');
   Progress.enter('restart');
   const stuck = setTimeout(() => giveUp('stopped'), LONGEST_INSTALL_MS).unref();
-  runInstaller(file, () => {
+  runInstaller(file, version, () => {
     clearTimeout(stuck);
     giveUp('stopped');
   });
@@ -116,7 +116,7 @@ export async function run(version: string) {
     await fetchPackage(address, file);
     await checkPackage(address, file);
     await waitForQuiet();
-    replaceBrok(file);
+    replaceBrok(file, version);
   } catch (error) {
     console.error('update', (error as Error).message);
     giveUp(error instanceof UpdateTrouble ? error.trouble : 'stopped');

@@ -1,8 +1,10 @@
+import path from 'node:path';
 import * as Config from '../../../config/config.ts';
 import { Vision } from '../../computers/index.ts';
 import type { Config as Settings } from '../../../types/config.ts';
 import type { Block, Message, PictureBlock, Talk, Tool, ToolCall } from '../types.ts';
 import { providerOf, type Provider } from '../providers.ts';
+import { foldersIn, hideSecrets } from '../../../lib/secrets/index.ts';
 import { forgetThoughts, heal } from './history.ts';
 import { OWN_TOOLS } from './ownTools.ts';
 import { askModel } from './step.ts';
@@ -40,6 +42,11 @@ async function useTool(call: ToolCall, tool: Tool | undefined, talk: Talk): Prom
   return talk.guard?.(call.name, call.args, result) ?? result;
 }
 
+function placesOf({ command, file_path: file }: ToolCall['args'], cwd: string) {
+  const near = file ? [path.dirname(path.resolve(cwd, String(file)))] : [];
+  return [...near, ...foldersIn(String(command || ''), cwd)];
+}
+
 async function answerCall(call: ToolCall, { talk, tools }: Turn) {
   const tool = tools.find(one => one.name === call.name);
   const handle = talk.onTool(tool?.brok ? withoutPrefix(call.name) : call.name, call.args);
@@ -51,6 +58,7 @@ async function answerCall(call: ToolCall, { talk, tools }: Turn) {
     worked = false;
     result = `Error: ${(error as Error).message}`;
   }
+  result = talk.clean?.(result, placesOf(call.args, talk.cwd)) ?? hideSecrets(result);
   const { text, files } = Vision.splitImages(result);
   talk.onToolDone(handle as never, worked, text || result);
   return { text: (text || 'Done.').slice(0, RESULT_MAX), files, worked };

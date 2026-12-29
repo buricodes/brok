@@ -1,5 +1,6 @@
 const MONEY = /[£$€¥₹₩₺₽]|\b(USD|EUR|GBP|INR|JPY|CAD|AUD|CHF|SEK|NOK|DKK|PLN|Rs\.?)\b/i;
-const NUMBER = /\d[\d.,'’\u00a0\u202f ]*\d|\d/;
+const LOOKED_AT = 5000;
+const NUMBER = /\d[\d.,'’\u00a0\u202f ]{0,30}\d|\d/;
 const PRICE = new RegExp(
   `(?:${MONEY.source})\\s*(${NUMBER.source})|(${NUMBER.source})\\s*(?:${MONEY.source})`,
   'i',
@@ -26,7 +27,8 @@ function toPlainNumber(digits: string, text: string) {
   return hasDotsForThousands(digits, text) ? digits.replaceAll('.', '') : digits;
 }
 
-export function numberIn(text: string) {
+export function numberIn(given: string) {
+  const text = given.slice(0, LOOKED_AT);
   const found = PRICE.exec(text)?.[0] ?? NUMBER.exec(text)?.[0];
   if (!found) return null;
   const digits = NUMBER.exec(found)![0].replace(/[\s'’\u00a0\u202f]/g, '');

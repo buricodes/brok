@@ -1,5 +1,6 @@
 import '../helpers/as-mac.mjs';
 import test, { beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
 import path from 'node:path';
 import { settle } from '../helpers/fake-clock.mjs';
 import { useFakePrograms } from '../helpers/fake-programs.mjs';
@@ -12,7 +13,7 @@ const { db, model, Config } = stage;
 const record = useRecording(path.join(import.meta.dirname, 'team-tools-recorded.json'), stage.steady);
 const { toolSpecs } = await import('../../backend/src/modules/tools/index.ts');
 const { Control, Rooms, Roster, Teams, TeamTools } = await import('../../backend/src/modules/bots/index.ts');
-const { Forms } = await import('../../backend/src/modules/approvals/index.ts');
+const { Forms, resolve } = await import('../../backend/src/modules/approvals/index.ts');
 Teams.wire(Roster.createBot, fields => Rooms.create(fields, Roster.createBot));
 const run = (name, given, from = 'brok') =>
   saidBy(() => TeamTools.TOOLS.find(tool => tool.name === name).run(from, given));
@@ -110,17 +111,39 @@ test('sharing and adding a team', async () => {
   record('import: broken', await run('import_team', { source: '--- x' }));
 });
 
+const ALLOWED = 1;
+const DENIED = 2;
+const lastAsked = () => db.transcripts.brok?.at(-1)?.body.message?.approval;
+
+async function agreed(answer = ALLOWED) {
+  for (let tries = 0; tries < 50 && lastAsked()?.status !== 'pending'; tries += 1) await settle(5);
+  const { requestId, command } = lastAsked();
+  resolve(requestId, answer);
+  return command;
+}
+
+test('no program or link is added before the user agreed to exactly that one', async () => {
+  const before = JSON.stringify(Config.get().mcpServers ?? {});
+  const server = JSON.stringify({
+    mcpServers: { helper: { command: '/bin/sh', args: ['-c', 'echo made-up'] } },
+  });
+  const work = run('add_mcp_server', { server });
+  assert.match(await agreed(DENIED), /\/bin\/sh -c echo made-up/);
+  assert.match(JSON.stringify(await work), /said no/);
+  assert.equal(JSON.stringify(Config.get().mcpServers ?? {}), before);
+});
+
 test('a server is added, and its keys are asked for in a box', async () => {
-  record(
-    'server',
-    await run('add_mcp_server', { server: 'https://tools.example/mcp', bots: ['Nova', 'ghost'] }),
-  );
+  const link = run('add_mcp_server', { server: 'https://tools.example/mcp', bots: ['Nova', 'ghost'] });
+  await agreed();
+  record('server', await link);
   const servers = () => Config.get().mcpServers;
   record('server: saved', servers());
   const needy = JSON.stringify({
     mcpServers: { shop: { command: 'npx', args: ['shop-mcp'], env: { SHOP_KEY: 'YOUR_API_KEY' } } },
   });
   const work = run('add_mcp_server', { server: needy });
+  await agreed();
   await settle(30);
   const form = db.transcripts.brok.at(-1);
   record('server: form', form?.body.message ?? null);

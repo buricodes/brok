@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import * as Config from '../../config/config.ts';
+import { hideSecrets } from '../../lib/secrets/index.ts';
 
 export async function quick(prompt: string, ms = 45_000): Promise<string> {
   if (Config.mode() === 'api') return (await import('../models/index.ts')).complete(prompt);
@@ -8,7 +9,6 @@ export async function quick(prompt: string, ms = 45_000): Promise<string> {
       Config.claudeBin()!,
       [
         '-p',
-        prompt,
         '--model',
         process.env.BROK_REVIEW_MODEL || 'haiku',
         '--output-format',
@@ -18,8 +18,10 @@ export async function quick(prompt: string, ms = 45_000): Promise<string> {
         '--setting-sources',
         'project,local',
       ],
-      { env: { ...process.env, CLAUDECODE: '', ...Config.agentEnv() }, stdio: ['ignore', 'pipe', 'ignore'] },
+      { env: { ...process.env, CLAUDECODE: '', ...Config.agentEnv() }, stdio: ['pipe', 'pipe', 'ignore'] },
     );
+    child.stdin.on('error', () => {});
+    child.stdin.end(hideSecrets(prompt));
     let out = '';
     child.stdout.on('data', data => (out += data));
     const timer = setTimeout(() => child.kill(), ms);

@@ -24,6 +24,12 @@ download() {
   fi
 }
 
+check_version() {
+  [[ -z "$BROK_VERSION" ]] && return 0
+  grep -Eq "\"version\": *\"${BROK_VERSION//./\\.}\"" "$1/version.json" 2>/dev/null && return 0
+  echo "This download is not version $BROK_VERSION, so it was not installed."; exit 1
+}
+
 claude_step() {
   [[ -n "$BROK_UPDATE" ]] && return 0
   if ! command -v claude >/dev/null 2>&1 && [[ ! -x "$HOME/.local/bin/claude" ]]; then
@@ -61,6 +67,7 @@ install_mac() {
   say "Downloading Brok"
   download "$URL" "$TMP/Brok.zip"
   /usr/bin/ditto -x -k "$TMP/Brok.zip" "$TMP"
+  check_version "$TMP/Brok.app/Contents/Resources/backend"
   say "Installing Brok into $DEST"
   mkdir -p "$DEST"
   if [[ "$DEST" == "$HOME/Applications" || -n "$BROK_UPDATE" ]]; then close_brok "$DEST"; fi
@@ -89,6 +96,7 @@ install_linux() {
   say "Downloading Brok"
   download "$URL" "$TMP/brok.tar.gz"
   tar -xzf "$TMP/brok.tar.gz" -C "$TMP"
+  check_version "$(echo "$TMP"/Brok-linux-*/resources/backend)"
   say "Installing Brok into $DEST"
   pkill -f "$DEST/brok" 2>/dev/null || true; sleep 1
   rm -rf "$DEST"; mkdir -p "$(dirname "$DEST")"

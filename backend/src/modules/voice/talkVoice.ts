@@ -71,7 +71,7 @@ export async function changeVoice(wanted: string) {
 export const talkVoice = () => Config.get().talkVoice || Config.get().deepgramVoice || DEFAULT_VOICE;
 
 export const promptNote = () =>
-  `Messages that start with [voice] are spoken to you, and your reply is read out loud. Talk like a person on the phone: one to three short sentences, no lists, no Markdown, no links. Anything long belongs in the chat, not in your voice. ${
+  `Messages that start with [voice] are spoken to you (your name is often misheard as Brook, Brooke, Broke or Brokes, and other words can be misheard too: go by what they most likely said), and your reply is read out loud. Talk like a person on the phone: one to three short sentences, no lists, no Markdown, no links. Anything long belongs in the chat, not in your voice. ${
     language()
       ? `You are speaking ${languageName()} with the user now: answer [voice] messages in ${languageName()}, whatever language earlier messages used.`
       : 'Answer them in English.'

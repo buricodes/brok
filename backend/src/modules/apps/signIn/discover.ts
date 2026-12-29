@@ -1,7 +1,12 @@
 import type { Discovered, ProtectedResource, SignInServer } from '../types.ts';
-import { PROTOCOL, reach, readJson, safeUrl } from './net.ts';
+import { namedBy, PROTOCOL, reach, readJson, safeUrl } from './net.ts';
 
-const ENDPOINTS = ['authorization_endpoint', 'token_endpoint', 'registration_endpoint'] as const;
+const ENDPOINTS = [
+  'authorization_endpoint',
+  'token_endpoint',
+  'registration_endpoint',
+  'revocation_endpoint',
+] as const;
 
 const pathOf = (url: URL) => url.pathname.replace(/\/$/, '');
 
@@ -19,6 +24,7 @@ const knock = (url: string) =>
 
 async function findResource(url: URL, challenge: string) {
   const named = challenge.match(/resource_metadata="?([^",\s]+)/)?.[1];
+  if (named) namedBy(url, named);
   const places = [
     named,
     `${url.origin}/.well-known/oauth-protected-resource${pathOf(url)}`,
@@ -33,8 +39,8 @@ async function findResource(url: URL, challenge: string) {
   return resource;
 }
 
-async function findServer(issuer: string) {
-  const url = safeUrl(issuer);
+async function findServer(link: URL, issuer: string) {
+  const url = namedBy(link, issuer);
   const path = pathOf(url);
   const places = [
     `${url.origin}/.well-known/oauth-authorization-server${path}`,
@@ -49,11 +55,11 @@ async function findServer(issuer: string) {
   throw new Error('Its sign in page could not be found.');
 }
 
-function checkServer(server: SignInServer) {
+function checkServer(link: URL, server: SignInServer) {
   const challenges = server.code_challenge_methods_supported;
   if (challenges && !challenges.includes('S256'))
     throw new Error('Its sign in is too old to be safe, so Brok does not use it.');
-  for (const endpoint of ENDPOINTS) if (server[endpoint]) safeUrl(server[endpoint]);
+  for (const endpoint of ENDPOINTS) if (server[endpoint]) namedBy(link, server[endpoint]);
 }
 
 function scopeFor(challenge: string, resource: ProtectedResource | null, server: SignInServer) {
@@ -64,6 +70,11 @@ function scopeFor(challenge: string, resource: ProtectedResource | null, server:
   return scopes.join(' ');
 }
 
+function checkResource(url: URL, resource: ProtectedResource | null) {
+  if (resource?.resource && safeUrl(resource.resource).origin !== url.origin)
+    throw new Error('That link wants to use the sign in of another service, so Brok stopped.');
+}
+
 export async function discover(link: string): Promise<Discovered> {
   const url = safeUrl(link);
   const response = await knock(link);
@@ -71,12 +82,13 @@ export async function discover(link: string): Promise<Discovered> {
   const challenge = response.headers.get('www-authenticate') || '';
   response.body?.cancel().catch(() => {});
   const resource = await findResource(url, challenge);
+  checkResource(url, resource);
   const issuer = resource?.authorization_servers?.[0];
   const hasServers = !!resource?.authorization_servers?.length;
   if (response.ok && !hasServers) return { open: true };
   if (response.status !== 401 && response.status !== 403 && !hasServers)
     throw new Error('That link does not lead to an app Brok can use.');
-  const meta = await findServer(issuer || url.origin);
-  checkServer(meta);
+  const meta = await findServer(url, issuer || url.origin);
+  checkServer(url, meta);
   return { meta, resource: resource?.resource || link, scope: scopeFor(challenge, resource, meta) };
 }

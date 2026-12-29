@@ -76,7 +76,8 @@ const [appPath] = await packager({
     NSRemindersFullAccessUsageDescription: 'Brok reads, adds and ticks off reminders when you ask your Bots.',
     NSRemindersUsageDescription: 'Brok reads, adds and ticks off reminders when you ask your Bots.',
     NSContactsUsageDescription: 'Brok looks up people in your contacts when you ask your Bots.',
-    NSAppleEventsUsageDescription: 'Brok uses Notes, Mail and your music app when you ask it to.',
+    NSAppleEventsUsageDescription:
+      'Brok uses Notes, Mail and your music app when you ask it to, and works in its own window of your browser.',
   },
 });
 const final = path.join(out, 'Brok.app');
@@ -95,7 +96,12 @@ function sign(target, deep = false) {
 if (fs.existsSync(kc)) {
   const pass =
     process.env.BROK_KEYCHAIN_PASS || fs.readFileSync(path.join(root, 'build/keychain.pass'), 'utf8').trim();
-  execSync(`security unlock-keychain -p "${pass}" "${kc}"`, { stdio: 'inherit' });
+  fs.chmodSync(path.dirname(kc), 0o700);
+  fs.chmodSync(kc, 0o600);
+  execSync('security -i', {
+    input: `unlock-keychain -p "${pass}" "${kc}"\n`,
+    stdio: ['pipe', 'inherit', 'inherit'],
+  });
   const res = path.join(final, 'Contents/Resources/app');
   for (const b of ['keytap.node', 'brokkit.node'])
     execSync(`strip -S -x "${path.join(res, b)}"`, { stdio: ['ignore', 'inherit', 'ignore'] });

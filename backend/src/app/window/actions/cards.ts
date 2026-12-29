@@ -1,4 +1,5 @@
 import * as Approvals from '../../../modules/approvals/index.ts';
+import * as MacControl from '../../../modules/mac/index.ts';
 import { callService } from '../../calls/service.ts';
 import type { ForBot } from '../../calls/service.ts';
 
@@ -9,6 +10,8 @@ interface OneCard extends ForBot {
 }
 
 export const CARDS = {
+  'mac-stop': ({ agentId }: ForBot) => ({ ok: MacControl.stop(agentId) }),
+  'mac-show': ({ agentId }: ForBot) => MacControl.bringForward(agentId),
   approve: (x: { requestId: string; also?: unknown[]; resolution?: unknown }) =>
     callService('ResolveAutoReviewApproval', {
       requestId: x.requestId,

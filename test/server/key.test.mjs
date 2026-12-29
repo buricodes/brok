@@ -50,6 +50,39 @@ test('without the key nothing can be read or changed', async () => {
   }
 });
 
+test('no way of writing an address gets around the key', async () => {
+  for (const start of [
+    '/mcp/..',
+    '/files/..',
+    '/upload/..',
+    '/mcp/%2e%2e',
+    '/mcp/\\\\..\\\\..',
+    '/mcp/x/../..',
+    '//127.0.0.1',
+    '/.',
+  ])
+    for (const place of ['/brok/app/state', '/rpc/BotService/ListUserBotMemories'])
+      assert.equal((await post(start + place)).status, 403, start);
+  assert.equal((await ask('/mcp/../brok/app/state')).status, 403);
+});
+
+test('a malformed request is refused and Brok goes on', async () => {
+  for (const [address, headers] of [
+    ['//', {}],
+    ['/brok/app', { host: 'localhost:99999' }],
+    ['http://[', {}],
+  ])
+    assert.equal((await ask(address, { headers })).status, 403);
+  const socket = new WebSocket(`ws://127.0.0.1:${PORT}//`);
+  await new Promise(done => socket.once('error', done));
+  assert.equal((await fetch(`http://127.0.0.1:${PORT + 1}/health`)).status, 200);
+  assert.equal(
+    await new Promise(done => http.get({ port: PORT + 1, path: '//' }, answer => done(answer.statusCode))),
+    403,
+  );
+  assert.equal((await ask('/brok/app/state', { headers: key })).status, 200);
+});
+
 test('with the key everything works', async () => {
   assert.equal((await ask('/brok/app/state', { headers: key })).status, 200);
   assert.equal((await post('/rpc/BotService/ListUserBotMemories', key)).status, 200);

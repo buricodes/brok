@@ -1,5 +1,7 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { startBrok, TEAM } from '../helpers/brok.mjs';
 import { FAKE_CLAUDE, toolsOf } from '../helpers/bot-tools.mjs';
 import { startFakeModel } from '../helpers/fake-model.mjs';
@@ -39,6 +41,25 @@ test('a step runs and its result goes back to the model', async () => {
   assert.deepEqual([run.name, run.status, run.detail.cmd], ['runCommand', 'completed', 'echo from-the-step']);
   assert.match(run.result, /from-the-step/);
   assert.ok(answers(rows).includes('The step is over'));
+});
+
+test('a model without Claude Code gets no keys from a step, a failed step or the chat', async () => {
+  const pasted = `gh${'p_'}${'a1B2c3D4e5'.repeat(4)}`;
+  const from = model.asked.length;
+  const folder = path.join(process.env.BROK_DATA, 'bots/nova');
+  fs.mkdirSync(folder, { recursive: true });
+  fs.writeFileSync(path.join(folder, '.env'), 'API_KEY=made-up-5566\n');
+  for (const command of ['cat .env', 'cat .env; exit 3']) {
+    await talk.newRows('nova', () =>
+      talk.send('nova', `${pasted} scene:use Bash ${JSON.stringify({ command })}`),
+    );
+  }
+  const sent = model.asked.slice(from);
+  const results = sent.flatMap(({ messages }) => messages.filter(({ role }) => role === 'tool'));
+  assert.ok(results.some(({ content }) => content.includes('API_KEY=[hidden by Brok]')));
+  assert.ok(results.every(({ content }) => !content.includes('made-up-5566')));
+  assert.ok(!JSON.stringify(sent).includes(pasted));
+  assert.match(JSON.stringify(sent), /\$PASTED_KEY_1/);
 });
 
 test('a turn without words is not sent back to the model', async () => {

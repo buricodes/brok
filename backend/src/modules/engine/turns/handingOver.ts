@@ -45,28 +45,35 @@ function whenWritten(agent: Agent, transcript: string): WhenDone {
   };
 }
 
-export function startHandover(agentId: string, engine: Engine) {
+export function giveWay(agentId: string) {
+  const job = running.get(agentId);
+  if (!job?.isTidying) return;
+  job.isCut = true;
+  job.child?.kill('SIGINT');
+}
+
+export function startHandover(agentId: string, engine: Engine, { isTidying = false } = {}) {
   if (!canStart(agentId)) return false;
   const agent = db.agents[agentId]!;
   const tid = 'handover:' + agentId;
   const done = [whenWritten(agent, tid)];
   agent.handoverTriedAt = now();
   save();
-  const hold: Job = { child: { kill() {} }, queue: [], done: [], later: [] };
+  const hold: Job = { child: { kill() {} }, queue: [], done: [], later: [], isTidying };
   running.set(agentId, hold);
-  Transcript.setLive(agentId, true);
-  const state: Job = { queue: hold.queue, done, later: hold.later, tid, quiet: true };
+  if (!isTidying) Transcript.setLive(agentId, true);
+  const state: Job = { queue: hold.queue, done, later: hold.later, tid, quiet: true, isTidying };
   const giveUp = () => {
     running.set(agentId, state);
     engine.finish(agentId, state, false);
   };
   const begin = (brain: Resolved) => {
-    if (brain.lane === 'claude') {
+    if (brain.lane === 'claude' && !hold.isCut) {
       const turn = { agent, text: Handover.PROMPT, state, hasComputer: false, fresh: false, brain };
       return startClaude(turn as ClaudeTurn, engine);
     }
     delete db.transcripts[tid];
-    state.done = [];
+    if (!hold.isCut) state.done = [];
     giveUp();
   };
   Models.resolve(agentId).then(begin, giveUp);

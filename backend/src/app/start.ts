@@ -1,5 +1,6 @@
 import { inBackend } from '../lib/backendFolder.ts';
 import { pathToFileURL } from 'node:url';
+import { keepFoldersPrivate } from '../lib/platform/onlyMine.ts';
 import { handlerCount, PORT } from '../lib/rpc.ts';
 import './calls/index.ts';
 import * as Daily from '../modules/inbox/daily/index.ts';
@@ -22,6 +23,7 @@ async function loadOldApp(): Promise<OldApp | null> {
 }
 
 export async function start() {
+  keepFoldersPrivate();
   connectModules();
   Updates.start();
   Daily.start();

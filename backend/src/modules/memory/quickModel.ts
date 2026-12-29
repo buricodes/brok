@@ -1,4 +1,5 @@
 import * as Config from '../../config/config.ts';
+import { hideInside } from '../../lib/secrets/index.ts';
 import { hdrs, prov } from '../models/index.ts';
 
 interface AnthropicAnswer {
@@ -43,7 +44,7 @@ export async function haiku(
       method: 'POST',
       signal,
       headers: { ...hdrs(provider, config.apiKey), 'content-type': 'application/json' },
-      body: JSON.stringify({ model: config.apiModel, ...question }),
+      body: JSON.stringify(hideInside({ model: config.apiModel, ...question })),
     });
     if (picture && !answer.ok) throw new Error(`${answer.status}: ${(await answer.text()).slice(0, 500)}`);
     return answer.json();

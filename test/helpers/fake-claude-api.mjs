@@ -36,6 +36,34 @@ function answerWith({ text, calls = [] }) {
     .join('');
 }
 
+function streamed({ pieces, name = 'act', stop = 'tool_use' }) {
+  const encoder = new TextEncoder();
+  return new ReadableStream({
+    async start(controller) {
+      const send = value => controller.enqueue(encoder.encode(event(value)));
+      try {
+        send({ type: 'message_start', message: { model: 'claude-haiku-5-5', usage: { input_tokens: 100 } } });
+        const content_block = { type: 'tool_use', id: 'live', name, input: {} };
+        send({ type: 'content_block_start', index: 0, content_block });
+        for (const piece of pieces) {
+          const partial_json = typeof piece === 'function' ? await piece() : piece;
+          if (partial_json)
+            send({
+              type: 'content_block_delta',
+              index: 0,
+              delta: { type: 'input_json_delta', partial_json },
+            });
+        }
+        send({ type: 'content_block_stop', index: 0 });
+        send({ type: 'message_delta', delta: { stop_reason: stop }, usage: { output_tokens: 7 } });
+        controller.close();
+      } catch (error) {
+        controller.error(error);
+      }
+    },
+  });
+}
+
 export function useFakeClaudeApi() {
   let calls = 0;
   const api = {
@@ -57,6 +85,8 @@ export function useFakeClaudeApi() {
     if (!next) throw new Error('The script of this test has no answer left');
     if (next.status) return new Response(next.body || 'no', { status: next.status });
     const reply = typeof next === 'function' ? await next() : next;
+    if (reply.pieces)
+      return new Response(streamed(reply), { headers: { 'content-type': 'text/event-stream' } });
     const numbered = (reply.calls || []).map(call => ({ id: `call${++calls}`, ...call }));
     return new Response(answerWith({ ...reply, calls: numbered }), {
       headers: { 'content-type': 'text/event-stream' },

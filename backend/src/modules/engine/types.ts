@@ -26,6 +26,8 @@ export interface Job {
   child?: { kill: (signal?: NodeJS.Signals) => unknown };
   tid?: string | null;
   quiet?: boolean;
+  isTidying?: boolean;
+  isCut?: boolean;
   asked?: string;
   failed?: boolean;
   isStopped?: boolean;

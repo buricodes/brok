@@ -69,8 +69,19 @@ function passOn(message: SentMessage, text: string, rowId: string) {
   if (message.sendPage === TASKS_PAGE || taskId)
     return Engine.sendUserMessage(agentId, Tasks.fromMessage(agentId, text, taskId));
   if (Rooms.isRoom(agentId)) return Rooms.onUserMessage(agentId, text);
-  const isTaken = !message.sent && (Asks.answer(agentId, text) || MacControl.steer(agentId, text));
-  if (!isTaken) Engine.sendUserMessage(agentId, text, message.onDone, { fromUser: true, rowId });
+  if (!message.sent && Asks.answer(agentId, text)) return;
+  const joinsMac = message.sent ? '' : MacControl.Early.heardWhole(agentId, text);
+  if (!message.sent && !joinsMac && MacControl.steer(agentId, text)) return;
+  const stopGuessing = message.sent
+    ? null
+    : joinsMac
+      ? MacControl.Early.whenAnswered()
+      : MacControl.Early.guess(agentId, text);
+  const onDone: SentMessage['onDone'] = (worked, said) => {
+    stopGuessing?.();
+    message.onDone?.(worked, said);
+  };
+  Engine.sendUserMessage(agentId, text + joinsMac, onDone, { fromUser: true, rowId });
 }
 
 onCall('SendUserMessage', (message: SentMessage) => {

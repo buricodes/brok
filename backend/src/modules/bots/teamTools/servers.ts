@@ -19,7 +19,20 @@ async function askForKeys(agentId: string, server: string | undefined, names: st
   return values;
 }
 
+async function isWanted(agentId: string, server: string) {
+  const { askFirst } = await import('../../approvals/index.ts');
+  const found = Plugins.describe(server);
+  const names = found.map(({ name }) => name).join(', ');
+  return askFirst(agentId, {
+    command: found.map(({ name, does }) => `${name}: ${does}`).join('\n'),
+    summary: `Add ${names} to your Bots`,
+    reason: `I want to add ${names}. It starts by itself with every Bot and can do whatever that program can, so only say yes if you trust it.`,
+    said: `I need your okay to add ${names} for the Bots. Only say yes if you trust it.`,
+  });
+}
+
 async function addServer({ server, bots }: { server: string; bots?: string[] }, agentId: string) {
+  if (!(await isWanted(agentId, server))) return 'The user said no. Nothing was added. Do not try again.';
   let result = Plugins.add(server);
   if (result.needs) {
     const values = await askForKeys(agentId, result.name, result.needs);

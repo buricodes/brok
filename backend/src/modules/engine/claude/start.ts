@@ -9,6 +9,7 @@ import { Secrets } from '../../approvals/index.ts';
 import * as Models from '../../models/index.ts';
 import * as Plugins from '../../plugins/index.ts';
 import { WORK } from '../../skills/index.ts';
+import * as Privacy from '../../privacy/index.ts';
 import * as Usage from '../../usage/usage.ts';
 import { failAlert, limitAlert } from '../alerts.ts';
 import { afresh, afterLost, LOST } from '../carryOver.ts';
@@ -18,6 +19,8 @@ import { dropQuestions } from '../waiting.ts';
 import { afterAnswer } from './afterAnswer.ts';
 import { claudeArguments } from './command.ts';
 import { ClaudeInput } from './input.ts';
+import { guardedEnvironment } from './ownSettings.ts';
+import { outOfSight } from './privateFiles.ts';
 import { ClaudeReading } from './reading.ts';
 import { recordUse } from './use.ts';
 
@@ -63,7 +66,8 @@ function forgetSession({ agent, brain }: ClaudeTurn) {
 function launch(program: string, turn: ClaudeTurn, session?: string | null) {
   const folder = path.join(WORK, turn.agent.id);
   fs.mkdirSync(folder, { recursive: true });
-  return spawn(program, claudeArguments({ ...turn, session }), {
+  const { shown, forget } = outOfSight(claudeArguments({ ...turn, session }));
+  const child = spawn(program, shown, {
     cwd: folder,
     env: {
       ...process.env,
@@ -72,9 +76,12 @@ function launch(program: string, turn: ClaudeTurn, session?: string | null) {
       MCP_TOOL_TIMEOUT: '86400000',
       ...turn.brain.env,
       ...Secrets.load(turn.agent.id),
+      ...guardedEnvironment(),
     },
     stdio: ['pipe', 'pipe', 'pipe'],
   });
+  child.on('close', forget);
+  return child;
 }
 
 function openToMessages(state: Job, input: ClaudeInput, fresh: boolean) {
@@ -178,7 +185,12 @@ export function startClaude(turn: ClaudeTurn, engine: Engine): void {
   }
   const session = sessionOf(turn);
   const child = launch(program, turn, session);
-  const run = runOf(turn, engine, session, new ClaudeInput(child.stdin));
+  const run = runOf(
+    turn,
+    engine,
+    session,
+    new ClaudeInput(child.stdin, words => Privacy.cleanFor(agent.id, words)),
+  );
   const { input, reading } = run;
   const keepsServers = !fresh && !state.quiet;
   const { transcript } = reading;
@@ -187,7 +199,7 @@ export function startClaude(turn: ClaudeTurn, engine: Engine): void {
   state.child = child;
   state.info = () => reading.about(child.pid);
   openToMessages(state, input, fresh);
-  Transcript.setLive(agent.id, true);
+  if (!state.isTidying) Transcript.setLive(agent.id, true);
 
   const watch = setInterval(() => reading.checkStall(child.pid), STALL_CHECK_MS);
   child.stdout.on('data', data => reading.read(data));

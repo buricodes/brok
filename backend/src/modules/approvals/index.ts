@@ -14,11 +14,18 @@ export * as Secrets from './secrets.ts';
 export * as Tricks from './tricks/index.ts';
 export { Reminders };
 export { decide, decideAndWake } from './decide.ts';
+export { isNearPrivate, mayWriteOn, notePrivateFiles, notePrivateTool } from './afterPrivate.ts';
+export { CONTENT_ROLES, isFinal, MESSAGE_BOX, TEXT_ROLES } from './finalWords.ts';
+export { isLastStep, isMessageBox, mayPress, pressesFreely } from './pressing.ts';
+export { noteLinksIn, noteLinksOnPage } from './sites.ts';
 export { lookFreely, lookOnly, whileChecking } from './lookingOnly.ts';
 export { modeOf, readOnly, runsEverything } from './modes.ts';
 export { useFolders } from './ownFolders.ts';
 export { reviewSettings as rules } from './repository.ts';
 export { answered, askFirst, dropRule, expireFor, keepRule, resolve } from './requests/index.ts';
+export { hasReadOutside, noteOutside, startClean } from './outside.ts';
+export { refusalOf } from './refusals.ts';
+export type { ToolInput } from './types.ts';
 export { setTask, taskOf } from './tasks.ts';
 export { givesSecretPath, touchesSecret } from './touchesSecret.ts';
 

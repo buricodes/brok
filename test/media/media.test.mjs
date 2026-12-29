@@ -61,7 +61,7 @@ test('without keys pictures are free and films are not possible', async () => {
   assert.equal(made.provider, 'the free image service');
   assert.match(
     requests[0].url,
-    /\/prompt\/a%20cup%20%26%20saucer\?width=1536&height=864&nologo=true&model=flux&seed=\d+$/,
+    /\/prompt\/a%20cup%20%26%20saucer\?width=1536&height=864&nologo=true&private=true&model=flux&seed=\d+$/,
   );
   await assert.rejects(Media.video({ prompt: 'tea' }), /Video needs a key from/);
   await assert.rejects(Media.image({ prompt: 'tea', reference: PICTURE }), /Editing an image needs a key/);

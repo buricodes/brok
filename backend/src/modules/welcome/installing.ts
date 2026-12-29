@@ -38,11 +38,12 @@ export async function download(address: string, target: string, guide: Guide) {
 }
 
 async function checkMaker(app: string, team: string) {
-  const signature = await runProgram('/usr/bin/codesign', ['--verify', '--strict', app], CHECK_TIME)
-    .then(() => runProgram('/usr/bin/codesign', ['-dv', app]))
-    .catch(() => '');
-  if (!signature.includes(`TeamIdentifier=${team}`))
-    throw new Error('The download was not signed by its maker, so Brok did not install it.');
+  const byMaker = `=anchor apple generic and certificate leaf[subject.OU] = "${team}"`;
+  await runProgram('/usr/bin/codesign', ['--verify', '--strict', '-R', byMaker, app], CHECK_TIME).catch(
+    () => {
+      throw new Error('The download was not signed by its maker, so Brok did not install it.');
+    },
+  );
 }
 
 export async function installApp(app: string, team: string) {

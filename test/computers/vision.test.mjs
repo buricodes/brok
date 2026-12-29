@@ -17,6 +17,12 @@ let notch;
 before(async () => {
   notch = await startFakeNotch(NOTCH_PORT, sandbox.folder);
   notch.answers['/screen'] = (given, query) => {
+    if (query.get('app') === 'Gone')
+      return { status: 404, body: JSON.stringify({ error: 'Not open right now.' }) };
+    if (query.has('chosen')) {
+      const headers = { 'x-shown': encodeURIComponent('Slack, on the left screen'), 'x-why': 'mouse' };
+      return { status: 200, headers, body: `chosen ${query.get('app')} ${query.get('place')}` };
+    }
     const display = query.get('display');
     if (display === '2') return { status: 500, body: '{}' };
     const headers = { 'x-displays': String(displays), 'x-display': display ?? String(displays > 1 ? 1 : 0) };
@@ -85,4 +91,19 @@ test('only the last thirty pictures are kept', async () => {
   const kept = fs.readdirSync(path.dirname(last)).filter(name => name.endsWith('.jpg'));
   assert.equal(kept.length, 30);
   assert.ok(kept.includes(path.basename(last)));
+});
+
+test('one picture of what they mean is enough, unless they ask for every screen', async () => {
+  displays = 4;
+  const body = ({ file }) => fs.readFileSync(file, 'utf8');
+  const [meant, ...others] = await Vision.captureWanted();
+  assert.deepEqual(
+    [meant.label, body(meant)],
+    ['Slack, on the left screen (where their mouse is)', 'chosen null null'],
+  );
+  assert.deepEqual(others, []);
+  assert.equal(body((await Vision.captureWanted({ app: 'Slack' }))[0]), 'chosen Slack null');
+  assert.equal(body((await Vision.captureWanted({ screen: 'left' }))[0]), 'chosen null left');
+  assert.equal((await Vision.captureWanted({ screen: 'all' })).length, 3);
+  await assert.rejects(Vision.captureWanted({ app: 'Gone' }), /Not open/);
 });

@@ -1,12 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { McpAnswer } from '../../lib/mcpServer.ts';
+import { noteLinksOnPage } from '../approvals/index.ts';
 import * as Computers from '../computers/index.ts';
 import * as Logins from '../logins/index.ts';
 import { blockedTools } from '../plugins/index.ts';
 import { WORK } from '../skills/index.ts';
 import { startDriver } from './driver.ts';
 import { withPage } from './page.ts';
+import { beforeStep } from './lastStep.ts';
 import { checkSavedFile } from './savedFile.ts';
 import { doSteps, STEPS_TOOL, stepsIn } from './steps.ts';
 import type { BrowserTool, Driver, Given, Seen } from './types.ts';
@@ -25,6 +27,7 @@ interface Session {
   port: number;
   driver: Promise<Driver>;
   seen: Seen;
+  typed: boolean;
   checkedAt: number;
   rest?: NodeJS.Timeout;
 }
@@ -80,7 +83,7 @@ async function openSession(agentId: string): Promise<Session> {
   close(agentId);
   const headers = Computers.headersFor(port);
   const driver = startDriver({ port, headers, folder: folderOf(agentId) });
-  const session = { port, driver, seen: { page: null, address: null }, checkedAt: Date.now() };
+  const session = { port, driver, seen: { page: null, address: null }, typed: false, checkedAt: Date.now() };
   sessions.set(agentId, session);
   driver.catch(() => {
     if (sessions.get(agentId) === session) sessions.delete(agentId);
@@ -118,11 +121,17 @@ export async function callTool(
     if (signal?.aborted) throw new Error(STOPPED);
     if (Logins.typing(agentId)) throw new Error(IN_USE);
     checkSavedFile(input, folderOf(agentId));
-    const seen = withPage(tool, folderOf(agentId), await driver.call(tool, input), input);
+    const failed = await beforeStep({ agentId, driver, typed: session.typed }, tool, input);
+    if (signal?.aborted) throw new Error(STOPPED);
+    const answer = failed ?? (await driver.call(tool, input));
+    const seen = withPage(tool, folderOf(agentId), answer, input);
+    if (/^browser_(type|fill_form)$/.test(tool)) session.typed = true;
+    if (/^browser_navigate/.test(tool)) session.typed = false;
     session.seen = {
       page: seen.page ?? session.seen.page,
       address: seen.address ?? session.seen.address,
     };
+    if (seen.page) noteLinksOnPage(agentId, seen.page, session.seen.address ?? '');
     if (seen.answer.isError) session.checkedAt = 0;
     return seen;
   };

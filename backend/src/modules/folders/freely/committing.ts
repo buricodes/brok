@@ -1,7 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ActionFacts } from '../../approvals/index.ts';
 import type { KeptFolder } from '../types.ts';
 
 const ADD_FLAGS = /^(-A|--all|-u|-v)$/;
@@ -25,6 +24,4 @@ function hasHooks({ path: place }: KeptFolder) {
 }
 
 export const commitsOnly = (folder: KeptFolder, steps: string[][]) =>
-  steps.some(isPlainCommit) &&
-  steps.every(step => isPlainCommit(step) || ActionFacts.isHarmless(step)) &&
-  !hasHooks(folder);
+  steps.length > 0 && steps.every(isPlainCommit) && !hasHooks(folder);

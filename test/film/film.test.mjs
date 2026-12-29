@@ -7,7 +7,7 @@ import { chromePath, startChrome } from '../helpers/chrome.mjs';
 import { ORDER_STEPS, writeOrderPage } from '../helpers/order-page.mjs';
 import { chatRow, useSandbox } from '../helpers/sandbox.mjs';
 
-const CHROME_PORT = 9971;
+const CHROME_PORT = 9418;
 const hasEncoder = spawnSync('ffmpeg', ['-version']).status === 0;
 const skip = chromePath && hasEncoder ? false : 'Chrome or ffmpeg is not installed';
 const sandbox = useSandbox({ BROK_FILM_PORT: String(CHROME_PORT) });

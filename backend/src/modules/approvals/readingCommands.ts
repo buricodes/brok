@@ -62,7 +62,6 @@ const READS: Record<string, Check> = {
   readlink: always,
   tree: without(/^-\w*o|^--o/),
   open: ([first = '', ...given]) => first === '-R' && !given.some(isFlag),
-  defaults: ([action = '']) => action === 'read',
   system_profiler: always,
   networksetup: ([action = '']) => action.startsWith('-get'),
   pmset: ([action = '']) => action === '-g',

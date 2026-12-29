@@ -40,11 +40,12 @@ export function packageName() {
 export const packageAddress = (version: string) =>
   `https://github.com/${REPO}/releases/download/v${version}/${packageName()}`;
 
-function installerSettings(app: string, file: string) {
+function installerSettings(app: string, file: string, version: string) {
   const settings: NodeJS.ProcessEnv = {
     ...process.env,
     BROK_REPO: REPO,
     BROK_UPDATE: '1',
+    BROK_VERSION: version,
     BROK_ZIP_URL: pathToFileURL(file).href,
     BROK_DEST: Platform.MAC ? path.dirname(app) : app,
   };
@@ -52,8 +53,8 @@ function installerSettings(app: string, file: string) {
   return settings;
 }
 
-export function runInstaller(file: string, onFailed: () => void) {
-  const env = installerSettings(installedApp()!, file);
+export function runInstaller(file: string, version: string, onFailed: () => void) {
+  const env = installerSettings(installedApp()!, file, version);
   fs.mkdirSync(Platform.LOGS, { recursive: true });
   const log = fs.openSync(path.join(Platform.LOGS, 'update.log'), 'a');
   const installer = spawn('/bin/bash', ['-c', installerScript()], {

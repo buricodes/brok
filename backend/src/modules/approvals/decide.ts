@@ -1,20 +1,24 @@
 import * as BotComputer from '../computers/index.ts';
+import { mayLeave, notePrivateFiles } from './afterPrivate.ts';
 import { logCheck } from './checkLog.ts';
 import { describeAction } from './describeAction.ts';
 import { whileChecking } from './lookingOnly.ts';
 import { modeWith, READ_ONLY, RUN_EVERYTHING } from './modes.ts';
 import { obviouslySafe } from './obviouslySafe.ts';
+import { noteIfOutside } from './outside.ts';
 import { freely, keepBefore, noteAsked } from './ownFolders.ts';
 import { refusalOf } from './refusals.ts';
 import { accessOf, alwaysAllowed } from './repository.ts';
 import { askFirst } from './requests/index.ts';
 import { review } from './review.ts';
 import * as Rules from './rules/index.ts';
+import { noteSite } from './sites.ts';
 import type { Action, AppAction, Decision, Offer, Rule, ToolInput, Verdict } from './types.ts';
 
 const IN_READ_ONLY =
   'Brok is in read-only mode. Ask the user to switch approvals to Auto-review or Run everything.';
 const DENIED = 'The user denied this action. Do not retry it; ask them what they would like instead.';
+const OPENS_SITE = /^WebFetch$|browser_(navigate|tabs)$/;
 const JUST_ASK: Verdict = { verdict: 'ask', reason: '' };
 
 const deny = (message: string): Decision => ({ behavior: 'deny', message });
@@ -51,6 +55,8 @@ async function decideOne(
   app: AppAction | null = null,
 ): Promise<Decision> {
   logCheck('check', tool);
+  noteIfOutside(agentId, tool);
+  notePrivateFiles(agentId, tool, input);
   const action: Action = { agentId, tool, input, app };
   const allow: Decision = { behavior: 'allow', updatedInput: input };
   const access = accessOf(agentId);
@@ -65,6 +71,10 @@ async function decideOne(
   if (hit) logCheck('rule', hit.level, hit.rule.id);
   if (hit?.level === 'never') return deny(forbiddenBy(hit.rule));
   const mustAsk = hit?.level === 'ask';
+  const answered = app || hit?.level ? null : await mayLeave(agentId, tool, input);
+  if (answered === false) return deny(DENIED);
+  if (OPENS_SITE.test(tool) && input.url) noteSite(input.url);
+  if (answered && tool !== 'Bash') return allow;
   if (!mustAsk && needsNoQuestion(action, mode, isSafe)) return allow;
   if (mode === READ_ONLY) return deny(IN_READ_ONLY);
   if (hit?.level === 'free') return allow;

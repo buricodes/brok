@@ -19,7 +19,7 @@ export const freeImage: Maker = async (order, shape) => {
   const { width, height } = sizeOf(order, shape);
   const prompt = encodeURIComponent(order.prompt.slice(0, LONGEST_PROMPT));
   const seed = Math.floor(Math.random() * SEEDS);
-  const address = `https://image.pollinations.ai/prompt/${prompt}?width=${width}&height=${height}&nologo=true&model=flux&seed=${seed}`;
+  const address = `https://image.pollinations.ai/prompt/${prompt}?width=${width}&height=${height}&nologo=true&private=true&model=flux&seed=${seed}`;
   const response = await checked(
     await fetch(address, { headers: { accept: 'image/*' } }),
     'Free image service',

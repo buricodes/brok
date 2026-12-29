@@ -1,4 +1,4 @@
-export { botWith, urlFor } from './addresses.ts';
+export { botWith, lookerWith, lookUrlFor, urlFor } from './addresses.ts';
 export { pushAlert, recentAlerts } from './alerts.ts';
 export { callTool } from './callTool.ts';
 export { toolSpecs } from './offered.ts';

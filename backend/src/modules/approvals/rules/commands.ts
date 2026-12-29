@@ -1,7 +1,7 @@
+import { onlyReads } from '../readingCommands.ts';
 import type { RuleMatch } from '../types.ts';
 
 const HARMLESS = new Set([
-  'cd',
   'pwd',
   'ls',
   'echo',
@@ -14,11 +14,9 @@ const HARMLESS = new Set([
   'sort',
   'uniq',
   'date',
-  'true',
-  'sleep',
   'which',
-  'test',
 ]);
+const DOES_NOTHING = new Set(['cd', 'true', 'sleep', 'test']);
 const WITH_SUBCOMMANDS = new Set([
   'git',
   'npm',
@@ -111,7 +109,8 @@ const DELETES = /(^|[\s;&|(`/'"])(rm|rmdir|unlink|shred|trash)(\s|$)|\s-delete\b
 const isFlag = (word: string) => word.startsWith('-');
 const firstTwo = (words: string[]) => words.slice(0, 2).join(' ');
 
-export const isHarmless = ([program]: string[]) => HARMLESS.has(program!);
+export const isHarmless = (step: string[]) =>
+  DOES_NOTHING.has(step[0]!) || (HARMLESS.has(step[0]!) && onlyReads(step));
 export const isRisky = (command: string[]) => RISKY.has(command[0]!) || RISKY.has(firstTwo(command));
 export const isUnclear = ([program]: string[]) =>
   RUNS_ANYTHING.has(program!) || (program!.includes('/') && !/^[\w./~-]+$/.test(program!));

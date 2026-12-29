@@ -1,7 +1,8 @@
 import { HandOff } from '../../approvals/index.ts';
 import * as Computers from '../../computers/index.ts';
 import { Vision } from '../../computers/index.ts';
-import { NO_INPUT, text } from './schema.ts';
+import { WHICH_SCREEN, type WantedScreen } from '../../computers/vision.ts';
+import { text } from './schema.ts';
 import type { BotTool } from '../types.ts';
 
 const LONGEST_INSTRUCTION = 300;
@@ -34,10 +35,10 @@ export const requestTakeover: BotTool = {
 export const seeScreen: BotTool = {
   name: 'see_screen',
   description:
-    "Take a screenshot of the user's screen and look at it. Use only when the user asks you to look at, read, check or help with something on their screen (for example: what's this error, look at my screen, what do you think of this page). Never use it on your own initiative.",
-  inputSchema: NO_INPUT,
-  run: async () => {
-    const screens = await Vision.captureScreens();
+    "Take a picture of what the user means on their screen and look at it. By itself it takes only the one window they mean: where they selected text, where their mouse rested while they spoke, or the window they are using. Pass app or screen when they name one. If it shows the wrong thing, ask which one they mean, do not go through every screen. Use only when the user asks you to look at, read, check or help with something on their screen (for example: what's this error, look at my screen, what do you think of this page). Never use it on your own initiative.",
+  inputSchema: { type: 'object', properties: WHICH_SCREEN },
+  run: async (_agentId: string, input: WantedScreen) => {
+    const screens = await Vision.captureWanted(input);
     const pictures = screens.map(({ label, file }) => `${label}:\n${Vision.imageMarker(file)}`);
     return `Taken just now:\n${pictures.join('\n\n')}`;
   },

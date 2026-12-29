@@ -14,6 +14,7 @@ import type { FormRequest, Question, SecretRequest, TextDraft, UsageLimit } from
 import type { StepDetail } from './work.ts';
 import type { PullWatch } from './pullWatch.ts';
 import type { XMessage } from './xMessage.ts';
+import type { MacWork } from './macWork.ts';
 import type { TalkNote } from './talks.ts';
 import type { NewsNote, SpaceAsk, TeamWork } from './postedCards.ts';
 import type { PlacesFound, Plan, Weather } from './handyCards.ts';
@@ -33,6 +34,7 @@ export interface CardMessage {
   bills?: Bills;
   spam?: SpamFinds;
   talk?: TalkNote;
+  mac?: MacWork;
   places?: PlacesFound;
   weather?: Weather;
   plan?: Plan;

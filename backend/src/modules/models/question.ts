@@ -1,4 +1,5 @@
 import * as Config from '../../config/config.ts';
+import { hideInside } from '../../lib/secrets/index.ts';
 import type { Config as Settings } from '../../types/config.ts';
 import { headersFor, providerOf, type Provider } from './providers.ts';
 
@@ -8,7 +9,7 @@ async function post<Reply>(provider: Provider, settings: Settings, address: stri
   const response = await fetch(provider.base + address, {
     method: 'POST',
     headers: { ...headersFor(provider, settings.apiKey), 'content-type': 'application/json' },
-    body: JSON.stringify(body),
+    body: JSON.stringify(hideInside(body)),
   });
   return (await response.json()) as Reply;
 }

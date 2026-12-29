@@ -55,6 +55,8 @@ export function begin({ agentId, fileName, sizeBytes }: UploadStart, base: strin
   };
 }
 
+export const isExpected = (token: string) => pending.has(token);
+
 export function put(token: string, content: Buffer) {
   const upload = pending.get(token);
   if (!upload) return false;

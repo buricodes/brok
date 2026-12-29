@@ -8,7 +8,7 @@ interface Judged {
   ids: string[];
 }
 
-const INPUT_LENGTH = 4000;
+const INPUT_LENGTH = 30_000;
 const REMEMBER_MS = 10 * 60_000;
 const REMEMBERED = 400;
 const WAIT_MS = 20_000;
@@ -30,8 +30,9 @@ export async function rulesAbout(
   tool: string,
   given?: ToolInput | null,
 ): Promise<string[] | null> {
-  const input = JSON.stringify(given || {}).slice(0, INPUT_LENGTH);
-  const key = JSON.stringify([agentId, rules.map(({ id, words }) => [id, words]), tool, input]);
+  const whole = JSON.stringify(given || {});
+  const input = whole.slice(0, INPUT_LENGTH);
+  const key = JSON.stringify([agentId, rules.map(({ id, words }) => [id, words]), tool, whole]);
   const known = judged.get(key);
   if (known && now() - known.at < REMEMBER_MS) return known.ids;
   const answer: { match?: unknown } | null = await quickJson(
@@ -39,7 +40,11 @@ export async function rulesAbout(
     WAIT_MS,
   );
   if (!Array.isArray(answer?.match)) return null;
-  const ids = answer.match.map(number => rules[Number(number) - 1]?.id).filter(id => !!id) as string[];
+  const isCut = whole.length > INPUT_LENGTH;
+  const ids = answer.match
+    .flatMap(number => rules[Number(number) - 1] ?? [])
+    .filter(({ level }) => !(isCut && level === 'free'))
+    .map(({ id }) => id);
   if (judged.size > REMEMBERED) judged.clear();
   judged.set(key, { at: now(), ids });
   return ids;

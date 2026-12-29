@@ -185,6 +185,12 @@ test('a plain commit works, and asks when the project has hooks', { skip: !isMac
   assert.equal(done.ok, true, done.out);
   assert.match(plain('git log --oneline'), /first/);
   assert.equal(shell(await free('mv .git old')).ok, false);
+  for (const name of ['commondir', 'config.worktree', 'gitdir'])
+    assert.equal(shell(await free(`echo ../meta > .git/${name}`)).ok, false, name);
+  assert.doesNotMatch(
+    await free('git add index.html; sort -o .git/commondir notes.txt'),
+    /allow file-write\* \(subpath "[^"]*\.git"/,
+  );
   fs.writeFileSync(path.join(project, '.git/hooks/pre-commit'), '#!/bin/sh');
   fs.writeFileSync(path.join(project, 'index.html'), 'two');
   assert.equal(shell(await free('git add -A && git commit -q -m "second"')).ok, false);
