@@ -1,7 +1,7 @@
 # dependencies and vendored/third-party code
 node_modules/
 vendor/
-shell/
+/shell/
 
 # build artifacts and packaged apps
 dist/
