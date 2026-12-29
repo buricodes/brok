@@ -1,4 +1,5 @@
 import { Vision } from '../../computers/index.ts';
+import type { WantedScreen } from '../../computers/vision.ts';
 import { askHands } from '../hands.ts';
 import type { Snapshot } from '../types.ts';
 import { findSession } from './findSession.ts';
@@ -62,9 +63,9 @@ function readWindow({ text }: Snapshot) {
   return words.length > SHORTEST_TEXT ? `Text in the window:\n${words}` : '';
 }
 
-async function takeScreenshots() {
+async function takeScreenshots(wanted: WantedScreen) {
   try {
-    const screens = await Vision.captureScreens();
+    const screens = await Vision.captureWanted(wanted);
     return screens
       .map(({ label, file }) => `Screenshot, ${label}:\n${Vision.imageMarker(file)}`)
       .join('\n\n');
@@ -78,7 +79,10 @@ const describeAccess = ({ needsAccessibility }: Snapshot) =>
     ? '(Brok cannot read windows until the user allows "Brok" in System Settings > Privacy & Security > Accessibility.)'
     : '';
 
-export async function lookHere({ screenshot = false } = {}) {
+export async function lookHere({
+  screenshot = false,
+  ...wanted
+}: WantedScreen & { screenshot?: boolean } = {}) {
   const seen = await snapshot({ text: true, max: LONGEST_TEXT });
   if (seen.none)
     return 'The notch app has not seen any other app in front yet, so there is nothing to look at. Ask the user what they mean.';
@@ -89,6 +93,6 @@ export async function lookHere({ screenshot = false } = {}) {
   const document = open?.text?.trim() && `The whole open document, ${open.file}:\n${open.text.trim()}`;
   const content = document || session || readWindow(seen);
   const parts = [...about, describeUnread(open), content].filter(Boolean);
-  if (screenshot || !content) parts.push(await takeScreenshots());
+  if (screenshot || !content) parts.push(await takeScreenshots(wanted));
   return parts.join('\n\n');
 }

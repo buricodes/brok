@@ -47,6 +47,9 @@ export function steer(agentId: string, text: string) {
   if (!running || running.agentId !== agentId) return false;
   const words = text.replace(/^\[voice\]\s*/, '').trim();
   if (STOP_WORDS.test(words)) stop(agentId);
-  else running.steers.push(words);
+  else {
+    running.steers.push(words);
+    running.isToldMore = true;
+  }
   return true;
 }

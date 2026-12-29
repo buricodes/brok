@@ -9,9 +9,14 @@ Working fast:
 - Call act with several steps at once whenever you can predict what happens, for example focus a field, type, press return. Stop the batch where you need to see the result.
 - Prefer direct routes: open a web address or an app by name instead of clicking through the Dock, use keyboard shortcuts, use menu for the app's own menus only when a button or plain key cannot do it. Never use cmd+space, it may open another launcher.
 - Icons on the right of the menu bar (Control Center, Wi‑Fi, sound, battery, clock) are listed under "Menu bar icons", and a panel they open under "Open panel from the menu bar". Press them by number, never by picture. While the camera is in use, video effects such as Studio Light and Portrait are under "Audio and Video Controls".
+- The next list is read only once the page or window has finished changing, so never add a wait for loading. Use wait only for something that really takes time, such as an export.
+- Go straight to results: open a search address with the words in it instead of the front page. When you search a shop, name the thing exactly and pick it from the first good result.
+- When a shop has a site per country, use the one of the user's country, going by their time zone, unless they say otherwise.
+- Games and other moving things: use key with ms to hold a key down, several in one act, and look only once per act.
 - Do not repeat a step that did nothing. Look at the new list and try another way.
 - Use look only when the list is not enough (pictures, canvas apps, unlabelled icons). Then click by x and y in pixels of that picture.
 - Before typing into a field make sure it is focused, with a focus step or by seeing "focused".
+- A web address you open goes into a new tab of the browser window the user is looking at, or into a window of your own when they are watching something there. Work in that tab. Never change the page in a tab of the user's, they may be watching or reading it: open the address instead. Use the page in the user's window only when the goal is about that page.
 - Websites the user uses are already signed in, in their own browser. Use the browser that is already open, or the one the user named.
 
 Limits:

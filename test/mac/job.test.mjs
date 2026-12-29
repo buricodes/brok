@@ -54,7 +54,7 @@ const lastQuestion = () => {
   const { system, tools, ...rest } = api.asked.at(-1);
   return rest;
 };
-const withoutWatching = asked => asked.filter(([op]) => op !== 'touched');
+const withoutWatching = asked => asked.filter(([op]) => op !== 'touched' && op !== 'waiting');
 
 async function record(name, goal = 'Tidy the note') {
   const report = await useMac(goal);
@@ -562,4 +562,35 @@ test('warming up asks for one word, and not again within minutes', async () => {
   await until(() => api.asked.length, 'the question');
   const { system, tools, ...rest } = api.asked[0];
   compare('warm', rest);
+});
+
+const chatWith = (person, words) => () => {
+  hands.screen.page = { url: `https://chat.example/${person}` };
+  hands.focused = { role: 'TextArea', label: 'Message', tail: words };
+};
+const pressReturn = act('Sending', { kind: 'key', keys: 'return' });
+
+test('a yes to writing in a chat shows the words and covers that chat for the job, not another', async () => {
+  chatWith('sam', 'hello Sam')();
+  const see = hands.instead;
+  let looks = 0;
+  see.see = () => {
+    looks++;
+    if (looks === 3) chatWith('kim', 'hello Kim')();
+    return null;
+  };
+  api.script.push(pressReturn, pressReturn, pressReturn, done);
+  const working = useMac('Chat with them');
+  const first = await answerNext(1);
+  assert.match(first.summary, /send “hello Sam” in Notes, and carry on writing in this same chat/);
+  const second = await until(
+    () => Attention.listPending().find(({ id }) => id !== first.id),
+    'Brok asks about the other chat',
+  );
+  assert.match(second.summary, /hello Kim/);
+  assert.deepEqual(doneSteps(), ['key', 'key']);
+  Approvals.resolve(second.id, 2);
+  await working;
+  assert.deepEqual(doneSteps(), ['key', 'key']);
+  db.transcripts.brok.length = 0;
 });

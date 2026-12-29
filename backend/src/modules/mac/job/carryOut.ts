@@ -7,7 +7,7 @@ import { permit } from './permit.ts';
 import type { Job } from './types.ts';
 
 const ACT_MS = 120_000;
-const PAUSE = { ms: 2500, maxMs: 60_000, moves: true };
+const PAUSE = { ms: 1200, maxMs: 60_000 };
 const PAUSE_ANSWER_MS = 90_000;
 const SAY_WAITING_AFTER_MS = 400;
 const NEEDS_FRONT = new Set(['click', 'drag', 'menu']);
@@ -19,14 +19,16 @@ const needsFront = (step: Step) =>
   (step.kind === 'type' && step.rich) ||
   (step.kind === 'key' && SHORTCUT.test(step.keys || ''));
 
-async function waitForPause(job: Job) {
+async function waitForPause(job: Job, step: Step) {
   const saysWaiting = setTimeout(() => {
     job.pausing = true;
   }, SAY_WAITING_AFTER_MS);
-  const answer = await askHands('quiet', PAUSE, PAUSE_ANSWER_MS).finally(() => {
-    clearTimeout(saysWaiting);
-    job.pausing = false;
-  });
+  const answer = await askHands('quiet', { ...PAUSE, moves: isByPicture(step) }, PAUSE_ANSWER_MS).finally(
+    () => {
+      clearTimeout(saysWaiting);
+      job.pausing = false;
+    },
+  );
   if (answer.stopped) stop(null, answer.stopped);
   if (answer.error) throw new Error(answer.error);
 }
@@ -65,7 +67,7 @@ async function performCovered(
 }
 
 export async function carryOut(job: Job, step: Step) {
-  if (needsFront(step)) await waitForPause(job);
+  if (needsFront(step)) await waitForPause(job, step);
   if (job.stopped) return;
   const byPicture = isByPicture(step);
   const live = await lookNow(job, step);

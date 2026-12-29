@@ -59,11 +59,13 @@ export interface Screen {
   pid?: number;
   bundleId?: string;
   title?: string;
+  place?: string;
   offLimits?: boolean;
   menus?: string[];
   running?: string[];
   items?: ScreenItem[];
   window?: Frame | null;
+  page?: { url?: string };
   hidden?: number;
   error?: string;
 }
@@ -99,6 +101,8 @@ export interface Pointed {
   document?: string;
   documentIn?: string;
   during?: PointedItem[];
+  screens?: { place: string; hasMouse: boolean; app: string }[];
+  recent?: { app: string; secondsAgo: number }[];
 }
 
 export interface Outcome {
@@ -113,7 +117,7 @@ export interface ActAnswer extends Outcome {
 }
 
 export interface HandsAnswers {
-  begin: Outcome;
+  begin: Outcome & { ownWindow?: string };
   end: Outcome;
   cancel: Outcome;
   handBack: Outcome;
@@ -125,6 +129,8 @@ export interface HandsAnswers {
   teach: Outcome & { timeout?: boolean; elsewhere?: Point };
   quiet: Outcome;
   touched: Outcome;
+  waiting: Outcome;
+  bring: Outcome;
   settle: { escapes?: number };
   draw: Outcome;
   card: Outcome;

@@ -1,6 +1,8 @@
 import fs from 'node:fs';
-import { touchesSecret } from '../approvals/index.ts';
+import { CONTENT_ROLES, isFinal, MESSAGE_BOX, TEXT_ROLES, touchesSecret } from '../approvals/index.ts';
 import type { FocusedField, LiveState, MacApp, Step, Verdict } from './types.ts';
+
+export { isFinal };
 
 interface Live extends LiveState {
   app: MacApp;
@@ -27,26 +29,7 @@ const PANEL_SWITCHES = new Set<string | undefined>([
   'MenuItem',
 ]);
 const CHAT_APPS = /\b(messages|whatsapp|slack|discord|telegram|signal|messenger|teams|wechat)\b/i;
-const MESSAGE_BOX = /\b(message|reply|chat|comment|post|tweet)\b/i;
-const TEXT_ROLES = new Set<string | undefined>(['TextField', 'TextArea', 'SearchField', 'ComboBox']);
-const CONTENT_ROLES = new Set<string | undefined>([
-  'Link',
-  'Row',
-  'Cell',
-  'StaticText',
-  'Heading',
-  ...TEXT_ROLES,
-]);
-const MAX_BUTTON_WORDS = 8;
-const MAX_LINK_WORDS = 3;
 const SEND_SHORTCUTS: Record<string, string> = { 'com.apple.mail': 'cmd+shift+d' };
-
-const FINAL_START =
-  /^(re)?(send|post|publish|tweet|delete|remove|erase|trash|empty|discard|buy|pay|purchase|checkout|check out|order|subscribe|unsubscribe|donate|transfer|withdraw|confirm|submit|merge|approve|accept|deploy|sign out|log out|deactivate|revoke|reset|uninstall|invite|share|book|reserve|apply|allow|grant|install|agree|authori[sz]e)\b/i;
-const FINAL_VERB =
-  /\b(send|delete|remove|erase|buy|pay|payment|purchase|checkout|order|post|publish|submit|unsubscribe|subscribe|transfer|bin|trash|clear (all|history|data)|(cancel|end) (my |your |the )?(subscription|plan|order|membership)|merge|confirm|deploy|uninstall)\b/i;
-const LOOKS_ONLY = /^(view|show|see|sort|filter|search|copy|go to|back to|undo)\b/i;
-const FINAL_AFTER_WRITING = /^(add (a )?)?(reply|comment|answer|respond|save|done|ok|yes|continue|update)\b/i;
 
 const RUNS_CODE =
   /\.(app|command|sh|zsh|tool|terminal|workflow|action|pkg|mpkg|dmg|scpt|applescript|jar|py|rb|js|mobileconfig)\/?$/i;
@@ -99,17 +82,6 @@ export function plainKeys(keys: unknown) {
   ].join('+');
 }
 
-export function isFinal(
-  label: unknown,
-  { role = 'Button', typed = false }: { role?: string; typed?: boolean } = {},
-) {
-  const name = String(label || '').trim();
-  const words = name.split(/\s+/).length;
-  if (!name || LOOKS_ONLY.test(name)) return false;
-  if (CONTENT_ROLES.has(role)) return words <= MAX_LINK_WORDS && FINAL_START.test(name);
-  if (words > MAX_BUTTON_WORDS) return false;
-  return FINAL_START.test(name) || FINAL_VERB.test(name) || (typed && FINAL_AFTER_WRITING.test(name));
-}
 export const isTerminal = (app: MacApp, focused: FocusedField = {}) =>
   TERMINALS.has(app.bundleId) || /\bterminal\b/i.test(`${app.name} ${focused.label || ''}`);
 

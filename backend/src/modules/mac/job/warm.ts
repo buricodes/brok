@@ -3,6 +3,7 @@ import * as Models from '../../models/index.ts';
 import { currentJob } from './current.ts';
 import { DRIVER_TOOLS } from './driverTools.ts';
 import { chooseMind, modelOf } from './mind.ts';
+import { prepareLine } from './plan/spare.ts';
 import { cachedInstructions } from './think.ts';
 
 const STAYS_WARM_MS = 4 * 60_000;
@@ -12,6 +13,10 @@ let warmedAt = 0;
 
 export function warm() {
   const mind = chooseMind();
+  if (mind?.isOnPlan && !currentJob()) {
+    prepareLine(modelOf(mind)!);
+    return true;
+  }
   if (currentJob() || mind?.apiProvider !== 'anthropic' || now() - warmedAt < STAYS_WARM_MS) return false;
   warmedAt = now();
   const talk = {

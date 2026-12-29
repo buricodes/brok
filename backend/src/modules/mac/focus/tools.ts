@@ -1,3 +1,4 @@
+import { WHICH_SCREEN, type WantedScreen } from '../../computers/vision.ts';
 import { text } from '../schema.ts';
 import { download, type Download } from './download.ts';
 import { lookHere } from './lookHere.ts';
@@ -13,11 +14,13 @@ export const TOOLS = [
       properties: {
         screenshot: {
           type: 'boolean',
-          description: 'Also include a screenshot (for images, video or layout)',
+          description: 'Also include a picture of the one window they mean (for images, video or layout)',
         },
+        ...WHICH_SCREEN,
       },
     },
-    run: (agentId: string, input: { screenshot?: unknown }) => lookHere({ screenshot: !!input.screenshot }),
+    run: (agentId: string, { screenshot, app, screen }: WantedScreen & { screenshot?: unknown }) =>
+      lookHere({ screenshot: !!(screenshot || app || screen), app, screen }),
   },
   {
     name: 'save_to_library',

@@ -1,24 +1,27 @@
 import { askHands } from '../hands.ts';
 import type { Step } from '../types.ts';
+import { showWork } from './card.ts';
 import { carryOut } from './carryOut.ts';
 import { draw, sayLine, teach } from './draw.ts';
+import { isSameWords } from './early/hearing.ts';
 import { fillForm } from './fillForm.ts';
 import { readWindow, savePicture } from './look.ts';
 import { resolveStep } from './resolveStep.ts';
 import type { Job } from './types.ts';
 
-interface StepsDone {
+export interface StepsDone {
   log: string[];
   wantsPicture: boolean;
   hasFailed: boolean;
 }
 
+const STARTS_EARLY = new Set(['open', 'find', 'scroll', 'look', 'read', 'wait']);
 const DONE: Record<string, (step: Step) => string> = {
   open: step => `opened ${step.target}`,
   press: step => `pressed “${step.label}”`,
   focus: step => `cursor in “${step.label}”`,
   type: step => `typed ${step.text!.length} characters${step.html ? ' as formatted text' : ''}`,
-  key: step => `pressed ${step.keys}`,
+  key: step => `${step.ms ? 'held' : 'pressed'} ${step.keys}`,
   menu: step => `chose ${step.path!.join(' > ')}`,
   scroll: step => `scrolled ${step.dy! > 0 ? 'down' : 'up'}`,
   find: step => `brought “${step.text}” into view`,
@@ -28,7 +31,25 @@ const DONE: Record<string, (step: Step) => string> = {
   wait: () => 'waited',
 };
 
+async function waitForWholeRequest({ hearing, abort }: Job, step: Step) {
+  if (!hearing || STARTS_EARLY.has(step.kind)) return;
+  await hearing.waitForWhole(abort.signal);
+  if (!isSameWords(hearing.said, hearing.told))
+    throw new Error('the user had more to say, so this waits. Go by everything they said');
+}
+
+function noteKind(job: Job, { kind }: Step) {
+  const act = job.acts.at(-1);
+  if (!act || act.kind) return;
+  act.kind = kind;
+  if (job.hearing && !job.hearing.isOver) act.isEarly = true;
+  showWork(job);
+}
+
 async function doStep(job: Job, given: Step) {
+  await waitForWholeRequest(job, given);
+  if (job.stopped) return '';
+  noteKind(job, given);
   if (given.kind === 'look') return 'picture below';
   if (given.kind === 'read') return `all text in the window:\n${await readWindow(job)}`;
   if (given.kind === 'capture') return savePicture(job, given.label);
@@ -42,21 +63,26 @@ async function doStep(job: Job, given: Step) {
   return job.stopped ? '' : DONE[step.kind]!(step);
 }
 
-export async function runSteps(job: Job, steps: Step[]): Promise<StepsDone> {
+export async function runSteps(job: Job, steps: Iterable<Step> | AsyncIterable<Step>): Promise<StepsDone> {
   const done: StepsDone = { log: [], wantsPicture: false, hasFailed: false };
-  for (const [index, step] of steps.entries()) {
+  let position = 0;
+  let isSkipping = false;
+  for await (const step of steps) {
     if (job.stopped) break;
-    const position = index + 1;
+    if (done.hasFailed || (job.isToldMore && position)) {
+      isSkipping = true;
+      continue;
+    }
+    position++;
     try {
       done.log.push(`${position}. ${await doStep(job, step)}`);
       if (step.kind === 'look') done.wantsPicture = true;
     } catch (error) {
       done.hasFailed = true;
       done.log.push(`${position}. failed: ${(error as Error).message}`);
-      if (position < steps.length) done.log.push('The steps after it were not done.');
-      break;
     }
   }
+  if (isSkipping) done.log.push('The steps after it were not done.');
   await askHands('handBack').catch(() => {});
   return done;
 }

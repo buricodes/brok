@@ -3,14 +3,18 @@ import os from 'node:os';
 import path from 'node:path';
 import * as Config from '../../../config/config.ts';
 import { now } from '../../../lib/store.ts';
-import type { Config as Settings } from '../../../types/config.ts';
+import { Accounts } from '../../accounts/index.ts';
 import * as Usage from '../../usage/usage.ts';
 import { askHands } from '../hands.ts';
+import { endAct } from './beginAct.ts';
+import { showWork } from './card.ts';
 import { currentJob, passOnUnheard, setCurrentJob, stop } from './current.ts';
 import { drive } from './drive.ts';
-import { chooseMind } from './mind.ts';
+import type { Hearing } from './early/hearing.ts';
+import { chooseMind, modelOf } from './mind.ts';
+import { prepareLine } from './plan/spare.ts';
 import { NEEDS_ACCESS } from './showScreen.ts';
-import type { Job, Report } from './types.ts';
+import type { Job, Mind, Report } from './types.ts';
 
 const CAPTURES = path.join(os.homedir(), 'Brok/captures');
 const DOWNLOADS = path.join(os.homedir(), 'Downloads');
@@ -18,13 +22,13 @@ const UNFINISHED_DOWNLOAD = /\.(crdownload|download|part)$/;
 const LONGEST_GOAL = 4000;
 const WATCH_EVERY_MS = 400;
 const NO_KEY =
-  "This is not switched on: using the user's Mac needs an Anthropic key, added by the user in Settings, Accounts and keys. It is a model key, the Mac itself has none. Never ask for the key in this chat. If they did not ask for something on their Mac, do not mention this and just answer them.";
+  "This is not switched on: using the user's Mac needs Claude Code signed in on this Mac, or an Anthropic key, both set up by the user in Settings, Accounts and keys. Never ask for the key in this chat. If they did not ask for something on their Mac, do not mention this and just answer them.";
 const STOPPED: Record<string, string> = {
   stop: 'The user stopped you.',
   escape: 'The user pressed Escape twice to stop you.',
 };
 
-function newJob(agentId: string, goal: string, mind: Settings): Job {
+function newJob(agentId: string, goal: string, mind: Mind): Job {
   const beganAt = now();
   const folderName = new Date(beganAt).toISOString().slice(0, 19).replace(/[:T]/g, '-');
   return {
@@ -36,6 +40,7 @@ function newJob(agentId: string, goal: string, mind: Settings): Job {
     startedAt: beganAt,
     doing: 'Looking at the screen',
     steps: [],
+    acts: [],
     steers: [],
     files: [],
     screen: {},
@@ -45,6 +50,9 @@ function newJob(agentId: string, goal: string, mind: Settings): Job {
     typed: false,
     rounds: 0,
     thinkMs: 0,
+    stepsMs: 0,
+    aheadMs: 0,
+    lookMs: 0,
     failsInARow: 0,
     saidNo: false,
     waiting: false,
@@ -76,11 +84,23 @@ function newDownloads(since: number) {
   }
 }
 
-function writeDownCost({ agentId, beganAt, use, rounds, thinkMs }: Job, stopped: string, isDone: boolean) {
+function writeDownCost(
+  { agentId, mind, beganAt, use, rounds, thinkMs, stepsMs, aheadMs, lookMs }: Job,
+  stopped: string,
+  isDone: boolean,
+) {
   const ms = now() - beganAt;
-  if (rounds) Usage.record({ agentId, source: 'user', account: 'api', ...use, ms, ok: isDone });
+  if (rounds)
+    Usage.record({
+      agentId,
+      source: 'user',
+      account: mind.isOnPlan ? Accounts.planAccount() : 'api',
+      ...use,
+      ms,
+      ok: isDone,
+    });
   console.log(
-    `use_mac ${rounds} rounds, ${ms} ms, ${thinkMs} ms thinking, $${use.costUsd.toFixed(4)}, ${stopped || (isDone ? 'done' : 'not done')}`,
+    `use_mac on the ${mind.isOnPlan ? 'plan' : 'key'} (${modelOf(mind)}) ${rounds} rounds, ${ms} ms, ${thinkMs} ms thinking, ${stepsMs} ms on steps after it (${aheadMs} ms ahead), ${lookMs} ms looking, ${use.cacheRead} of ${use.input + use.cacheRead + use.cacheWrite} tokens cached, $${use.costUsd.toFixed(4)}, ${stopped || (isDone ? 'done' : 'not done')}`,
   );
 }
 
@@ -91,8 +111,12 @@ const cutShort = ({ steps }: Job, stopped: string): Report => ({
 
 async function endJob(job: Job, given: Report | null): Promise<Report> {
   clearInterval(job.escWatch);
+  job.claude?.close();
   const { stopped } = job;
-  await askHands('end').catch(() => {});
+  const isDone = !stopped && !!given?.done;
+  await askHands('end', { done: isDone }).catch(() => {});
+  endAct(job);
+  showWork(job, isDone ? 'done' : stopped ? 'stopped' : 'unfinished');
   writeDownCost(job, stopped, !!given?.done);
   const report = given || cutShort(job, stopped);
   report.files = [...job.files, ...newDownloads(job.beganAt)];
@@ -111,16 +135,31 @@ const describeReport = ({ done, report, files = [] }: Report) =>
     .filter(Boolean)
     .join('\n\n');
 
-export async function useMac(agentId: string, goal: string) {
+const showIfRunning = (job: Job) => {
+  if (currentJob() === job && !job.stopped) showWork(job);
+};
+
+interface EarlyStart {
+  hearing: Hearing;
+  target: string;
+}
+
+export async function runJob(agentId: string, goal: string, early?: EarlyStart) {
   if (currentJob()) return 'Already using the Mac for something else. Wait for that to finish.';
   const mind = chooseMind();
   if (!mind) return NO_KEY;
   const job = newJob(agentId, goal, mind);
+  if (early) {
+    Object.assign(job, { hearing: early.hearing, opensFirst: early.target });
+    void early.hearing.waitForWhole(job.abort.signal).then(() => showIfRunning(job));
+  }
   setCurrentJob(job);
+  if (mind.isOnPlan) prepareLine(modelOf(mind)!);
   let report: Report | null = null;
   try {
     const began = await askHands('begin', { speed: Config.get().macSpeed || 'normal' });
     if (began.error) return began.error === 'accessibility' ? NEEDS_ACCESS : began.error;
+    job.ownWindow = began.ownWindow;
     job.escWatch = watchForEscape(job);
     job.pointed = await askHands('pointed').catch(() => null);
     report = await drive(job);

@@ -35,7 +35,9 @@ before(async () => {
   notch.answers['/hands'] = () => pointed;
   notch.answers['/screen'] = (given, query) => ({
     status: 200,
-    headers: { 'x-displays': '2', 'x-display': query.get('display') || '1' },
+    headers: query.has('chosen')
+      ? { 'x-shown': encodeURIComponent('Notes, on the left screen'), 'x-why': 'front' }
+      : { 'x-displays': '2', 'x-display': query.get('display') || '1' },
     body: 'picture',
   });
   site = http.createServer((request, response) => {
@@ -82,13 +84,17 @@ test('what the user looks at is told with everything Brok can read', async () =>
   );
 });
 
-test('a window without text is shown as pictures of every display', async () => {
+test('a window without text is shown as a picture of what they mean, and every display only when asked', async () => {
   Object.assign(front, { inFront: false, needsAccessibility: true, text: 'short' });
   const said = steady(await run('look_here', {}));
   assert.match(said, /^App: Notes \(last used 0 seconds ago, Brok is in front now\)/);
   assert.match(said, /cannot read windows until the user allows/);
   assert.match(
     said,
+    /Screenshot, Notes, on the left screen \(the window they are using\):\n\[\[image:.*\]\]$/,
+  );
+  assert.match(
+    steady(await run('look_here', { screen: 'all' })),
     /Screenshot, Display 2 of 2, where the mouse is:\n\[\[image:.*\]\]\n\nScreenshot, Display 1 of 2:\n\[\[image:/,
   );
 });

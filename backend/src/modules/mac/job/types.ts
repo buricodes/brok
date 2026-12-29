@@ -1,5 +1,10 @@
+import type { MacStep } from '../../../../shared/macWork.ts';
 import type { Config } from '../../../types/config.ts';
+import type { Hearing } from './early/hearing.ts';
+import type { ClaudeLine } from './plan/claudeLine.ts';
 import type { Mark, Pointed, Screen, ScreenShot } from '../types.ts';
+
+export type Mind = Config & { isOnPlan?: boolean };
 
 export interface Saying {
   id: string;
@@ -13,6 +18,9 @@ export interface Block {
   screen?: boolean;
   source?: { type: string; media_type: string; data: string };
   content?: Block[];
+  id?: string;
+  name?: string;
+  input?: unknown;
   tool_use_id?: string;
   is_error?: boolean;
   cache_control?: { type: string };
@@ -34,14 +42,20 @@ export interface Spending {
 
 export interface Job {
   id: string;
-  mind: Config;
+  mind: Mind;
+  claude?: ClaudeLine;
   agentId: string;
   goal: string;
   beganAt: number;
   startedAt: number;
   doing: string;
   steps: string[];
+  acts: MacStep[];
+  card?: string;
+  isDropped?: boolean;
   steers: string[];
+  isToldMore?: boolean;
+  agreedSends?: Set<string>;
   files: string[];
   sayings?: Saying[];
   screen: Screen;
@@ -52,6 +66,14 @@ export interface Job {
   typed: boolean;
   rounds: number;
   thinkMs: number;
+  stepsMs: number;
+  aheadMs: number;
+  lookMs: number;
+  ownWindow?: string;
+  hearing?: Hearing;
+  opensFirst?: string;
+  openedFirst?: string;
+  isIdle?: boolean;
   failsInARow: number;
   saidNo: boolean;
   waiting: boolean;

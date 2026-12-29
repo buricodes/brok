@@ -2,7 +2,8 @@ import { db } from '../../../lib/store.ts';
 import * as Approvals from '../../approvals/index.ts';
 import { text } from '../schema.ts';
 import { currentJob } from './current.ts';
-import { useMac } from './useMac.ts';
+import * as Early from './early/early.ts';
+import { runJob } from './useMac.ts';
 
 type AskedFirst = Parameters<typeof Approvals.askFirst>[1];
 
@@ -10,7 +11,8 @@ function useOwnMac(agentId: string, input: { goal?: unknown }) {
   if (agentId !== db.settings.mainAgentId)
     return "Only Brok can use the user's Mac. Use your own computer, or ask Brok with message_bot.";
   const goal = String(input.goal || '').trim();
-  return goal ? useMac(agentId, goal) : 'Say what to do.';
+  if (!goal) return 'Say what to do.';
+  return Early.join(agentId, goal) ?? runJob(agentId, goal);
 }
 
 const readReason = (why: unknown) =>
@@ -39,7 +41,7 @@ async function askForMacStep(agentId: string, input: { goal?: unknown; why?: unk
   const botName = db.agents[agentId]?.name || 'A Bot';
   const isAllowed = await askUser(agentId, botName, goal, readReason(input.why));
   if (!isAllowed) return 'The user said no. Do it another way or tell them what you needed.';
-  return useMac(mainBot!, `${botName} asked for this, and the user agreed: ${goal}`);
+  return runJob(mainBot!, `${botName} asked for this, and the user agreed: ${goal}`);
 }
 
 export const TOOLS = [

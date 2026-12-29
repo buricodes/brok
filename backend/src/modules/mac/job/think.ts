@@ -1,11 +1,13 @@
 import { now } from '../../../lib/store.ts';
 import * as Models from '../../models/index.ts';
-import type { Answer, Message as ModelMessage, StepTalk, SystemText } from '../../models/types.ts';
+import type { Answer, ApiUsage, Message as ModelMessage, StepTalk, SystemText } from '../../models/types.ts';
 import * as Usage from '../../usage/usage.ts';
 import { DRIVER_TOOLS } from './driverTools.ts';
 import { withoutMarks } from './history.ts';
 import { SYSTEM } from './instructions.ts';
-import { modelOf } from './mind.ts';
+import { mindOnKey, modelOf, restPlan } from './mind.ts';
+import { thinkOnPlan } from './plan/think.ts';
+import type { LiveSteps } from './liveSteps.ts';
 import type { Job, Message, Spending } from './types.ts';
 
 const MOST_TOKENS = 4096;
@@ -30,22 +32,22 @@ function thinkingFor(model: string) {
   return /(sonnet|opus)-[5-9]/.test(model) ? effort : { max_tokens: MOST_TOKENS };
 }
 
-async function askTwice(job: Job, talk: StepTalk): Promise<Answer> {
+async function askTwice(job: Job, talk: StepTalk, live: LiveSteps): Promise<Answer> {
   try {
     return await Models.step(talk, DRIVER_TOOLS);
   } catch (error) {
-    if (job.stopped || !WORTH_ANOTHER_TRY.test((error as Error).message)) throw error;
+    if (job.stopped || live.hasStarted || !WORTH_ANOTHER_TRY.test((error as Error).message)) throw error;
     await new Promise(resolve => setTimeout(resolve, TRY_AGAIN_AFTER_MS));
     return Models.step(talk, DRIVER_TOOLS);
   }
 }
 
-export async function think(job: Job, history: Message[]): Promise<Answer> {
+type OnUsage = (usage: ApiUsage) => void;
+
+async function thinkOnKey(job: Job, history: Message[], live: LiveSteps, onUsage: OnUsage): Promise<Answer> {
   const model = modelOf(job.mind);
   const sent = withoutMarks(history);
-  const usage: Record<string, number> = {};
-  const started = now();
-  const answer = await askTwice(job, {
+  const talk: StepTalk = {
     brain: job.mind,
     model,
     history: sent as ModelMessage[],
@@ -57,15 +59,39 @@ export async function think(job: Job, history: Message[]): Promise<Answer> {
     },
     onText() {},
     onTextEnd() {},
-    onUsage: (_model, used) => {
-      for (const [name, count] of Object.entries(used))
-        if (typeof count === 'number') usage[name] = (usage[name] || 0) + count;
-    },
+    onInput: (call, part) => live.hear(call, part),
+    onUsage: (_model, used) => onUsage(used),
+  };
+  const answer = await askTwice(job, talk, live);
+  history.push(sent.at(-1)!);
+  return answer;
+}
+
+async function thinkOnEither(job: Job, history: Message[], live: LiveSteps, onUsage: OnUsage) {
+  if (!job.mind.isOnPlan) return thinkOnKey(job, history, live, onUsage);
+  try {
+    return await thinkOnPlan(job, history, live, onUsage);
+  } catch (error) {
+    if (job.stopped || live.hasStarted) throw error;
+    restPlan();
+    const mind = mindOnKey();
+    if (!mind) throw error;
+    console.log(`use_mac goes on with the key: ${(error as Error).message}`);
+    job.mind = mind;
+    return thinkOnKey(job, history, live, onUsage);
+  }
+}
+
+export async function think(job: Job, history: Message[], live: LiveSteps): Promise<Answer> {
+  const usage: Record<string, number> = {};
+  const started = now();
+  const answer = await thinkOnEither(job, history, live, used => {
+    for (const [name, count] of Object.entries(used))
+      if (typeof count === 'number') usage[name] = (usage[name] || 0) + count;
   });
   job.thinkMs += now() - started;
   job.rounds++;
-  job.use.costUsd += Usage.priceUsd(model, usage);
+  job.use.costUsd += Usage.priceUsd(modelOf(job.mind), usage);
   for (const [kind, name] of COUNTED) job.use[kind] += usage[name] || 0;
-  history.push(sent.at(-1)!);
   return answer;
 }

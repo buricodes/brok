@@ -1,7 +1,9 @@
+import { hideInside } from '../../../lib/secrets/index.ts';
 import type { Block, Job, Message } from './types.ts';
 
 const SCREENS_KEPT = 2;
 const BLOCKS_IN_A_SCREEN = 2;
+const BLOCKS_BEFORE_CLEARING = 6;
 const FORGOTTEN: Block = { type: 'text', text: '(an older screen, gone now)' };
 
 const blocksOf = ({ content }: Message) => (Array.isArray(content) ? content : []);
@@ -11,7 +13,9 @@ function forgetOldBlocks(history: Message[]) {
   const shown = history
     .flatMap(blocksOf)
     .flatMap(block => (block.type === 'tool_result' ? block.content! : [block]));
-  const old = new Set(shown.filter(isPartOfScreen).slice(0, -SCREENS_KEPT * BLOCKS_IN_A_SCREEN));
+  const screens = shown.filter(isPartOfScreen);
+  if (screens.length <= BLOCKS_BEFORE_CLEARING) return;
+  const old = new Set(screens.slice(0, -SCREENS_KEPT * BLOCKS_IN_A_SCREEN));
   const keep = (block: Block): Block => {
     if (block.type === 'tool_result') return { ...block, content: block.content!.map(keep) };
     return old.has(block) ? FORGOTTEN : block;
@@ -37,7 +41,8 @@ export function forgetOldScreens(history: Message[]) {
 export const withoutMarks = (history: Message[]): Message[] =>
   JSON.parse(JSON.stringify(history, (name, value) => (name === 'screen' ? undefined : value)));
 
-export function resultOf(job: Job, callId: string, content: Block[], hasFailed: boolean): Message {
+export function resultOf(job: Job, callId: string, shown: Block[], hasFailed: boolean): Message {
+  const content = hideInside(shown);
   if (job.mind.apiProvider !== 'anthropic')
     return {
       role: 'tool',

@@ -32,11 +32,25 @@ export function fakeMac(program) {
     shown: [],
     cards: [],
     pointing: [],
+    recent: [],
     opened: [],
     activations: 0,
+    looks: 0,
+    trees: null,
+    mouse: { x: 5, y: 5 },
+    warped: [],
+    displays: [{ id: 1, workArea: { x: 0, y: 30, width: 1500, height: 900 } }],
+    screens: [],
+    own: null,
+    isAside: false,
     ignoresActivate: 0,
   };
   childProcess.execFile = (file, given, options, done) => {
+    if (file.endsWith('osascript')) {
+      const answer = mac.script?.(given.slice(2), given[1]);
+      done(answer ? null : new Error('no'), answer || '', mac.scriptProblem || '');
+      return;
+    }
     mac.opened.push(given);
     done(null, '', '');
   };
@@ -52,6 +66,7 @@ export function fakeMac(program) {
       window: { x: 0, y: 0, w: 800, h: 600 },
       items: [1, 2, 3, 4].map(n => ({ n, label: `item ${n}` })),
       pid,
+      ...mac.trees?.(mac.looks++),
     }),
     where: ({ n }) => mac.items[n] || { error: 'That item is gone.' },
     at: ({ pid }) => (pid ? { ...mac.behind, pid } : mac.under),
@@ -59,12 +74,29 @@ export function fakeMac(program) {
     activate: ({ pid }) => {
       if (mac.activations++ < mac.ignoresActivate) return { ok: true };
       mac.front = mac.running.find(app => app.pid === pid);
+      if (pid === mac.own) mac.isAside = false;
       return { ok: true };
     },
     onScreen: () => ({
       bundles: mac.running.filter(app => app !== PASSWORDS || mac.passwordsOpen).map(app => app.bundleId),
     }),
     windowId: () => ({}),
+    screens: () => ({ screens: mac.screens }),
+    warp: to => void mac.warped.push(to),
+    click: () => void mac.onClick?.(),
+    keepWindow: ({ pid }) => {
+      mac.own = pid || null;
+      return { ok: true };
+    },
+    aside: ({ pid }) => ({ own: mac.own === pid, aside: mac.own === pid && mac.isAside }),
+    giveWindowBack: () => {
+      mac.isAside = true;
+      return { ok: true };
+    },
+    takeWindow: () => {
+      mac.isAside = false;
+      return { ok: true };
+    },
     reveal: ({ text }) => mac.reveal?.(text) || { ok: true },
     handler: () => ({ bundleId: BROWSER.bundleId }),
   };
@@ -81,6 +113,8 @@ export function fakeMac(program) {
     'windowId',
     'watch',
     'warp',
+    'screens',
+    'aside',
   ]);
   const answer = (op, given) => {
     if (!QUIET.has(op)) mac.log.push([op, given]);
@@ -88,7 +122,13 @@ export function fakeMac(program) {
     return answers[op]?.(given) ?? { ok: true };
   };
   const electron = {
-    screen: { getCursorScreenPoint: () => ({ x: 5, y: 5 }) },
+    screen: {
+      getCursorScreenPoint: () => mac.mouse,
+      getAllDisplays: () => [...mac.displays],
+      getDisplayMatching: () => mac.displays[0],
+      getDisplayNearestPoint: ({ x }) =>
+        mac.displays.find(({ workArea }) => x >= workArea.x && x < workArea.x + workArea.width),
+    },
     desktopCapturer: { getSources: async () => [] },
     systemPreferences: {
       isTrustedAccessibilityClient: () => mac.trusted,
@@ -120,6 +160,7 @@ export function fakeMac(program) {
     panelRect: () => ({ x: 300, y: 0, width: 200, height: 30 }),
     card: value => mac.cards.push(value),
     pointing: () => mac.pointing,
+    recent: () => mac.recent,
   });
   globalThis.setInterval = realInterval;
   return { mac, hands };

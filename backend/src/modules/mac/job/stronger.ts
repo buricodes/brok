@@ -1,14 +1,13 @@
-import type { Config as Settings } from '../../../types/config.ts';
 import { CLAUDE, familyOf } from '../../models/index.ts';
 import { modelOf } from './mind.ts';
-import type { Job, Report } from './types.ts';
+import type { Job, Mind, Report } from './types.ts';
 
 const FAILS_IN_A_ROW = 2;
 const SLOW_AFTER_ROUNDS = 18;
 const LOOK_AGAIN =
   'Not finished yet: take a fresh look before giving up. If only the user can go on (a sign in, a code, a password, a choice, or they said no), call finish again with the same facts. Otherwise try another way now.';
 
-function strongerThan(mind: Settings): Settings | null {
+function strongerThan(mind: Mind): Mind | null {
   const isFirstChoice = mind.apiProvider === 'anthropic' && !mind.macModel;
   if (!isFirstChoice || familyOf(modelOf(mind) || '') !== 'haiku') return null;
   return { ...mind, macModel: CLAUDE.sonnet };
