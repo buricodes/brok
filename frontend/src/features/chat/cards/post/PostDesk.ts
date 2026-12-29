@@ -136,6 +136,11 @@ export class PostDesk {
     this.kept.show({ playing: '' });
   }
 
+  async dropClip(path: string) {
+    await this.change('x-drop-clip', undefined, path);
+    if (this.kept.state.playing === path) this.kept.show({ playing: '' });
+  }
+
   async addFile(post: string) {
     const [file] = await pickFiles({ accept: POSTABLE });
     if (!file) return;

@@ -1,6 +1,6 @@
 import { prefersLessMotion } from '@/lib/prefersLessMotion.ts';
 
-export const TILES = '[data-page-tile], [data-library-tile]';
+const TILES = '[data-page-tile], [data-library-tile]';
 const LEAVING_TILE = [
   { opacity: 1, transform: 'none' },
   { opacity: 0, transform: 'scale(.94)', filter: 'blur(4px)' },

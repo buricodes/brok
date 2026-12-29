@@ -101,7 +101,7 @@ function LiveScreen({ bot, isOpen }: { bot: TeamMate; isOpen: boolean }) {
       ref={frame}
       title={`${bot.name}'s computer`}
       src={screen.address}
-      allow="clipboard-read; clipboard-write"
+      allow="clipboard-write"
       onLoad={() => frame.current?.focus()}
       className="absolute inset-0 size-full border-0 bg-black"
     />

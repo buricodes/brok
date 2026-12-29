@@ -24,6 +24,20 @@ describe('the lines of a chat', () => {
     ]);
   });
 
+  test('a job on the Mac shows its card instead of the tool step', () => {
+    const tool = (id: string, timestampMs: number, more = {}) =>
+      row(id, { kind: 'tool-call', name: 'useMac', status: 'pending', timestampMs, ...more });
+    const work = { status: 'working' as const, startedAt: 0, where: '', isWaiting: false, steps: [] };
+    const card = row('card', {
+      kind: 'send-message',
+      timestampMs: 1_000_000,
+      message: { type: 'mac-card', mac: work },
+    });
+    expect(keysOf([card, tool('now', 1_010_000)], { isLive: true })).toEqual(['r:card']);
+    const before = tool('before', 1000, { status: 'completed', doneMs: 2000 });
+    expect(keysOf([before, card])).toEqual(['t:before', 'r:card']);
+  });
+
   test('a pause of more than 45 minutes gets a time', () => {
     const at = 1_700_000_000_000;
     const rows = [0, 40, 90].map((minutes, place) =>

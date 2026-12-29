@@ -51,6 +51,7 @@ export function usePost(saved: PostItem, place: PostPlace) {
     chooseClip: (post: string, path: string) =>
       press(`clip ${post} ${path}`, () => desk.chooseClip(post, path)),
     removeClip: (post: string) => press(`remove clip ${post}`, () => desk.change('x-clip', post)),
+    dropClip: (path: string) => press(`drop clip ${path}`, () => desk.dropClip(path)),
     removePost: (post: string) => press(`remove ${post}`, () => desk.change('x-less', post)),
     addFile: (post: string) => attempt(() => desk.addFile(post)),
   };

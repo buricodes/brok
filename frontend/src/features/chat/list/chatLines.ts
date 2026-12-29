@@ -30,13 +30,27 @@ const isSeenAnyway = ({ b: { kind, name = '', status } }: ChatRow) =>
   kind === 'tool-call' &&
   (name.endsWith('react_to_message') || (name.endsWith('send_file') && status !== 'failed'));
 
+const EARLY_BY_MS = 3 * 60_000;
+
+function shownByMacCard(rows: ChatRow[]) {
+  const startedAt = rows.flatMap(({ b }) => (b.message?.mac ? [b.timestampMs ?? 0] : []));
+  return ({ b: { kind, name = '', status, timestampMs = 0, doneMs = Infinity } }: ChatRow) =>
+    kind === 'tool-call' &&
+    name === 'useMac' &&
+    status !== 'failed' &&
+    startedAt.some(at => at > timestampMs - EARLY_BY_MS && at < doneMs);
+}
+
 function senderOfFile(row: ChatRow) {
   if (row.b.kind === 'user-attachment') return 'user';
   return isBotDocument(row) ? `bot ${row.b.author?.id ?? ''}` : '';
 }
 
 const isWorkingInSight = (rows: ChatRow[]) =>
-  rows.at(-1)?.b.isStreaming || rows.some(({ b }) => b.kind === 'tool-call' && b.status === 'pending');
+  rows.at(-1)?.b.isStreaming ||
+  rows.some(
+    ({ b }) => (b.kind === 'tool-call' && b.status === 'pending') || b.message?.mac?.status === 'working',
+  );
 
 class LineList {
   lines: ChatLine[] = [];
@@ -101,7 +115,8 @@ const withFailure = (line: ChatLine, rows: ChatRow[], isLive: boolean): ChatLine
     : line;
 
 export function chatLines(allRows: ChatRow[], { isLive, hasMore }: { isLive: boolean; hasMore: boolean }) {
-  const rows = allRows.filter(row => !isSeenAnyway(row));
+  const isOnMacCard = shownByMacCard(allRows);
+  const rows = allRows.filter(row => !isSeenAnyway(row) && !isOnMacCard(row));
   const list = new LineList();
   if (hasMore) list.lines.push({ kind: 'earlier', key: 'older' });
   for (const row of rows) list.add(row);

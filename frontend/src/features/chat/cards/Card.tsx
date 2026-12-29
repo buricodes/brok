@@ -9,6 +9,7 @@ import { WatchChange } from './watch/WatchChange.tsx';
 import { MailCard } from './mail/MailCard.tsx';
 import { BillsCard } from './bills/BillsCard.tsx';
 import { SpamCard } from './spam/SpamCard.tsx';
+import { MacCard } from './MacCard.tsx';
 import { TalkCard } from './talk/TalkCard.tsx';
 import { PlacesCard } from './places/PlacesCard.tsx';
 import { PlanCard } from './plan/PlanCard.tsx';
@@ -47,6 +48,7 @@ const CARDS: Record<string, ComponentType<CardProps>> = {
   'mail-card': MailCard,
   'bills-card': BillsCard,
   'spam-card': SpamCard,
+  'mac-card': MacCard,
   'talk-card': TalkCard,
   'places-card': PlacesCard,
   'weather-card': WeatherCard,

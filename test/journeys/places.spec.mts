@@ -91,15 +91,19 @@ test('right click offers what fits the thing under the pointer', async ({ page }
   await expect(menuItem(page, 'Delete Bot and its chat')).toBeVisible();
 });
 
-test('the button at the end of a row opens the same menu', async ({ page }) => {
+test('a Bot in the list is paused by right click, and shows no dots', async ({ page }) => {
   await page.locator('#list [data-agent=nova]').hover();
-  await page.getByRole('button', { name: 'More actions' }).click();
+  await expect(page.getByRole('button', { name: 'More actions' })).toHaveCount(0);
+  await page.locator('#list [data-agent=nova]').click({ button: 'right' });
   await menuItem(page, 'Pause').click();
   await expect(page.locator('#toast')).toContainText('Nova is paused');
-  await page.locator('#list [data-agent=nova]').hover();
-  await page.getByRole('button', { name: 'More actions' }).click();
+  await page.locator('#list [data-agent=nova]').click({ button: 'right' });
   await menuItem(page, 'Resume').click();
   await expect(page.locator('#toast')).toContainText('Nova is back on');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await page.locator('#list [data-agent=nova]').focus();
+  await page.keyboard.press('Shift+F10');
+  await expect(menuItem(page, 'Share Nova')).toBeVisible();
 });
 
 test('the side panel opens, gets wider and closes', async ({ page }) => {

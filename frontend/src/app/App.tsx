@@ -14,7 +14,7 @@ import { useWindowKeys } from './layout/useWindowKeys.ts';
 import { Part } from './Part.tsx';
 import { PlaceLayer } from './places/PlaceLayer.tsx';
 import { Providers } from './Providers.tsx';
-import { MoreButton } from './rightClick/MoreButton.tsx';
+import { useMenuKey } from './rightClick/useMenuKey.ts';
 import { useRightClick } from './rightClick/useRightClick.ts';
 import { welcomeStore } from './state/overlays.ts';
 
@@ -30,6 +30,7 @@ function Window() {
   const welcome = useStore(welcomeStore);
   useWindowKeys();
   useRightClick();
+  useMenuKey();
   return (
     <>
       <div id="app" className="window-grid" inert={!!welcome && !welcome.isLeaving}>
@@ -52,7 +53,6 @@ function Window() {
       <OwnFinder />
       <OwnShortcuts />
       <OwnWelcome />
-      <MoreButton />
       <ContextMenuLayer />
     </>
   );

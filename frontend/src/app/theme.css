@@ -2576,6 +2576,12 @@
     box-shadow 160ms ease,
     scale 150ms ease-out;
 }
+@utility clip-remove-motion {
+  transition:
+    opacity 120ms ease,
+    background-color 120ms ease,
+    scale 150ms ease-out;
+}
 @utility post-time-motion {
   transition:
     background-color 140ms ease,

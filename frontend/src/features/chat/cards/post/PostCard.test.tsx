@@ -190,6 +190,18 @@ test('clips are chosen, removed and added', async () => {
   await waitFor(() => expect(asked.at(-1)).toMatchObject({ action: 'x-file', input: { name: 'clip.mp4' } }));
 });
 
+test('a clip can be taken off the list without choosing it', async () => {
+  const clips = [
+    { path: '/one.mp4', name: 'one' },
+    { path: '/two.mp4', name: 'two' },
+  ];
+  showCard(postRow([post('a', { clips })]), mayPost);
+  press('Add a picture or clip');
+  press('Remove two');
+  await waitFor(() => expect(asked).toHaveLength(1));
+  expect(asked[0]).toMatchObject({ action: 'x-drop-clip', input: { path: '/two.mp4' } });
+});
+
 test('a refusal is told and nothing else happens', async () => {
   refusals.set('x-send', 'This post can no longer be changed.');
   showCard(postRow([post('a')]), mayPost);
