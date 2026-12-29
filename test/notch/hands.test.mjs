@@ -242,3 +242,107 @@ test('cards and marks are passed on', async () => {
   await hands.run('draw', { marks: [{ kind: 'box' }] });
   assert.deepEqual(mac.marks, [{ add: [{ kind: 'box' }], replace: false }]);
 });
+
+test('the pointer is there from the first moment and stays until the job ends', async () => {
+  const other = fakeMac(PROGRAM);
+  await other.hands.run('begin', { speed: 'fast' });
+  assert.equal(other.mac.shown[0].mood, 'think');
+  await other.hands.run('see', { patienceMs: 0 });
+  await other.hands.run('act', { pid: NOTES.pid, kind: 'press', n: 1, role: 'Button', label: 'Save' });
+  assert.ok(other.mac.shown.every(Boolean));
+  const press = other.mac.shown.find(({ mood }) => mood === 'press');
+  assert.deepEqual([press.x, press.y, press.label], [100, 100, 'Save']);
+  assert.equal(other.mac.shown.at(-1).mood, 'think');
+});
+test('the pointer goes along for typing and scrolling', async () => {
+  mac.shown.length = 0;
+  await act({ kind: 'type', text: 'Sam', n: 2 });
+  await act({ kind: 'scroll', x: 50, y: 60, dy: 5 });
+  const at = mood => mac.shown.find(shown => shown.mood === mood);
+  assert.deepEqual([at('type').x, at('type').y], [100, 200]);
+  assert.deepEqual([at('move').x, at('move').y], [50, 60]);
+});
+test('the pointer shows that it waits for a yes, and that it is done', async () => {
+  await hands.run('waiting', { on: true });
+  assert.equal(mac.shown.at(-1).mood, 'ask');
+  await hands.run('waiting', { on: false });
+  assert.equal(mac.shown.at(-1).mood, 'think');
+  await hands.run('end', { done: true });
+  assert.equal(mac.shown.at(-2).mood, 'done');
+  assert.equal(mac.shown.at(-1), null);
+});
+test('an explanation stays while Brok thinks on', async () => {
+  await act({ kind: 'point', x: 10, y: 20, label: 'Export is here' });
+  await hands.run('see', { patienceMs: 0 });
+  assert.equal(mac.shown.at(-1).label, 'Export is here');
+});
+
+test('a menu does not wait for the mouse to lie still, a click does', async () => {
+  Object.assign(mac.touched, { idleMs: 5000, stillMs: 0 });
+  assert.deepEqual(await act({ kind: 'menu', path: ['File', 'Save'] }), { ok: true });
+  const clicking = act({ kind: 'click', x: 100, y: 100, agreed: ['Save'] });
+  await new Promise(resolve => setTimeout(resolve, 250));
+  assert.ok(!did().includes('click'));
+  mac.touched.stillMs = 60_000;
+  assert.deepEqual(await clicking, { ok: true });
+});
+test('the mouse is only put back when the user left it alone', async () => {
+  const warps = () => mac.warped.length;
+  await act({ kind: 'menu', path: ['File', 'Save'] });
+  assert.equal(warps(), 0);
+  await act({ kind: 'click', x: 100, y: 100, agreed: ['Save'] });
+  assert.equal(warps(), 1);
+  mac.onClick = () => (mac.touched.stillMs = 0);
+  await act({ kind: 'click', x: 100, y: 100, agreed: ['Save'] });
+  assert.equal(warps(), 1);
+});
+test('a key can be held down, and is always let go', async () => {
+  const startedAt = Date.now();
+  await act({ kind: 'key', keys: 'w', ms: 200 });
+  assert.ok(Date.now() - startedAt >= 200);
+  assert.deepEqual(
+    mac.log.map(([, given]) => given.only),
+    ['down', 'up'],
+  );
+  mac.log.length = 0;
+  const holding = act({ kind: 'key', keys: 'w', ms: 5000 });
+  await new Promise(resolve => setTimeout(resolve, 60));
+  await hands.run('cancel');
+  await holding;
+  assert.equal(mac.log.at(-1)[1].only, 'up');
+});
+
+test('it knows what is on each screen and what was used last, without Brok or password apps', async () => {
+  mac.displays = [
+    {
+      id: 1,
+      bounds: { x: 0, y: 0, width: 1500, height: 900 },
+      workArea: { x: 0, y: 0, width: 1500, height: 900 },
+    },
+    {
+      id: 2,
+      bounds: { x: 1500, y: 0, width: 1500, height: 900 },
+      workArea: { x: 1500, y: 0, width: 1500, height: 900 },
+    },
+  ];
+  mac.screens = [
+    {
+      id: 1,
+      windows: [
+        { app: 'Passwords', pid: PASSWORDS.pid },
+        { app: 'Notes', pid: NOTES.pid },
+      ],
+    },
+    { id: 2, windows: [{ app: 'Brave', pid: BROWSER.pid }] },
+  ];
+  mac.recent = [
+    { ...BROWSER, at: Date.now() - 3000 },
+    { ...PASSWORDS, at: Date.now() },
+  ];
+  const { screens, recent } = await hands.run('pointed');
+  assert.deepEqual(screens, [
+    { place: 'the left screen', hasMouse: true, app: 'Notes' },
+    { place: 'the right screen', hasMouse: false, app: 'Brave' },
+  ]);
+  assert.deepEqual(recent, [{ app: 'Brave', secondsAgo: 3 }]);
+});

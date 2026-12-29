@@ -5,8 +5,8 @@ import { APP_FOLDER, pageFile } from '../lib/appFolder.ts';
 import { hasOrigin } from './links.ts';
 
 const COMPUTER_SCREEN = /^http:\/\/127\.0\.0\.1:\d+\//;
-const FOR_COMPUTERS = ['fullscreen', 'clipboard-read', 'clipboard-sanitized-write'];
-const FOR_BROK = [...FOR_COMPUTERS, 'media', 'notifications'];
+const FOR_COMPUTERS = ['fullscreen', 'clipboard-sanitized-write'];
+const FOR_BROK = [...FOR_COMPUTERS, 'clipboard-read', 'media', 'notifications'];
 
 export function isAllowed(url: string, permission: string) {
   const isNotch = url === pathToFileURL(pageFile('notch')).href;

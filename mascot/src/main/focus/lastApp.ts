@@ -22,9 +22,13 @@ export interface SeenApp extends MacApp {
   at: number;
 }
 
+const MOST_RECENT = 4;
+
 let last: SeenApp | null = null;
+let recent: SeenApp[] = [];
 
 export const lastOtherApp = () => last;
+export const recentApps = () => recent;
 export const isChromium = (bundleId?: string) => CHROMIUM.has(bundleId);
 
 export function appInFront(): Partial<MacApp> {
@@ -43,6 +47,9 @@ export function userApp(): SeenApp | null {
 export function trackFocus() {
   if (!macHelper) return;
   setInterval(() => {
-    last = userApp() || last;
+    const app = userApp();
+    if (!app) return;
+    last = app;
+    recent = [app, ...recent.filter(({ pid }) => pid !== app.pid)].slice(0, MOST_RECENT);
   }, LOOK_EVERY_MS);
 }

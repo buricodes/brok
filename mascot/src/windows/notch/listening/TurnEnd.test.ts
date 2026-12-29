@@ -37,3 +37,12 @@ test('silence after a reply ends the talk, silence at the start is a turn', () =
   pass(1000);
   expect(first.judge(QUIET, HALF)).toBe('said');
 });
+
+test('it listens on for as long as more is still coming', () => {
+  let isComing = true;
+  const turn = new TurnEnd({ ...talking, isFollowUp: true, isPatient: () => isComing });
+  pass(20_000);
+  expect(turn.judge(QUIET, HALF)).toBeNull();
+  isComing = false;
+  expect(turn.judge(QUIET, HALF)).toBe('silent');
+});

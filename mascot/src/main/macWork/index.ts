@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { z } from 'zod';
-import { lastOtherApp, OUR_APPS } from '../focus/lastApp.ts';
+import { lastOtherApp, OUR_APPS, recentApps } from '../focus/lastApp.ts';
 import { createHands } from '../hands/index.ts';
 import { messageOf, writeLog } from '../lib/log.ts';
 import { openScreenSettings } from '../lib/openSettings.ts';
@@ -24,6 +24,7 @@ const hands =
     brokkit: macHelper,
     selfIds: OUR_APPS,
     lastOther: lastOtherApp,
+    recent: recentApps,
     show: showPointer,
     mark: showMarks,
     panelRect,

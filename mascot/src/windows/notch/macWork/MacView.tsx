@@ -27,7 +27,7 @@ export function MacView() {
         </div>
         <div className="in mt-2 flex items-center gap-10" style={nth(3)}>
           <MainButton onPress={stopMac}>Stop</MainButton>
-          <span className="hint">Press Esc twice to stop, or click here to tell Brok something</span>
+          <span className="hint">Click here and tell Brok what to change, or press Esc twice to stop</span>
         </div>
       </div>
     </>

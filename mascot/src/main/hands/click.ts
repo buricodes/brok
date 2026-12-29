@@ -56,5 +56,5 @@ export async function scroll(tools: Tools, given: Scroll): Result {
   const stopped = job.stopCheck();
   if (stopped) return stopped;
   const result = await ask('scrollIn', { pid: job.workingIn.pid, ...given });
-  return result.error ? job.inFront(() => scrollInFront(tools, given)) : result;
+  return result.error ? job.inFront(() => scrollInFront(tools, given), { usesMouse: true }) : result;
 }

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { closeStream, MicrophoneError, openMicrophone } from '@/lib/sound/microphone.ts';
 import { isYesOrNo } from '../asks/asks.ts';
-import { leaveConversation, restConversation } from '../conversation/conversation.ts';
+import { leaveConversation, restConversation, isStillComing } from '../conversation/conversation.ts';
 import { talk } from '../conversation/talk.ts';
 import { takeWords } from '../conversation/takeWords.ts';
 import { prepareTyping, typeHeard } from '../dictation/dictation.ts';
@@ -10,6 +10,7 @@ import { hushPop } from '../news/popping.ts';
 import { notch } from '../state/NotchStore.ts';
 import { enter, rest, showHeard } from '../state/phase.ts';
 import { read, tell } from '../state/post.ts';
+import { newTurn, startEarly } from '../macWork/startEarly.ts';
 import type { Notice } from '../state/types.ts';
 import { ClipTurn } from './ClipTurn.ts';
 import { FAULTS } from './faults.ts';
@@ -36,6 +37,7 @@ function askInView() {
 function prepareTalk() {
   hushPop();
   talk.answersFor = askInView();
+  newTurn();
   void tell('/brok/mac/warm');
 }
 
@@ -105,8 +107,9 @@ class Listening {
       }
       const { isHeld, isDictating } = notch.state;
       const { isFollowUp } = talk;
+      const isPatient = isStillComing;
       const isLive = !!live;
-      const turnEnd = new TurnEnd({ isHeld, isFollowUp, isLive, canEndQuickly: !isDictating });
+      const turnEnd = new TurnEnd({ isHeld, isFollowUp, isLive, isPatient, canEndQuickly: !isDictating });
       const Turn = isLive ? LiveTurn : ClipTurn;
       this.turn = new Turn(microphone, turnEnd, this.hooks(isFollowUp, !isDictating));
       return null;
@@ -118,12 +121,15 @@ class Listening {
   private hooks = (isFollowUp: boolean, isTalk: boolean): TurnHooks => ({
     isFollowUp,
     isTalk,
-    onWords: (all, partial) => showHeard(typeHeard(all, partial), partial),
+    onWords: (all, partial) => {
+      showHeard(typeHeard(all, partial), partial);
+      if (isTalk) startEarly(all);
+    },
     onOver: over => {
       if (!this.turn) return;
       if (over === 'silent') {
         talk.discardsNext = true;
-        restConversation();
+        if (!isStillComing()) restConversation();
       }
       void this.stop();
     },

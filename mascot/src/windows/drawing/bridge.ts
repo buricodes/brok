@@ -4,12 +4,15 @@ export interface Area {
   w: number;
   h: number;
 }
+export type PointerMood = 'think' | 'press' | 'type' | 'read' | 'move' | 'ask' | 'explain' | 'done';
 export interface PointerSpot {
   x: number;
   y: number;
   label?: string;
-  hold?: boolean;
+  mood?: PointerMood;
   glide?: number;
+  from?: { x: number; y: number };
+  isLeaving?: boolean;
 }
 export interface Mark extends Area {
   kind: 'arrow' | 'box' | 'highlight' | 'ring' | 'underline';

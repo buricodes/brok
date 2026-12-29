@@ -28,12 +28,25 @@ function moveTo(kind: Kind, stage: BrowserWindow) {
   return stage.getBounds();
 }
 
+let pointerWas: Pointer | null = null;
+
+const seenFrom = (stage: BrowserWindow, { x, y }: Pick<Pointer, 'x' | 'y'>) => {
+  const origin = stage.getBounds();
+  return { x: x - origin.x, y: y - origin.y };
+};
+
 export function showPointer(pointer: Pointer | null) {
-  if (!pointer) return tellStage(drawnOn.pointer, 'pointer', null);
+  const [stageBefore, before] = [drawnOn.pointer, pointerWas];
+  pointerWas = pointer;
+  if (!pointer) return tellStage(stageBefore, 'pointer', null);
   const stage = stageAt(pointer.x, pointer.y);
   if (!stage) return;
-  const origin = moveTo('pointer', stage);
-  tellStage(stage, 'pointer', { ...pointer, x: pointer.x - origin.x, y: pointer.y - origin.y });
+  drawnOn.pointer = stage;
+  const isCrossing = !!before && !!stageBefore && stageBefore !== stage && !stageBefore.isDestroyed();
+  if (isCrossing)
+    tellStage(stageBefore, 'pointer', { ...pointer, ...seenFrom(stageBefore, pointer), isLeaving: true });
+  const from = isCrossing ? { from: seenFrom(stage, before) } : {};
+  tellStage(stage, 'pointer', { ...pointer, ...seenFrom(stage, pointer), ...from });
 }
 
 export function showMarks(marking: Marking) {

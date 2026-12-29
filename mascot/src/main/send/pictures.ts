@@ -8,7 +8,7 @@ import type { Frame, UnderPointer } from '../native/types.ts';
 
 const LONGEST_EDGE = 2400;
 
-async function windowImage({ pid, window }: UnderPointer) {
+export async function windowImage({ pid, window }: Pick<UnderPointer, 'pid' | 'window'>) {
   if (!window || systemPreferences.getMediaAccessStatus('screen') !== 'granted') return null;
   const { id } = askMac('windowId', { pid, ...window });
   if (!id) return null;

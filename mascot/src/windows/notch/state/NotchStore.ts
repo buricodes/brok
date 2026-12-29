@@ -34,6 +34,7 @@ const startState = (): NotchState => ({
   isTyping: false,
   isRecording: false,
   isConversation: false,
+  isInstructing: false,
   canCutIn: false,
   translation: { on: false, items: [] },
   translationUntil: 0,

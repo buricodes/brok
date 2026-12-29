@@ -1,7 +1,8 @@
 import { execFile } from 'node:child_process';
 import { wait } from '../lib/wait.ts';
 import type { MacApp } from '../native/types.ts';
-import { browserNamed, browserOf, isWebPage } from './browsers.ts';
+import { browserNamed, browserOf, canHaveOwnWindow, isWebPage } from './browsers.ts';
+import { OWN_WINDOW } from './ownWindow.ts';
 import type { Opening } from './schema.ts';
 import type { Result, Tools } from './types.ts';
 
@@ -40,12 +41,19 @@ function chooseApp({ askNow, job }: Tools, target: string, wanted: string) {
 }
 
 export async function openTarget(tools: Tools, { target, app: wanted }: Opening): Result {
-  const { askNow, job } = tools;
+  const { askNow, job, ownWindow } = tools;
+  if (target.trim().toLowerCase() === OWN_WINDOW) return ownWindow.goBack();
   const isLink = /^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith('/');
   if (isWebPage(target) && wanted && !browserNamed(wanted))
     return { error: `“${wanted}” is not a browser Brok knows. Leave app out to use the current one.` };
   const known = new Set(askNow('running').map(app => app.pid));
   const chosen = isLink ? chooseApp(tools, target, wanted) : { bundleId: '', given: ['-a', target] };
+  const browser =
+    isWebPage(target) &&
+    canHaveOwnWindow(chosen.bundleId) &&
+    findOpener(askNow('running'), chosen.bundleId, job.app);
+  if (browser && (await ownWindow.open(browser, target))) return { ok: true };
+  if (job.ownPid) await ownWindow.leave();
   const opened = await runOpen(['-g', ...chosen.given]);
   if (!opened.ok) return { error: opened.text || `Could not open ${target}.` };
   for (let tried = 0; tried < TRIES; tried++) {

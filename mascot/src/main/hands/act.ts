@@ -11,6 +11,7 @@ import type { Result, Tools } from './types.ts';
 
 const LONGEST_WAIT_MS = 6000;
 const USUAL_WAIT_MS = 500;
+const PLACES_WINDOWS = /^(window|fenster|fenêtre|ventana|finestra|venster)$/i;
 const KEEPS_FOCUS = new Set(['type', 'focus']);
 
 type Action = (tools: Tools, given: unknown) => Result;
@@ -22,22 +23,35 @@ const actions: Record<string, Action> = {
   open: (tools, given) => openTarget(tools, readAs(Step.openSchema, given)),
   type: (tools, given) => typeText(tools, readAs(Step.typeSchema, given)),
   key: (tools, given) => pressKeys(tools, readAs(Step.keySchema, given)),
-  scroll: (tools, given) => scroll(tools, readAs(Step.scrollSchema, given)),
+  scroll(tools, given) {
+    const asked = readAs(Step.scrollSchema, given);
+    void tools.job.pointer.go(asked.x, asked.y, 'move');
+    return scroll(tools, asked);
+  },
   click(tools, given) {
     const click = readAs(Step.clickSchema, given);
-    return tools.job.inFront(() => realClick(tools, click));
+    void tools.job.pointer.go(click.x, click.y, 'press', click.agreed[0]);
+    return tools.job.inFront(() => realClick(tools, click), { usesMouse: true });
   },
   drag(tools, given) {
     const drag = readAs(Step.dragSchema, given);
-    return tools.job.inFront(() => realDrag(tools, drag));
+    void tools.job.pointer.go(drag.x, drag.y, 'press');
+    const work = async () => {
+      void tools.job.pointer.go(drag.toX, drag.toY, 'move');
+      return realDrag(tools, drag);
+    };
+    return tools.job.inFront(work, { usesMouse: true });
   },
-  menu({ ask, job }, given) {
+  async menu({ ask, job, ownWindow }, given) {
     const { path } = readAs(Step.menuSchema, given);
-    return job.inFront(async () => (await job.ready()) || ask('menu', { pid: job.workingIn.pid, path }));
+    const choose = async () => (await job.ready()) || ask('menu', { pid: job.workingIn.pid, path });
+    const result = await job.inFront(choose);
+    if (!result.error && PLACES_WINDOWS.test(path[0] || '')) await ownWindow.notePlaced(job.workingIn);
+    return result;
   },
   async point({ job }, given) {
     const { x, y, label } = readAs(Step.pointSchema, given);
-    await job.point(x, y, label, true);
+    await job.pointer.go(x, y, 'explain', label);
     return { ok: true };
   },
   async wait(_tools, given) {

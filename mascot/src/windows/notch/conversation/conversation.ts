@@ -1,3 +1,4 @@
+import type { NotchNews } from '@shared/notch.ts';
 import { wait } from '@/lib/wait.ts';
 import { enter } from '../state/phase.ts';
 import { notch } from '../state/NotchStore.ts';
@@ -9,6 +10,7 @@ import { talk } from './talk.ts';
 export const CLICK_TO_TALK = 'Click to talk';
 const LONGEST_WAIT_MS = 45_000;
 const RESUMES_MS = 300_000;
+const SETTLES_MS = 1500;
 const HUSH_LOOKS = 30;
 const HUSH_LOOK_MS = 10;
 
@@ -18,11 +20,18 @@ export function dropSpeech() {
   for (const { speech } of talk.queue.splice(0)) speech.abort();
 }
 
+export const isStillComing = () => !!notch.state.news.mac || (talk.awaitsReply && !talk.hasReply);
+
 export function waitForReply() {
   talk.awaitsReply = true;
   talk.hasReply = false;
   clearTimeout(replyTimer);
-  replyTimer = setTimeout(() => talk.awaitsReply && restConversation(), LONGEST_WAIT_MS);
+  replyTimer = setTimeout(giveUpWaiting, LONGEST_WAIT_MS);
+}
+function giveUpWaiting() {
+  if (!talk.awaitsReply) return;
+  if (notch.state.news.mac) replyTimer = setTimeout(giveUpWaiting, LONGEST_WAIT_MS);
+  else restConversation();
 }
 function stopWaiting() {
   talk.awaitsReply = false;
@@ -55,12 +64,15 @@ export function cutConversation() {
   } else if (!talk.isSpeaking) enter('idle', CLICK_TO_TALK);
 }
 
+const isMacFree = (job: NotchNews['mac']) =>
+  !!job && !talk.isReplyArriving && !talk.queue.length && Date.now() - job.startedAt > SETTLES_MS;
+
 export function listenAgain() {
   const { news, isConversation, isRecording, phase } = notch.state;
   const isOver = talk.awaitsReply && talk.hasReply && !talk.isReplyArriving && !talk.queue.length;
-  if (news.mac || !isConversation || !isOver) return;
-  if (talk.isSpeaking || isRecording || phase === 'listening') return;
-  stopWaiting();
+  if (!isConversation || !(isOver || isMacFree(news.mac))) return;
+  if (talk.isSpeaking || isRecording || phase === 'listening' || phase === 'speaking') return;
+  if (!news.mac) stopWaiting();
   talk.isFollowUp = true;
   void listening.start();
 }

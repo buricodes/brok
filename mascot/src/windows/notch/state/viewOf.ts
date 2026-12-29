@@ -5,7 +5,9 @@ export type Seen = Omit<NotchState, 'view'>;
 const isBrokBusy = ({ phase, isTyping, isRecording }: Seen) =>
   phase === 'idle' || (phase === 'thinking' && !isTyping && !isRecording);
 
-const isMacWorking = (state: Seen) => !!state.news.mac && isBrokBusy(state);
+const isWaitingForWords = ({ phase, heard, isConversation, isInstructing, isHeld }: Seen) =>
+  phase === 'listening' && isConversation && !isInstructing && !isHeld && !heard?.words.length;
+const isMacWorking = (state: Seen) => !!state.news.mac && (isBrokBusy(state) || isWaitingForWords(state));
 export const isMacWaiting = ({ news, pending, isAskedLater }: Seen) =>
   !!news.mac?.waiting && pending.length > 0 && !isAskedLater;
 

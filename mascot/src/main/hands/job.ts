@@ -2,15 +2,16 @@ import { screen } from 'electron';
 import { wait } from '../lib/wait.ts';
 import type { AskMac, AskMacLater, Frame, MacApp, Outcome } from '../native/types.ts';
 import { BUSY, NEVER_PAUSED } from './limits.ts';
+import { BrokPointer } from './pointer.ts';
 import type { HandsNeeds } from './types.ts';
 
 const PACES = {
   careful: { glide: 650, after: 500 },
-  normal: { glide: 230, after: 0 },
-  fast: { glide: 110, after: 0 },
+  normal: { glide: 240, after: 0 },
+  fast: { glide: 140, after: 0 },
 };
 const QUIET_MS = 1200;
-const FRONT_QUIET_MS = 2500;
+const STILL_MS = 700;
 const LONGEST_WAIT_MS = 60_000;
 const CHECK_EVERY_MS = 150;
 const SETTLES_MS = 120;
@@ -21,7 +22,7 @@ const CHECK_FRONT_EVERY_MS = 50;
 const isPace = (speed: unknown): speed is keyof typeof PACES =>
   typeof speed === 'string' && Object.hasOwn(PACES, speed);
 
-interface JobNeeds extends Pick<HandsNeeds, 'selfIds' | 'lastOther' | 'show'> {
+interface JobNeeds extends Pick<HandsNeeds, 'selfIds' | 'lastOther' | 'show' | 'panelRect'> {
   ask: AskMacLater;
   askNow: AskMac;
 }
@@ -39,13 +40,18 @@ export class Job {
   window: Frame | null = null;
   softFocus: number | null = null;
   lastCall = 0;
+  lastSeen: string[] = [];
   pace = PACES.normal;
   readonly woken = new Set<number>();
+  readonly pointer: BrokPointer;
   readonly #needs: JobNeeds;
   #giveBack: MacApp | null = null;
+  #hasTakenWindow = false;
+  ownPid: number | null = null;
 
   constructor(needs: JobNeeds) {
     this.#needs = needs;
+    this.pointer = new BrokPointer(needs);
   }
 
   get workingIn() {
@@ -77,17 +83,12 @@ export class Job {
       const stopped = this.interruption();
       if (stopped) return { stopped };
       const { idleMs, stillMs } = askNow('touched');
-      if ((moves ? Math.min(idleMs, stillMs) : idleMs) >= ms) break;
+      if (idleMs >= ms && (!moves || stillMs >= STILL_MS)) break;
       if (Date.now() - started > maxMs) return { error: NEVER_PAUSED };
       await wait(CHECK_EVERY_MS);
     }
     askNow('touched', { reset: true });
     return { ok: true, waitedMs: Date.now() - started };
-  }
-
-  point(x: number, y: number, label = '', hold = false) {
-    this.#needs.show({ x, y, label, hold, glide: this.pace.glide });
-    return wait(hold ? 0 : this.pace.glide);
   }
 
   stopCheck(): Outcome | null {
@@ -102,23 +103,33 @@ export class Job {
     return clicks || keys ? { error: BUSY } : null;
   }
 
+  isSharingApp() {
+    return this.appInFront()?.pid === this.app?.pid;
+  }
+
+  async isAside() {
+    if (!this.app || this.ownPid !== this.app.pid) return false;
+    return (await this.#needs.ask('aside', { pid: this.app.pid })).aside;
+  }
+
   async besideUser(): Promise<Outcome | null> {
     const stopped = this.stopCheck();
-    const isSharing = () => this.appInFront()?.pid === this.app?.pid;
-    if (stopped || !isSharing()) return stopped;
+    if (stopped || !this.isSharingApp() || (await this.isAside())) return stopped;
     const pause = await this.quiet();
     return pause.stopped || pause.error ? pause : null;
   }
 
-  async inFront(work: () => Promise<Outcome>): Promise<Outcome> {
-    const pause = await this.quiet({ ms: FRONT_QUIET_MS, moves: true });
+  async inFront(work: () => Promise<Outcome>, { usesMouse = false } = {}): Promise<Outcome> {
+    const pause = await this.quiet({ moves: usesMouse });
     if (pause.stopped || pause.error) return pause;
     const mouse = screen.getCursorScreenPoint();
+    const startedAt = Date.now();
     try {
       return await work();
     } finally {
       await this.handBack();
-      this.#needs.askNow('warp', mouse);
+      const isUntouched = this.#needs.askNow('touched').stillMs > Date.now() - startedAt;
+      if (usesMouse && isUntouched) this.#needs.askNow('warp', mouse);
     }
   }
 
@@ -127,8 +138,14 @@ export class Job {
     if (problem) return problem;
     const app = this.workingIn;
     const front = this.appInFront();
-    if (front?.pid === app.pid) return null;
-    if (front && !this.#giveBack) this.#giveBack = front;
+    const isSharing = front?.pid === app.pid;
+    const isAside = await this.isAside();
+    if (isSharing && !isAside) return null;
+    if (isAside && !this.#hasTakenWindow) {
+      await this.#needs.ask('userWindow', { pid: app.pid });
+      this.#hasTakenWindow = true;
+    }
+    if (front && !isSharing && !this.#giveBack) this.#giveBack = front;
     const isForward = await this.#bringForward(app);
     return this.check() || (isForward ? null : { error: `${app.name} did not come to the front.` });
   }
@@ -139,7 +156,7 @@ export class Job {
       const until = Date.now() + COMES_FORWARD_MS;
       while (Date.now() < until) {
         await wait(CHECK_FRONT_EVERY_MS);
-        if (this.appInFront()?.pid !== app.pid) continue;
+        if (this.appInFront()?.pid !== app.pid || (await this.isAside())) continue;
         await wait(SETTLES_MS);
         return true;
       }
@@ -150,6 +167,8 @@ export class Job {
   async handBack() {
     const before = this.#giveBack;
     this.#giveBack = null;
+    if (this.#hasTakenWindow) await this.#needs.ask('giveWindowBack');
+    this.#hasTakenWindow = false;
     if (before && this.app && this.#isOpen(before) && this.appInFront()?.pid === this.app.pid)
       await this.#needs.ask('activate', { pid: before.pid });
     return { ok: true };
@@ -160,20 +179,26 @@ export class Job {
     this.cancelled = false;
     this.softFocus = null;
     this.lastCall = Date.now();
+    this.lastSeen = [];
     this.pace = isPace(speed) ? PACES[speed] : PACES.normal;
     this.app = this.currentApp();
+    this.ownPid = null;
+    this.pointer.glide = this.pace.glide;
+    this.pointer.come();
     this.#needs.askNow('watch', { on: true });
   }
 
-  async end() {
+  async end(isDone = false) {
+    this.pointer.leave(isDone);
     await this.handBack();
     this.on = false;
     this.#needs.askNow('watch', { on: false });
     await this.#needs.ask('release', { pids: [...this.woken] });
     this.woken.clear();
+    if (this.ownPid) await this.#needs.ask('keepWindow');
+    this.ownPid = null;
     this.app = null;
     this.softFocus = null;
-    this.#needs.show(null);
   }
 
   #isOpen(app: MacApp) {

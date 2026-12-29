@@ -322,7 +322,7 @@ static id opScreens(NSDictionary *a) {
       if (CGRectIsNull(hit) || hit.size.width < 200 || hit.size.height < 150) continue;
       double share = hit.size.width * hit.size.height / total;
       NSString *t = w[(id)kCGWindowName] ?: @"";
-      [seen addObject:@{ @"app": w[(id)kCGWindowOwnerName] ?: @"", @"pid": w[(id)kCGWindowOwnerPID] ?: @0, @"title": t.length > 300 ? [t substringToIndex:300] : t, @"share": @(round(share * 100) / 100), @"front": @(f && [w[(id)kCGWindowOwnerPID] intValue] == f.processIdentifier) }];
+      [seen addObject:@{ @"app": w[(id)kCGWindowOwnerName] ?: @"", @"pid": w[(id)kCGWindowOwnerPID] ?: @0, @"title": t.length > 300 ? [t substringToIndex:300] : t, @"share": @(round(share * 100) / 100), @"frame": @{ @"x": @(r.origin.x), @"y": @(r.origin.y), @"w": @(r.size.width), @"h": @(r.size.height) }, @"front": @(f && [w[(id)kCGWindowOwnerPID] intValue] == f.processIdentifier) }];
       covered += share;
       if (seen.count >= 3 || covered > 0.95) break;
     }

@@ -59,7 +59,8 @@ export interface Touched {
 export interface WindowItems {
   title?: string;
   window?: Frame;
-  items?: { label?: string }[];
+  items?: { role?: string; label?: string; value?: string; selected?: boolean }[];
+  page?: { url?: string; loaded?: boolean };
   error?: string;
 }
 
@@ -106,11 +107,12 @@ export interface SeenWindow {
   title?: string;
   share?: number;
   front?: boolean;
+  frame?: Frame;
 }
 
 export interface SeenScreens {
   front?: { app?: string; pid?: number; title?: string; bundleId?: string; secret?: boolean };
-  screens?: { windows?: SeenWindow[] }[];
+  screens?: { id?: number; windows?: SeenWindow[] }[];
   locked?: boolean;
 }
 
@@ -135,6 +137,7 @@ export interface BarIcon {
 export interface NativeAnswers {
   access: { status: string };
   activate: Outcome;
+  aside: { own: boolean; aside: boolean };
   at: Spot;
   barClick: Outcome;
   barItems: { items?: BarIcon[]; menus?: BarIcon[] };
@@ -146,7 +149,9 @@ export interface NativeAnswers {
   focusField: Outcome;
   focused: FocusedField;
   front: Partial<MacApp>;
+  giveWindowBack: Outcome;
   handler: { bundleId: string };
+  keepWindow: Outcome;
   key: Outcome;
   lines: { window?: Frame; lines?: TextLine[]; error?: string };
   menu: Outcome;
@@ -167,12 +172,14 @@ export interface NativeAnswers {
   selection: Selection;
   sound: { devices?: SoundDevice[] };
   soundLevel: Outcome;
+  takeWindow: Outcome;
   topBar: { hides: boolean; shown: boolean; menu: boolean; full: boolean; high: number };
   touched: Touched;
   tree: WindowItems;
   type: Outcome;
   typeInto: Outcome;
   under: UnderPointer;
+  userWindow: Outcome;
   warp: Outcome;
   watch: Outcome;
   where: NumberedItem;

@@ -12,6 +12,7 @@ interface Overlay {
 export function createOverlay({ bounds, page, preload, show }: Overlay) {
   const window = new BrowserWindow({
     ...bounds,
+    type: 'panel',
     frame: false,
     transparent: true,
     hasShadow: false,

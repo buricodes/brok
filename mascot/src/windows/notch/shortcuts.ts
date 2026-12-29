@@ -5,6 +5,7 @@ import { readAloud } from './conversation/readAloud.ts';
 import { sendTyped } from './conversation/sendTyped.ts';
 import { startTalk } from './conversation/startTalk.ts';
 import { endDictation, startCommand, startDictation } from './dictation/dictation.ts';
+import { hasNothingToSay } from './macWork/instruct.ts';
 import { stopMac } from './macWork/stopMac.ts';
 import { takeSendNews } from './send/dropping.ts';
 import { notch } from './state/NotchStore.ts';
@@ -16,7 +17,8 @@ const TOUR_MS = 12_000;
 function talkOrStop() {
   const { news, isConversation, phase } = notch.state;
   const isMacWorking = news.mac && !news.mac.stopped;
-  if (isMacWorking && !isConversation && phase !== 'listening') stopMac();
+  const isIdle = !isConversation && phase !== 'listening';
+  if (isMacWorking && (isIdle || hasNothingToSay())) stopMac();
   else startTalk();
 }
 

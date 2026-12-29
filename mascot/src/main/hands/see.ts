@@ -1,38 +1,82 @@
+import { screen } from 'electron';
+import type { Frame } from '../native/types.ts';
 import { wait } from '../lib/wait.ts';
 import type { MacApp, WindowItems } from '../native/types.ts';
+import { canHaveOwnWindow } from './browsers.ts';
 import { OFF_LIMITS } from './limits.ts';
+import { placeOf } from '../screen/choose.ts';
 import type { Tools } from './types.ts';
 
-const LOOK_AGAIN_MS = 160;
-const ITEMS_COMPARED = 60;
+const LOOK_AGAIN_MS = 100;
+const NO_CHANGE_AFTER_MS = 600;
+const ITEMS_COMPARED = 80;
 const ENOUGH_ITEMS = 3;
+const PLENTY_OF_ITEMS = 60;
+const STEADY_SHARE = 0.9;
+const BLANK_PAGE = /^(about:|[a-z]+:\/\/(newtab|new-tab|startpage))/i;
+const HOLDS_TEXT = new Set(['TextField', 'TextArea', 'SearchField', 'ComboBox']);
+
+interface Patience {
+  patienceMs: number;
+  changed: boolean;
+}
+
+const rectangleOf = ({ x, y, w, h }: Frame) => ({ x, y, width: w, height: h });
 
 function readWindow({ ask, job }: Tools, app: MacApp) {
   job.woken.add(app.pid);
   return ask('tree', { pid: app.pid });
 }
 
-const fingerprint = ({ title, items = [] }: WindowItems) =>
-  `${title}|${items.length}|${items
+const linesOf = ({ title = '', items = [] }: WindowItems) => [
+  title,
+  ...items
     .slice(0, ITEMS_COMPARED)
-    .map(item => item.label)
-    .join('')}`;
+    .map(({ role = '', label = '', value = '', selected }) =>
+      [role, label, HOLDS_TEXT.has(role) ? '' : value, selected ? 'selected' : ''].join('|'),
+    ),
+];
 
-async function settledWindow(tools: Tools, app: MacApp, patienceMs: number) {
-  const until = Date.now() + patienceMs;
+function isStillThe(old: string[], last: string[], now: string[]) {
+  const known = new Set(old);
+  const steady = new Set(last);
+  return now.length === old.length && now.every(line => known.has(line) || !steady.has(line));
+}
+
+function isSteady(before: string[], now: string[]) {
+  const known = new Set(before);
+  const kept = now.filter(line => known.has(line)).length;
+  return kept >= Math.max(before.length, now.length) * STEADY_SHARE;
+}
+
+function isLoaded({ page, items = [] }: WindowItems, app: MacApp, changed: boolean) {
+  if (!page) return !changed || !canHaveOwnWindow(app.bundleId);
+  if (changed && BLANK_PAGE.test(page.url || '')) return false;
+  return page.loaded !== false || items.length >= PLENTY_OF_ITEMS;
+}
+
+async function settledWindow(tools: Tools, app: MacApp, { patienceMs, changed }: Patience) {
+  const { job, ownWindow } = tools;
+  const started = Date.now();
+  const passed = () => Date.now() - started;
   let seen = await readWindow(tools, app);
-  let last = fingerprint(seen);
-  while (Date.now() < until) {
+  let last = linesOf(seen);
+  while (passed() < patienceMs) {
     await wait(LOOK_AGAIN_MS);
     seen = await readWindow(tools, app);
-    const now = fingerprint(seen);
-    if (now === last && (seen.items || []).length > ENOUGH_ITEMS) break;
+    const now = linesOf(seen);
+    const isReady = isSteady(last, now) && (seen.items || []).length > ENOUGH_ITEMS;
+    const isUnchanged = changed && isStillThe(job.lastSeen, last, now);
     last = now;
+    if (!isReady || !isLoaded(seen, app, changed)) continue;
+    if (!isUnchanged) break;
+    if (passed() >= NO_CHANGE_AFTER_MS && !(await ownWindow.isLoading(app))) break;
   }
+  job.lastSeen = last;
   return seen;
 }
 
-export async function see(tools: Tools, { patienceMs }: { patienceMs: number }) {
+export async function see(tools: Tools, patience: Patience) {
   const { askNow, job } = tools;
   job.softFocus = null;
   const app = job.currentApp();
@@ -40,7 +84,18 @@ export async function see(tools: Tools, { patienceMs }: { patienceMs: number }) 
   if (!app) return { app: '', items: [], running };
   job.app = app;
   if (OFF_LIMITS.has(app.bundleId)) return { app: app.name, offLimits: true, running, items: [] };
-  const seen = await settledWindow(tools, app, patienceMs);
+  job.pointer.feel('read');
+  const seen = await settledWindow(tools, app, patience);
   job.window = seen.window || null;
-  return { ...seen, app: app.name, bundleId: app.bundleId, pid: app.pid, running };
+  if (job.on) job.pointer.readIn(seen.window);
+  const place =
+    seen.window && placeOf(screen.getAllDisplays(), screen.getDisplayMatching(rectangleOf(seen.window)));
+  return {
+    ...seen,
+    ...(place ? { place } : {}),
+    app: app.name,
+    bundleId: app.bundleId,
+    pid: app.pid,
+    running,
+  };
 }

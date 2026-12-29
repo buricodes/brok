@@ -1,0 +1,98 @@
+import test, { beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { BROWSER, fakeMac } from '../helpers/fake-mac.mjs';
+import { buildPart } from '../helpers/mac-app.mjs';
+
+const PROGRAM = await buildPart('main/hands/index.ts');
+const items = (...labels) => ({ items: labels.map((label, n) => ({ n, role: 'Button', label })) });
+const OLD = items('a', 'b', 'c', 'd');
+const NEW = items('e', 'f', 'g', 'h', 'i');
+
+let mac;
+let hands;
+const see = async (given = {}) => {
+  mac.looks = 0;
+  const started = Date.now();
+  const seen = await hands.run('see', { patienceMs: 2200, ...given });
+  return { labels: seen.items.map(({ label }) => label).join(''), ms: Date.now() - started };
+};
+
+beforeEach(async () => {
+  ({ mac, hands } = fakeMac(PROGRAM));
+  mac.trees = () => OLD;
+  await hands.run('begin', {});
+  await see();
+});
+
+test('a window that is still is read quickly', async () => {
+  assert.ok((await see()).ms < 300);
+});
+
+test('after a click it waits for the new page instead of reading the old one', async () => {
+  mac.trees = looks => (looks < 3 ? OLD : NEW);
+  const { labels, ms } = await see({ changed: true });
+  assert.equal(labels, 'efghi');
+  assert.ok(ms < 900, `${ms}`);
+});
+
+test('a click that changes nothing costs little', async () => {
+  const { labels, ms } = await see({ changed: true });
+  assert.equal(labels, 'abcd');
+  assert.ok(ms >= 550 && ms < 1000, `${ms}`);
+});
+
+test('a clock or a counter that keeps moving does not hold it up', async () => {
+  const names = Array.from({ length: 20 }, (_, n) => `row ${n}`);
+  mac.trees = looks => items(...names, `${looks} seconds ago`);
+  assert.ok((await see({ changed: true })).ms < 400);
+});
+
+test('a page that is still loading, or still blank, is waited for', async () => {
+  const page = { url: 'https://example.com/', loaded: true };
+  mac.trees = looks => {
+    if (looks < 4) return { ...OLD, title: 'Untitled', page: { url: 'about:blank', loaded: true } };
+    return looks < 8 ? { ...OLD, title: 'Shop', page: { ...page, loaded: false } } : { ...NEW, page };
+  };
+  assert.equal((await see({ changed: true, patienceMs: 5000 })).labels, 'efghi');
+});
+
+test('a page that never says it is ready is used once it is full', async () => {
+  const names = Array.from({ length: 70 }, (_, n) => `row ${n}`);
+  mac.trees = () => ({ ...items(...names), page: { url: 'https://example.com/', loaded: false } });
+  assert.ok((await see({ changed: true })).ms < 400);
+});
+
+test('one line that ticks is not taken for the new page', async () => {
+  const rest = Array.from({ length: 12 }, (_, n) => `row ${n}`);
+  mac.trees = looks => items(...rest, `tick ${looks}`);
+  await see();
+  mac.trees = looks => (looks < 4 ? items(...rest, `tock ${looks}`) : NEW);
+  assert.equal((await see({ changed: true })).labels, 'efghi');
+});
+
+test('a page that is on its way in Brok’s own window is waited for', async () => {
+  let isLoading = true;
+  mac.front = BROWSER;
+  mac.script = (given, source) =>
+    /loading of active tab/.test(source) ? `${isLoading}` : '77\n0\n0\n800\n600\nShop';
+  await hands.run('act', { pid: BROWSER.pid, kind: 'open', target: 'https://example.com/' });
+  const page = { url: 'https://example.com/', loaded: true };
+  mac.trees = () => ({ ...OLD, page });
+  await see();
+  setTimeout(() => {
+    mac.trees = () => ({ ...NEW, page });
+    isLoading = false;
+  }, 1000);
+  const { labels, ms } = await see({ changed: true });
+  assert.equal(labels, 'efghi');
+  assert.ok(ms < 1500, `${ms}`);
+});
+
+test('a new tab without a page yet is waited for', async () => {
+  mac.front = BROWSER;
+  await hands.run('end');
+  await hands.run('begin', {});
+  const page = { url: 'https://example.com/', loaded: true };
+  mac.trees = looks => (looks < 4 ? { ...OLD, title: 'Untitled' } : { ...NEW, page });
+  assert.equal((await see({ changed: true })).labels, 'efghi');
+});

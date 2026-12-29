@@ -137,7 +137,7 @@ test('alerts, approvals and the Mac answer when nothing is there', async () => {
   assert.deepEqual(alertsSchema.parse(alerts), { alerts: [], unread: 5 });
   assert.deepEqual(await post('approve', { requestId: 'nothing' }), { ok: false });
   assert.deepEqual(await post('mac/stop'), { ok: false });
-  assert.deepEqual(await post('mac/warm'), { ok: false });
+  assert.deepEqual(await post('mac/warm'), { ok: true });
   assert.deepEqual(await post('card/state', { id: 'nothing' }), { ok: false });
   assert.deepEqual(await post('wake'), { started: 0 });
 });

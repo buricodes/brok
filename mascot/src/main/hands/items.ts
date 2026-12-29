@@ -32,7 +32,7 @@ export async function pressItem(tools: Tools, press: Press): Result {
   const { n, role, count, right, label, agreed, place } = press;
   const at = await ask('where', { n });
   if (at.error) return { ...at };
-  await job.point(at.x, at.y, label);
+  await job.pointer.go(at.x, at.y, 'press', label);
   const now = await ask('where', { n });
   if (now.error) return { ...now };
   if (now.label !== label) return { error: CHANGED };
@@ -52,7 +52,7 @@ export async function focusItem(tools: Tools, { n, label, agreed }: Focus): Resu
   if (at.error) return { ...at };
   if (at.label !== label) return { error: CHANGED };
   if (at.secure) return { error: 'secure' };
-  await job.point(at.x, at.y, label);
+  await job.pointer.go(at.x, at.y, 'press', label);
   const problem = await job.besideUser();
   if (problem) return problem;
   const focused = await ask('focusField', { n });

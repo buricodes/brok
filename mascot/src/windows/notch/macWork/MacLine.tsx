@@ -2,9 +2,11 @@ import { BrokFace } from '../parts/BrokFace.tsx';
 import { Dot, Spinner } from '../parts/signs.tsx';
 import { elapsedSince } from '../parts/times.ts';
 import { useNotch } from '../state/useNotch.ts';
+import { TalkSign } from '../talk/TalkSign.tsx';
 
 export function MacLine() {
-  const { news, pending, time } = useNotch();
+  const state = useNotch();
+  const { news, pending, time, phase } = state;
   if (!news.mac) return null;
   return (
     <div className="ears wide">
@@ -20,7 +22,7 @@ export function MacLine() {
       ) : (
         <span className="ear num gap-6 text-11 text-pale">
           {elapsedSince(news.mac.startedAt, time)}
-          <Spinner />
+          {phase === 'listening' ? <TalkSign state={state} /> : <Spinner />}
         </span>
       )}
     </div>

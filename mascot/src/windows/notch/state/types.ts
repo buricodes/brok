@@ -68,6 +68,7 @@ export interface NotchState {
   isTyping: boolean;
   isRecording: boolean;
   isConversation: boolean;
+  isInstructing: boolean;
   canCutIn: boolean;
   translation: Translation;
   translationUntil: number;

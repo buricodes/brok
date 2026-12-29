@@ -8,7 +8,15 @@ import { sendToBrok } from '../state/post.ts';
 import { answerIn, isGoodbye } from '../talk/words.ts';
 import { speakFirst } from '../voice/lane.ts';
 import { play } from '../voice/player.ts';
-import { CLICK_TO_TALK, leaveConversation, restConversation, waitForReply } from './conversation.ts';
+import {
+  CLICK_TO_TALK,
+  isStillComing,
+  leaveConversation,
+  restConversation,
+  waitForReply,
+} from './conversation.ts';
+import { stopInstructing } from '../macWork/instruct.ts';
+import { dropEarly } from '../macWork/startEarly.ts';
 import { talk } from './talk.ts';
 import { noteSaid } from './talkRecord.ts';
 
@@ -34,18 +42,22 @@ export function takeWords(said: string) {
   const { isDictating, isCommand, isConversation, news } = notch.state;
   const { answersFor, discardsNext } = talk;
   Object.assign(talk, { answersFor: null });
+  stopInstructing();
   notch.change({ isDictating: false, isCommand: false });
   if (isDictating) return void finishTyping(said, isCommand);
   Object.assign(talk, { isFollowUp: false, discardsNext: false });
   if (discardsNext || !said || (isConversation && isGoodbye(said))) {
+    dropEarly();
     if (said) leaveConversation();
-    else if (isConversation) restConversation();
+    else if (isConversation && !isStillComing()) restConversation();
     return enter('idle', CLICK_TO_TALK);
   }
   const answer = answersFor && answerIn(said);
+  if (answer) dropEarly();
   if (answer) return void answerAloud(answersFor, answer, said);
   if (isConversation) noteSaid('you', said);
   void sendToBrok(news.main ?? '', `[voice] ${said}`);
   if (isConversation) waitForReply();
+  if (news.mac) notch.flash('Told Brok');
   enter('thinking', 'Thinking…');
 }

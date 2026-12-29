@@ -58,6 +58,39 @@ static BOOL frameFrom(id position, id size, CGRect *out) {
 
 static BOOL frameOf(AXUIElementRef el, CGRect *r) { return frameFrom(attribute(el, @"AXPosition"), attribute(el, @"AXSize"), r); }
 
+static id gOwn = nil, gOwnField = nil, gUserWindow = nil;
+static pid_t gOwnPid = 0;
+static NSArray *gKnownWindows = @[];
+
+static BOOL isAlive(id win) { return win && text(attribute((__bridge AXUIElementRef)win, @"AXRole")).length > 0; }
+static BOOL isSame(id one, id other) { return one && other && CFEqual((__bridge CFTypeRef)one, (__bridge CFTypeRef)other); }
+static BOOL isPage(id win) {
+  NSString *kind = text(attribute((__bridge AXUIElementRef)win, @"AXSubrole"));
+  return [kind isEqualToString:@"AXStandardWindow"] || [kind isEqualToString:@"AXDialog"];
+}
+static CGDirectDisplayID displayUnder(id win) {
+  CGRect r; CGDirectDisplayID found = 0; uint32_t count = 0;
+  if (frameOf((__bridge AXUIElementRef)win, &r)) CGGetDisplaysWithPoint(CGPointMake(CGRectGetMidX(r), CGRectGetMidY(r)), 1, &found, &count);
+  return count ? found : 0;
+}
+static id ownWindow(AXUIElementRef app, pid_t pid) {
+  if (!gOwn || pid != gOwnPid) return nil;
+  CGDirectDisplayID place = displayUnder(gOwn);
+  for (id win in attribute(app, @"AXWindows") ?: @[]) {
+    if ([gKnownWindows containsObject:win]) continue;
+    gKnownWindows = [gKnownWindows arrayByAddingObject:win];
+    if (place && isPage(win) && displayUnder(win) == place) { gOwn = win; gOwnField = nil; }
+  }
+  return isAlive(gOwn) ? gOwn : nil;
+}
+static id windowOf(AXUIElementRef app, pid_t pid) {
+  return ownWindow(app, pid) ?: attribute(app, @"AXFocusedWindow") ?: attribute(app, @"AXMainWindow") ?: [attribute(app, @"AXWindows") firstObject];
+}
+static BOOL isAside(AXUIElementRef app, pid_t pid) {
+  id own = ownWindow(app, pid);
+  return own && !isSame(own, attribute(app, @"AXFocusedWindow"));
+}
+
 static NSSet *controlRoles() {
   static NSSet *roles = [NSSet setWithArray:@[ @"AXButton", @"AXLink", @"AXTextField", @"AXTextArea", @"AXSearchField", @"AXCheckBox", @"AXRadioButton", @"AXPopUpButton", @"AXMenuButton", @"AXComboBox", @"AXSlider", @"AXMenuItem", @"AXMenuBarItem", @"AXDisclosureTriangle", @"AXIncrementor", @"AXRow", @"AXTab", @"AXSwitch" ]];
   return roles;
@@ -97,7 +130,7 @@ static NSString *labelOf(NSArray *a) {
   return clipped(label, 160);
 }
 
-typedef struct { NSUInteger nodes; NSUInteger hidden; CFAbsoluteTime until; __unsafe_unretained NSMutableArray *elements; __unsafe_unretained NSMutableArray *spots; } Walk;
+typedef struct { NSUInteger nodes; NSUInteger hidden; CFAbsoluteTime until; __unsafe_unretained NSMutableArray *elements; __unsafe_unretained NSMutableArray *spots; __unsafe_unretained NSMutableDictionary *page; } Walk;
 
 static void walk(AXUIElementRef el, CGRect clip, BOOL named, int depth, Walk *w, NSMutableArray *items) {
   if (depth > 90 || ++w->nodes > kMaxNodes || items.count >= kMaxItems || CFAbsoluteTimeGetCurrent() > w->until) return;
@@ -129,6 +162,11 @@ static void walk(AXUIElementRef el, CGRect clip, BOOL named, int depth, Walk *w,
     }
   }
   if (isText || [role isEqualToString:@"AXMenuBar"]) return;
+  if (seen && w->page && !w->page.count && [role isEqualToString:@"AXWebArea"]) {
+    id url = attribute(el, @"AXURL"), loaded = attribute(el, @"AXLoaded");
+    w->page[@"url"] = [url isKindOfClass:[NSURL class]] ? [url absoluteString] : text(url);
+    if ([loaded isKindOfClass:[NSNumber class]]) w->page[@"loaded"] = @([loaded boolValue]);
+  }
   if (framed && [clipRoles() containsObject:role]) clip = CGRectIntersection(clip, r);
   if (![a[7] isKindOfClass:[NSArray class]]) return;
   for (id kid in a[7]) walk((__bridge AXUIElementRef)kid, clip, named, depth + 1, w, items);
@@ -147,7 +185,7 @@ static NSArray *systemItems(pid_t front, NSMutableArray *elements, NSMutableArra
     id sys = CFBridgingRelease(AXUIElementCreateApplication(owner.processIdentifier));
     AXUIElementRef sx = (__bridge AXUIElementRef)sys;
     AXUIElementSetMessagingTimeout(sx, 0.5);
-    Walk w = { 0, 0, CFAbsoluteTimeGetCurrent() + 0.6, elements, spots };
+    Walk w = { 0, 0, CFAbsoluteTimeGetCurrent() + 0.6, elements, spots, nil };
     for (id win in attribute(sx, @"AXWindows") ?: @[]) walk((__bridge AXUIElementRef)win, CGRectInfinite, NO, 0, &w, panel);
     id extras = attribute(sx, @"AXExtrasMenuBar");
     if (extras) for (id kid in attribute((__bridge AXUIElementRef)extras, @"AXChildren") ?: @[]) walk((__bridge AXUIElementRef)kid, CGRectInfinite, NO, 0, &w, bar);
@@ -165,10 +203,11 @@ static id opTree(NSDictionary *a) {
   AXUIElementSetAttributeValue(ax, CFSTR("AXManualAccessibility"), kCFBooleanTrue);
   AXUIElementSetAttributeValue(ax, CFSTR("AXEnhancedUserInterface"), kCFBooleanTrue);
   NSMutableArray *items = [NSMutableArray array], *elements = [NSMutableArray array], *spots = [NSMutableArray array];
-  Walk w = { 0, 0, CFAbsoluteTimeGetCurrent() + kTreeSeconds, elements, spots };
+  NSMutableDictionary *page = [NSMutableDictionary dictionary];
+  Walk w = { 0, 0, CFAbsoluteTimeGetCurrent() + kTreeSeconds, elements, spots, page };
   NSMutableDictionary *out = [NSMutableDictionary dictionary];
   for (id kid in attribute(ax, @"AXChildren") ?: @[]) if ([text(attribute((__bridge AXUIElementRef)kid, @"AXRole")) isEqualToString:@"AXMenu"]) walk((__bridge AXUIElementRef)kid, CGRectInfinite, NO, 0, &w, items);
-  id win = attribute(ax, @"AXFocusedWindow") ?: attribute(ax, @"AXMainWindow") ?: [attribute(ax, @"AXWindows") firstObject];
+  id win = windowOf(ax, pid);
   if (win) {
     AXUIElementRef wx = (__bridge AXUIElementRef)win;
     CGRect r;
@@ -183,6 +222,7 @@ static id opTree(NSDictionary *a) {
   if (bar) for (id m in attribute((__bridge AXUIElementRef)bar, @"AXChildren") ?: @[]) { NSString *t = text(attribute((__bridge AXUIElementRef)m, @"AXTitle")); if (t.length && ![t isEqualToString:@"Apple"]) [menus addObject:t]; }
   [items addObjectsFromArray:systemItems(pid, elements, spots)];
   gElements = elements; gSpots = spots;
+  if (page.count) out[@"page"] = page;
   out[@"menus"] = menus; out[@"items"] = items; out[@"hidden"] = @(w.hidden); out[@"nodes"] = @(w.nodes);
   return out;
 }
@@ -309,6 +349,7 @@ static id opFocusField(NSDictionary *a) {
   if (isSecure(el)) return @{ @"error": @"secure" };
   AXUIElementSetAttributeValue(el, kAXFocusedAttribute, kCFBooleanTrue);
   usleep(60000);
+  gOwnField = (__bridge id)el;
   id f = attribute(el, @"AXFocused");
   return @{ @"ok": @([f isKindOfClass:[NSNumber class]] && [f boolValue]) };
 }
@@ -353,10 +394,12 @@ static id describeSpot(AXUIElementRef hit) {
 }
 
 static id opFocused(NSDictionary *a) {
-  id app = CFBridgingRelease(AXUIElementCreateApplication([a[@"pid"] intValue]));
-  id f = attribute((__bridge AXUIElementRef)app, @"AXFocusedUIElement");
+  pid_t pid = [a[@"pid"] intValue];
+  id app = CFBridgingRelease(AXUIElementCreateApplication(pid));
+  BOOL mine = [a[@"mine"] boolValue];
+  id f = mine && isAside((__bridge AXUIElementRef)app, pid) ? gOwnField : attribute((__bridge AXUIElementRef)app, @"AXFocusedUIElement");
   NSMutableDictionary *out = [describe((__bridge AXUIElementRef)f) mutableCopy];
-  id win = attribute((__bridge AXUIElementRef)app, @"AXFocusedWindow"), button = win ? attribute((__bridge AXUIElementRef)win, @"AXDefaultButton") : nil;
+  id win = mine ? windowOf((__bridge AXUIElementRef)app, pid) : attribute((__bridge AXUIElementRef)app, @"AXFocusedWindow"), button = win ? attribute((__bridge AXUIElementRef)win, @"AXDefaultButton") : nil;
   if (button) out[@"defaultButton"] = describe((__bridge AXUIElementRef)button)[@"label"] ?: @"";
   out[@"secureInput"] = @(IsSecureEventInputEnabled());
   NSString *whole = [out[@"secure"] boolValue] || IsSecureEventInputEnabled() ? nil : text(attribute((__bridge AXUIElementRef)f, @"AXValue"));
@@ -511,7 +554,8 @@ static id opKey(NSDictionary *a) {
   if (!code) return @{ @"error": @"No key given." };
   pid_t pid = [a[@"pid"] intValue];
   CGEventSourceRef s = brokSource();
-  for (int down = 1; down >= 0; down--) { CGEventRef e = CGEventCreateKeyboardEvent(s, [code unsignedShortValue], down); CGEventSetFlags(e, (CGEventFlags)flags); if (pid > 0) postTo(pid, e); else post(e); usleep(16000); }
+  NSString *only = text(a[@"only"]);
+  for (int down = 1; down >= 0; down--) { if (only.length && [only isEqualToString:@"down"] != (down == 1)) continue; CGEventRef e = CGEventCreateKeyboardEvent(s, [code unsignedShortValue], down); CGEventSetFlags(e, (CGEventFlags)flags); if (pid > 0) postTo(pid, e); else post(e); usleep(16000); }
   if (s) CFRelease(s);
   return @{ @"ok": @YES };
 }
@@ -553,11 +597,12 @@ static id opTypeInto(NSDictionary *a) {
   BOOL replace = [a[@"replace"] boolValue];
   id app = CFBridgingRelease(AXUIElementCreateApplication(pid));
   AXUIElementSetMessagingTimeout((__bridge AXUIElementRef)app, 1.0);
-  id focused = attribute((__bridge AXUIElementRef)app, @"AXFocusedUIElement");
+  BOOL aside = isAside((__bridge AXUIElementRef)app, pid);
+  id focused = aside ? gOwnField : attribute((__bridge AXUIElementRef)app, @"AXFocusedUIElement");
   AXUIElementRef el = a[@"n"] ? elementNumbered(a) : (__bridge AXUIElementRef)focused;
   if (!el) return @{ @"error": @"Nothing is focused to type into. Use a focus step or give n." };
   if (isSecure(el)) return @{ @"error": @"secure" };
-  BOOL isFocused = focused && CFEqual((__bridge CFTypeRef)focused, el);
+  BOOL isFocused = !aside && focused && CFEqual((__bridge CFTypeRef)focused, el);
   NSString *before = stringValue(el);
   if (before && !replace && AXUIElementSetAttributeValue(el, kAXSelectedTextAttribute, (__bridge CFStringRef)str) == kAXErrorSuccess && changedTo(el, before, str)) return @{ @"ok": @YES, @"how": @"insert" };
   if (isFocused) {
@@ -698,10 +743,11 @@ static BOOL slideTo(AXUIElementRef el, id scroller) {
 static id opReveal(NSDictionary *a) {
   NSString *wanted = [[text(a[@"text"]) lowercaseString] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
   if (!wanted.length) return @{ @"error": @"Say which text to find." };
-  id app = CFBridgingRelease(AXUIElementCreateApplication([a[@"pid"] intValue]));
+  pid_t pid = [a[@"pid"] intValue];
+  id app = CFBridgingRelease(AXUIElementCreateApplication(pid));
   AXUIElementRef ax = (__bridge AXUIElementRef)app;
   AXUIElementSetMessagingTimeout(ax, 1.0);
-  id win = attribute(ax, @"AXFocusedWindow") ?: attribute(ax, @"AXMainWindow") ?: [attribute(ax, @"AXWindows") firstObject];
+  id win = windowOf(ax, pid);
   id found = nil;
   Search s = { 0, CFAbsoluteTimeGetCurrent() + kTreeSeconds, 0 };
   if (win) search((__bridge AXUIElementRef)win, wanted, 0, &s, &found);
@@ -763,15 +809,61 @@ static id opActivate(NSDictionary *a) {
   id app = CFBridgingRelease(AXUIElementCreateApplication(pid));
   AXUIElementRef ax = (__bridge AXUIElementRef)app;
   AXUIElementSetMessagingTimeout(ax, 1.0);
-  id win = attribute(ax, @"AXFocusedWindow") ?: attribute(ax, @"AXMainWindow") ?: [attribute(ax, @"AXWindows") firstObject];
+  id win = windowOf(ax, pid);
   if (win) {
     id small = attribute((__bridge AXUIElementRef)win, @"AXMinimized");
     if ([small isKindOfClass:[NSNumber class]] && [small boolValue]) AXUIElementSetAttributeValue((__bridge AXUIElementRef)win, kAXMinimizedAttribute, kCFBooleanFalse);
     AXUIElementPerformAction((__bridge AXUIElementRef)win, kAXRaiseAction);
   }
   BOOL forward = AXUIElementSetAttributeValue(ax, kAXFrontmostAttribute, kCFBooleanTrue) == kAXErrorSuccess;
-  BOOL asked = [r activateWithOptions:NSApplicationActivateAllWindows];
+  BOOL asked = [r activateWithOptions:isSame(win, gOwn) ? 0 : NSApplicationActivateAllWindows];
   return @{ @"ok": @(forward || asked) };
+}
+
+static id opKeepWindow(NSDictionary *a) {
+  gOwn = nil; gOwnField = nil; gOwnPid = 0; gKnownWindows = @[];
+  pid_t pid = [a[@"pid"] intValue];
+  if (pid <= 0) return @{ @"ok": @YES };
+  id app = CFBridgingRelease(AXUIElementCreateApplication(pid));
+  AXUIElementSetMessagingTimeout((__bridge AXUIElementRef)app, 1.0);
+  CGRect want = CGRectMake([a[@"x"] doubleValue], [a[@"y"] doubleValue], [a[@"w"] doubleValue], [a[@"h"] doubleValue]);
+  NSArray *windows = attribute((__bridge AXUIElementRef)app, @"AXWindows") ?: @[];
+  double best = 60;
+  for (id win in windows) {
+    CGRect r;
+    if (!frameOf((__bridge AXUIElementRef)win, &r)) continue;
+    double off = fabs(r.origin.x - want.origin.x) + fabs(r.origin.y - want.origin.y) + fabs(r.size.width - want.size.width) + fabs(r.size.height - want.size.height);
+    if (off < best) { best = off; gOwn = win; }
+  }
+  if (!gOwn) return @{ @"error": @"none" };
+  gOwnPid = pid; gKnownWindows = windows;
+  return @{ @"ok": @YES };
+}
+
+static id opAside(NSDictionary *a) {
+  pid_t pid = [a[@"pid"] intValue];
+  id app = CFBridgingRelease(AXUIElementCreateApplication(pid));
+  return @{ @"own": @(ownWindow((__bridge AXUIElementRef)app, pid) != nil), @"aside": @(isAside((__bridge AXUIElementRef)app, pid)) };
+}
+
+static id opUserWindow(NSDictionary *a) {
+  id app = CFBridgingRelease(AXUIElementCreateApplication([a[@"pid"] intValue]));
+  gUserWindow = attribute((__bridge AXUIElementRef)app, @"AXFocusedWindow");
+  return @{ @"ok": @(gUserWindow != nil) };
+}
+
+static BOOL bringUp(id win) {
+  if (!isAlive(win)) return NO;
+  AXUIElementPerformAction((__bridge AXUIElementRef)win, kAXRaiseAction);
+  return AXUIElementSetAttributeValue((__bridge AXUIElementRef)win, kAXMainAttribute, kCFBooleanTrue) == kAXErrorSuccess;
+}
+
+static id opTakeWindow(NSDictionary *a) { return @{ @"ok": @(bringUp(gOwn)) }; }
+
+static id opGiveWindowBack(NSDictionary *a) {
+  id win = gUserWindow;
+  gUserWindow = nil;
+  return @{ @"ok": @(bringUp(win)) };
 }
 
 #pragma mark right click anywhere
@@ -953,6 +1045,7 @@ id handsOp(NSString *op, NSDictionary *args) {
     @"focusField": [NSValue valueWithPointer:(void *)opFocusField], @"where": [NSValue valueWithPointer:(void *)opWhere], @"focused": [NSValue valueWithPointer:(void *)opFocused],
     @"at": [NSValue valueWithPointer:(void *)opAt], @"click": [NSValue valueWithPointer:(void *)opClick], @"barClick": [NSValue valueWithPointer:(void *)opBarClick], @"drag": [NSValue valueWithPointer:(void *)opDrag],
     @"scroll": [NSValue valueWithPointer:(void *)opScroll], @"type": [NSValue valueWithPointer:(void *)opType], @"key": [NSValue valueWithPointer:(void *)opKey], @"typeInto": [NSValue valueWithPointer:(void *)opTypeInto], @"scrollIn": [NSValue valueWithPointer:(void *)opScrollIn], @"reveal": [NSValue valueWithPointer:(void *)opReveal], @"warp": [NSValue valueWithPointer:(void *)opWarp], @"handler": [NSValue valueWithPointer:(void *)opHandler], @"windowId": [NSValue valueWithPointer:(void *)opWindowId],
+    @"keepWindow": [NSValue valueWithPointer:(void *)opKeepWindow], @"aside": [NSValue valueWithPointer:(void *)opAside], @"userWindow": [NSValue valueWithPointer:(void *)opUserWindow], @"takeWindow": [NSValue valueWithPointer:(void *)opTakeWindow], @"giveWindowBack": [NSValue valueWithPointer:(void *)opGiveWindowBack],
     @"menu": [NSValue valueWithPointer:(void *)opMenu], @"activate": [NSValue valueWithPointer:(void *)opActivate], @"watch": [NSValue valueWithPointer:(void *)opWatch], @"touched": [NSValue valueWithPointer:(void *)opTouched], @"scrolled": [NSValue valueWithPointer:(void *)opScrolled],
   };
   static NSSet *quick = [NSSet setWithArray:@[ @"barItems", @"rightTap", @"rightHit", @"watch", @"touched", @"scrolled", @"running", @"onScreen", @"dragState" ]];

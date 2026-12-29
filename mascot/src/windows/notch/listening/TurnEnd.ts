@@ -6,6 +6,7 @@ const QUICK_MS = 750;
 const LONGEST_MS = 120_000;
 const NOTHING_HEARD_MS = 8000;
 const FOLLOW_UP_MS = 7000;
+const PATIENT_MS = 60_000;
 
 export type TurnOver = 'said' | 'silent' | null;
 
@@ -14,6 +15,7 @@ interface TurnRules {
   isFollowUp: boolean;
   canEndQuickly: boolean;
   isLive: boolean;
+  isPatient?: () => boolean;
 }
 
 export class TurnEnd {
@@ -46,7 +48,8 @@ export class TurnEnd {
   }
 
   private judgeSilence(lasted: number): TurnOver {
-    if (this.rules.isFollowUp) return lasted > FOLLOW_UP_MS ? 'silent' : null;
+    if (this.rules.isFollowUp)
+      return lasted > (this.rules.isPatient?.() ? PATIENT_MS : FOLLOW_UP_MS) ? 'silent' : null;
     return this.rules.isLive && lasted > NOTHING_HEARD_MS ? 'said' : null;
   }
 }

@@ -3,10 +3,16 @@ import { desktopCapturer, screen, systemPreferences } from 'electron';
 import type { Display } from 'electron';
 import { messageOf, writeLog } from '../lib/log.ts';
 import { openScreenSettings } from '../lib/openSettings.ts';
-import { answerNothing } from '../lib/http.ts';
+import { answerJson, answerNothing } from '../lib/http.ts';
+import { showSelection } from '../notch/drawing.ts';
+import { windowImage } from '../send/pictures.ts';
+import { lookAround, showsPasswords } from './around.ts';
+import { choose, placeOf } from './choose.ts';
 
 const WIDEST = 2000;
 const QUALITY = 82;
+const NOT_FOUND = 'That app or screen is not open right now. Ask the user which one they mean.';
+const PASSWORDS = 'A password app is open there, so no picture was taken.';
 
 const mayCapture = () => systemPreferences.getMediaAccessStatus('screen') === 'granted';
 
@@ -43,13 +49,34 @@ async function answerPicture({ searchParams }: URL, response: ServerResponse) {
   response.end(picture);
 }
 
+async function answerChosen({ searchParams }: URL, response: ServerResponse) {
+  const around = await lookAround();
+  const chosen = choose(around, { place: searchParams.get('place'), app: searchParams.get('app') });
+  if (!chosen) return answerJson(response, { error: NOT_FOUND }, 404);
+  if (showsPasswords(around, chosen)) return answerJson(response, { error: PASSWORDS }, 409);
+  const { display, window, why } = chosen;
+  const image = window && (await windowImage({ pid: window.pid, window: window.frame }).catch(() => null));
+  const picture = image ? image.toJPEG(QUALITY) : await captureDisplay(display);
+  if (!picture) return answerNothing(response, 500);
+  const what = image ? `${window?.app}, on ` : 'All of ';
+  response.writeHead(200, {
+    'content-type': 'image/jpeg',
+    'x-shown': encodeURIComponent(what + placeOf(around.displays, display)),
+    'x-why': why,
+  });
+  response.end(picture);
+  const { x, y, width, height } = display.workArea;
+  showSelection({ ...(window?.frame ?? { x, y, w: width, h: height }), done: true });
+}
+
 export async function serveScreen(url: URL, _request: unknown, response: ServerResponse) {
   if (!mayCapture()) {
     await askForCapture();
     return answerNothing(response, 403);
   }
   try {
-    await answerPicture(url, response);
+    if (url.searchParams.has('chosen')) await answerChosen(url, response);
+    else await answerPicture(url, response);
   } catch (error) {
     writeLog(`screen capture failed: ${messageOf(error)}`);
     answerNothing(response, 500);

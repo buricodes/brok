@@ -30,10 +30,20 @@ export function Talking() {
 }
 
 function Jobs() {
-  const jobs = jobsIn(useNotch().news);
-  if (!jobs.length) return null;
+  const { news } = useNotch();
+  const jobs = jobsIn(news);
+  if (!jobs.length && !news.mac) return null;
   return (
     <ul className="talk-jobs" aria-label="Working on it meanwhile">
+      {news.mac && (
+        <li>
+          <BrokFace size={18} className="bob" />
+          <span>
+            <b>On your Mac</b>
+            <small key={news.mac.doing}>{news.mac.doing}</small>
+          </span>
+        </li>
+      )}
       {jobs.map(({ id, bot, title, step }) => (
         <li key={id}>
           <NotchFace bot={bot} size={18} className="bob" />

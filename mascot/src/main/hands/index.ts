@@ -5,6 +5,7 @@ import { createAsk, createAskLater } from '../native/ask.ts';
 import { act } from './act.ts';
 import { Job } from './job.ts';
 import { live, pointed } from './live.ts';
+import { OwnWindow } from './ownWindow.ts';
 import * as Asked from './schema.ts';
 import { see } from './see.ts';
 import { shot } from './shot.ts';
@@ -17,22 +18,31 @@ const OK = { ok: true };
 
 type Operation = (given: unknown) => unknown;
 
-const jobOperations = ({ askNow, job }: Tools): Record<string, Operation> => ({
-  begin(given) {
+const jobOperations = ({ ask, askNow, job, ownWindow }: Tools): Record<string, Operation> => ({
+  async begin(given) {
     if (!systemPreferences.isTrustedAccessibilityClient(false)) return { error: 'accessibility' };
     job.begin(readAs(Asked.beginSchema, given).speed);
-    return OK;
+    return { ...OK, ownWindow: await ownWindow.title() };
   },
-  async end() {
-    await job.end();
+  async end(given) {
+    await job.end(readAs(Asked.endSchema, given).done);
     return OK;
   },
   cancel() {
     if (job.on) job.cancelled = true;
     return OK;
   },
+  waiting(given) {
+    job.pointer.feel(readAs(Asked.waitingSchema, given).on ? 'ask' : 'think');
+    return OK;
+  },
   quiet: given => job.quiet(readAs(Asked.quietSchema, given)),
   handBack: () => job.handBack(),
+  async bring() {
+    if (!job.on || !job.app) return { error: 'Brok is no longer working there.' };
+    await ask('activate', { pid: job.app.pid });
+    return OK;
+  },
   touched: () => ({ stopped: job.interruption() }),
   settle: () => askNow('touched', { reset: true }),
 });
@@ -53,23 +63,31 @@ const showOperations = ({ mark, card }: Pick<Showing, 'mark' | 'card'>): Record<
 
 async function actAtPace(tools: Tools, given: unknown) {
   const result = await act(tools, given);
+  tools.job.pointer.feel('think');
   const { after } = tools.job.pace;
   if (after && !result?.error) await wait(after);
   return result;
 }
 
-export function createHands({ brokkit, panelRect, pointing = () => null, ...needs }: HandsNeeds) {
+export function createHands({
+  brokkit,
+  panelRect,
+  pointing = () => null,
+  recent = () => [],
+  ...needs
+}: HandsNeeds) {
   const ask = createAskLater(brokkit);
   const askNow = createAsk(brokkit);
-  const job = new Job({ ...needs, ask, askNow });
-  const tools: Tools = { ask, askNow, job, panelRect };
+  const job = new Job({ ...needs, panelRect, ask, askNow });
+  const ownWindow = new OwnWindow({ ask, askNow, job });
+  const tools: Tools = { ask, askNow, job, ownWindow, panelRect };
   const operations: Record<string, Operation> = {
     ...jobOperations(tools),
     ...showOperations(needs),
     see: given => see(tools, readAs(Asked.seeSchema, given)),
     shot: () => shot(tools),
     live: given => live(tools, readAs(Asked.liveSchema, given)),
-    pointed: () => pointed(tools, pointing),
+    pointed: () => pointed(tools, { pointing, recent, selfIds: needs.selfIds }),
     teach: given => teach(tools, needs.mark, readAs(Asked.teachSchema, given)),
     act: given => actAtPace(tools, given),
   };

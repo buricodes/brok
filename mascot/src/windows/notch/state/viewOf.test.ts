@@ -32,6 +32,10 @@ test('a job on the Mac asks at once, and stays small otherwise', () => {
   expect(viewWith({ news: { ...news, mac: JOB } })).toBe('closed');
   expect(viewWith({ news: { ...news, mac: { ...JOB, waiting: true } }, pending: [ASK] })).toBe('ask');
   expect(viewWith({ news: { ...news, mac: JOB }, phase: 'listening' })).toBe('talk');
+  const talking = { news: { ...news, mac: JOB }, phase: 'listening' as const, isConversation: true };
+  expect(viewWith(talking)).toBe('closed');
+  const heard = { words: ['Make', 'it', 'Friday'], softFrom: 3, kept: null };
+  expect(viewWith({ ...talking, heard })).toBe('talk');
 });
 
 test('a drag, picking something and a notice win over talking', () => {

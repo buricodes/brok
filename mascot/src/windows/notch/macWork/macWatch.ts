@@ -3,6 +3,7 @@ import { prepareSpeech } from '@/lib/sound/speech.ts';
 import { mac } from '../bridge.ts';
 import type { Marking } from '../../drawing/index.ts';
 import { waitForReply } from '../conversation/conversation.ts';
+import { listening } from '../listening/listening.ts';
 import { talk } from '../conversation/talk.ts';
 import { notch } from '../state/NotchStore.ts';
 import { enter, rest } from '../state/phase.ts';
@@ -34,6 +35,7 @@ function say({ text, marks }: Saying, isLate: boolean) {
   if (isLate) return draw();
   const drawAnyway = setTimeout(draw, DRAW_ANYWAY_MS);
   const speech = prepareSpeech(text);
+  listening.giveWay();
   void speakPolitely('mac', async () => {
     clearTimeout(drawAnyway);
     if (!notch.state.news.mac) return speech.abort();
