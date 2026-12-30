@@ -4,6 +4,7 @@ import { ProblemNote } from '@/components/ProblemNote.tsx';
 import { MoveAway } from './MoveAway.tsx';
 import { useMovedAway } from './useMovedAway.ts';
 import { useWeek } from '../useUsageData.ts';
+import { WaitingWeek } from './WaitingUsage.tsx';
 import { WeekChart } from './WeekChart.tsx';
 import { curveOf, forecastOf, startedWeek } from './weekCurve.ts';
 import { WeekHeadline } from './WeekHeadline.tsx';
@@ -23,7 +24,7 @@ export function WeekUsage({ work, onGoTo }: WeekUsageProps) {
   useEffect(() => () => void (wasShown = true), []);
 
   if (!data && error) return <ProblemNote message={error.message} />;
-  if (!data) return <Note>Asking Claude how much of the week is used…</Note>;
+  if (!data) return <WaitingWeek />;
   if (!data.weekly)
     return <Note>This account has no weekly limit to show. Everything your Bots did is below.</Note>;
   const week = startedWeek(data);

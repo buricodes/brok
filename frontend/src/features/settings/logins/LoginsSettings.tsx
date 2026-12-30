@@ -3,13 +3,17 @@ import type { Login } from '@shared/logins.ts';
 import { Button } from '@/components/Button.tsx';
 import { Fold } from '@/components/Fold.tsx';
 import { ProblemNote } from '@/components/ProblemNote.tsx';
+import { useRememberedCount } from '@/lib/useRememberedCount.ts';
 import type { Team } from '../access/BotAccess.tsx';
 import { ListHeader } from '../access/ListHeader.tsx';
 import { useNewIds } from '../access/useNewIds.ts';
 import { SettingsPage } from '../SettingsPage.tsx';
 import { AddLogin } from './AddLogin.tsx';
 import { LoginRow, type RowStep } from './LoginRow.tsx';
+import { WaitingLogins } from './WaitingLogins.tsx';
 import { useLoginChanges, useLogins } from './useLogins.ts';
+
+const USUAL_ROWS = 2;
 
 interface LoginsSettingsProps extends Team {
   onSaid: (message: string) => void;
@@ -17,6 +21,7 @@ interface LoginsSettingsProps extends Team {
 
 export function LoginsSettings(props: LoginsSettingsProps) {
   const { data, error } = useLogins();
+  const rows = useRememberedCount('logins', USUAL_ROWS, data?.logins.length);
   return (
     <SettingsPage
       title="Logins"
@@ -24,7 +29,7 @@ export function LoginsSettings(props: LoginsSettingsProps) {
     >
       {data && <YourLogins logins={data.logins} {...props} />}
       {!data && error && <ProblemNote message={error.message} />}
-      {!data && !error && <p className="mt-18 text-dim">Looking…</p>}
+      {!data && !error && <WaitingLogins rows={rows} />}
     </SettingsPage>
   );
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Models } from '@shared/models.ts';
 import type { Week } from '@shared/usage.ts';
 import { cn } from '@/lib/cn.ts';
@@ -56,12 +57,12 @@ export function Sources({ models }: { models: Models }) {
 interface SourceProps {
   name: string;
   logo: string;
-  state: string;
-  note: string;
+  state: ReactNode;
+  note: ReactNode;
   isOneLine?: boolean;
 }
 
-function Source({ name, logo, state, note, isOneLine }: SourceProps) {
+export function Source({ name, logo, state, note, isOneLine }: SourceProps) {
   return (
     <div className="min-w-0 border-rule py-12 roomy:border-s roomy:px-20 roomy:py-16 roomy:first:border-s-0 roomy:first:ps-0">
       <span className="flex items-center gap-7 text-action leading-20 text-muted">

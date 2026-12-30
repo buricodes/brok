@@ -1,15 +1,17 @@
 import type { ReactNode } from 'react';
+import { ButtonShape } from '@/components/waiting/shapes.tsx';
 import { cn } from '@/lib/cn.ts';
 import type { Report, ReportTools, View } from './useReport.ts';
 import { daysLater, longDate, shortDate, timeOf, today } from './words.ts';
 
 export interface HeadProps {
-  report: Report;
+  report?: Report;
+  view: View;
   tools: ReportTools;
 }
 
-export function PageHead({ report, tools }: HeadProps) {
-  const { view, week, day } = report;
+export function PageHead({ report, view, tools }: HeadProps) {
+  const { week, day } = report ?? {};
   return (
     <div className="flex min-h-44 items-center gap-12">
       <h2 className="m-0 text-day-title font-mark tracking-unit">Your day</h2>
@@ -18,7 +20,7 @@ export function PageHead({ report, tools }: HeadProps) {
           <DateName>{week ? `${shortDate(week.from)} to ${shortDate(week.to)}` : 'This week'}</DateName>
         </span>
       ) : (
-        <DayChoice date={day.date} firstDay={day.firstDay} load={tools.load} />
+        <DayChoice date={day?.date ?? today()} firstDay={day?.firstDay} load={tools.load} />
       )}
       <span className="flex-1" />
       <span className="inline-flex rounded-field bg-quiet-fill p-2" role="group" aria-label="Show">
@@ -31,7 +33,7 @@ export function PageHead({ report, tools }: HeadProps) {
           />
         ))}
       </span>
-      <TrackingPill report={report} tools={tools} />
+      {report ? <TrackingPill report={report} tools={tools} /> : <ButtonShape isPill width={112} />}
     </div>
   );
 }
@@ -112,7 +114,7 @@ function ViewButton({ name, isOn, onPick }: { name: View; isOn: boolean; onPick:
   );
 }
 
-function TrackingPill({ report: { day }, tools }: HeadProps) {
+function TrackingPill({ report: { day }, tools }: { report: Report; tools: ReportTools }) {
   const { paused } = day.settings;
   const pausedWords = paused?.until ? `Paused until ${timeOf(paused.until)}` : 'Paused';
   return (

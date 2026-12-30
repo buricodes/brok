@@ -51,10 +51,15 @@ export async function startBrok(port, database = TEAM, settings = {}, config = {
   child.stderr.on('data', data => problems.push(String(data)));
   const ended = new Promise(resolve => child.once('exit', resolve));
   const url = `http://127.0.0.1:${port}`;
-  for (let tries = 0; tries < 100; tries++) {
+  let isUp = false;
+  for (let tries = 0; tries < 250 && !isUp; tries++) {
     if (child.exitCode !== null) throw new Error(`Brok did not start on port ${port}: ${problems.join('')}`);
-    if (await fetch(`${url}/brok/providers`).catch(() => null)) break;
-    await new Promise(resolve => setTimeout(resolve, 100));
+    isUp = !!(await fetch(`${url}/brok/providers`).catch(() => null));
+    if (!isUp) await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  if (!isUp) {
+    child.kill();
+    throw new Error(`Brok did not answer on port ${port} in time: ${problems.join('')}`);
   }
   return {
     url,

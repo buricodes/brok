@@ -23,18 +23,17 @@ export function RoutinesPage(props: RoutinesPageProps) {
         ref={box}
         className="mx-auto max-w-routines px-24 pb-40 text-option motion-reduce:**:animate-none! motion-reduce:**:duration-1! [&_button]:text-start [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-offset-2 [&_button:focus-visible]:outline-pink-soft [&_[data-choice-field]:focus-visible]:outline-2 [&_[data-choice-field]:focus-visible]:outline-pink-soft"
       >
-        {page.isShown &&
-          (page.editing ? (
-            <StartEditor
-              key={page.editing.id}
-              routine={page.editing.routine}
-              agentId={page.agentId}
-              onLeave={page.stopEditing}
-              onReload={page.reload}
-            />
-          ) : (
-            <RoutineLists page={page} />
-          ))}
+        {page.editing ? (
+          <StartEditor
+            key={page.editing.id}
+            routine={page.editing.routine}
+            agentId={page.agentId}
+            onLeave={page.stopEditing}
+            onReload={page.reload}
+          />
+        ) : (
+          <RoutineLists page={page} />
+        )}
       </div>
     </PageToolsProvider>
   );

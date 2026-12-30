@@ -19,6 +19,7 @@
 @import './pullWatch.css';
 @import './look.css';
 @import './trust.css';
+@import './waiting.css';
 @import '../components/contextMenu/contextMenu.css';
 @source '../**/*.tsx';
 @source not '../**/*.test.tsx';

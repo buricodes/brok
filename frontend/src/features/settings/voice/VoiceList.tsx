@@ -4,6 +4,7 @@ import { TextButton } from '@/components/TextButton.tsx';
 import { useKeptState } from '@/lib/useKeptState.ts';
 import { useVoiceSample } from './useVoiceSample.ts';
 import { useChooseVoice, useVoices, voiceInUse } from './useVoices.ts';
+import { WaitingVoices } from './WaitingVoice.tsx';
 import { VoiceRow } from './VoiceRow.tsx';
 
 const FIRST_VOICES = 4;
@@ -20,7 +21,7 @@ export function VoiceList({ status, onProblem }: VoiceListProps) {
   const chooseVoice = useChooseVoice(onProblem);
   if (!data) {
     if (error) return <ProblemNote message={error.message} />;
-    return <p className="mt-18 text-pretty text-dim">Loading…</p>;
+    return <WaitingVoices />;
   }
   const { voices } = data;
   const inUse = voiceInUse(status);

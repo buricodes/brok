@@ -46,7 +46,7 @@ function show() {
   const props = { onGoTo: vi.fn(), onTeamChanged: vi.fn(), onSaid: vi.fn() };
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <BotsSettings {...props} />
+      <BotsSettings known={{ bots: [], mainBot: 'brok' }} {...props} />
     </QueryClientProvider>,
   );
   return props;

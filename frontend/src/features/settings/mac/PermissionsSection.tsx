@@ -1,6 +1,7 @@
 import type { Permissions } from '@shared/computer.ts';
 import { Button } from '@/components/Button.tsx';
 import { Dot } from '@/components/Dot.tsx';
+import { ShapeRow, Words } from '@/components/waiting/shapes.tsx';
 import { SettingRow } from '../SettingRow.tsx';
 import { SettingsSection } from '../SettingsSection.tsx';
 
@@ -29,14 +30,20 @@ interface PermissionsSectionProps {
 export function PermissionsSection({ permissions, problem, onAllow }: PermissionsSectionProps) {
   return (
     <SettingsSection title="Permissions" description="Each one is only used for the job next to it.">
-      {permissions ? (
-        PERMISSIONS.map(({ kind, title, note }) => (
+      {!permissions && problem ? (
+        <p className="mt-10 max-w-section text-detail text-pretty text-dim">{problem}</p>
+      ) : (
+        PERMISSIONS.map(({ kind, title, note }, row) => (
           <SettingRow key={kind} title={title} note={note}>
-            <Permission title={title} state={permissions[kind] ?? ''} onAllow={() => onAllow(kind)} />
+            {permissions ? (
+              <Permission title={title} state={permissions[kind] ?? ''} onAllow={() => onAllow(kind)} />
+            ) : (
+              <ShapeRow row={row}>
+                <Words sizes={[8, 46]} />
+              </ShapeRow>
+            )}
           </SettingRow>
         ))
-      ) : (
-        <p className="mt-10 max-w-section text-detail text-pretty text-dim">{problem ?? 'Checking…'}</p>
       )}
     </SettingsSection>
   );

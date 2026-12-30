@@ -1,5 +1,5 @@
 import { botModelSchema, type Bot } from '@shared/window.ts';
-import { INTERVIEW, INTERVIEW_WORDS } from '@/features/chat/index.ts';
+import { INTERVIEW, INTERVIEW_WORDS, isAtChatEnd } from '@/features/chat/index.ts';
 import { callBrok } from '@/lib/api.ts';
 import { doneSchema } from '@/lib/saving.ts';
 import { chatStore, loadRows } from '../state/chatStore.ts';
@@ -14,7 +14,8 @@ import { team } from '../state/team.ts';
 import { unseen } from '../state/unseen.ts';
 import { rememberChat } from './lastChat.ts';
 
-const SLOW_MS = 150;
+const BLANK_AFTER_MS = 150;
+const SLOW_AFTER_MS = 250;
 const FRESH_QUESTION =
   'Start a new conversation? The Bot keeps its personality, habits, memories and skills, but this chat is cleared.';
 
@@ -45,6 +46,12 @@ function movedToAnotherField(before: Element | null) {
   return now !== before && now instanceof HTMLInputElement && now.checkVisibility();
 }
 
+function waitForRows(isLatest: () => boolean) {
+  const blank = setTimeout(() => isLatest() && chatStore.change({ isBlank: true }), BLANK_AFTER_MS);
+  const slow = setTimeout(() => isLatest() && chatStore.change({ wait: 'slow' }), SLOW_AFTER_MS);
+  return () => [blank, slow].forEach(clearTimeout);
+}
+
 let latestOpening = 0;
 
 export async function openChat(botId: string) {
@@ -56,19 +63,18 @@ export async function openChat(botId: string) {
   arriveAt(bot);
   const opening = ++latestOpening;
   const isLatest = () => opening === latestOpening;
-  const slow = setTimeout(() => isLatest() && chatStore.change({ isBlank: true }), SLOW_MS);
+  const wasShown = chatStore.isShown(bot.id);
+  const stopWaiting = wasShown ? () => undefined : waitForRows(isLatest);
+  if (!bot.room) void readModelAgain(bot.id);
   try {
-    const [{ rows, more }, model] = await Promise.all([
-      loadRows(bot.id),
-      bot.room ? null : readModel(bot.id),
-    ]);
+    const loaded = await loadRows(bot.id);
     if (!isLatest()) return;
-    chatStore.finish(rows, more, model);
+    chatStore.finish(loaded, wasShown && !isAtChatEnd());
   } catch (problem) {
-    if (isLatest()) chatStore.change({ isLoading: false });
+    if (isLatest()) chatStore.change({ isLoading: false, wait: chatStore.state.isBlank ? 'failed' : 'none' });
     throw problem;
   } finally {
-    clearTimeout(slow);
+    stopWaiting();
   }
   settleSidePanel();
   if (!movedToAnotherField(focusBefore)) messageBox.focus();
@@ -104,6 +110,7 @@ export async function sayHello(botId: string) {
 
 export async function clearChat(botId: string) {
   await callBrok('fresh', { agentId: botId }, doneSchema);
+  chatStore.forget(botId);
   await openChat(botId);
 }
 export async function startFresh(botId = chatStore.state.botId) {

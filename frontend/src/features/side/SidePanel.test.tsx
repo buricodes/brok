@@ -77,6 +77,7 @@ test('deleting a Bot asks first and does nothing after a no', async () => {
   const question = vi.fn(() => false);
   vi.stubGlobal('confirm', question);
   await open('info');
+  await screen.findByRole('button', { name: 'Delete' });
   await press('Delete');
   expect(question).toHaveBeenCalledWith('Delete Nova? Its chat and settings go too.');
   expect(sent('bot-delete')).toEqual([]);

@@ -7,6 +7,7 @@ import { wordsOf } from '@/lib/saving.ts';
 import { SettingRow } from '../../SettingRow.tsx';
 import { SettingsSection } from '../../SettingsSection.tsx';
 import { AccountRow } from './AccountRow.tsx';
+import { WaitingAccount } from './WaitingAccount.tsx';
 import { isWorthShowing, weekOf } from './accountInWords.ts';
 import { useAccountChanges, useAccounts, usePlanMeters } from './useAccounts.ts';
 
@@ -40,7 +41,7 @@ export function ClaudeAccounts({ savedKey, asked, onAsk, onAccountChanged, onSai
       }
     >
       {!data && error && <ProblemNote message={error.message} />}
-      {!data && !error && <p className="mt-12 text-dim">Checking who is signed in…</p>}
+      {!data && !error && <WaitingAccount />}
       {data?.accounts
         .filter(account => isWorthShowing(account, savedKey))
         .map(account => (

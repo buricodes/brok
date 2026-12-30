@@ -4,9 +4,11 @@ import { SettingsPage } from '../SettingsPage.tsx';
 import { BlockedSites } from './BlockedSites.tsx';
 import { BotRow } from './BotRow.tsx';
 import { PauseEveryBot } from './PauseEveryBot.tsx';
+import { WaitingTeam, type KnownTeam } from './WaitingTeam.tsx';
 import { useBotChanges, useTeam } from './useBots.ts';
 
 interface BotsSettingsProps {
+  known: KnownTeam;
   onGoTo: (page: string) => void;
   onTeamChanged: () => void;
   onSaid: (message: string) => void;
@@ -20,12 +22,11 @@ export function BotsSettings(props: BotsSettingsProps) {
   );
 }
 
-function Team({ onGoTo, onTeamChanged, onSaid }: BotsSettingsProps) {
+function Team({ known, onGoTo, onTeamChanged, onSaid }: BotsSettingsProps) {
   const [openBot, setOpenBot] = useKeptState('bots.open', '');
   const { data: team, error } = useTeam();
   const actions = useBotChanges({ onSaid, onTeamChanged });
-  if (!team)
-    return error ? <ProblemNote message={error.message} /> : <p className="mt-18 text-dim">Loading…</p>;
+  if (!team) return error ? <ProblemNote message={error.message} /> : <WaitingTeam {...known} />;
   return (
     <>
       <div className="mt-18">

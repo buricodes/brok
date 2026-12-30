@@ -33,6 +33,8 @@ const refreshTeam = () => void attempt(team.refresh);
 const mainBotFirst = () =>
   team.bots.toSorted((one, other) => Number(other.id === team.mainBot) - Number(one.id === team.mainBot));
 
+const knownTeam = () => ({ bots: mainBotFirst().filter(bot => !bot.room), mainBot: team.mainBot });
+
 function useTeamProps() {
   const { main } = useStore(team);
   const members = mainBotFirst().map(({ id, name, color, shape, avatarUrl }) => ({
@@ -74,10 +76,10 @@ const Google = () => <GoogleSettings {...useTeamProps()} />;
 
 export const SETTINGS_PAGES: Record<string, () => ReactNode> = {
   general: General,
-  models: () => <ModelsSettings {...go} onModelChanged={id => void readModelAgain(id)} />,
+  models: () => <ModelsSettings {...go} known={knownTeam()} onModelChanged={id => void readModelAgain(id)} />,
   keys: () => <KeysSettings {...go} onAccountChanged={() => void refresh('usage-week')} />,
   usage: () => <UsageSettings {...go} />,
-  bots: () => <BotsSettings {...go} onTeamChanged={refreshTeam} />,
+  bots: () => <BotsSettings {...go} known={knownTeam()} onTeamChanged={refreshTeam} />,
   rules: Rules,
   voice: Voice,
   plugins: () => <AppsSettings readTeam={mainBotFirst} onTeamChanged={team.refresh} onSaid={note} />,

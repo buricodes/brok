@@ -4,9 +4,10 @@ import { useSecondPress } from '@/lib/useSecondPress.ts';
 import { PageHead } from './PageHead.tsx';
 import { TipArea } from './parts/Tips.tsx';
 import { PausedNotice } from './PausedNotice.tsx';
-import { DayReport } from './report/DayReport.tsx';
+import { DayReport, type DayReportProps } from './report/DayReport.tsx';
 import { FirstDays } from './report/FirstDays.tsx';
 import { useReport, type View } from './useReport.ts';
+import { WaitingDay } from './WaitingDay.tsx';
 import { WeekReport } from './week/WeekReport.tsx';
 import { longDate } from './words.ts';
 
@@ -32,26 +33,34 @@ export function DayPage({ view: firstView = 'day', onOpenChat }: DayPageProps) {
     onOpenChat(bot);
   }
 
-  if (!report) return null;
-  const { day, week, view } = report;
-  const shared = { report, tools, forget, onPicking: setIsPicking, onTalk: () => void talk(day.date) };
+  const view = report?.view ?? firstView;
   return (
     <TipArea className="relative h-full overflow-y-auto text-day-body text-text scheme-dark system-scrollbar">
       <div className="mx-auto flex max-w-1008 flex-col px-32 pt-24 pb-48">
-        <PageHead report={report} tools={tools} />
-        {view === 'week' && week ? (
-          <WeekReport week={week} goal={day.settings.goal} />
+        <PageHead report={report} view={view} tools={tools} />
+        {report ? (
+          <Reports
+            {...{ report, tools, forget }}
+            onPicking={setIsPicking}
+            onTalk={() => void talk(report.day.date)}
+          />
         ) : (
-          <>
-            <PausedNotice settings={day.settings} tools={tools} />
-            {day.active < ENOUGH_MINUTES ? (
-              <FirstDays key={day.date} {...shared} />
-            ) : (
-              <DayReport key={day.date} {...shared} />
-            )}
-          </>
+          <WaitingDay isWeek={view === 'week'} onTryAgain={() => void tools.load()} />
         )}
       </div>
     </TipArea>
+  );
+}
+
+function Reports(shared: DayReportProps) {
+  const { report, tools } = shared;
+  const { day, week, view } = report;
+  if (view === 'week' && week) return <WeekReport week={week} goal={day.settings.goal} />;
+  const Shown = day.active < ENOUGH_MINUTES ? FirstDays : DayReport;
+  return (
+    <>
+      <PausedNotice settings={day.settings} tools={tools} />
+      <Shown key={day.date} {...shared} />
+    </>
   );
 }

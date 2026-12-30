@@ -5,6 +5,7 @@ import { wait } from '@/lib/wait.ts';
 import { countFor, TABS } from './entries.ts';
 import { StillFace } from './StillFace.tsx';
 import type { InboxView } from './useInboxView.ts';
+import { WaitingBotChips } from './WaitingInbox.tsx';
 
 const NOTHING_NEW_MS = 2500;
 
@@ -82,42 +83,42 @@ function GhostButton({ isDisabled, onClick, children }: GhostButtonProps) {
   );
 }
 
-function Filters({ view: { entries, tab, setTab, isEmpty } }: { view: InboxView }) {
+function Filters({ view: { entries, tab, setTab } }: { view: InboxView }) {
   const counted = TABS.map(([name, label]) => ({ name, label, count: countFor(entries, name) }));
   return (
     <div className="flex flex-wrap gap-6">
-      {!isEmpty &&
-        counted
-          .filter(({ name, count }) => count || name === 'all' || name === 'feed')
-          .map(({ name, label, count }) => (
-            <button
-              key={name}
-              type="button"
-              onClick={() => setTab(name)}
-              className={cn(
-                'inline-flex h-28 items-center gap-6 rounded-pill px-11 py-0 text-label leading-20 font-medium transition-[background-color,color] duration-150 ease-calm active:scale-97',
-                tab === name
-                  ? 'bg-text text-page'
-                  : 'bg-fill-faint text-text-quiet hover:bg-fill hover:text-text',
-              )}
-            >
-              {label}
-              {count > 0 && (
-                <span className={cn('tabular-nums', tab === name ? 'text-page-soft' : 'text-text-faint')}>
-                  {count}
-                </span>
-              )}
-            </button>
-          ))}
+      {counted
+        .filter(({ name, count }) => count || name === 'all' || name === 'feed')
+        .map(({ name, label, count }) => (
+          <button
+            key={name}
+            type="button"
+            onClick={() => setTab(name)}
+            className={cn(
+              'inline-flex h-28 items-center gap-6 rounded-pill px-11 py-0 text-label leading-20 font-medium transition-[background-color,color] duration-150 ease-calm active:scale-97',
+              tab === name
+                ? 'bg-text text-page'
+                : 'bg-fill-faint text-text-quiet hover:bg-fill hover:text-text',
+            )}
+          >
+            {label}
+            {count > 0 && (
+              <span className={cn('tabular-nums', tab === name ? 'text-page-soft' : 'text-text-faint')}>
+                {count}
+              </span>
+            )}
+          </button>
+        ))}
     </div>
   );
 }
 
-function BotFilter({ view: { entries, team, botId, toggleBot } }: { view: InboxView }) {
+function BotFilter({ view: { entries, team, botId, toggleBot, isEmpty } }: { view: InboxView }) {
   const seen = new Set(entries.map(entry => entry.botId));
   const bots = [...seen].flatMap(id => team?.bots.find(bot => bot.id === id) ?? []);
   return (
     <div className="flex gap-4 overflow-x-auto [scrollbar-width:none]">
+      {isEmpty && <WaitingBotChips />}
       {bots.length > 1 &&
         bots.map(({ id, name }) => (
           <button

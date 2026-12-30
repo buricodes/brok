@@ -1,5 +1,6 @@
 import { useReducer, useState } from 'react';
 import { ProblemNote } from '@/components/ProblemNote.tsx';
+import { useRememberedCount } from '@/lib/useRememberedCount.ts';
 import { SettingsPage } from '../SettingsPage.tsx';
 import { AppLists } from './AppLists.tsx';
 import { AppRulesView } from './rules/AppRulesView.tsx';
@@ -9,6 +10,7 @@ import type { TeamMember } from '@/lib/team.ts';
 import { TeamKeys, type ShownKey } from './team/TeamKeys.tsx';
 import { Teams } from './team/Teams.tsx';
 import { useAppChanges, useApps } from './useApps.ts';
+import { WaitingApps } from './WaitingApps.tsx';
 import { usePluginChanges, usePlugins } from './usePlugins.ts';
 
 interface AppsSettingsProps {
@@ -28,6 +30,7 @@ export function AppsSettings({ readTeam, onTeamChanged, onSaid }: AppsSettingsPr
   const [shownKey, setShownKey] = useState<ShownKey>();
   const [, showNewTeam] = useReducer((version: number) => version + 1, 0);
   const isReady = apps && plugins;
+  const connected = useRememberedCount('apps', 0, apps?.apps.length);
 
   if (isReady && openApp)
     return (
@@ -67,14 +70,14 @@ export function AppsSettings({ readTeam, onTeamChanged, onSaid }: AppsSettingsPr
           <Teams changes={pluginChanges} onTeamChanged={() => void onTeamChanged().then(showNewTeam)} />
         </>
       ) : (
-        <NotReady problems={[pluginsError, appsError]} />
+        <NotReady connected={connected} problems={[pluginsError, appsError]} />
       )}
     </SettingsPage>
   );
 }
 
-function NotReady({ problems }: { problems: (Error | null)[] }) {
+function NotReady({ problems, connected }: { problems: (Error | null)[]; connected: number }) {
   const found = problems.filter(problem => problem !== null);
-  if (!found.length) return <p className="mt-18 text-dim">Loading…</p>;
+  if (!found.length) return <WaitingApps connected={connected} />;
   return found.map((problem, index) => <ProblemNote key={index} message={problem.message} />);
 }

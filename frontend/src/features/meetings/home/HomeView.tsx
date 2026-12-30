@@ -10,6 +10,7 @@ import { LiveHeading } from './LiveHeading.tsx';
 import { NextUp } from './NextUp.tsx';
 import { SendBrok } from './SendBrok.tsx';
 import { Today } from './Today.tsx';
+import { WaitingMeetings } from './WaitingMeetings.tsx';
 import { Promised } from './Promised.tsx';
 
 const PLACE = 'mx-auto max-w-800 px-32 pt-44 pb-60';
@@ -21,7 +22,7 @@ export function HomeView({ meetings }: { meetings: MeetingPlace }) {
   if (!home)
     return (
       <div className={PLACE}>
-        <p className="m-0 text-dim">Loading…</p>
+        <WaitingMeetings onTryAgain={reloadHome} />
       </div>
     );
   const { list, todo, settings } = home;

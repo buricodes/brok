@@ -3,6 +3,8 @@ import { SegmentedControl } from '@/components/SegmentedControl.tsx';
 import { Switch } from '@/components/Switch.tsx';
 import { SettingRow } from '../SettingRow.tsx';
 import { SettingsSection } from '../SettingsSection.tsx';
+import { DICTATION_SWITCHES } from './dictationWords.ts';
+import { WaitingDictation } from './WaitingDictation.tsx';
 import { useDictation } from './useVoices.ts';
 
 const STYLES: { value: WritingStyle; label: string }[] = [
@@ -15,14 +17,10 @@ const STYLE_NOTES: Record<WritingStyle, string> = {
   casual: 'Relaxed, with normal capitals',
   formal: 'Full sentences, for documents',
 };
-const SWITCHES = [
-  { name: 'polish', title: 'Clean up with AI', note: 'Removes filler words and fixes names' },
-  { name: 'sounds', title: 'Sounds', note: 'Small cues when Brok listens or finishes' },
-] as const;
 
 export function DictationSection({ onProblem }: { onProblem: (message: string) => void }) {
   const { dictation, change } = useDictation(onProblem);
-  if (!dictation) return null;
+  if (!dictation) return <WaitingDictation />;
   const { messages, email } = dictation.styles;
   return (
     <SettingsSection title="Dictation">
@@ -42,7 +40,7 @@ export function DictationSection({ onProblem }: { onProblem: (message: string) =
           onChange={style => void change({ styles: { email: style } })}
         />
       </SettingRow>
-      {SWITCHES.map(({ name, title, note }) => (
+      {DICTATION_SWITCHES.map(({ name, title, note }) => (
         <SettingRow key={name} title={title} note={note}>
           <Switch label={title} isOn={dictation[name]} onChange={isOn => void change({ [name]: isOn })} />
         </SettingRow>

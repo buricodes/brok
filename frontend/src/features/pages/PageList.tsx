@@ -1,9 +1,11 @@
 import { useRef, type SubmitEvent } from 'react';
 import type { BotLook } from '@shared/usage.ts';
 import { Face } from '@/components/Face.tsx';
+import { ProblemNote } from '@/components/ProblemNote.tsx';
 import { SoftButton } from '@/components/SoftButton.tsx';
 import { usePages } from '@/lib/usePages.ts';
 import { PageTile } from './PageTile.tsx';
+import { WaitingPages } from './WaitingPages.tsx';
 
 const EXAMPLES = [
   ['My week', 'Make me a page that shows my week: what is planned, what is still open and what is done.'],
@@ -26,7 +28,7 @@ interface PageListProps {
 }
 
 export function PageList({ bots, mainBot, onOpen, onAsk }: PageListProps) {
-  const { data } = usePages();
+  const { data, error } = usePages();
   return (
     <div className="mx-auto max-w-library px-24 pb-48 [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-4 [&_:focus-visible]:outline-pink-soft">
       <div className="mb-4 text-page-title leading-22 font-semibold">Pages</div>
@@ -46,6 +48,7 @@ export function PageList({ bots, mainBot, onOpen, onAsk }: PageListProps) {
           </button>
         ))}
       </div>
+      {!data && (error ? <ProblemNote message={error.message} /> : <WaitingPages />)}
       {!!data?.list.length && (
         <div className="mt-30 grid grid-cols-[repeat(auto-fill,minmax(min(280px,100%),1fr))] gap-x-24 gap-y-30">
           {data.list.map((page, place) => (

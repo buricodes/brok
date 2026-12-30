@@ -10,6 +10,7 @@ import { EMPTY_BOARD } from './sorting.ts';
 import { TasksContext } from './TasksContext.ts';
 import { TasksHeading } from './TasksHeading.tsx';
 import { Undo } from './Undo.tsx';
+import { WaitingTasks } from './WaitingTasks.tsx';
 import { usePanelMotion, useTabMotion } from './usePageMotion.ts';
 import { useTasksPage, type TasksPageProps } from './useTasksPage.ts';
 
@@ -20,7 +21,7 @@ const PAGE = cn(
 );
 
 export function TasksPage(props: TasksPageProps) {
-  const { page, view, around, board, openTask, landing, undo, handOver } = useTasksPage(props);
+  const { page, view, around, board, openTask, landing, undo, handOver, tryAgain } = useTasksPage(props);
   const list = useRef<HTMLDivElement>(null);
   const column = useRef<HTMLDivElement>(null);
   useTabMotion(page, list, view.tab);
@@ -51,8 +52,9 @@ export function TasksPage(props: TasksPageProps) {
             <TasksHeading board={board} tab={view.tab} onShowTab={view.showTab} />
             {view.tab === 'open' && <HandOver board={board ?? EMPTY_BOARD} onHandOver={handOver} />}
             <div data-list>
-              {view.tab === 'done' && <FinishedTasks board={board ?? EMPTY_BOARD} />}
-              {view.tab === 'open' && board && <OpenTasks board={board} />}
+              {!board && <WaitingTasks onTryAgain={() => void tryAgain()} />}
+              {board && view.tab === 'done' && <FinishedTasks board={board} />}
+              {board && view.tab === 'open' && <OpenTasks board={board} />}
             </div>
           </div>
         </div>

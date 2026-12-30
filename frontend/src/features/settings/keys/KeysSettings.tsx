@@ -10,6 +10,7 @@ import { KeysTable } from './KeysTable.tsx';
 import { PasteKey } from './PasteKey.tsx';
 import { MARKS_EXPLAINED } from './services.ts';
 import { useKeyChanges } from './useKeys.ts';
+import { WaitingKeys } from './WaitingKeys.tsx';
 import { usePastedKey } from './usePastedKey.ts';
 
 interface KeysSettingsProps {
@@ -51,6 +52,7 @@ export function KeysSettings({ onGoTo, onAccountChanged, onSaid }: KeysSettingsP
       />
       <SettingsSection title="Keys" description={MARKS_EXPLAINED}>
         {!data && error && <ProblemNote message={error.message} />}
+        {!data && !error && <WaitingKeys />}
         {data && (
           <KeysTable
             services={services}

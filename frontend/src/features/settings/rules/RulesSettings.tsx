@@ -2,11 +2,15 @@ import type { Rule } from '@shared/rules.ts';
 import type { BotLook } from '@shared/usage.ts';
 import { ProblemNote } from '@/components/ProblemNote.tsx';
 import { TextButton } from '@/components/TextButton.tsx';
+import { useRememberedCount } from '@/lib/useRememberedCount.ts';
 import { SettingsPage } from '../SettingsPage.tsx';
 import { FreeFolders } from './FreeFolders.tsx';
 import { NewRule } from './NewRule.tsx';
 import { RuleRow } from './RuleRow.tsx';
+import { WaitingRules } from './WaitingRules.tsx';
 import { useRules } from './useRules.ts';
+
+const USUAL_ROWS = 3;
 
 export interface TeamMember extends BotLook {
   room?: boolean;
@@ -24,6 +28,7 @@ function botsUnder({ every, bots }: Rule, team: TeamMember[]) {
 
 export function RulesSettings({ team, mainBot, onProblem }: RulesSettingsProps) {
   const { rules, problem, fault, removed, newest, isAdding, ...actions } = useRules(onProblem);
+  const rows = useRememberedCount('rules', USUAL_ROWS, rules?.length);
   return (
     <SettingsPage
       title="Your rules"
@@ -36,6 +41,7 @@ export function RulesSettings({ team, mainBot, onProblem }: RulesSettingsProps) 
         </p>
       )}
       {removed && <Removed rule={removed} onUndo={() => actions.bringBack(removed)} />}
+      {!rules && !problem && <WaitingRules rows={rows} />}
       {!rules && problem && <ProblemNote message={problem} />}
       {rules?.length === 0 && (
         <p className="mt-26 max-w-no-rules text-dim">

@@ -51,7 +51,7 @@ function show(team = [BROK, NOVA]) {
 const button = (name: string | RegExp) => screen.findByRole('button', { name });
 const press = async (name: string | RegExp) => fireEvent.click(await button(name));
 async function openServers() {
-  await screen.findByText('Your own servers');
+  await button('Paste a link');
   if (screen.queryByLabelText('Link or command')) return;
   const [first] = screen.getAllByRole('button', { name: 'Show' });
   if (first) fireEvent.click(first);
@@ -204,7 +204,7 @@ test('a new team key is shown until the page is left', async () => {
   expect(cached()).not.toContain(KEY);
   unmount();
   show();
-  await screen.findByText('Team key');
+  await button('Paste a link');
   expect(screen.queryByText(KEY)).toBeNull();
 });
 

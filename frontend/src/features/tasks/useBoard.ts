@@ -40,5 +40,10 @@ export function useBoard({ beforeChange }: BoardListeners) {
     return asking.current;
   }
 
-  return { board, refresh };
+  async function tryAgain() {
+    await queries.cancelQueries({ queryKey: BOARD });
+    await refresh();
+  }
+
+  return { board, refresh, tryAgain };
 }

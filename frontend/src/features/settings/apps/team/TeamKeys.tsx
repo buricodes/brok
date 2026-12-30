@@ -11,6 +11,12 @@ import type { PluginChanges } from '../usePlugins.ts';
 import { CodeBlock } from './CodeBlock.tsx';
 import { howToUse } from './howToUse.ts';
 
+export const TEAM_KEYS = {
+  title: 'Talk to your team from other apps',
+  description:
+    'Scripts, Shortcuts, Claude Desktop or Cursor can message your Bots. It all stays on this computer.',
+};
+
 export interface ShownKey {
   owner: string;
   key: string;
@@ -39,10 +45,7 @@ export function TeamKeys({ plugins, changes, shownKey, onShowKey, onSaid }: Team
   }
 
   return (
-    <SettingsSection
-      title="Talk to your team from other apps"
-      description="Scripts, Shortcuts, Claude Desktop or Cursor can message your Bots. It all stays on this computer."
-    >
+    <SettingsSection {...TEAM_KEYS}>
       <SettingRow
         title="Team key"
         note={

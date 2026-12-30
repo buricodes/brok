@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import type { z } from 'zod';
 import {
   daySchema,
@@ -29,8 +30,17 @@ const ask = <Data>(address: string, input: object, schema: z.ZodType<Data>) =>
 export const tellDay = (what: string, input: object) => ask(`/brok/day/${what}`, input, doneSchema);
 const askSummary = (input: object) => ask('/brok/day/summary', input, summarySchema);
 
+const KEPT = ['day-report'];
+
+function keptReport(queries: QueryClient, view: View): Report | undefined {
+  const kept = queries.getQueryData<Report>(KEPT);
+  if (!kept || kept.day.date !== today() || (view === 'week' && !kept.week)) return undefined;
+  return { ...kept, view };
+}
+
 export function useReport(firstView: View, isHeld: boolean) {
-  const [report, setReport] = useState<Report>();
+  const queries = useQueryClient();
+  const [report, setReport] = useState(() => keptReport(queries, firstView));
   const [isWriting, setIsWriting] = useState(false);
   const wanted = useRef({ view: firstView, day: '', turn: 0 });
   const mainBot = useRef<string>(undefined);
@@ -63,6 +73,10 @@ export function useReport(firstView: View, isHeld: boolean) {
       () => undefined,
     );
   }, []);
+
+  useEffect(() => {
+    if (report) queries.setQueryData(KEPT, report);
+  }, [queries, report]);
 
   const lookAgain = useEffectEvent(() => {
     const day = wanted.current.day || today();

@@ -8,6 +8,7 @@ import { Tiles } from './Tiles.tsx';
 import { useFolderScroll } from './useFolderScroll.ts';
 import { useGrowingList } from './useGrowingList.ts';
 import { useLibrary } from './useLibrary.ts';
+import { WaitingKinds, WaitingTiles, WaitingWays } from './WaitingLibrary.tsx';
 import { useLibraryView } from './useLibraryView.ts';
 
 interface LibraryPageProps {
@@ -28,6 +29,7 @@ export function LibraryPage({ bots, mainBot, onOpen, onProblem }: LibraryPagePro
   const { max, end } = useGrowingList(view.folders ? 0 : view.shown.length, list);
   const search = useRef<HTMLInputElement>(null);
   const isEmpty = !library.items.length;
+  const isWaiting = !data && !error;
   const isInside = !!view.folder || view.isSetAside;
 
   function showEverything() {
@@ -44,9 +46,11 @@ export function LibraryPage({ bots, mainBot, onOpen, onProblem }: LibraryPagePro
       <p className="m-0 text-control text-text-quiet">Everything your Bots made for you.</p>
       <SearchField field={search} value={view.typed} onChange={view.setTyped} />
       <div role="group" aria-label="Kind" className="-ms-10 mt-12 flex min-h-34 flex-wrap gap-2">
+        {isWaiting && <WaitingKinds />}
         {!isEmpty && <KindFilter chosen={view.kind} countKind={view.countKind} onChoose={view.setKind} />}
       </div>
       <div data-part="heading" className="mt-14">
+        {isWaiting && <WaitingWays />}
         {isInside && (
           <OpenFolder
             name={view.isSetAside ? 'Set aside' : view.folder}
@@ -59,11 +63,13 @@ export function LibraryPage({ bots, mainBot, onOpen, onProblem }: LibraryPagePro
           <WayFilter ways={view.ways} chosen={view.way} onChoose={view.chooseWay} />
         )}
       </div>
-      {error && !data ? (
+      {error && !data && (
         <p role="alert" className="m-0 mt-20 py-26 wrap-anywhere">
           {error.message}
         </p>
-      ) : (
+      )}
+      {isWaiting && <WaitingTiles />}
+      {data && (
         <Tiles
           view={view}
           max={max}

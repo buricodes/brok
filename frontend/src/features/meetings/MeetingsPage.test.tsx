@@ -118,7 +118,7 @@ test('starts a meeting, saves the typed notes and stops', async () => {
   answers['meet-start'] = { id: 'now', live: LIVE };
   answers['meet-stop'] = { ...MEETING, id: 'now', state: 'writing', notes: null };
   const { keeper } = show();
-  await screen.findByText('Earlier');
+  await screen.findByRole('button', { name: 'Start notes' });
   press('Start notes');
   fireEvent.change(await screen.findByRole('textbox', { name: 'Your notes' }), {
     target: { value: 'my note' },
@@ -195,5 +195,5 @@ test('says why when the meetings cannot be read', async () => {
   answers['meet-home'] = { error: 'Brok did not answer' };
   const { onNotice } = show();
   await waitFor(() => expect(onNotice).toHaveBeenCalledWith('Brok did not answer'));
-  screen.getByText('Loading…');
+  screen.getByText('Getting your meetings');
 });

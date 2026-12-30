@@ -7,6 +7,7 @@ import { SettingRow } from '../SettingRow.tsx';
 import { SettingsSection } from '../SettingsSection.tsx';
 import { dollars } from './format.ts';
 import { UnusualUseRow } from './UnusualUseRow.tsx';
+import { WaitingLimits } from './WaitingUsage.tsx';
 import { LIMITS, useLimits } from './useUsage.ts';
 
 const PERIODS = ['day', 'month'] as const;
@@ -18,8 +19,8 @@ interface LimitsProps {
 
 export function Limits({ onSaid }: LimitsProps) {
   const queries = useQueryClient();
-  const { data: limits } = useLimits();
-  if (!limits) return null;
+  const { data: limits, error } = useLimits();
+  if (!limits) return error ? null : <WaitingLimits />;
   const { spent, ...caps } = limits.caps;
 
   async function save(period: Period, typed: string) {

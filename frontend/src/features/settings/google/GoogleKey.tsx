@@ -8,6 +8,18 @@ interface GoogleKeyProps {
   onSave: (id: string, secret: string) => Promise<unknown>;
 }
 
+export const KEY_FIELDS =
+  'mt-8 grid grid-cols-[minmax(0,1fr)] items-end gap-12 broad:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto]';
+
+export const WhyGoogleKey = () => (
+  <>
+    <h3 className="text-body font-semibold">Once, before the first file</h3>
+    <p className="mt-2 text-pretty text-dim">
+      Google wants every copy of Brok to have its own key. It is free and takes about five minutes.
+    </p>
+  </>
+);
+
 export function GoogleKey({ onSave }: GoogleKeyProps) {
   const [id, setId] = useState('');
   const [secret, setSecret] = useState('');
@@ -29,12 +41,9 @@ export function GoogleKey({ onSave }: GoogleKeyProps) {
 
   return (
     <section className="mt-20 max-w-600">
-      <h3 className="text-body font-semibold">Once, before the first file</h3>
-      <p className="mt-2 text-pretty text-dim">
-        Google wants every copy of Brok to have its own key. It is free and takes about five minutes.
-      </p>
+      <WhyGoogleKey />
       <GoogleSteps />
-      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] items-end gap-12 broad:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto]">
+      <div className={KEY_FIELDS}>
         <LabelledInput
           label="Client ID"
           placeholder="1234-abc.apps.googleusercontent.com"

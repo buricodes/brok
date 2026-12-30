@@ -3,7 +3,7 @@ import { cn } from '@/lib/cn.ts';
 
 interface SettingRowProps extends PropsWithChildren {
   title: string;
-  note?: string;
+  note?: ReactNode;
   isNoteOneLine?: boolean;
   picture?: ReactNode;
   menuFor?: Record<`data-${string}`, string>;

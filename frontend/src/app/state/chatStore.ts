@@ -1,8 +1,10 @@
 import type { ChatRow } from '@shared/chat.ts';
 import type { BotModel } from '@shared/window.ts';
 import { chatRowsSchema } from '@shared/window.ts';
+import type { ChatWait } from '@/features/chat/index.ts';
 import { getFromBrok } from '@/lib/api.ts';
 import { Store } from '@/lib/Store.ts';
+import { joinRows, type LoadedRows } from './joinRows.ts';
 
 const ROWS_AT_ONCE = 150;
 
@@ -15,6 +17,8 @@ export interface ChatState {
   arrival: number;
   isBlank: boolean;
   isLoading: boolean;
+  wait: ChatWait;
+  opening: number;
   model: BotModel | null;
   modelName: string;
 }
@@ -27,12 +31,13 @@ export const loadRows = (agentId: string, before?: number) => {
 
 class ChatStore extends Store<ChatState> {
   #coming = new Map<string, ChatRow>();
+  #kept = new Map<string, LoadedRows>();
   #frame = 0;
 
   constructor() {
     super({
       ...{ botId: '', shownBotId: '', rows: [], hasMore: false, visit: 0, arrival: 0 },
-      ...{ isBlank: true, isLoading: false, model: null, modelName: '' },
+      ...{ isBlank: true, isLoading: false, wait: 'none', opening: 0, model: null, modelName: '' },
     });
   }
 
@@ -42,22 +47,31 @@ class ChatStore extends Store<ChatState> {
 
   row = (id: string) => this.#coming.get(id) ?? this.state.rows.find(row => row.id === id);
 
+  isShown = (botId: string) => !this.state.isBlank && this.state.shownBotId === botId;
+
   start(botId: string, isArrival: boolean, isBlank: boolean) {
     this.#coming.clear();
-    const { arrival } = this.state;
+    this.#keepShown();
+    const { arrival, opening } = this.state;
     this.change({
-      ...{ botId, isLoading: true, model: null, isBlank: isBlank || this.state.isBlank },
+      ...{ botId, isLoading: true, wait: 'none', opening: opening + 1, model: null },
+      isBlank: isBlank || this.state.isBlank,
       arrival: isArrival ? arrival + 1 : arrival,
     });
+    const kept = this.#kept.get(botId);
+    if (kept && isArrival) this.#show(kept, true);
   }
 
-  finish(rows: ChatRow[], hasMore: boolean, model: BotModel | null) {
-    const { botId, visit, modelName } = this.state;
-    this.change({
-      ...{ rows: this.#withComing(rows), hasMore, visit: visit + 1, shownBotId: botId },
-      ...{ isLoading: false, isBlank: false },
-      ...{ model, modelName: model?.brain.name ?? modelName },
-    });
+  forget(botId: string) {
+    this.#kept.delete(botId);
+    if (this.state.shownBotId === botId) this.change({ rows: [], hasMore: false, isBlank: true });
+  }
+
+  finish(fresh: LoadedRows, keepsPlace: boolean) {
+    const { botId, rows, hasMore, wait } = this.state;
+    const loaded = this.isShown(botId) ? joinRows({ rows, more: hasMore }, fresh) : fresh;
+    this.change({ isLoading: false, wait: wait === 'none' ? 'none' : 'leaving' });
+    this.#show({ ...loaded, rows: this.#withComing(loaded.rows) }, !keepsPlace);
   }
 
   setModel(model: BotModel) {
@@ -66,10 +80,10 @@ class ChatStore extends Store<ChatState> {
 
   take(rows: ChatRow[]) {
     for (const row of rows) this.#coming.set(row.id, row);
-    if (this.state.isLoading) return;
+    if (!this.isShown(this.state.botId)) return;
     this.#frame ||= requestAnimationFrame(() => {
       this.#frame = 0;
-      if (!this.state.isLoading) this.change({ rows: this.#withComing(this.state.rows) });
+      if (this.isShown(this.state.botId)) this.change({ rows: this.#withComing(this.state.rows) });
     });
   }
 
@@ -84,12 +98,29 @@ class ChatStore extends Store<ChatState> {
     this.change({ rows: [...added, ...this.state.rows], hasMore: earlier.more });
   }
 
+  #show({ rows, more }: LoadedRows, isVisit: boolean) {
+    const { botId, visit } = this.state;
+    this.change({
+      ...{ rows, hasMore: more, shownBotId: botId, isBlank: false },
+      visit: isVisit ? visit + 1 : visit,
+    });
+  }
+
+  #keepShown() {
+    const { shownBotId, rows, hasMore, isBlank } = this.state;
+    if (isBlank || !shownBotId) return;
+    this.#kept.set(shownBotId, {
+      rows: rows.slice(-ROWS_AT_ONCE),
+      more: hasMore || rows.length > ROWS_AT_ONCE,
+    });
+  }
+
   #withComing(rows: ChatRow[]) {
     if (!this.#coming.size) return rows;
     const known = new Set(rows.map(({ id }) => id));
     const added = [...this.#coming.values()].filter(({ id }) => !known.has(id));
     const next = [...rows.map(row => this.#coming.get(row.id) ?? row), ...added];
-    this.#coming.clear();
+    if (!this.state.isLoading) this.#coming.clear();
     return next;
   }
 }

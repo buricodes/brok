@@ -4,14 +4,14 @@ import { AppMark } from '@/components/AppMark.tsx';
 import { AppRow, type AppRowsProps } from './AppRow.tsx';
 import { ListHeading } from './ListHeading.tsx';
 
+export const NothingConnected = () => (
+  <p className="mt-14 max-w-[56ch] text-pretty text-dim">
+    Connect the apps you already use. You sign in on each app’s own page, and Brok never sees your password.
+  </p>
+);
+
 export function ConnectedApps({ apps, ...rows }: AppRowsProps & { apps: App[] }) {
-  if (!apps.length)
-    return (
-      <p className="mt-14 max-w-[56ch] text-pretty text-dim">
-        Connect the apps you already use. You sign in on each app’s own page, and Brok never sees your
-        password.
-      </p>
-    );
+  if (!apps.length) return <NothingConnected />;
   const kinds = [...new Set(apps.map(app => app.kind))];
   return (
     <section>

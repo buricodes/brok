@@ -10,6 +10,7 @@ import { VoiceCheckSection } from './check/VoiceCheckSection.tsx';
 import { DictationSection } from './DictationSection.tsx';
 import { SpeedRow } from './SpeedRow.tsx';
 import { isFastVoice, USUAL_SPEED, useChangeSpeed, useVoiceStatus, voiceInUse } from './useVoices.ts';
+import { WaitingVoice } from './WaitingVoice.tsx';
 import { VoiceList } from './VoiceList.tsx';
 
 export interface VoiceSettingsProps {
@@ -22,10 +23,11 @@ interface PartProps extends Omit<VoiceSettingsProps, 'face'> {
 }
 
 export function VoiceSettings({ face, onGoTo, onProblem }: VoiceSettingsProps) {
-  const { data: status } = useVoiceStatus();
+  const { data: status, error } = useVoiceStatus();
   return (
     <SettingsPage title="Voice" description="How Brok hears you, sounds, and writes what you say.">
       <VoiceCheckSection face={face} onGoTo={onGoTo} onProblem={onProblem} />
+      {!status && !error && <WaitingVoice />}
       {status && (
         <>
           <BroksVoice status={status} onGoTo={onGoTo} onProblem={onProblem} />

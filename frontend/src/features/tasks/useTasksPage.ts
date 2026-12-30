@@ -24,7 +24,7 @@ export function useTasksPage(props: TasksPageProps) {
   const [undoable, setUndoable] = useState<{ id: string; since: number } | null>(null);
   const lookAgain = () => setTeam(lookUpTeam());
   const { view, tab, openTaskId, closeTask, leaveBefore } = useOpenTask(page);
-  const { board, refresh } = useBoard({ beforeChange });
+  const { board, refresh, tryAgain } = useBoard({ beforeChange });
   const taskActions = useTaskActions({
     ...props,
     refresh,
@@ -101,6 +101,7 @@ export function useTasksPage(props: TasksPageProps) {
       },
     },
     handOver,
+    tryAgain,
   };
 }
 

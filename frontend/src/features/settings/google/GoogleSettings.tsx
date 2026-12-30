@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { GoogleFiles } from '@shared/googleFiles.ts';
 import { ProblemNote } from '@/components/ProblemNote.tsx';
+import { useRememberedCount } from '@/lib/useRememberedCount.ts';
 import type { Team } from '../access/BotAccess.tsx';
 import { useNewIds } from '../access/useNewIds.ts';
 import { SettingsPage } from '../SettingsPage.tsx';
@@ -8,7 +9,10 @@ import { FileList, type FileListProps } from './FileList.tsx';
 import { GoogleAccounts } from './GoogleAccounts.tsx';
 import { GoogleKey } from './GoogleKey.tsx';
 import { PickFiles } from './PickFiles.tsx';
+import { WaitingGoogle } from './WaitingGoogle.tsx';
 import { useGoogleChanges, useGoogleFiles } from './useGoogleFiles.ts';
+
+const USUAL_FILES = 2;
 
 interface GoogleSettingsProps extends Team {
   onSaid: (message: string) => void;
@@ -16,6 +20,8 @@ interface GoogleSettingsProps extends Team {
 
 export function GoogleSettings(props: GoogleSettingsProps) {
   const { data, error } = useGoogleFiles();
+  const wasReady = useRememberedCount('google-ready', 0, data && Number(data.ready));
+  const files = useRememberedCount('google-files', USUAL_FILES, data?.files.length);
   return (
     <SettingsPage
       title="Google files"
@@ -23,7 +29,7 @@ export function GoogleSettings(props: GoogleSettingsProps) {
     >
       {data && <Google google={data} {...props} />}
       {!data && error && <ProblemNote message={error.message} />}
-      {!data && !error && <p className="mt-18 text-dim">Looking…</p>}
+      {!data && !error && <WaitingGoogle isReady={!!wasReady} files={files} />}
     </SettingsPage>
   );
 }

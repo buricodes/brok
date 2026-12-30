@@ -1,3 +1,4 @@
+import type { PropsWithChildren } from 'react';
 import type { KeyService } from '@shared/keys.ts';
 import { KeyRow, type KeyRowActions } from './KeyRow.tsx';
 import { JOBS, withAddedFirst } from './services.ts';
@@ -11,6 +12,22 @@ interface KeysTableProps extends KeyRowActions {
 }
 
 export function KeysTable({ services, added, opened, ...actions }: KeysTableProps) {
+  return (
+    <KeysGrid>
+      {withAddedFirst(services).map(service => (
+        <KeyRow
+          key={service.id}
+          service={service}
+          isJustAdded={service.id === added}
+          isOpen={service.id === opened}
+          {...actions}
+        />
+      ))}
+    </KeysGrid>
+  );
+}
+
+export function KeysGrid({ children }: PropsWithChildren) {
   return (
     <div className="max-roomy:overflow-x-auto">
       <table className="mt-10 w-full table-fixed border-separate border-spacing-0 max-roomy:min-w-620">
@@ -29,17 +46,7 @@ export function KeysTable({ services, added, opened, ...actions }: KeysTableProp
             </th>
           </tr>
         </thead>
-        <tbody className="[&>tr:last-child>*]:border-b-0">
-          {withAddedFirst(services).map(service => (
-            <KeyRow
-              key={service.id}
-              service={service}
-              isJustAdded={service.id === added}
-              isOpen={service.id === opened}
-              {...actions}
-            />
-          ))}
-        </tbody>
+        <tbody className="[&>tr:last-child>*]:border-b-0">{children}</tbody>
       </table>
     </div>
   );

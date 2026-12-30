@@ -29,7 +29,6 @@ export function useRoutinesData(agentId: string) {
     queryFn: () => load(agentId),
     placeholderData: keepPreviousData,
     staleTime: 0,
-    gcTime: 0,
   });
 
   function changeWatches(change: (watches: Watch[]) => Watch[]) {

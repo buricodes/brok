@@ -2,8 +2,10 @@ import type { Bill, Work } from '@shared/usage.ts';
 import { Logo } from '@/components/Logo.tsx';
 import { SettingRow } from '../SettingRow.tsx';
 import { SettingsSection } from '../SettingsSection.tsx';
+import { BILLS_TEXT, BILLS_TITLE } from './billWords.ts';
 import { botNamed, isDeleted } from './botNamed.ts';
 import { dollars } from './format.ts';
+import { WaitingPaid } from './WaitingUsage.tsx';
 import { useHasDeepgramKey, usePaid } from './useUsage.ts';
 
 const MOST_NAMES = 4;
@@ -35,15 +37,12 @@ function namesOf(work: Work | undefined, ids: string[]) {
 }
 
 export function WhatYouPay({ work }: { work?: Work }) {
-  const { data } = usePaid();
+  const { data, error } = usePaid();
   const hasDeepgramKey = useHasDeepgramKey();
-  if (!data) return null;
+  if (!data) return error ? null : <WaitingPaid />;
   const bills = [...data.paid].sort((a, b) => placeOf(a) - placeOf(b));
   return (
-    <SettingsSection
-      title="What you pay for"
-      description="The dollar amounts above are the same work at Claude's API prices. This is what is really billed."
-    >
+    <SettingsSection title={BILLS_TITLE} description={BILLS_TEXT}>
       <div className="mt-6">
         {bills.map(bill => {
           const { title, logo, price } = describe(bill);

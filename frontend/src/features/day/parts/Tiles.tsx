@@ -12,7 +12,7 @@ export function Tiles({ children }: { children: ReactNode }) {
 interface TileProps {
   name: string;
   value: ReactNode;
-  note: string;
+  note: ReactNode;
 }
 
 const NAME = 'truncate text-day-note text-text-quiet';
@@ -37,11 +37,15 @@ export function FocusTile({ name, value, note, percent, label }: FocusTileProps)
   return (
     <div className="flex min-w-0 items-center gap-14 pe-20">
       <Ring percent={percent} label={label} />
-      <div className="flex min-w-0 flex-col gap-2">
-        <small className={NAME}>{name}</small>
-        <b className="text-day-hero font-semibold tracking-hero whitespace-nowrap tabular-nums">{value}</b>
-        <span className={NOTE}>{note}</span>
-      </div>
+      <FocusValues name={name} value={value} note={note} />
     </div>
   );
 }
+
+export const FocusValues = ({ name, value, note }: TileProps) => (
+  <div className="flex min-w-0 flex-col gap-2">
+    <small className={NAME}>{name}</small>
+    <b className="text-day-hero font-semibold tracking-hero whitespace-nowrap tabular-nums">{value}</b>
+    <span className={NOTE}>{note}</span>
+  </div>
+);

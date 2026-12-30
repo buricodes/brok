@@ -13,8 +13,8 @@ const CHROME_PORT = 9847;
 const skip = chromePath ? false : 'Chrome is not installed';
 const MINUTE = 60_000;
 const LINK = 'https://meet.google.com/abc-defg-hij';
-const DAY = new Date().toLocaleDateString('sv-SE');
-const PRINTER = `${LINK}|Call with the printer|${DAY}`;
+const dayIn = ms => new Date(Date.now() + ms).toLocaleDateString('sv-SE');
+const PRINTER = `${LINK}|Call with the printer|${dayIn(5 * MINUTE)}`;
 let brok;
 let chrome;
 let call;
@@ -91,7 +91,7 @@ test('nobody is sent anywhere until the user says so', { skip }, async () => {
       ['Lunch', false, 'me', ''],
     ],
   );
-  assert.match((await seat(`|Lunch|${DAY}`, { seat: 'listen' })).error, /no call link/);
+  assert.match((await seat(`|Lunch|${dayIn(20 * MINUTE)}`, { seat: 'listen' })).error, /no call link/);
   assert.match((await seat('made up', { seat: 'listen' })).error, /not in your calendar/);
   assert.ok((await seat(PRINTER, { seat: 'boss' })).error);
   assert.equal(call.told.length, 0);

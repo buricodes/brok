@@ -8,16 +8,19 @@ import { OpenModels } from './local/OpenModels.tsx';
 import { usePicker } from './picker/usePicker.ts';
 import { PlanRunsOut } from './PlanRunsOut.tsx';
 import { Sources } from './Sources.tsx';
+import type { KnownTeam } from '../bots/WaitingTeam.tsx';
+import { WaitingModels } from './WaitingModels.tsx';
 import { useModelChanges } from './useModelChanges.ts';
 import { WithoutClaudeCode } from './WithoutClaudeCode.tsx';
 
 interface ModelsSettingsProps {
+  known: KnownTeam;
   onGoTo: (page: string) => void;
   onModelChanged: (botId: string) => void;
   onSaid: (message: string) => void;
 }
 
-export function ModelsSettings(props: ModelsSettingsProps) {
+export function ModelsSettings({ known, ...props }: ModelsSettingsProps) {
   const { data: models, error } = useModels();
   return (
     <SettingsPage
@@ -26,12 +29,17 @@ export function ModelsSettings(props: ModelsSettingsProps) {
     >
       {models && <Choices models={models} {...props} />}
       {!models && error && <ProblemNote message={error.message} />}
-      {!models && !error && <p className="mt-22 text-dim">Looking at what you have…</p>}
+      {!models && !error && <WaitingModels {...known} />}
     </SettingsPage>
   );
 }
 
-function Choices({ models, onGoTo, onModelChanged, onSaid }: ModelsSettingsProps & { models: Models }) {
+function Choices({
+  models,
+  onGoTo,
+  onModelChanged,
+  onSaid,
+}: Omit<ModelsSettingsProps, 'known'> & { models: Models }) {
   const picker = usePicker();
   const changes = useModelChanges({ onSaid, onModelChanged });
   const rows = {

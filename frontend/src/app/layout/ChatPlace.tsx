@@ -1,13 +1,13 @@
 import { useMemo, useRef } from 'react';
 import type { ChatRow } from '@shared/chat.ts';
-import { Chat, type ChatNews } from '@/features/chat/index.ts';
+import { Chat, WaitingChat, type ChatNews } from '@/features/chat/index.ts';
 import { Composer, PickedWords } from '@/features/composer/index.ts';
 import { FindBar } from '@/features/find/index.ts';
 import { cn } from '@/lib/cn.ts';
 import { enter } from '@/lib/enter.ts';
 import { useStore } from '@/lib/Store.ts';
 import { chatTools } from '../actions/chatTools.ts';
-import { showEarlier } from '../actions/chat.ts';
+import { showChat, showEarlier } from '../actions/chat.ts';
 import { composerTools, pickedTools } from '../actions/composerTools.ts';
 import { filmChoiceOf } from '../actions/films.ts';
 import { Part } from '../Part.tsx';
@@ -23,12 +23,17 @@ export function ChatPlace() {
   return (
     <div id="chatWrap" className={cn('relative min-h-0 flex-1 flex-col', isOpen ? 'flex' : 'hidden')}>
       <OwnFindBar />
-      <div id="chat" className="flex-1 overflow-y-auto pt-64 pb-16">
-        <div id="rows" className="mx-auto max-w-chat px-24">
-          <Part name="The chat">
-            <Rows />
-          </Part>
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <div id="chat" className="flex-1 overflow-y-auto pt-64 pb-16">
+          <div id="rows" className="mx-auto max-w-chat px-24">
+            <Part name="The chat">
+              <Rows />
+            </Part>
+          </div>
         </div>
+        <Part name="The waiting Bot">
+          <Waiting />
+        </Part>
       </div>
       <Part name="The message box">
         <OwnComposer />
@@ -76,6 +81,23 @@ function Rows() {
     enter(document.getElementById('rows'));
   }
   return news && <Chat news={news} onOpened={opened} onDrawn={findStore.chatIsDrawn} />;
+}
+
+function Waiting() {
+  const { main, agents } = useStore(team);
+  const { botId, wait, opening } = useStore(chatStore);
+  const bot = agents.find(({ id }) => id === botId);
+  if (!bot || wait === 'none') return null;
+  return (
+    <WaitingChat
+      key={wait === 'failed' ? `failed ${opening}` : opening}
+      bot={chatBotOf(bot)}
+      mainBot={main}
+      wait={wait}
+      onTryAgain={() => showChat(botId)}
+      onGone={() => chatStore.change({ wait: 'none' })}
+    />
+  );
 }
 
 const NOBODY = { id: '', name: '', color: '', shape: '' };

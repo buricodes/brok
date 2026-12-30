@@ -3,6 +3,7 @@ import { SettingsPage } from '../SettingsPage.tsx';
 import { PermissionsSection } from './PermissionsSection.tsx';
 import { useComputer, useComputerChanges, usePermissions } from './useComputer.ts';
 import { UsingYourMac } from './UsingYourMac.tsx';
+import { WaitingMac } from './WaitingMac.tsx';
 import { WorkSection } from './WorkSection.tsx';
 
 interface MacSettingsProps {
@@ -39,7 +40,7 @@ export function MacSettings({ onPermissionsUnknown, onSaid }: MacSettingsProps) 
           {permissions && <UsingYourMac mac={computer.mac} changes={changes} onProblem={onSaid} />}
         </>
       ) : (
-        <p className="mt-18 text-dim">Loading…</p>
+        <WaitingMac />
       )}
     </SettingsPage>
   );

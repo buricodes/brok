@@ -58,7 +58,7 @@ export function taskRow(agentId: string, task: Task, need: Need | null): BoardTa
     brief: clean(task.description) === task.name ? '' : task.description || '',
     state,
     ask: need ? need.ask : task.ask || '',
-    askKind: need?.kind || (task.state === 'need' ? task.why : ''),
+    askKind: need?.kind || (task.state === 'need' ? (task.why ?? '') : ''),
     pid: need?.pid,
     opts: optionsOf(task, need),
     plan: task.plan || [],

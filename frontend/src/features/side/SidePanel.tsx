@@ -3,7 +3,8 @@ import type { SideActions, SideContent, SideNews } from './sidePanel.ts';
 import { Background } from './tabs/Background.tsx';
 import { BotScreen, WakingScreen } from './tabs/BotScreen.tsx';
 import { Details } from './tabs/Details.tsx';
-import { Files, FilesNote } from './tabs/Files.tsx';
+import { Files } from './tabs/Files.tsx';
+import { WaitingFiles } from './tabs/WaitingFiles.tsx';
 import { useSideContent } from './useSideContent.ts';
 
 export function SidePanel({ news, ...actions }: SideActions & { news: SideNews }) {
@@ -26,7 +27,7 @@ function Body({ news, content, actions }: BodyProps) {
   const { bot, mainBot, tab, opening } = news;
   if (content?.opening !== opening) {
     if (tab === 'computer') return <WakingScreen bot={bot} mainBot={mainBot} />;
-    if (tab === 'library') return <FilesNote>Loading…</FilesNote>;
+    if (tab === 'library') return <WaitingFiles />;
   }
   switch (content?.tab) {
     case 'computer':

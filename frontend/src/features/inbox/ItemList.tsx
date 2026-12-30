@@ -4,6 +4,7 @@ import { firstLine, type Entry } from './entries.ts';
 import { StillFace } from './StillFace.tsx';
 import { agoInWords, dayInWords } from './times.ts';
 import type { InboxView } from './useInboxView.ts';
+import { WaitingInbox } from './WaitingInbox.tsx';
 
 const groupOf = ({ section, at }: Entry) => (section === 'needs' ? 'Needs you' : dayInWords(at));
 
@@ -20,6 +21,7 @@ export function ItemList({ view }: { view: InboxView }) {
 
   return (
     <div ref={list} className="flex-1 overflow-y-auto overscroll-contain px-8 pb-16">
+      {isEmpty && <WaitingInbox />}
       {shown.map((entry, place) => {
         const group = groupOf(entry);
         const last = shown[place - 1];
