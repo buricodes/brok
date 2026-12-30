@@ -139,3 +139,30 @@ test('a browser is left awake after a job, for what comes next', async () => {
   await hands.run('end', {});
   assert.ok(!mac.log.some(([op]) => op === 'release'));
 });
+
+test('an app that draws itself is waited for by its picture once Brok knows it has no list', async () => {
+  const since = Date.now();
+  mac.picture = () => 10;
+  mac.trees = () => items('close');
+  assert.ok((await see({ changed: true })).ms >= 2100);
+  await hands.run('shot');
+  const clicked = Date.now();
+  mac.picture = () => (Date.now() - clicked < 400 ? 10 : 200);
+  const { ms } = await see({ changed: true });
+  assert.ok(ms >= 600 && ms < 1100, `${ms}, ${Date.now() - since}`);
+  await hands.run('shot');
+  const unchanged = await see({ changed: true });
+  assert.ok(unchanged.ms >= 550 && unchanged.ms < 1000, `${unchanged.ms}`);
+  let shade = 0;
+  mac.picture = () => (shade = (shade + 60) % 250);
+  assert.ok((await see({ changed: true })).ms >= 2100);
+});
+
+test('a window with a real list in such an app is read as a list again', async () => {
+  mac.picture = () => 10;
+  mac.trees = () => items('close');
+  await see({ changed: true });
+  mac.trees = () => NEW;
+  assert.equal((await see({ changed: true })).labels, 'efghi');
+  assert.ok((await see()).ms < 300);
+});

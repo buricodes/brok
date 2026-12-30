@@ -61,6 +61,7 @@ export class Job {
   lastSeen: string[] = [];
   pace = PACES.normal;
   start = ANYWHERE;
+  readonly drawsItself = new Set<number>();
   readonly wakeful: Wakeful;
   readonly pointer: BrokPointer;
   readonly #needs: JobNeeds;

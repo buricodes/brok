@@ -6,6 +6,7 @@ import { canHaveOwnWindow } from './browsers.ts';
 import { OFF_LIMITS } from './limits.ts';
 import { placeOf } from '../screen/choose.ts';
 import type { Tools } from './types.ts';
+import { untilStill } from './untilStill.ts';
 
 const LOOK_AGAIN_MS = 100;
 const NO_CHANGE_AFTER_MS = 600;
@@ -14,6 +15,10 @@ const ITEMS_COMPARED = 80;
 const ENOUGH_ITEMS = 3;
 const PLENTY_OF_ITEMS = 60;
 const STEADY_SHARE = 0.9;
+const SURE_AFTER_MS = 2000;
+const PICTURE_STILL_MS = 260;
+const OPENED_PATIENCE_MS = 5000;
+const OPENED_STILL_MS = 1000;
 const BLANK_PAGE = /^(about:|[a-z]+:\/\/(newtab|new-tab|startpage))/i;
 const HOLDS_TEXT = new Set(['TextField', 'TextArea', 'SearchField', 'ComboBox']);
 
@@ -84,7 +89,25 @@ async function settledWindow(tools: Tools, app: MacApp, patience: Patience) {
     if (passed() >= NO_CHANGE_AFTER_MS && !(await ownWindow.isLoading(app))) break;
   }
   job.lastSeen = last;
+  if (hasNoList(seen, app) && passed() >= SURE_AFTER_MS) job.drawsItself.add(app.pid);
   return seen;
+}
+
+const hasNoList = ({ page, items = [] }: WindowItems, app: MacApp) =>
+  !page && items.length <= ENOUGH_ITEMS && !canHaveOwnWindow(app.bundleId);
+
+async function settledPicture(tools: Tools, app: MacApp, { patienceMs, changed }: Patience) {
+  const { job } = tools;
+  await untilStill(tools, {
+    before: job.lastPictured,
+    mostMs: patienceMs,
+    stillForMs: patienceMs >= OPENED_PATIENCE_MS ? OPENED_STILL_MS : PICTURE_STILL_MS,
+    noChangeAfterMs: changed ? NO_CHANGE_AFTER_MS : 0,
+  });
+  const seen = await readWindow(tools, app);
+  if (hasNoList(seen, app)) return seen;
+  job.drawsItself.delete(app.pid);
+  return null;
 }
 
 export async function see(tools: Tools, patience: Patience) {
@@ -97,7 +120,8 @@ export async function see(tools: Tools, patience: Patience) {
   job.app = app;
   if (OFF_LIMITS.has(app.bundleId)) return { app: app.name, offLimits: true, running, items: [] };
   job.pointer.feel('read');
-  const seen = await settledWindow(tools, app, patience);
+  const picture = job.drawsItself.has(app.pid) ? await settledPicture(tools, app, patience) : null;
+  const seen = picture || (await settledWindow(tools, app, patience));
   job.window = seen.window || null;
   if (job.on) job.pointer.readIn(seen.window);
   const place =
