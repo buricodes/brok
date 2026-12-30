@@ -329,7 +329,7 @@ static id opBarItems(NSDictionary *a) {
   if (all) looked = CFAbsoluteTimeGetCurrent();
   NSMutableArray *menus = [NSMutableArray array];
   NSRunningApplication *front = NSWorkspace.sharedWorkspace.frontmostApplication;
-  if (front) {
+  void (^readMenus)(void) = ^{
     id ax = CFBridgingRelease(AXUIElementCreateApplication(front.processIdentifier));
     AXUIElementSetMessagingTimeout((__bridge AXUIElementRef)ax, 0.15);
     id bar = attribute((__bridge AXUIElementRef)ax, @"AXMenuBar");
@@ -337,7 +337,10 @@ static id opBarItems(NSDictionary *a) {
       CGRect r;
       if (frameOf((__bridge AXUIElementRef)kid, &r) && r.size.width >= 4) [menus addObject:@{ @"x": @(r.origin.x), @"w": @(r.size.width) }];
     }
-  }
+  };
+  BOOL isUs = front.processIdentifier == getpid();
+  if (front && isUs && !NSThread.isMainThread) dispatch_sync(dispatch_get_main_queue(), readMenus);
+  else if (front) readMenus();
   return @{ @"items": items, @"menus": menus };
 }
 
@@ -504,6 +507,7 @@ static id opAt(NSDictionary *a) {
   CGPoint p = CGPointMake([a[@"x"] doubleValue], [a[@"y"] doubleValue]);
   pid_t owner = [a[@"pid"] intValue] ?: topOwnerAt(p);
   if (!owner) return @{ @"pid": @0 };
+  if (owner == getpid()) return @{ @"pid": @(owner), @"own": @YES, @"role": @"", @"label": @"" };
   id app = CFBridgingRelease(AXUIElementCreateApplication(owner));
   AXUIElementRef hit = NULL;
   AXUIElementSetMessagingTimeout((__bridge AXUIElementRef)app, 0.5);

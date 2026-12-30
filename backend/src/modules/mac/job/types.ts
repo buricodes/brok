@@ -64,6 +64,7 @@ export interface Job {
   steers: string[];
   isToldMore?: boolean;
   agreedSends?: Set<string>;
+  agreedDeletes?: Set<string>;
   files: string[];
   sayings?: Saying[];
   screen: Screen;

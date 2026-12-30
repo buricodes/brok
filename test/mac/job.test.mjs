@@ -597,6 +597,68 @@ test('a yes to writing in a chat shows the words and covers that chat for the jo
   db.transcripts.brok.length = 0;
 });
 
+const pressBackspace = act('Removing', { kind: 'key', keys: 'backspace' });
+
+async function questionsFor(app, pages, answers = []) {
+  hands.app = app;
+  hands.focused = { role: 'WebArea', label: 'Page' };
+  const acts = () => hands.asked.filter(([op]) => op === 'act').length;
+  hands.instead.see = () => {
+    const url = pages[Math.min(acts(), pages.length - 1)];
+    return { ...hands.screen, ...app, app: app.name, running: [], page: url ? { url } : undefined };
+  };
+  api.script.push(...pages.map(() => pressBackspace), done);
+  const asked = [];
+  let isOver = false;
+  const working = useMac('Remove the clips').finally(() => (isOver = true));
+  while (!isOver) {
+    const next = Attention.listPending().find(({ id }) => !asked.some(one => one.id === id));
+    if (next) {
+      asked.push(next);
+      Approvals.resolve(next.id, answers[asked.length - 1] ?? 1);
+    }
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+  await working;
+  db.transcripts.brok.length = 0;
+  return asked.map(({ summary }) => summary);
+}
+
+test('a yes to deleting covers that app for the job, never files, email or chats', async () => {
+  const editor = { name: 'Cutter', bundleId: 'app.cutter', pid: 21 };
+  const [question, ...more] = await questionsFor(editor, ['', '', '']);
+  assert.match(question, /and other things I select there until this job is over/);
+  assert.deepEqual([more.length, doneSteps().length], [0, 3]);
+  for (const name of ['Finder', 'Mail', 'Slack', 'Microsoft Outlook']) {
+    hands.asked.length = 0;
+    const each = await questionsFor({ name, bundleId: `x.${name}`, pid: 22 }, ['', '']);
+    assert.equal(each.length, 2, name);
+    assert.doesNotMatch(each[0], /other things/);
+  }
+});
+
+test('in a browser a yes to deleting covers one page, and never webmail or a drive', async () => {
+  const browser = { name: 'Brave Browser', bundleId: 'com.brave.Browser', pid: 23 };
+  const cutter = 'https://cutter.example/edit/1';
+  const cases = [
+    [[cutter, `${cutter}?t=4`, `${cutter}#end`], 1],
+    [[cutter, 'https://cutter.example/projects', cutter], 2],
+    [['https://mail.google.com/mail/u/0', 'https://mail.google.com/mail/u/0'], 2],
+    [['https://drive.google.com/drive', 'https://drive.google.com/drive'], 2],
+    [['', ''], 2],
+  ];
+  for (const [pages, questions] of cases) {
+    hands.asked.length = 0;
+    assert.equal((await questionsFor(browser, pages)).length, questions, pages.join(' '));
+  }
+});
+
+test('a no to deleting is not remembered as a yes', async () => {
+  const editor = { name: 'Cutter', bundleId: 'app.cutter', pid: 24 };
+  assert.equal((await questionsFor(editor, ['', ''], [2, 2])).length, 2);
+  assert.deepEqual(doneSteps(), []);
+});
+
 test('a window is moved and an app is quit in one step, and a terminal is asked about', async () => {
   db.agents.brok.access = 'ask';
   hands.instead.see = () => ({

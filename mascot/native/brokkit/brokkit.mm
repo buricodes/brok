@@ -490,12 +490,23 @@ static id runOp(NSString *op, NSDictionary *a) {
   return handsOp(op, a) ?: @{ @"error": @"Unknown operation." };
 }
 
+static id runSafely(NSString *op, NSDictionary *a) {
+  id pid = a[@"pid"];
+  BOOL asksAboutUs = [pid isKindOfClass:[NSNumber class]] && [pid intValue] == getpid();
+  if (!asksAboutUs || NSThread.isMainThread) return runOp(op, a);
+  __block id result = nil;
+  dispatch_sync(dispatch_get_main_queue(), ^{
+    @try { result = runOp(op, a); } @catch (NSException *problem) { result = nil; }
+  });
+  return result;
+}
+
 static std::string runJson(const std::string &op, const std::string &json) {
   @autoreleasepool {
     NSData *d = nil;
     @try {
       id args = [NSJSONSerialization JSONObjectWithData:[NSData dataWithBytes:json.data() length:json.size()] options:0 error:nil];
-      id r = runOp([NSString stringWithUTF8String:op.c_str()], [args isKindOfClass:[NSDictionary class]] ? args : @{});
+      id r = runSafely([NSString stringWithUTF8String:op.c_str()], [args isKindOfClass:[NSDictionary class]] ? args : @{});
       d = [NSJSONSerialization dataWithJSONObject:r ?: @{} options:0 error:nil];
     } @catch (NSException *ex) { d = nil; }
     if (!d) d = [NSJSONSerialization dataWithJSONObject:@{ @"error": @"Could not read that." } options:0 error:nil];

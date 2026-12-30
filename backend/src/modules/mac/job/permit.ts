@@ -4,6 +4,7 @@ import { askHands } from '../hands.ts';
 import type { HandsAnswers, LiveState, Step, Verdict } from '../types.ts';
 import { showWork } from './card.ts';
 import { stop } from './current.ts';
+import { placeToDelete } from './deleting.ts';
 import type { Job } from './types.ts';
 
 type AskedFirst = Parameters<typeof Approvals.askFirst>[1];
@@ -62,8 +63,11 @@ function sendingOf({ screen }: Job, { what, key }: AskVerdict, step: Step, live:
 
 async function askForStep(job: Job, verdict: AskVerdict, app: string, step: Step, live: LiveState) {
   const { key } = verdict;
-  const { what, chat } = sendingOf(job, verdict, step, live);
+  const { what: sending, chat } = sendingOf(job, verdict, step, live);
   if (chat && job.agreedSends?.has(chat)) return;
+  const place = await placeToDelete(job, key, live);
+  if (place && job.agreedDeletes?.has(place)) return;
+  const what = place ? `${sending}, and other things I select there until this job is over` : sending;
   const isAllowed = await waitForUser(job, () =>
     Approvals.askFirst(job.agentId, {
       command: `${app}: ${what}`,
@@ -72,6 +76,7 @@ async function askForStep(job: Job, verdict: AskVerdict, app: string, step: Step
       what: `${verdict.what} in ${app}`,
     } as AskedFirst),
   );
+  if (isAllowed && place) (job.agreedDeletes ||= new Set()).add(place);
   if (isAllowed && chat) (job.agreedSends ||= new Set()).add(chat);
   if (isAllowed) return;
   job.saidNo = true;

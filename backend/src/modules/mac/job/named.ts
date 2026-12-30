@@ -8,6 +8,7 @@ const COMES_WITHIN_MS = 5000;
 const LOOK_EVERY_MS = 200;
 const AFTER_OPEN = { patienceMs: 5000, changed: true };
 const AFTER_CHANGE = { patienceMs: 2200, changed: true };
+const NOW = { patienceMs: 0, changed: false };
 const AT_REST = { patienceMs: 500, changed: false };
 const TAKES_NAME = new Set(['press', 'focus', 'type']);
 const CHANGES_SCREEN = new Set(['press', 'click', 'key', 'menu', 'place', 'quit']);
@@ -24,10 +25,14 @@ function patienceNow({ unseen }: Job) {
   return unseen ? AFTER_CHANGE : AT_REST;
 }
 
-async function lookQuickly(job: Job) {
+export async function lookAgain(job: Job, patience = NOW) {
   job.numbered ||= job.screen.items || [];
-  const screen = await askHands('see', patienceNow(job));
+  const screen = await askHands('see', patience);
   job.screen = screen.error ? { app: '', items: [], running: [] } : screen;
+}
+
+async function lookQuickly(job: Job) {
+  await lookAgain(job, patienceNow(job));
   job.unseen = undefined;
 }
 
