@@ -17,6 +17,7 @@ const PRESSES_WELL: ReadonlySet<string | undefined> = new Set([
   'Switch',
   'Group',
   'Image',
+  'Cell',
 ]);
 const TEXT_ROLES = new Set(['TextField', 'TextArea', 'SearchField', 'ComboBox']);
 
@@ -43,7 +44,8 @@ export async function pressItem(tools: Tools, press: Press): Result {
   }
   if (place) return { error: `“${label}” in the ${place} could not be pressed.` };
   const { x, y } = now;
-  return job.inFront(() => realClick(tools, { x, y, count, right, agreed: [label, ...agreed] }));
+  const click = () => realClick(tools, { x, y, count, right, agreed: [label, ...agreed] });
+  return job.inFront(click, role === 'Cell' ? { usesMouse: true, stays: true } : {});
 }
 
 export async function focusItem(tools: Tools, { n, label, agreed }: Focus): Result {

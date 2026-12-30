@@ -420,3 +420,13 @@ test('it knows what is on each screen and what was used last, without Brok or pa
   ]);
   assert.deepEqual(recent, [{ app: 'Brave', secondsAgo: 3 }]);
 });
+test('a cell of a table is pressed from behind, and only clicked when that did not take', async () => {
+  mac.front = BROWSER;
+  const cell = { kind: 'press', n: 1, role: 'Cell', label: 'Save' };
+  assert.deepEqual(await act(cell), { ok: true });
+  assert.deepEqual(did(), ['press']);
+  mac.log.length = 0;
+  mac.refuses.add('press');
+  await act(cell);
+  assert.deepEqual(did(), ['press', 'activate', 'click']);
+});

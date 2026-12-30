@@ -160,7 +160,20 @@ static NSString *labelOf(NSArray *a) {
   return clipped(label, 160);
 }
 
-typedef struct { NSUInteger nodes; NSUInteger hidden; CFAbsoluteTime until; __unsafe_unretained NSMutableArray *elements; __unsafe_unretained NSMutableArray *spots; __unsafe_unretained NSMutableDictionary *page; } Walk;
+static const NSUInteger kMaxEmptyCells = 200;
+
+static BOOL isNamedCell(NSArray *a) { return [text(a[0]) isEqualToString:@"AXCell"] && (text(a[2]).length || text(a[3]).length); }
+
+static BOOL hasNamedCells(NSArray *a) {
+  NSArray *kids = [a[7] isKindOfClass:[NSArray class]] ? a[7] : @[];
+  for (NSUInteger i = 0; i < MIN(kids.count, (NSUInteger)3); i++) {
+    NSArray *kid = readAll((__bridge AXUIElementRef)kids[i]);
+    if (kid && isNamedCell(kid)) return YES;
+  }
+  return NO;
+}
+
+typedef struct { NSUInteger nodes; NSUInteger hidden; CFAbsoluteTime until; __unsafe_unretained NSMutableArray *elements; __unsafe_unretained NSMutableArray *spots; __unsafe_unretained NSMutableDictionary *page; NSUInteger emptyCells; } Walk;
 
 static void walk(AXUIElementRef el, CGRect clip, BOOL named, int depth, Walk *w, NSMutableArray *items) {
   if (depth > 90 || ++w->nodes > kMaxNodes || items.count >= kMaxItems || CFAbsoluteTimeGetCurrent() > w->until) return;
@@ -170,7 +183,10 @@ static void walk(AXUIElementRef el, CGRect clip, BOOL named, int depth, Walk *w,
   CGRect r = CGRectZero;
   BOOL framed = frameFrom(a[5], a[6], &r);
   BOOL seen = framed && r.size.width > 1 && r.size.height > 1 && CGRectIntersectsRect(r, clip);
-  BOOL control = [controlRoles() containsObject:role];
+  BOOL cell = isNamedCell(a);
+  BOOL control = cell || [controlRoles() containsObject:role];
+  if (seen && [role isEqualToString:@"AXRow"] && hasNamedCells(a)) control = NO;
+  if (cell && seen && !valueOf(a).length && ++w->emptyCells > kMaxEmptyCells) return;
   if (!control && seen && ([role isEqualToString:@"AXGroup"] || [role isEqualToString:@"AXImage"])) control = pressable(el) && r.size.height < 400;
   if (control && framed && !seen) w->hidden++;
   BOOL isText = [role isEqualToString:@"AXStaticText"] || [role isEqualToString:@"AXHeading"];
@@ -366,11 +382,23 @@ static AXUIElementRef elementNumbered(NSDictionary *a) {
 
 static BOOL isSecure(AXUIElementRef el) { return el && [text(attribute(el, @"AXSubrole")) isEqualToString:@"AXSecureTextField"]; }
 
+static BOOL isTaken(AXUIElementRef el) {
+  for (int i = 0; i < 5; i++) {
+    usleep(30000);
+    for (NSString *state in @[ @"AXFocused", @"AXSelected" ]) {
+      id v = attribute(el, state);
+      if ([v isKindOfClass:[NSNumber class]] && [v boolValue]) return YES;
+    }
+  }
+  return NO;
+}
+
 static id opPress(NSDictionary *a) {
   AXUIElementRef el = elementNumbered(a);
   if (!el) return @{ @"error": @"That number is not on the screen any more." };
   AXError e = AXUIElementPerformAction(el, kAXPressAction);
-  return e == kAXErrorSuccess ? @{ @"ok": @YES } : @{ @"ok": @NO, @"code": @(e) };
+  if (e != kAXErrorSuccess) return @{ @"ok": @NO, @"code": @(e) };
+  return @{ @"ok": @(![text(attribute(el, @"AXRole")) isEqualToString:@"AXCell"] || isTaken(el)) };
 }
 
 static id opFocusField(NSDictionary *a) {
@@ -416,7 +444,8 @@ static id describeSpot(AXUIElementRef hit) {
   for (int up = 0; at && up < 6; up++) {
     AXUIElementRef el = (__bridge AXUIElementRef)at;
     NSString *role = text(attribute(el, @"AXRole"));
-    if ([controlRoles() containsObject:role] || (([role isEqualToString:@"AXGroup"] || [role isEqualToString:@"AXImage"]) && pressable(el))) return spotWithFrame(el);
+    NSArray *all = [role isEqualToString:@"AXCell"] ? readAll(el) : nil;
+    if ((all && isNamedCell(all)) || [controlRoles() containsObject:role] || (([role isEqualToString:@"AXGroup"] || [role isEqualToString:@"AXImage"]) && pressable(el))) return spotWithFrame(el);
     if ([clipRoles() containsObject:role]) break;
     at = attribute(el, @"AXParent");
   }
@@ -555,17 +584,59 @@ static id opScroll(NSDictionary *a) {
   return @{ @"ok": @YES, @"cut": @(left != 0) };
 }
 
+static NSDictionary *keyCodes() {
+  static NSDictionary *codes = @{ @"a":@0,@"s":@1,@"d":@2,@"f":@3,@"h":@4,@"g":@5,@"z":@6,@"x":@7,@"c":@8,@"v":@9,@"b":@11,@"q":@12,@"w":@13,@"e":@14,@"r":@15,@"y":@16,@"t":@17,@"1":@18,@"2":@19,@"3":@20,@"4":@21,@"6":@22,@"5":@23,@"=":@24,@"+":@24,@"9":@25,@"7":@26,@"-":@27,@"8":@28,@"0":@29,@"]":@30,@"o":@31,@"u":@32,@"[":@33,@"i":@34,@"p":@35,@"l":@37,@"j":@38,@"'":@39,@"k":@40,@";":@41,@"\\":@42,@",":@43,@"/":@44,@"n":@45,@"m":@46,@".":@47,@"`":@50,
+    @"return":@36,@"enter":@36,@"tab":@48,@"space":@49,@"backspace":@51,@"delete":@51,@"escape":@53,@"esc":@53,@"forwarddelete":@117,@"home":@115,@"end":@119,@"pageup":@116,@"pagedown":@121,@"left":@123,@"right":@124,@"down":@125,@"up":@126,@"f5":@96 };
+  return codes;
+}
+
+static const CGKeyCode kKeypadMinus = 78;
+
+static CGKeyCode codeFor(const UniChar *characters, NSUInteger length) {
+  if (length != 1 || characters[0] == '+') return 0;
+  if (characters[0] == '-') return kKeypadMinus;
+  if (characters[0] == ' ') return 49;
+  NSNumber *code = keyCodes()[[NSString stringWithCharacters:characters length:1].lowercaseString];
+  return code ? code.unsignedShortValue : 0;
+}
+
+static const NSUInteger kTypedUnseen = 180, kKeysTogether = 16;
+static const double kSmallestBox = 8;
+
+static void keysTo(pid_t pid, NSString *str, NSUInteger together) {
+  CGEventSourceRef s = brokSource();
+  NSUInteger at = 0;
+  while (at < str.length && !gEscapes.load()) {
+    NSUInteger end = MIN(at + together, str.length);
+    if (end < str.length) { NSRange r = [str rangeOfComposedCharacterSequenceAtIndex:end]; if (r.location < end) end = r.location > at ? r.location : MIN(NSMaxRange(r), at + 16); }
+    UniChar buf[16]; NSRange part = NSMakeRange(at, end - at);
+    [str getCharacters:buf range:part];
+    for (int down = 1; down >= 0; down--) { CGEventRef e = CGEventCreateKeyboardEvent(s, codeFor(buf, part.length), down); CGEventSetFlags(e, (CGEventFlags)0); CGEventKeyboardSetUnicodeString(e, part.length, buf); postTo(pid, e); }
+    at = end; usleep(6000);
+  }
+  if (s) CFRelease(s);
+}
+
+static BOOL isTextBox(AXUIElementRef el) {
+  static NSSet *roles = [NSSet setWithArray:@[@"AXTextField", @"AXTextArea", @"AXComboBox", @"AXSearchField"]];
+  CGRect r;
+  return el && [roles containsObject:text(attribute(el, @"AXRole"))] && frameOf(el, &r) && r.size.width > kSmallestBox && r.size.height > kSmallestBox;
+}
+
 static id opType(NSDictionary *a) {
   if (IsSecureEventInputEnabled()) return @{ @"error": @"secure" };
   NSString *str = text(a[@"text"]);
+  id app = CFBridgingRelease(AXUIElementCreateApplication([a[@"pid"] intValue]));
+  id field = attribute((__bridge AXUIElementRef)app, @"AXFocusedUIElement");
+  NSUInteger together = isTextBox((__bridge AXUIElementRef)field) ? kKeysTogether : 1;
   CGEventSourceRef s = brokSource();
   NSUInteger at = 0;
   while (at < str.length && !interrupted()) {
-    NSUInteger end = MIN(at + 16, str.length);
-    if (end < str.length) { NSRange r = [str rangeOfComposedCharacterSequenceAtIndex:end]; if (r.location < end && r.location > at) end = r.location; }
+    NSUInteger end = MIN(at + together, str.length);
+    if (end < str.length) { NSRange r = [str rangeOfComposedCharacterSequenceAtIndex:end]; if (r.location < end) end = r.location > at ? r.location : MIN(NSMaxRange(r), at + 16); }
     UniChar buf[16]; NSRange part = NSMakeRange(at, end - at);
     [str getCharacters:buf range:part];
-    for (int down = 1; down >= 0; down--) { CGEventRef e = CGEventCreateKeyboardEvent(s, 0, down); CGEventSetFlags(e, (CGEventFlags)0); CGEventKeyboardSetUnicodeString(e, part.length, buf); post(e); }
+    for (int down = 1; down >= 0; down--) { CGEventRef e = CGEventCreateKeyboardEvent(s, codeFor(buf, part.length), down); CGEventSetFlags(e, (CGEventFlags)0); CGEventKeyboardSetUnicodeString(e, part.length, buf); post(e); }
     at = end; usleep(6000);
   }
   if (s) CFRelease(s);
@@ -587,8 +658,7 @@ static void holdModifiers(CGEventSourceRef s, uint64_t flags, BOOL down) {
 }
 
 static id opKey(NSDictionary *a) {
-  static NSDictionary *codes = @{ @"a":@0,@"s":@1,@"d":@2,@"f":@3,@"h":@4,@"g":@5,@"z":@6,@"x":@7,@"c":@8,@"v":@9,@"b":@11,@"q":@12,@"w":@13,@"e":@14,@"r":@15,@"y":@16,@"t":@17,@"1":@18,@"2":@19,@"3":@20,@"4":@21,@"6":@22,@"5":@23,@"=":@24,@"+":@24,@"9":@25,@"7":@26,@"-":@27,@"8":@28,@"0":@29,@"]":@30,@"o":@31,@"u":@32,@"[":@33,@"i":@34,@"p":@35,@"l":@37,@"j":@38,@"'":@39,@"k":@40,@";":@41,@"\\":@42,@",":@43,@"/":@44,@"n":@45,@"m":@46,@".":@47,@"`":@50,
-    @"return":@36,@"enter":@36,@"tab":@48,@"space":@49,@"backspace":@51,@"delete":@51,@"escape":@53,@"esc":@53,@"forwarddelete":@117,@"home":@115,@"end":@119,@"pageup":@116,@"pagedown":@121,@"left":@123,@"right":@124,@"down":@125,@"up":@126,@"f5":@96 };
+  NSDictionary *codes = keyCodes();
   static NSDictionary *mods = @{ @"cmd":@(kCGEventFlagMaskCommand),@"command":@(kCGEventFlagMaskCommand),@"shift":@(kCGEventFlagMaskShift),@"alt":@(kCGEventFlagMaskAlternate),@"option":@(kCGEventFlagMaskAlternate),@"ctrl":@(kCGEventFlagMaskControl),@"control":@(kCGEventFlagMaskControl) };
   uint64_t flags = 0; NSNumber *code = nil;
   for (NSString *part in [[text(a[@"keys"]) lowercaseString] componentsSeparatedByString:@"+"]) {
@@ -624,26 +694,6 @@ static BOOL changedTo(AXUIElementRef el, NSString *before, NSString *str) {
   return NO;
 }
 
-static const CGKeyCode kKeypadMinus = 78;
-
-static CGKeyCode codeFor(const UniChar *characters, NSUInteger length) { return length == 1 && characters[0] == '-' ? kKeypadMinus : 0; }
-
-static const NSUInteger kTypedUnseen = 180, kKeysTogether = 16;
-
-static void keysTo(pid_t pid, NSString *str, NSUInteger together) {
-  CGEventSourceRef s = brokSource();
-  NSUInteger at = 0;
-  while (at < str.length && !gEscapes.load()) {
-    NSUInteger end = MIN(at + together, str.length);
-    if (end < str.length) { NSRange r = [str rangeOfComposedCharacterSequenceAtIndex:end]; if (r.location < end) end = r.location > at ? r.location : MIN(NSMaxRange(r), at + 16); }
-    UniChar buf[16]; NSRange part = NSMakeRange(at, end - at);
-    [str getCharacters:buf range:part];
-    for (int down = 1; down >= 0; down--) { CGEventRef e = CGEventCreateKeyboardEvent(s, codeFor(buf, part.length), down); CGEventSetFlags(e, (CGEventFlags)0); CGEventKeyboardSetUnicodeString(e, part.length, buf); postTo(pid, e); }
-    at = end; usleep(6000);
-  }
-  if (s) CFRelease(s);
-}
-
 static BOOL isLongOrHasBreaks(NSString *str) {
   return str.length > kTypedUnseen || [str rangeOfCharacterFromSet:[NSCharacterSet characterSetWithCharactersInString:@"\n\t"]].location != NSNotFound;
 }
@@ -660,7 +710,7 @@ static id opTypeInto(NSDictionary *a) {
   if (!el) return @{ @"error": @"Nothing is focused to type into. Use a focus step or give n." };
   if (isSecure(el)) return @{ @"error": @"secure" };
   BOOL isFocused = !aside && focused && CFEqual((__bridge CFTypeRef)focused, el);
-  NSString *before = stringValue(el);
+  NSString *before = isTextBox(el) ? stringValue(el) : nil;
   if (before && !replace && AXUIElementSetAttributeValue(el, kAXSelectedTextAttribute, (__bridge CFStringRef)str) == kAXErrorSuccess && changedTo(el, before, str)) return @{ @"ok": @YES, @"how": @"insert" };
   if (isFocused) {
     if (replace && before.length) { CFRange all = CFRangeMake(0, before.length); id v = CFBridgingRelease(AXValueCreate(kAXValueTypeCFRange, &all)); AXUIElementSetAttributeValue(el, kAXSelectedTextRangeAttribute, (__bridge CFTypeRef)v); }

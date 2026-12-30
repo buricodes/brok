@@ -152,3 +152,17 @@ test('an app that closed by itself is told, without a picture of something else'
   assert.match(told(), /Notes is not running any more/);
   assert.ok(!hands.asked.some(([op]) => op === 'shot'));
 });
+
+test('the cells of a table are told row by row, and the spare ones only counted', async () => {
+  const cell = (label, x, y, value) => ({ role: 'Cell', label, value, n: x + y * 10, x, y, w: 1, h: 1 });
+  const many = Array.from({ length: 60 }, (_, at) => cell(`Z${at}`, at % 10, 5 + Math.floor(at / 10)));
+  hands.instead.see = () => ({
+    app: 'Tables',
+    running: [],
+    items: [cell('A1', 0, 1, 'Item'), cell('B1', 1, 1, 'Cost'), cell('A2', 0, 2), ...many],
+  });
+  await run({ kind: 'wait', ms: 1 });
+  const list = told().replaceAll('\\"', '"').replaceAll('\\n', '\n');
+  assert.match(list, /\[10\] cell "A1" = "Item"  \[11\] cell "B1" = "Cost"\n\[20\] cell "A2"/);
+  assert.match(list, /21 more cells like these/);
+});

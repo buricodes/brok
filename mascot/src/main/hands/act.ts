@@ -78,7 +78,7 @@ export async function act(tools: Tools, given: unknown): Result {
   const stopped = job.stopCheck();
   if (stopped) return stopped;
   const { kind, pid, ...step } = readAs(Step.actSchema, given);
-  if (!STAYS_IN_FRONT.has(kind)) await job.handBack();
+  if (!STAYS_IN_FRONT.has(kind) && step.role !== 'Cell') await job.handBack();
   if (!KEEPS_FOCUS.has(kind)) job.softFocus = null;
   if (!NAMES_ITS_APP.has(kind) && OFF_LIMITS.has(job.app?.bundleId))
     return { error: 'That app holds passwords and is off limits.' };

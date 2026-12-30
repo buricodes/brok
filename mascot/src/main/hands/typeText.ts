@@ -25,7 +25,7 @@ async function typeInFront({ ask, job }: Tools, { text, replace, html }: Typing)
   if (late) return late;
   if (html || text.length > TYPED_AT_MOST || /[\n\t]/.test(text))
     return lendClipboard({ text, html }, () => ask('key', { keys: 'cmd+v' }));
-  const result = await ask('type', { text });
+  const result = await ask('type', { text, pid: job.workingIn.pid });
   return result.cut
     ? { error: `${BUSY} Only the first ${result.typed} of ${text.length} characters went in.`, cut: true }
     : result;

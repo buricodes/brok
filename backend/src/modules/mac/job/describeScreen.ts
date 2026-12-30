@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import type { Screen, ScreenItem } from '../types.ts';
 
 const LONGEST_LIST = 22_000;
+const EMPTY_CELLS_SHOWN = 40;
 
 export function fenced(text: string) {
   const tag = 'screen_' + crypto.randomBytes(3).toString('hex');
@@ -22,7 +23,33 @@ function describeItem(item: ScreenItem) {
   const state = states.length ? ` (${states.join(', ')})` : '';
   return `[${item.n}] ${item.role.toLowerCase()}${label}${value}${state}`;
 }
-const describeItems = (items: ScreenItem[]) => items.map(describeItem).filter(Boolean).join('\n');
+const isEmptyCell = ({ role, value, focused, selected }: ScreenItem) =>
+  role === 'Cell' && !value && !focused && !selected;
+
+function withoutSpareCells(items: ScreenItem[]) {
+  let empty = 0;
+  const shown = items.filter(item => !isEmptyCell(item) || ++empty <= EMPTY_CELLS_SHOWN);
+  return { shown, left: items.length - shown.length };
+}
+
+function joinCells(items: ScreenItem[]) {
+  let text = '';
+  let rowAt = NaN;
+  for (const item of items) {
+    const line = describeItem(item);
+    if (!line) continue;
+    const isSameRow = item.role === 'Cell' && item.y === rowAt;
+    rowAt = item.role === 'Cell' ? item.y : NaN;
+    text += (text && (isSameRow ? '  ' : '\n')) + line;
+  }
+  return text;
+}
+
+function describeItems(items: ScreenItem[]) {
+  const { shown, left } = withoutSpareCells(items);
+  const more = left ? `\n(${left} more cells like these, press one by its name)` : '';
+  return joinCells(shown) + more;
+}
 
 const describeWindow = (screen: Screen) =>
   [
