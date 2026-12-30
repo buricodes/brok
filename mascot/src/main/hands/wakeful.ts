@@ -1,7 +1,7 @@
 import type { AskMacLater, MacApp } from '../native/types.ts';
 import { canHaveOwnWindow } from './browsers.ts';
 
-const WAKES_WITHIN_MS = 2600;
+const WAKES_WITHIN_MS = 4500;
 const STAYS_AWAKE_MS = 5 * 60_000;
 
 export class Wakeful {

@@ -13,6 +13,7 @@ function describeItem(item: ScreenItem) {
   const label = item.label ? ` "${item.label}"` : '';
   const value = item.value && item.value !== item.label ? ` = "${item.value}"` : '';
   const states = [
+    !label && !value && 'no name',
     item.secure && 'password',
     item.off && 'off',
     item.focused && 'focused',

@@ -102,7 +102,7 @@ test('a browser that shows no page at all is not waited for once nothing moves',
   await hands.run('begin', {});
   mac.trees = () => OLD;
   const waking = await see({ changed: true, patienceMs: 5000 });
-  assert.ok(waking.ms >= 2500 && waking.ms < 3300, `${waking.ms}`);
+  assert.ok(waking.ms >= 4400 && waking.ms < 5200, `${waking.ms}`);
   const { labels, ms } = await see({ changed: true, patienceMs: 5000 });
   assert.equal(labels, 'abcd');
   assert.ok(ms >= 1100 && ms < 2000, `${ms}`);
@@ -128,7 +128,7 @@ test('a browser is woken when the user starts speaking, and is then ready at onc
   mac.log.length = 0;
   await hands.run('wake', { lastApp: 'Notes' });
   assert.deepEqual(mac.log, []);
-  await new Promise(resolve => setTimeout(resolve, 2700));
+  await new Promise(resolve => setTimeout(resolve, 4600));
   await hands.run('begin', {});
   assert.ok((await see({ patienceMs: 0 })).ms < 200);
 });

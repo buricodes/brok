@@ -143,7 +143,14 @@ static id opWake(NSDictionary *a) {
   return @{ @"ok": @YES };
 }
 
+static NSString *windowButton(NSString *subrole) {
+  static NSDictionary *names = @{ @"AXCloseButton": @"Close this window", @"AXMinimizeButton": @"Minimise this window", @"AXFullScreenButton": @"Make this window full screen", @"AXZoomButton": @"Zoom this window" };
+  return names[subrole];
+}
+
 static NSString *labelOf(NSArray *a) {
+  NSString *known = windowButton(text(a[1]));
+  if (known) return known;
   NSString *label = text(a[2]).length ? text(a[2]) : text(a[3]).length ? text(a[3]) : text(a[10]);
   if (!label.length && !valueOf(a).length && [a[7] isKindOfClass:[NSArray class]]) {
     NSMutableArray *parts = [NSMutableArray array]; int budget = 40;
