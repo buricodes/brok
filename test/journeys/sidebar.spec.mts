@@ -38,7 +38,7 @@ test('a Bot and a room are made, a look is changed, and a Bot is hidden and show
   await expect(list.getByText('Fern')).toBeVisible();
 
   await list.getByText('Fern').click({ button: 'right' });
-  await page.getByText(/^Hide/).click();
+  await page.getByRole('menu', { name: 'Fern' }).getByText(/^Hide/).click();
   await list.getByText('1 hidden').click();
   await list.getByRole('button', { name: 'Show Fern again' }).click();
   await expect(list.getByText('1 hidden')).toHaveCount(0);

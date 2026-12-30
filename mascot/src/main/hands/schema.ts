@@ -15,7 +15,7 @@ export const markSchema = z.looseObject({
 });
 export type Mark = z.output<typeof markSchema>;
 
-export const beginSchema = z.object({ speed: anything });
+export const beginSchema = z.object({ speed: anything, goal: words, lastApp: words });
 export const endSchema = z.object({ done: z.boolean().default(false) });
 export const waitingSchema = z.object({ on: z.boolean().default(false) });
 export const seeSchema = z.object({
@@ -51,6 +51,12 @@ export const pressSchema = z.object({
 export const focusSchema = z.object({ n: number, label: words, agreed });
 export const dragSchema = z.object({ ...spot, toX: number, toY: number, agreed });
 export const openSchema = z.object({ target: z.string(), app: words });
+export const placeSchema = z.object({
+  app: words,
+  screen: z.enum(['macbook', 'left', 'middle', 'right', 'free']).catch('free'),
+  fill: z.boolean().catch(false),
+});
+export const quitSchema = z.object({ app: words });
 export const findSchema = z.object({ text: z.string() });
 export const typeSchema = z.object({
   text: z.string(),
@@ -71,4 +77,6 @@ export type Focus = z.output<typeof focusSchema>;
 export type Drag = z.output<typeof dragSchema>;
 export type Typing = z.output<typeof typeSchema>;
 export type Opening = z.output<typeof openSchema>;
+export type Placing = z.output<typeof placeSchema>;
+export type Quitting = z.output<typeof quitSchema>;
 export type Scroll = z.output<typeof scrollSchema>;

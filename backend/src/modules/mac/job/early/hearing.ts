@@ -21,6 +21,11 @@ export class Hearing {
     return !isSameWords(this.said, this.told) || (this.isOver && !this.#isWholeTold);
   }
 
+  get newWords() {
+    const [said, told] = [plain(this.said), plain(this.told)];
+    return said.startsWith(told) ? said.slice(told.length).trim() : said;
+  }
+
   #isWholeTold = false;
 
   hear(said: string) {

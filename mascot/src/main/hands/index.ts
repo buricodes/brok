@@ -9,6 +9,7 @@ import { OwnWindow } from './ownWindow.ts';
 import * as Asked from './schema.ts';
 import { see } from './see.ts';
 import { shot } from './shot.ts';
+import { startingPoint } from './startingPoint.ts';
 import { teach } from './teach.ts';
 import type { HandsNeeds, Showing, Tools } from './types.ts';
 
@@ -18,11 +19,17 @@ const OK = { ok: true };
 
 type Operation = (given: unknown) => unknown;
 
-const jobOperations = ({ ask, askNow, job, ownWindow }: Tools): Record<string, Operation> => ({
+const jobOperations = (
+  { ask, askNow, job, ownWindow }: Tools,
+  selfIds: ReadonlySet<string>,
+): Record<string, Operation> => ({
   async begin(given) {
     if (!systemPreferences.isTrustedAccessibilityClient(false)) return { error: 'accessibility' };
-    job.begin(readAs(Asked.beginSchema, given).speed);
-    return { ...OK, ownWindow: await ownWindow.title() };
+    const { speed, goal, lastApp } = readAs(Asked.beginSchema, given);
+    job.begin(speed, startingPoint(askNow, { words: goal, lastApp }, selfIds));
+    const title = await ownWindow.title();
+    await ownWindow.startIn(job.start);
+    return { ...OK, ownWindow: title };
   },
   async end(given) {
     await job.end(readAs(Asked.endSchema, given).done);
@@ -82,7 +89,7 @@ export function createHands({
   const ownWindow = new OwnWindow({ ask, askNow, job });
   const tools: Tools = { ask, askNow, job, ownWindow, panelRect };
   const operations: Record<string, Operation> = {
-    ...jobOperations(tools),
+    ...jobOperations(tools, needs.selfIds),
     ...showOperations(needs),
     see: given => see(tools, readAs(Asked.seeSchema, given)),
     shot: () => shot(tools),

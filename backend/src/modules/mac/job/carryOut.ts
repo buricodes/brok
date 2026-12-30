@@ -3,6 +3,8 @@ import { askHands } from '../hands.ts';
 import type { ActAnswer, LiveState, Step } from '../types.ts';
 import { CHANGED, isByPicture, isSameMoment, lookNow } from './checkScreen.ts';
 import { stop } from './current.ts';
+import { isHarmless } from './early/harmless.ts';
+import { holdBack, isStillSpeaking, noteEarly } from './early/holdBack.ts';
 import { permit } from './permit.ts';
 import type { Job } from './types.ts';
 
@@ -49,6 +51,8 @@ function rememberTyping(job: Job, step: Step, live: LiveState) {
     return;
   }
   job.typed = true;
+  const isWholeField = step.replace || !live.focused?.tail;
+  job.typedEarly = isWholeField ? step.text! : (job.typedEarly || '') + step.text!;
   if (live.app && MacGuard.isTerminal(live.app, live.focused))
     job.line = (job.line + step.text!).split('\n').at(-1)!;
 }
@@ -59,6 +63,7 @@ async function performCovered(
   live: LiveState,
   covered: NonNullable<ActAnswer['covered']>,
 ) {
+  if (await holdBack(job)) throw new Error(CHANGED);
   await permit(job, { ...step, kind: 'click', ...covered }, live);
   if (job.stopped) return false;
   const answer = await perform(job, step, live, [covered.label]);
@@ -67,17 +72,24 @@ async function performCovered(
 }
 
 export async function carryOut(job: Job, step: Step) {
-  if (needsFront(step)) await waitForPause(job, step);
+  if (needsFront(step)) {
+    await holdBack(job);
+    if (!job.stopped) await waitForPause(job, step);
+  }
   if (job.stopped) return;
   const byPicture = isByPicture(step);
   const live = await lookNow(job, step);
   if (byPicture) Object.assign(step, { role: live.under?.role, label: live.under?.label || '' });
 
-  const hasWaited = await permit(job, step, live);
+  const hasHeldBack = !isHarmless(job, step, live) && (await holdBack(job));
+  if (job.stopped) return;
+  const hasWaited = (await permit(job, step, live)) || hasHeldBack;
   if (job.stopped) return;
   if (hasWaited && step.kind !== 'open' && !isSameMoment(live, await lookNow(job, step)))
     throw new Error(CHANGED);
 
+  noteEarly(job);
+  if (isStillSpeaking(job) && !live.focused?.tail) step.replace = false;
   const answer = await perform(job, step, live, byPicture ? [step.label!] : []);
   if (answer.covered && !job.stopped) {
     const isDone = await performCovered(job, step, live, answer.covered);

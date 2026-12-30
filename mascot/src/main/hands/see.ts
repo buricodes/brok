@@ -9,6 +9,7 @@ import type { Tools } from './types.ts';
 
 const LOOK_AGAIN_MS = 100;
 const NO_CHANGE_AFTER_MS = 600;
+const NO_PAGE_AFTER_MS = 1200;
 const ITEMS_COMPARED = 80;
 const ENOUGH_ITEMS = 3;
 const PLENTY_OF_ITEMS = 60;
@@ -61,14 +62,21 @@ async function settledWindow(tools: Tools, app: MacApp, { patienceMs, changed }:
   const passed = () => Date.now() - started;
   let seen = await readWindow(tools, app);
   let last = linesOf(seen);
+  let steadySince = Date.now();
   while (passed() < patienceMs) {
     await wait(LOOK_AGAIN_MS);
     seen = await readWindow(tools, app);
     const now = linesOf(seen);
     const isReady = isSteady(last, now) && (seen.items || []).length > ENOUGH_ITEMS;
     const isUnchanged = changed && isStillThe(job.lastSeen, last, now);
+    if (!isReady || seen.page) steadySince = Date.now();
     last = now;
-    if (!isReady || !isLoaded(seen, app, changed)) continue;
+    if (!isReady) continue;
+    if (!isLoaded(seen, app, changed)) {
+      const isStuck = !seen.page && Date.now() - steadySince >= NO_PAGE_AFTER_MS;
+      if (isStuck && !(await ownWindow.isLoading(app))) break;
+      continue;
+    }
     if (!isUnchanged) break;
     if (passed() >= NO_CHANGE_AFTER_MS && !(await ownWindow.isLoading(app))) break;
   }

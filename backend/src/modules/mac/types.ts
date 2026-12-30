@@ -141,10 +141,12 @@ export interface Step {
   n?: number;
   say?: string;
   target?: string;
+  screen?: string;
   app?: string;
   text?: string;
   replace?: boolean;
   rich?: boolean;
+  fill?: boolean;
   html?: string;
   fields?: { n: number; text: string }[];
   keys?: string;

@@ -57,6 +57,19 @@ function prepareTarget(step: Step) {
   step.target = WEB_ADDRESS.test(target) ? `https://${target}` : target;
 }
 
+function prepareQuit(job: Job, step: Step) {
+  const wanted = String(step.app || job.screen.app || '')
+    .trim()
+    .toLowerCase();
+  if (!wanted) throw new Error('quit needs app.');
+  const names = job.screen.running || [];
+  const name =
+    names.find(each => each.toLowerCase() === wanted) ||
+    names.find(each => each.toLowerCase().includes(wanted));
+  if (!name) throw new Error(`“${step.app}” is not open.`);
+  step.app = name;
+}
+
 function dragOnScreen(job: Job, step: Step): Step {
   const from = placeOnScreen(job, step.x!, step.y!);
   const to = placeOnScreen(job, step.toX!, step.toY!);
@@ -102,6 +115,7 @@ export function resolveStep(job: Job, given: Step): Step {
   if (step.kind === 'find') prepareFind(step);
   if (step.kind === 'menu') prepareMenu(step);
   if (step.kind === 'open') prepareTarget(step);
+  if (step.kind === 'quit') prepareQuit(job, step);
   if (isTinyDrag(step)) step.kind = 'click';
   if (step.kind === 'click') return { ...step, ...placeOnScreen(job, step.x!, step.y!) };
   if (step.kind === 'drag') return dragOnScreen(job, step);

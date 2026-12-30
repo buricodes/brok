@@ -11,6 +11,7 @@ import { showWork } from './card.ts';
 import { currentJob, passOnUnheard, setCurrentJob, stop } from './current.ts';
 import { drive } from './drive.ts';
 import type { Hearing } from './early/hearing.ts';
+import { freshJob, noteLastJob } from './lastJob.ts';
 import { chooseMind, modelOf } from './mind.ts';
 import { prepareLine } from './plan/spare.ts';
 import { NEEDS_ACCESS } from './showScreen.ts';
@@ -119,6 +120,8 @@ async function endJob(job: Job, given: Report | null): Promise<Report> {
   showWork(job, isDone ? 'done' : stopped ? 'stopped' : 'unfinished');
   writeDownCost(job, stopped, !!given?.done);
   const report = given || cutShort(job, stopped);
+  if (job.rounds && !job.isDropped)
+    noteLastJob({ goal: job.hearing?.said || job.goal, report: report.report, app: job.screen.app || '' });
   report.files = [...job.files, ...newDownloads(job.beganAt)];
   const unheard = stopped ? [] : job.steers;
   setCurrentJob(null);
@@ -157,7 +160,11 @@ export async function runJob(agentId: string, goal: string, early?: EarlyStart) 
   if (mind.isOnPlan) prepareLine(modelOf(mind)!);
   let report: Report | null = null;
   try {
-    const began = await askHands('begin', { speed: Config.get().macSpeed || 'normal' });
+    const began = await askHands('begin', {
+      speed: Config.get().macSpeed || 'normal',
+      goal: job.goal,
+      lastApp: freshJob()?.app || '',
+    });
     if (began.error) return began.error === 'accessibility' ? NEEDS_ACCESS : began.error;
     job.ownWindow = began.ownWindow;
     job.escWatch = watchForEscape(job);

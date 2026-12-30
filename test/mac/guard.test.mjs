@@ -102,3 +102,14 @@ test('keys are read the same however they are written', () => {
   assert.equal(plainKeys('cmd'), 'cmd+');
   assert.equal(plainKeys(undefined), '');
 });
+
+test('a draft of several lines is only a draft, but a line break in a chat sends', () => {
+  const app = { name: 'Brave Browser', bundleId: 'com.brave.Browser' };
+  const verdict = (label, more = {}) =>
+    check({ kind: 'type', text: 'Hi Sam,\n\nLunch?' }, { app, focused: { role: 'TextArea', label }, ...more })
+      .verdict;
+  assert.equal(verdict('Message Body'), 'ok');
+  assert.equal(verdict('Message #team'), 'ask');
+  assert.equal(verdict('Reply'), 'ask');
+  assert.equal(verdict('Message body', { app: { name: 'WhatsApp' } }), 'ask');
+});

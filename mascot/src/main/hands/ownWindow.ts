@@ -3,8 +3,17 @@ import type { Rectangle } from 'electron';
 import { wait } from '../lib/wait.ts';
 import type { AskMac, AskMacLater, MacApp, Outcome } from '../native/types.ts';
 import { canHaveOwnWindow } from './browsers.ts';
-import { freePlace, isWhereTheyLook } from './freeScreen.ts';
+import {
+  calmestDisplay,
+  displayFor,
+  displayHolding,
+  freeDisplay,
+  isVideo,
+  isWhereTheyLook,
+  placeOn,
+} from './freeScreen.ts';
 import type { Job } from './job.ts';
+import type { StartingPoint } from './startingPoint.ts';
 
 export const OWN_WINDOW = 'own window';
 const SCRIPT_MS = 20_000;
@@ -107,6 +116,11 @@ export class OwnWindow {
     this.#placed = found && { app, id: found.id, at: Date.now() };
   }
 
+  async startIn({ app, window }: StartingPoint) {
+    if (!app || !window || !canHaveOwnWindow(app.bundleId)) return;
+    await this.#keep(app, { id: '', title: '', frame: window });
+  }
+
   async isLoading(app: MacApp) {
     if (this.#opened?.app.pid !== app.pid || this.#needs.job.ownPid !== app.pid) return false;
     return (await this.#tell(app, loadingIn(app.bundleId), [this.#opened.id])) === 'true';
@@ -173,12 +187,28 @@ export class OwnWindow {
       .filter(found => !!found);
     const { id, at = 0, app: placedIn } = this.#placed || {};
     const isRecent = placedIn?.pid === app.pid && Date.now() - at < PLACED_FOR_MS;
-    if (isRecent && windows.some(window => window.id === id)) return id;
-    return windows.find(({ frame }) => isWhereTheyLook(this.#needs.askNow, app, frame))?.id;
+    const { askNow, job } = this.#needs;
+    const { screen, isInTheirs, isTheirWindow } = job.start;
+    const placed = isRecent && windows.find(window => window.id === id);
+    if (placed && (!screen || displayHolding(placed.frame).id === this.#namedDisplay()?.id)) return id;
+    if (screen && !isTheirWindow) return undefined;
+    if (screen) return windows.find(window => this.#isOnNamedScreen(window))?.id;
+    if (!isInTheirs && freeDisplay(askNow)) return undefined;
+    return windows.find(({ frame }) => isWhereTheyLook(askNow, app, frame))?.id;
+  }
+
+  #isOnNamedScreen({ frame, title }: Found) {
+    return !isVideo(title) && displayHolding(frame).id === this.#namedDisplay()?.id;
+  }
+
+  #namedDisplay() {
+    const { askNow, job } = this.#needs;
+    return job.start.screen ? displayFor(askNow, job.start.screen) : undefined;
   }
 
   #create(app: MacApp, address: string) {
-    const { x, y, width, height }: Rectangle = freePlace(this.#needs.askNow);
+    const display = this.#namedDisplay() || calmestDisplay(this.#needs.askNow);
+    const { x, y, width, height }: Rectangle = placeOn(display);
     return this.#run(app, 'create', [x, y, x + width, y + height, address].map(String));
   }
 

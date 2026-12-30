@@ -43,6 +43,7 @@ let hands;
 const steady = text =>
   text
     .replaceAll(home, '<home>')
+    .replace(/\\nThe job you did for them just before this one\..*?<\/screen_[0-9a-f]{6}>/g, '')
     .replace(/screen_[0-9a-f]{6}/g, 'screen_tag')
     .replace(/Today is .*?\)\./g, 'Today is <now>.')
     .replace(/captures\/[\dT-]+/g, 'captures/<time>')
@@ -593,4 +594,67 @@ test('a yes to writing in a chat shows the words and covers that chat for the jo
   await working;
   assert.deepEqual(doneSteps(), ['key', 'key']);
   db.transcripts.brok.length = 0;
+});
+
+test('a window is moved and an app is quit in one step, and a terminal is asked about', async () => {
+  db.agents.brok.access = 'ask';
+  hands.instead.see = () => ({
+    ...hands.screen,
+    ...hands.app,
+    app: 'Notes',
+    place: 'the left screen',
+    running: ['Notes', 'Brave', 'iTerm2'],
+  });
+  api.script.push(
+    act(
+      'Moving',
+      { kind: 'place', app: 'Brave', screen: 'macbook', fill: true },
+      { kind: 'quit', app: 'brave' },
+    ),
+    act('Quitting', { kind: 'quit', app: 'iterm' }),
+    done,
+  );
+  const working = useMac('Put Brave on my MacBook screen');
+  const asked = await answerNext(2);
+  assert.match(asked.command || asked.summary, /iTerm2/);
+  await working;
+  const steps = hands.asked.filter(([op]) => op === 'act').map(([, step]) => step);
+  assert.deepEqual(
+    steps.map(({ kind, app, screen }) => [kind, app, screen]),
+    [
+      ['place', 'Brave', 'macbook'],
+      ['quit', 'Brave', undefined],
+    ],
+  );
+  assert.equal(hands.asked.find(([op]) => op === 'begin')[1].goal, 'Put Brave on my MacBook screen');
+  assert.match(JSON.stringify(api.asked[0].messages), /On: the left screen/);
+});
+
+test('the next job knows what the one before it did', async () => {
+  api.script.push(finish('Xcode is open.'), done);
+  await useMac('Open Xcode');
+  await useMac('Close it');
+  const opening = JSON.stringify(api.asked[1].messages);
+  assert.match(opening, /just before this one[\s\S]*Asked: Open Xcode[\s\S]*Xcode is open/);
+});
+
+test('steps that finish the goal by themselves end the job without another turn', async () => {
+  const ending = act('Moving', { kind: 'place', app: 'Brave', screen: 'left' });
+  ending.calls[0].args.endsWith = 'Brave is on the left.';
+  api.script.push(ending);
+  assert.equal(await useMac('Move Brave to the left screen'), 'Done.\n\nBrave is on the left.');
+  assert.equal(api.asked.length, 1);
+});
+
+test('a step that failed, or one that has to be checked, never ends the job by itself', async () => {
+  const endingWith = step => {
+    const answer = act('Working', step);
+    answer.calls[0].args.endsWith = 'All good.';
+    return answer;
+  };
+  api.script.push(endingWith({ kind: 'press', n: 1 }), done);
+  assert.match(await useMac('Press it'), /All done/);
+  hands.instead.act = () => ({ error: 'There is no such screen connected.' });
+  api.script.push(endingWith({ kind: 'place', app: 'Brave', screen: 'left' }), finish('No such screen.'));
+  assert.match(await useMac('Move Brave'), /No such screen/);
 });

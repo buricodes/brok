@@ -19,6 +19,7 @@ const TERMINALS = new Set<string | undefined>([
   'org.alacritty',
   'com.apple.ScriptEditor2',
 ]);
+const TERMINAL_NAMES = /\b(iterm2?|ghostty|warp|wezterm|kitty|alacritty)\b/i;
 const SETTINGS_APP = 'com.apple.systempreferences';
 const PANEL_STOPS = /\b(stop|end|leave|switch|disconnect|turn off|quit|hang up)\b/i;
 const PANEL_SWITCHES = new Set<string | undefined>([
@@ -29,6 +30,7 @@ const PANEL_SWITCHES = new Set<string | undefined>([
   'MenuItem',
 ]);
 const CHAT_APPS = /\b(messages|whatsapp|slack|discord|telegram|signal|messenger|teams|wechat)\b/i;
+const EMAIL_BODY = /^(message|email|mail) body\b/i;
 const SEND_SHORTCUTS: Record<string, string> = { 'com.apple.mail': 'cmd+shift+d' };
 
 const RUNS_CODE =
@@ -136,6 +138,13 @@ function forOpen(target: unknown): Verdict {
   return address.startsWith('/') && runsWhenOpened(address) ? ask(`run ${address}`, `run:${address}`) : ok;
 }
 
+const isEmailBody = ({ role, label }: FocusedField) =>
+  role === 'TextArea' && EMAIL_BODY.test(String(label || '').trim());
+
+export const sendsOnReturn = (app: MacApp, focused: FocusedField) =>
+  TEXT_ROLES.has(focused.role) &&
+  (CHAT_APPS.test(app.name || '') || (MESSAGE_BOX.test(focused.label || '') && !isEmailBody(focused)));
+
 function forType({ app, focused, line, typed }: Live, text: string): Verdict {
   if (focused.secure || focused.secureInput)
     return refuse('That is a password box. Leave it for the user and say what they need to fill in.');
@@ -143,11 +152,7 @@ function forType({ app, focused, line, typed }: Live, text: string): Verdict {
   if (touchesSecret('', 'type', { text }))
     return refuse('That touches saved passwords or keys, which is off limits.');
   if (isTerminal(app, focused)) return shell((line || '') + text);
-  if (
-    /\n/.test(text) &&
-    TEXT_ROLES.has(focused.role) &&
-    (MESSAGE_BOX.test(focused.label || '') || CHAT_APPS.test(app.name || ''))
-  )
+  if (/\n/.test(text) && sendsOnReturn(app, focused))
     return final(`send what is written in ${app.name}`, `send:${app.name}`);
   return TEXT_ROLES.has(focused.role)
     ? ok
@@ -186,10 +191,7 @@ function forKey(live: Live, keys: unknown): Verdict {
     return final(`send what is written in ${app.name}`, `send:${app.name}`);
   if (key === 'space' && !inText) return forPress(live, focused);
   if (key === 'return' && !combo.includes('shift')) {
-    const messaging =
-      inText &&
-      (MESSAGE_BOX.test(focused.label || '') || CHAT_APPS.test(app.name || '')) &&
-      !/search/i.test(focused.label || '');
+    const messaging = sendsOnReturn(app, focused) && !/search/i.test(focused.label || '');
     if (combo !== 'return' || messaging)
       return final(`send what is written in ${app.name}`, `send:${app.name}`);
     if (!inText && forPress(live, focused).verdict !== 'ok') return forPress(live, focused);
@@ -218,9 +220,17 @@ function forDrag({ app, focused }: Live): Verdict {
   return careful ? ask(`drag something in ${app.name}`, `drag:${app.name}`) : ok;
 }
 
+function forQuit({ app: name }: Step): Verdict {
+  const app = { name: String(name || '') };
+  return isTerminal(app) || TERMINAL_NAMES.test(app.name)
+    ? ask(`quit ${app.name}, which ends whatever runs in it`, `quit:${app.name}`)
+    : ok;
+}
+
 export function check(step: Step, raw?: LiveState | null): Verdict {
   const live: Live = { ...raw, app: raw?.app || {}, focused: raw?.focused || {} };
   if (step.kind === 'open') return forOpen(step.target);
+  if (step.kind === 'quit') return forQuit(step);
   if (step.kind === 'press' || step.kind === 'click') return forPress(live, step);
   if (step.kind === 'type') return forType(live, step.text!);
   if (step.kind === 'key') return forKey(live, step.keys);

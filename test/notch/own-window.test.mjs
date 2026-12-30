@@ -132,8 +132,16 @@ const lookAtTheirs = () => {
   mac.mouse = { x: 2700, y: 100 };
 };
 
-test('a page opens as a tab in the browser window the user is looking at', async () => {
+test('a page stays off the window they look at while another screen is free', async () => {
   lookAtTheirs();
+  mac.screens[1] = windowOn(2, 'Search', true, BROWSER.pid);
+  await open();
+  assert.deepEqual(scripts.at(-1).slice(0, 2), ['window', '4020']);
+});
+
+test('a page opens as a tab in the browser window they look at when no other screen is free', async () => {
+  lookAtTheirs();
+  mac.displays = [LEFT, RIGHT];
   mac.screens[1] = windowOn(2, 'Search', true, BROWSER.pid);
   assert.deepEqual(await open(), { ok: true });
   await open('https://example.com/next');
@@ -171,6 +179,30 @@ test('a window Brok was asked to put somewhere is the one used next', async () =
   await act({ kind: 'menu', path: ['Window', 'Move to Built-in Retina Display'] });
   await hands.run('end');
   await hands.run('begin', {});
+  await open();
+  assert.deepEqual(scripts.at(-1), ['tab', '42', PAGE]);
+});
+
+test('a page opens in their window when they ask for it there', async () => {
+  lookAtTheirs();
+  mac.screens[1] = windowOn(2, 'Search', true, BROWSER.pid);
+  await hands.run('begin', { goal: 'Open the prices in this window' });
+  await open();
+  assert.deepEqual(scripts.at(-1), ['tab', '42', PAGE]);
+});
+
+test('a named screen gets a window of its own there, unless they ask for their tab', async () => {
+  const bounds = each => ({ ...each, bounds: each.workArea });
+  mac.displays = [LEFT, RIGHT, TALL].map(bounds);
+  theirs = THEIRS;
+  await hands.run('begin', { goal: 'Open the prices on my middle screen' });
+  await open();
+  assert.deepEqual(scripts.at(-1).slice(0, 2), ['window', '2530']);
+  await hands.run('end');
+  ({ mac, hands } = await fresh());
+  mac.displays = [LEFT, RIGHT, TALL].map(bounds);
+  theirs = THEIRS;
+  await hands.run('begin', { goal: 'Open the prices in the same window on my middle screen' });
   await open();
   assert.deepEqual(scripts.at(-1), ['tab', '42', PAGE]);
 });

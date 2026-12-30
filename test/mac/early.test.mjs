@@ -114,7 +114,7 @@ test('only a clear wish to open something known starts early', () => {
 });
 
 test('it opens the place while they speak, and does the rest once they are done', async () => {
-  answers(act(), act({ kind: 'press', n: 1 }), finish('Told Nova.'));
+  answers(act(), act({ kind: 'press', n: 5 }), finish('Told Nova.'));
   assert.equal(hear('Open example.com'), false);
   assert.equal(hear('Open example.com and find'), true);
   await until(() => steps().includes('open'));
@@ -142,8 +142,55 @@ test('it opens the place while they speak, and does the rest once they are done'
   );
 });
 
+test('it opens a new note and writes in it while they speak, and sends only afterwards', async () => {
+  hands.focused = { role: 'TextField', label: 'Title' };
+  answers(
+    act({ kind: 'press', n: 1 }, { kind: 'type', text: 'Milk', n: 4 }, { kind: 'press', n: 5 }),
+    act({ kind: 'press', n: 5 }),
+    finish('Written.'),
+  );
+  hear('Open example.com and make a note called milk');
+  await until(() => steps().includes('type'));
+  await pause(150);
+  assert.deepEqual(steps(), ['open', 'press', 'focus', 'type']);
+  Early.heardWhole('brok', '[voice] Open example.com and make a note called milk and keep it.');
+  assert.match(await useMac('Make a note'), /Written/);
+  assert.deepEqual(steps(), ['open', 'press', 'focus', 'type', 'press']);
+  assert.match(asked()[1], /1\. pressed “New note”[\s\S]*3\. failed: the user had more to say/);
+});
+
+test('while they speak it only adds to an empty field, it never replaces', async () => {
+  hands.focused = { role: 'TextArea', label: 'Body' };
+  answers(act({ kind: 'fill', fields: [{ n: 2, text: 'Milk' }] }), act(), finish('Written.'));
+  hear('Open example.com and write milk');
+  await until(() => steps().includes('type'));
+  const typed = hands.asked.filter(([op, step]) => op === 'act' && step.kind === 'type');
+  assert.equal(typed.length, 1);
+  assert.equal(typed[0][1].replace, false);
+  Early.heardWhole('brok', '[voice] Open example.com and write milk.');
+  assert.match(await useMac('Write milk'), /^Done/);
+});
+
+test('it holds back as soon as they seem to change their mind', async () => {
+  answers(act(), act({ kind: 'press', n: 1 }), finish('Left it.'));
+  hear('Open example.com and');
+  await until(() => asked().length === 1);
+  fs.writeFileSync(
+    path.join(sandbox.folder, 'replies.json'),
+    JSON.stringify([{ parts: [{ wait: 200 }, act({ kind: 'press', n: 1 }).result] }, finish('Left it.')]),
+  );
+  hear('Open example.com and make a note');
+  await until(() => asked().length === 2);
+  hear('Open example.com and make a note no wait');
+  await pause(400);
+  assert.deepEqual(steps(), ['open']);
+  Early.heardWhole('brok', '[voice] Open example.com and make a note, no wait, leave it.');
+  assert.match(await useMac('Leave it'), /Left it/);
+  assert.deepEqual(steps(), ['open']);
+});
+
 test('a step written before they changed their mind is not done', async () => {
-  answers(act({ kind: 'press', n: 1 }), finish('Changed.'));
+  answers(act({ kind: 'press', n: 5 }), finish('Changed.'));
   hear('Open example.com and press');
   await until(() => asked().length === 1);
   hear('Open example.com and press no wait just read it');
@@ -230,11 +277,23 @@ test('a job Brok starts first is not started twice', async () => {
   assert.equal(hands.asked.filter(([op]) => op === 'begin').length, 1);
 });
 
+test('a short follow up is judged with the job before it', async () => {
+  answers(finish('Xcode is open.'));
+  await useMac('Open Xcode');
+  quick.answer = 'YES';
+  answers(finish('Closed.'));
+  const stopGuessing = Early.guess('brok', '[voice] Never mind. Close it.');
+  await until(() => quick.asked.length === 1);
+  assert.match(quick.asked[0], /<before>\nOpen Xcode/);
+  assert.match(await useMac('Close Xcode'), /Closed/);
+  stopGuessing();
+});
+
 const FULL = 'Play some jazz for me on this page';
 
-test('any clear request starts while they speak, and clicks only once they are done', async () => {
+test('any clear request starts while they speak, and what does something waits', async () => {
   quick.answer = 'YES';
-  const press = { kind: 'press', n: 1 };
+  const press = { kind: 'press', n: 5 };
   answers(act({ kind: 'find', text: 'jazz' }, press), act(press), finish('Jazz is on.'));
   hear('Play some');
   await pause(30);
@@ -282,7 +341,7 @@ test('an answer that comes after they were done, or that Brok did not want, star
 
 test('a request started too early is stopped when Brok only answers', async () => {
   quick.answer = 'YES';
-  answers(act({ kind: 'press', n: 1 }), finish('Never.'));
+  answers(act({ kind: 'press', n: 5 }), finish('Never.'));
   hear('Play some jazz for me');
   await until(() => !isIdle(), 'it started');
   await until(() => asked().length === 1);

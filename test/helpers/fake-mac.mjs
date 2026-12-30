@@ -52,6 +52,7 @@ export function fakeMac(program) {
       return;
     }
     mac.opened.push(given);
+    mac.onOpen?.(given);
     done(null, '', '');
   };
   const answers = {
@@ -97,6 +98,11 @@ export function fakeMac(program) {
       mac.isAside = false;
       return { ok: true };
     },
+    windows: ({ pid }) => ({ count: mac.windowCounts?.(pid) ?? 1 }),
+    quit: ({ pid }) => {
+      mac.running = mac.running.filter(app => app.pid !== pid);
+      return { ok: true };
+    },
     reveal: ({ text }) => mac.reveal?.(text) || { ok: true },
     handler: () => ({ bundleId: BROWSER.bundleId }),
   };
@@ -115,6 +121,7 @@ export function fakeMac(program) {
     'warp',
     'screens',
     'aside',
+    'windows',
   ]);
   const answer = (op, given) => {
     if (!QUIET.has(op)) mac.log.push([op, given]);

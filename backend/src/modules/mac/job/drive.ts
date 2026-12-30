@@ -5,6 +5,7 @@ import type { Pointed, Step } from '../types.ts';
 import { beginAct } from './beginAct.ts';
 import { fenced } from './describeScreen.ts';
 import { forgetOldScreens, resultOf } from './history.ts';
+import { describeLastJob } from './lastJob.ts';
 import { LiveSteps } from './liveSteps.ts';
 import { runSteps } from './runSteps.ts';
 import { showScreen } from './showScreen.ts';
@@ -16,7 +17,7 @@ const MOST_ROUNDS = 40;
 const LONGEST_MS = 10 * 60_000;
 const LONGEST_RULES = 2000;
 const CONNECTION_LOST = /terminated|fetch failed|other side closed|socket/i;
-const CHANGES_SCREEN = new Set(['open', 'press', 'click', 'key', 'menu', 'show']);
+const CHANGES_SCREEN = new Set(['open', 'press', 'click', 'key', 'menu', 'show', 'place', 'quit']);
 
 function describePointing(pointed?: Pointed | null) {
   if (!pointed || pointed.offLimits) return '';
@@ -66,7 +67,7 @@ async function openFirst(job: Job) {
 }
 
 const EARLY =
-  'The user is still speaking, and you start with what is already clear. Until they finish you can only open, find, scroll, read and look. Any other step waits by itself until they are done, so write it only when their words already ask for it. Never guess what comes next: with nothing left to do yet, give no steps.';
+  'The user is still speaking, and you start with what is already clear. Until they finish you can open, find, scroll, read and look, press controls that only open something (Compose, New, Search, Menu, Next), follow links on a page you opened, and type into an empty field or one that holds only your own words. Sending, saving, buying, deleting and everything else waits by itself until they are done, so write it only when their words already ask for it. Go as far as their words clearly reach: open the compose window as soon as they ask for an email, fill in the person once they have named them. The last few words may be half a thought, so type only what they have clearly finished saying, and correct your own words with replace when they go on. Never guess what comes next: with nothing left to do yet, give no steps.';
 
 function describeGoal(job: Job) {
   if (!job.hearing) return `Goal from the user: ${job.goal}`;
@@ -77,12 +78,13 @@ async function openingMessage(job: Job): Promise<Message> {
   await openFirst(job);
   const hasOpened = !!job.opensFirst;
   const screen = await showScreen(job, { hasChanged: hasOpened, hasOpened });
-  const text = `${describeGoal(job)}\nToday is ${new Date().toString()}.${describePointing(job.pointed)}${describeAround(job.pointed)}${describeRules()}${describeOwnWindow(job)}`;
+  const text = `${describeGoal(job)}\nToday is ${new Date().toString()}.${describePointing(job.pointed)}${describeAround(job.pointed)}${describeRules()}${describeOwnWindow(job)}${describeLastJob()}`;
   const blocks = hideInside([{ type: 'text', text }, ...screen]);
   const isAnthropic = job.mind.apiProvider === 'anthropic';
   return { role: 'user', content: isAnthropic ? blocks : blocks.map(block => block.text).join('\n\n') };
 }
 
+const isStillHearing = ({ hearing }: Job) => !!hearing && (!hearing.isOver || hearing.hasNews);
 const isOutOfTime = (job: Job) => job.rounds >= MOST_ROUNDS || now() - job.startedAt > LONGEST_MS;
 const outOfTime = (job: Job): Report => ({
   done: false,
@@ -98,7 +100,12 @@ async function lookAfter(job: Job, steps: Step[], wantsPicture: boolean) {
   return screen;
 }
 
-async function carryOutCall(job: Job, history: Message[], call: DriverCall, live: LiveSteps | null) {
+async function carryOutCall(
+  job: Job,
+  history: Message[],
+  call: DriverCall,
+  live: LiveSteps | null,
+): Promise<Report | null> {
   const given: Step[] = Array.isArray(call.args.steps) ? call.args.steps : [];
   const startedAt = now();
   if (!live) beginAct(job, call.args.doing);
@@ -106,13 +113,25 @@ async function carryOutCall(job: Job, history: Message[], call: DriverCall, live
   const steps = live ? live.steps : given;
   job.stepsMs += now() - startedAt;
   job.isIdle = !steps.length;
-  if (job.stopped) return;
+  if (job.stopped) return null;
   noteResult(job, hasFailed);
+  const report = reportAtOnce(job, call, steps, hasFailed);
+  if (report) return report;
   const screen = await lookAfter(job, steps, wantsPicture);
   job.isToldMore = false;
   const said = job.steers.splice(0).map(words => `The user just said: ${words}`);
   const text = [steps.length ? log.join('\n') : 'No steps given.', ...said].join('\n');
   history.push(resultOf(job, call.id, [{ type: 'text', text }, ...screen], hasFailed));
+  return null;
+}
+
+const ENDS_SURELY = new Set(['open', 'place', 'quit', 'find', 'scroll', 'point', 'draw', 'say']);
+
+function reportAtOnce(job: Job, { args }: DriverCall, steps: Step[], hasFailed: boolean): Report | null {
+  const report = String(args.endsWith || '').trim();
+  const isSure = !!steps.length && steps.every(({ kind }) => ENDS_SURELY.has(kind));
+  if (!report || !isSure || hasFailed || job.steers.length || isStillHearing(job)) return null;
+  return { done: true, report };
 }
 
 async function hearMore({ hearing, abort, isIdle }: Job, history: Message[]) {
@@ -144,8 +163,6 @@ async function thinkAndAct(job: Job, history: Message[]) {
   }
 }
 
-const isStillHearing = ({ hearing }: Job) => !!hearing && (!hearing.isOver || hearing.hasNews);
-
 function finishCall(job: Job, history: Message[], call: DriverCall): Report | null {
   const report = { done: !!call.args.done, report: String(call.args.report || '') };
   const lookAgain = secondLook(job, report);
@@ -173,7 +190,8 @@ export async function drive(job: Job): Promise<Report | null> {
         continue;
       }
       if (call.name === 'finish') call.args.steps = [];
-      await carryOutCall(job, history, call, position === 0 && live.hasStarted ? live : null);
+      const ended = await carryOutCall(job, history, call, position === 0 && live.hasStarted ? live : null);
+      if (ended) return ended;
       if (job.stopped) break;
     }
     forgetOldScreens(history);

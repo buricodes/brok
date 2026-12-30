@@ -3,6 +3,7 @@ import { wait } from '../lib/wait.ts';
 import type { AskMac, AskMacLater, Frame, MacApp, Outcome } from '../native/types.ts';
 import { BUSY, NEVER_PAUSED } from './limits.ts';
 import { BrokPointer } from './pointer.ts';
+import type { StartingPoint } from './startingPoint.ts';
 import type { HandsNeeds } from './types.ts';
 
 const PACES = {
@@ -18,6 +19,14 @@ const SETTLES_MS = 120;
 const COMES_FORWARD_TRIES = 3;
 const COMES_FORWARD_MS = 600;
 const CHECK_FRONT_EVERY_MS = 50;
+
+const ANYWHERE: StartingPoint = {
+  screen: null,
+  app: null,
+  window: null,
+  isInTheirs: false,
+  isTheirWindow: false,
+};
 
 const isPace = (speed: unknown): speed is keyof typeof PACES =>
   typeof speed === 'string' && Object.hasOwn(PACES, speed);
@@ -42,6 +51,7 @@ export class Job {
   lastCall = 0;
   lastSeen: string[] = [];
   pace = PACES.normal;
+  start = ANYWHERE;
   readonly woken = new Set<number>();
   readonly pointer: BrokPointer;
   readonly #needs: JobNeeds;
@@ -174,14 +184,16 @@ export class Job {
     return { ok: true };
   }
 
-  begin(speed: unknown) {
+  begin(speed: unknown, start: StartingPoint) {
     this.on = true;
     this.cancelled = false;
     this.softFocus = null;
     this.lastCall = Date.now();
     this.lastSeen = [];
     this.pace = isPace(speed) ? PACES[speed] : PACES.normal;
-    this.app = this.currentApp();
+    this.app = null;
+    this.start = start;
+    this.app = start.app || this.currentApp();
     this.ownPid = null;
     this.pointer.glide = this.pace.glide;
     this.pointer.come();

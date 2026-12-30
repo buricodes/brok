@@ -27,6 +27,7 @@ const describeWindow = (screen: Screen) =>
   [
     `App: ${screen.app}`,
     screen.title && `Window: ${screen.title}`,
+    screen.place && screen.place !== 'the screen' && `On: ${screen.place}`,
     screen.menus?.length && `Menus: ${screen.menus.join(', ')}`,
     screen.running?.length && `Open apps: ${screen.running.join(', ')}`,
   ]

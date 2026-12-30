@@ -2,7 +2,9 @@ import { execFile } from 'node:child_process';
 import { wait } from '../lib/wait.ts';
 import type { MacApp } from '../native/types.ts';
 import { browserNamed, browserOf, canHaveOwnWindow, isWebPage } from './browsers.ts';
+import { OFF_LIMITS } from './limits.ts';
 import { OWN_WINDOW } from './ownWindow.ts';
+import { countWindows, moveOutOfTheWay } from './place.ts';
 import type { Opening } from './schema.ts';
 import type { Result, Tools } from './types.ts';
 
@@ -46,13 +48,16 @@ export async function openTarget(tools: Tools, { target, app: wanted }: Opening)
   const isLink = /^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith('/');
   if (isWebPage(target) && wanted && !browserNamed(wanted))
     return { error: `“${wanted}” is not a browser Brok knows. Leave app out to use the current one.` };
-  const known = new Set(askNow('running').map(app => app.pid));
+  const before = askNow('running');
+  const known = new Set(before.map(app => app.pid));
   const chosen = isLink ? chooseApp(tools, target, wanted) : { bundleId: '', given: ['-a', target] };
   const browser =
     isWebPage(target) &&
     canHaveOwnWindow(chosen.bundleId) &&
     findOpener(askNow('running'), chosen.bundleId, job.app);
   if (browser && (await ownWindow.open(browser, target))) return { ok: true };
+  const running = isLink ? undefined : before.find(({ name }) => name.toLowerCase() === target.toLowerCase());
+  const hadWindows = isLink || (await countWindows(tools, running)) > 0;
   if (job.ownPid) await ownWindow.leave();
   const opened = await runOpen(['-g', ...chosen.given]);
   if (!opened.ok) return { error: opened.text || `Could not open ${target}.` };
@@ -62,6 +67,7 @@ export async function openTarget(tools: Tools, { target, app: wanted }: Opening)
     const app = isLink ? findOpener(apps, chosen.bundleId, job.app) : findNamed(apps, target, known);
     if (app && (!isLink || tried > LINK_TRIES)) {
       job.app = app;
+      if (!hadWindows && !OFF_LIMITS.has(app.bundleId)) await moveOutOfTheWay(tools, app);
       break;
     }
   }

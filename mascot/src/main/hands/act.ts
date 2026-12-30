@@ -5,6 +5,7 @@ import { findText } from './find.ts';
 import { focusItem, pressItem } from './items.ts';
 import { CHANGED, OFF_LIMITS } from './limits.ts';
 import { openTarget } from './open.ts';
+import { placeWindow, quitApp } from './place.ts';
 import * as Step from './schema.ts';
 import { pressKeys, typeText } from './typeText.ts';
 import type { Result, Tools } from './types.ts';
@@ -12,6 +13,7 @@ import type { Result, Tools } from './types.ts';
 const LONGEST_WAIT_MS = 6000;
 const USUAL_WAIT_MS = 500;
 const PLACES_WINDOWS = /^(window|fenster|fenêtre|ventana|finestra|venster)$/i;
+const NAMES_ITS_APP = new Set(['open', 'place', 'quit']);
 const KEEPS_FOCUS = new Set(['type', 'focus']);
 
 type Action = (tools: Tools, given: unknown) => Result;
@@ -21,6 +23,8 @@ const actions: Record<string, Action> = {
   focus: (tools, given) => focusItem(tools, readAs(Step.focusSchema, given)),
   find: (tools, given) => findText(tools, readAs(Step.findSchema, given)),
   open: (tools, given) => openTarget(tools, readAs(Step.openSchema, given)),
+  place: (tools, given) => placeWindow(tools, readAs(Step.placeSchema, given)),
+  quit: (tools, given) => quitApp(tools, readAs(Step.quitSchema, given)),
   type: (tools, given) => typeText(tools, readAs(Step.typeSchema, given)),
   key: (tools, given) => pressKeys(tools, readAs(Step.keySchema, given)),
   scroll(tools, given) {
@@ -67,9 +71,9 @@ export async function act(tools: Tools, given: unknown): Result {
   if (stopped) return stopped;
   const { kind, pid, ...step } = readAs(Step.actSchema, given);
   if (!KEEPS_FOCUS.has(kind)) job.softFocus = null;
-  if (kind !== 'open' && OFF_LIMITS.has(job.app?.bundleId))
+  if (!NAMES_ITS_APP.has(kind) && OFF_LIMITS.has(job.app?.bundleId))
     return { error: 'That app holds passwords and is off limits.' };
-  if (kind !== 'open' && job.currentApp()?.pid !== pid) return { error: CHANGED };
+  if (!NAMES_ITS_APP.has(kind) && job.currentApp()?.pid !== pid) return { error: CHANGED };
   const action = Object.hasOwn(actions, kind) ? actions[kind] : undefined;
   return action ? action(tools, step) : { error: `Unknown step ${kind}.` };
 }

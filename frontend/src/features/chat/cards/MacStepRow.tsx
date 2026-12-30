@@ -7,6 +7,7 @@ import { STEP_LINE, STEP_RING } from '../work/StepRow.tsx';
 
 const ICONS: Record<string, StepIconName> = {
   open: 'web',
+  place: 'web',
   find: 'search',
   look: 'search',
   scroll: 'search',

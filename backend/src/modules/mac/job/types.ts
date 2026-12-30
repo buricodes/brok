@@ -73,6 +73,8 @@ export interface Job {
   hearing?: Hearing;
   opensFirst?: string;
   openedFirst?: string;
+  hasOpened?: boolean;
+  typedEarly?: string;
   isIdle?: boolean;
   failsInARow: number;
   saidNo: boolean;
@@ -88,7 +90,7 @@ export interface Job {
 export interface DriverCall {
   id: string;
   name: string;
-  args: { doing?: unknown; steps?: unknown; done?: unknown; report?: unknown };
+  args: { doing?: unknown; steps?: unknown; endsWith?: unknown; done?: unknown; report?: unknown };
 }
 
 export interface Report {

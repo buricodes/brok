@@ -158,7 +158,9 @@ export interface NativeAnswers {
   micApps: { apps?: { pid: number; bundleId: string }[] };
   ocr: { lines?: TextLine[]; error?: string };
   onScreen: { bundles: string[] };
+  place: Outcome;
   press: Outcome;
+  quit: Outcome;
   release: Outcome;
   reveal: Outcome;
   request: Outcome;
@@ -183,6 +185,7 @@ export interface NativeAnswers {
   warp: Outcome;
   watch: Outcome;
   where: NumberedItem;
+  windows: { count: number };
   windowId: { id?: number; error?: string };
 }
 

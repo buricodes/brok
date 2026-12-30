@@ -96,3 +96,12 @@ test('a new tab without a page yet is waited for', async () => {
   mac.trees = looks => (looks < 4 ? { ...OLD, title: 'Untitled' } : { ...NEW, page });
   assert.equal((await see({ changed: true })).labels, 'efghi');
 });
+
+test('a browser that shows no page at all is not waited for once nothing moves', async () => {
+  mac.front = BROWSER;
+  await hands.run('begin', {});
+  mac.trees = () => OLD;
+  const { labels, ms } = await see({ changed: true, patienceMs: 5000 });
+  assert.equal(labels, 'abcd');
+  assert.ok(ms >= 1100 && ms < 2000, `${ms}`);
+});

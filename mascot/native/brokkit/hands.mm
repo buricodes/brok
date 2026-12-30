@@ -866,6 +866,61 @@ static id opGiveWindowBack(NSDictionary *a) {
   return @{ @"ok": @(bringUp(win)) };
 }
 
+static id opWindows(NSDictionary *a) {
+  id app = CFBridgingRelease(AXUIElementCreateApplication([a[@"pid"] intValue]));
+  AXUIElementSetMessagingTimeout((__bridge AXUIElementRef)app, 0.5);
+  int count = 0;
+  for (id win in attribute((__bridge AXUIElementRef)app, @"AXWindows") ?: @[]) if (isPage(win)) count++;
+  return @{ @"count": @(count) };
+}
+
+static void moveTo(AXUIElementRef win, CGPoint p) {
+  id value = CFBridgingRelease(AXValueCreate(kAXValueTypeCGPoint, &p));
+  AXUIElementSetAttributeValue(win, kAXPositionAttribute, (__bridge CFTypeRef)value);
+}
+
+static void sizeTo(AXUIElementRef win, CGSize s) {
+  id value = CFBridgingRelease(AXValueCreate(kAXValueTypeCGSize, &s));
+  AXUIElementSetAttributeValue(win, kAXSizeAttribute, (__bridge CFTypeRef)value);
+}
+
+static CGPoint centred(CGSize s, CGRect area) {
+  return CGPointMake(round(CGRectGetMidX(area) - s.width / 2), round(CGRectGetMidY(area) - s.height / 2));
+}
+
+static id opPlace(NSDictionary *a) {
+  pid_t pid = [a[@"pid"] intValue];
+  CGRect area = CGRectMake([a[@"x"] doubleValue], [a[@"y"] doubleValue], [a[@"w"] doubleValue], [a[@"h"] doubleValue]), now;
+  id app = CFBridgingRelease(AXUIElementCreateApplication(pid));
+  AXUIElementRef ax = (__bridge AXUIElementRef)app;
+  AXUIElementSetMessagingTimeout(ax, 1.0);
+  id found = windowOf(ax, pid);
+  AXUIElementRef win = (__bridge AXUIElementRef)found;
+  if (!found || !frameOf(win, &now)) return @{ @"error": @"none" };
+  id full = attribute(win, @"AXFullScreen"), small = attribute(win, @"AXMinimized"), enhanced = attribute(ax, @"AXEnhancedUserInterface");
+  if ([full isKindOfClass:[NSNumber class]] && [full boolValue]) return @{ @"error": @"full" };
+  if ([small isKindOfClass:[NSNumber class]] && [small boolValue]) AXUIElementSetAttributeValue(win, kAXMinimizedAttribute, kCFBooleanFalse);
+  BOOL wasEnhanced = [enhanced isKindOfClass:[NSNumber class]] && [enhanced boolValue];
+  if (wasEnhanced) AXUIElementSetAttributeValue(ax, CFSTR("AXEnhancedUserInterface"), kCFBooleanFalse);
+  CGSize size = [a[@"fill"] boolValue] ? area.size : CGSizeMake(MIN(now.size.width, area.size.width), MIN(now.size.height, area.size.height));
+  moveTo(win, centred(size, area));
+  if (!CGSizeEqualToSize(size, now.size)) sizeTo(win, size);
+  if (frameOf(win, &now)) moveTo(win, centred(now.size, area));
+  if (wasEnhanced) AXUIElementSetAttributeValue(ax, CFSTR("AXEnhancedUserInterface"), kCFBooleanTrue);
+  if (!frameOf(win, &now) || !CGRectContainsPoint(area, CGPointMake(CGRectGetMidX(now), CGRectGetMidY(now)))) return @{ @"error": @"stuck" };
+  AXUIElementPerformAction(win, kAXRaiseAction);
+  return @{ @"ok": @YES };
+}
+
+static id opQuit(NSDictionary *a) {
+  NSRunningApplication *app = [NSRunningApplication runningApplicationWithProcessIdentifier:[a[@"pid"] intValue]];
+  if (!app || app.processIdentifier == getpid()) return @{ @"error": @"That app is not running." };
+  if (![app terminate]) return @{ @"error": @"It would not quit." };
+  pid_t pid = app.processIdentifier;
+  for (int i = 0; i < 30; i++) { if (kill(pid, 0) != 0) return @{ @"ok": @YES }; usleep(100000); }
+  return @{ @"error": @"It is still open. It may be asking the user something, for example to save. Look at it." };
+}
+
 #pragma mark right click anywhere
 
 static std::atomic<int> gRightSeq{0};
@@ -1046,9 +1101,10 @@ id handsOp(NSString *op, NSDictionary *args) {
     @"at": [NSValue valueWithPointer:(void *)opAt], @"click": [NSValue valueWithPointer:(void *)opClick], @"barClick": [NSValue valueWithPointer:(void *)opBarClick], @"drag": [NSValue valueWithPointer:(void *)opDrag],
     @"scroll": [NSValue valueWithPointer:(void *)opScroll], @"type": [NSValue valueWithPointer:(void *)opType], @"key": [NSValue valueWithPointer:(void *)opKey], @"typeInto": [NSValue valueWithPointer:(void *)opTypeInto], @"scrollIn": [NSValue valueWithPointer:(void *)opScrollIn], @"reveal": [NSValue valueWithPointer:(void *)opReveal], @"warp": [NSValue valueWithPointer:(void *)opWarp], @"handler": [NSValue valueWithPointer:(void *)opHandler], @"windowId": [NSValue valueWithPointer:(void *)opWindowId],
     @"keepWindow": [NSValue valueWithPointer:(void *)opKeepWindow], @"aside": [NSValue valueWithPointer:(void *)opAside], @"userWindow": [NSValue valueWithPointer:(void *)opUserWindow], @"takeWindow": [NSValue valueWithPointer:(void *)opTakeWindow], @"giveWindowBack": [NSValue valueWithPointer:(void *)opGiveWindowBack],
+    @"windows": [NSValue valueWithPointer:(void *)opWindows], @"place": [NSValue valueWithPointer:(void *)opPlace], @"quit": [NSValue valueWithPointer:(void *)opQuit],
     @"menu": [NSValue valueWithPointer:(void *)opMenu], @"activate": [NSValue valueWithPointer:(void *)opActivate], @"watch": [NSValue valueWithPointer:(void *)opWatch], @"touched": [NSValue valueWithPointer:(void *)opTouched], @"scrolled": [NSValue valueWithPointer:(void *)opScrolled],
   };
-  static NSSet *quick = [NSSet setWithArray:@[ @"barItems", @"rightTap", @"rightHit", @"watch", @"touched", @"scrolled", @"running", @"onScreen", @"dragState" ]];
+  static NSSet *quick = [NSSet setWithArray:@[ @"barItems", @"rightTap", @"rightHit", @"watch", @"touched", @"scrolled", @"running", @"onScreen", @"dragState", @"quit" ]];
   NSValue *f = ops[op];
   std::unique_lock<std::mutex> hold(gLock, std::defer_lock);
   if (f && ![quick containsObject:op]) hold.lock();

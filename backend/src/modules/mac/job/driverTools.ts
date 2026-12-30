@@ -14,6 +14,9 @@ export const DRIVER_TOOLS: ToolSpec[] = [
         doing: text(
           'What you are doing now in two to five plain words, shown to the user, for example: Opening the ticket',
         ),
+        endsWith: text(
+          'Only when these steps finish the whole goal and nothing on the screen has to be read or checked after them (moving a window, quitting an app, opening something to leave open): the report. If every step works the job ends there, so no finish is needed.',
+        ),
         steps: {
           type: 'array',
           minItems: 1,
@@ -25,6 +28,8 @@ export const DRIVER_TOOLS: ToolSpec[] = [
                 type: 'string',
                 enum: [
                   'open',
+                  'place',
+                  'quit',
                   'press',
                   'focus',
                   'type',
@@ -45,12 +50,21 @@ export const DRIVER_TOOLS: ToolSpec[] = [
                   'wait',
                 ],
                 description:
-                  'open: an app name or web address (target); a web address opens in a tab for you in the browser you are working in, or of the browser named in app; “own window” goes back to that window. fill: fill in several fields of a form in one step (fields: each with n and text; it never presses submit). press: a numbered control (n, count 2 to double click, right for a right click). focus: put the cursor in field n. type: text into the focused field (text, replace true to clear it first). key: keys such as return, escape, cmd+l, cmd+shift+t; with ms a plain key stays down that long (up to 5000), for walking or steering in a game. menu: a menu bar item (path). scroll: down or up (dy pixels, about 600 is a screen; negative is up; n of something inside a panel or list to scroll that one). find: bring some text or a control into view wherever it is in the window, also inside panels (text). click: a spot in the last picture (x, y, label saying what is there). drag: x, y to toX, toY in the last picture. read: all text of the window. look: get a picture of the screen. capture: save a picture of the screen for the user or another Bot. point: show the user where n is, with a short label. draw: mark something on the screen for the user (mark, n or text, label for a short note by it); marks fade after 30 seconds. show: teach mode, ring control n with label saying what to do, then wait for the user to click it themselves. say: one short line spoken out loud (text). wait: ms.',
+                  'open: an app name or web address (target); a web address opens in a tab for you in the browser you are working in, or of the browser named in app; “own window” goes back to that window. place: put the window of an app (app, or the one you work in) on a screen (screen), with fill true to fill it; it works at once, so never use menus or dragging to move a window. quit: close an app completely (app). fill: fill in several fields of a form in one step (fields: each with n and text; it never presses submit). press: a numbered control (n, count 2 to double click, right for a right click). focus: put the cursor in field n. type: text into the focused field (text, replace true to clear it first). key: keys such as return, escape, cmd+l, cmd+shift+t; with ms a plain key stays down that long (up to 5000), for walking or steering in a game. menu: a menu bar item (path). scroll: down or up (dy pixels, about 600 is a screen; negative is up; n of something inside a panel or list to scroll that one). find: bring some text or a control into view wherever it is in the window, also inside panels (text). click: a spot in the last picture (x, y, label saying what is there). drag: x, y to toX, toY in the last picture. read: all text of the window. look: get a picture of the screen. capture: save a picture of the screen for the user or another Bot. point: show the user where n is, with a short label. draw: mark something on the screen for the user (mark, n or text, label for a short note by it); marks fade after 30 seconds. show: teach mode, ring control n with label saying what to do, then wait for the user to click it themselves. say: one short line spoken out loud (text). wait: ms.',
               },
               n: number('Number from the latest list'),
               say: text('For draw: one short line spoken out loud as the mark appears'),
               target: text('For open'),
-              app: text('For open with a web address: which browser, only when the user named one'),
+              app: text(
+                'For open with a web address: which browser, only when the user named one; for place and quit: the app',
+              ),
+              screen: {
+                type: 'string',
+                enum: ['macbook', 'left', 'middle', 'right', 'free'],
+                description:
+                  'For place: macbook is the built in Retina screen, free is the one the user is not using',
+              },
+              fill: { type: 'boolean', description: 'For place' },
               text: text(
                 'For type; for find: the words to look for; for draw: some visible text to mark instead of n',
               ),
