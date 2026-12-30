@@ -59,6 +59,7 @@ export class Job {
   lastPictured: Glimpse | null = null;
   lastCall = 0;
   lastSeen: string[] = [];
+  hasActed = false;
   pace = PACES.normal;
   start = ANYWHERE;
   readonly drawsItself = new Set<number>();
@@ -235,6 +236,7 @@ export class Job {
     this.lastPictured = null;
     this.lastCall = Date.now();
     this.lastSeen = [];
+    this.hasActed = false;
     this.pace = isPace(speed) ? PACES[speed] : PACES.normal;
     this.app = null;
     this.start = start;

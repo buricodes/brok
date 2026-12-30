@@ -89,6 +89,7 @@ async function settledWindow(tools: Tools, app: MacApp, patience: Patience) {
     if (passed() >= NO_CHANGE_AFTER_MS && !(await ownWindow.isLoading(app))) break;
   }
   job.lastSeen = last;
+  job.hasActed = false;
   if (hasNoList(seen, app) && passed() >= SURE_AFTER_MS) job.drawsItself.add(app.pid);
   return seen;
 }
@@ -108,6 +109,13 @@ async function settledPicture(tools: Tools, app: MacApp, { patienceMs, changed }
   if (hasNoList(seen, app)) return seen;
   job.drawsItself.delete(app.pid);
   return null;
+}
+
+export async function noteBefore({ ask, job }: Tools) {
+  const { app } = job;
+  if (job.hasActed && app && !job.drawsItself.has(app.pid))
+    job.lastSeen = linesOf(await ask('tree', { pid: app.pid, glance: true }));
+  job.hasActed = true;
 }
 
 export async function see(tools: Tools, patience: Patience) {

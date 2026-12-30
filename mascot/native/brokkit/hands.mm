@@ -243,7 +243,7 @@ static id opTree(NSDictionary *a) {
   id bar = attribute(ax, @"AXMenuBar");
   if (bar) for (id m in attribute((__bridge AXUIElementRef)bar, @"AXChildren") ?: @[]) { NSString *t = text(attribute((__bridge AXUIElementRef)m, @"AXTitle")); if (t.length && ![t isEqualToString:@"Apple"]) [menus addObject:t]; }
   [items addObjectsFromArray:systemItems(pid, elements, spots)];
-  gElements = elements; gSpots = spots;
+  if (![a[@"glance"] boolValue]) { gElements = elements; gSpots = spots; }
   if (page.count) out[@"page"] = page;
   out[@"menus"] = menus; out[@"items"] = items; out[@"hidden"] = @(w.hidden); out[@"nodes"] = @(w.nodes);
   return out;

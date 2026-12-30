@@ -130,3 +130,15 @@ test('a control that never comes ends the act, and the numbers of the next list 
   ]);
   assert.equal(hands.screen.items, first);
 });
+
+test('what is new on the screen is told first, and only when it is a small part', async () => {
+  const added = { role: 'StaticText', label: 'Draft kept', x: 1, y: 1, w: 9, h: 9 };
+  afterPress([...first, added]);
+  await run({ kind: 'press', n: 1 });
+  assert.match(told(), /<screen_[0-9a-f]+>\\nNew since your last list: “Draft kept”\\n\\nApp: Notes/);
+  hands = fakeHands();
+  api.reset();
+  afterPress([at(1, 'Button', 'One'), at(2, 'Button', 'Two')]);
+  await run({ kind: 'press', n: 1 });
+  assert.doesNotMatch(told(), /New since/);
+});

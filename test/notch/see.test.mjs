@@ -166,3 +166,17 @@ test('a window with a real list in such an app is read as a list again', async (
   assert.equal((await see({ changed: true })).labels, 'efghi');
   assert.ok((await see()).ms < 300);
 });
+
+test('after several presses it waits for what the last one brings', async () => {
+  const press = n =>
+    hands.run('act', { kind: 'press', pid: mac.front.pid, n, role: 'Button', label: 'Save' });
+  const TICKED = items('a', 'b', 'c', 'ticked');
+  let list = OLD;
+  mac.trees = () => list;
+  await see();
+  await press(1);
+  list = TICKED;
+  await press(2);
+  setTimeout(() => (list = NEW), 300);
+  assert.equal((await see({ changed: true })).labels, 'efghi');
+});

@@ -4,6 +4,7 @@ import type { Screen, ScreenShot } from '../types.ts';
 import { describeScreen, fenced } from './describeScreen.ts';
 import { takePicture } from './look.ts';
 import type { Block, Job } from './types.ts';
+import { whatIsNew } from './whatIsNew.ts';
 
 export const NEEDS_ACCESS =
   'Brok needs Accessibility permission to use this Mac. Ask the user to turn on "Brok" in System Settings, Privacy and Security, Accessibility (the page is open for them), then try again.';
@@ -56,6 +57,9 @@ export async function showScreen(
   job: Job,
   { wantsPicture = false, hasChanged = false, hasOpened = false }: ShowOptions = {},
 ): Promise<Block[]> {
+  const before: Screen | null = job.rounds
+    ? { ...job.screen, items: job.numbered || job.screen.items || [] }
+    : null;
   job.screen = await askHands('see', {
     patienceMs: patienceFor({ hasChanged, hasOpened }),
     changed: hasChanged,
@@ -64,7 +68,13 @@ export async function showScreen(
   job.unseen = undefined;
   if (job.screen.error === 'accessibility') throw new Error(NEEDS_ACCESS);
   if (job.screen.error) job.screen = { app: '', items: [], running: [] };
-  const list: Block = { type: 'text', text: hideSecrets(fenced(describeScreen(job.screen))), screen: true };
+  const list: Block = {
+    type: 'text',
+    text: hideSecrets(
+      fenced([whatIsNew(before, job.screen), describeScreen(job.screen)].filter(Boolean).join('\n\n')),
+    ),
+    screen: true,
+  };
   const isPictured =
     !job.screen.offLimits &&
     (wantsPicture || hasFewControls(job.screen)) &&

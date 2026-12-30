@@ -8,6 +8,7 @@ import { openTarget } from './open.ts';
 import { placeWindow, quitApp } from './place.ts';
 import * as Step from './schema.ts';
 import { pressKeys, typeText } from './typeText.ts';
+import { noteBefore } from './see.ts';
 import type { Result, Tools } from './types.ts';
 import { waitForChange } from './waitForChange.ts';
 
@@ -17,6 +18,8 @@ const PLACES_WINDOWS = /^(window|fenster|fenêtre|ventana|finestra|venster)$/i;
 const NAMES_ITS_APP = new Set(['open', 'place', 'quit']);
 const STAYS_IN_FRONT = new Set(['key', 'type', 'click', 'drag', 'wait']);
 const STAYS = { usesMouse: true, stays: true };
+const ANSWERS_LATER = new Set(['press', 'menu']);
+const RETURN = /^(return|enter)$/i;
 const KEEPS_FOCUS = new Set(['type', 'focus']);
 
 type Action = (tools: Tools, given: unknown) => Result;
@@ -81,5 +84,7 @@ export async function act(tools: Tools, given: unknown): Result {
     return { error: 'That app holds passwords and is off limits.' };
   if (!NAMES_ITS_APP.has(kind) && job.currentApp()?.pid !== pid) return { error: CHANGED };
   const action = Object.hasOwn(actions, kind) ? actions[kind] : undefined;
-  return action ? action(tools, step) : { error: `Unknown step ${kind}.` };
+  if (!action) return { error: `Unknown step ${kind}.` };
+  if (ANSWERS_LATER.has(kind) || (kind === 'key' && RETURN.test(String(step.keys)))) await noteBefore(tools);
+  return action(tools, step);
 }
