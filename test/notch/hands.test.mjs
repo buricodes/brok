@@ -272,6 +272,19 @@ test('only a browser can be named, and only for web pages', async () => {
   await openIn(NOTES, { target: '/tmp/a.sh', app: 'Terminal' });
   assert.deepEqual(mac.opened, [['-g', '/tmp/a.sh']]);
 });
+test('when the app Brok works in closes, it does not carry on in the one the user has in front', async () => {
+  await hands.run('see', { patienceMs: 0 });
+  mac.front = BROWSER;
+  mac.running = mac.running.filter(app => app !== NOTES);
+  const seen = await hands.run('see', { patienceMs: 0 });
+  assert.deepEqual([seen.app, seen.closed, seen.items], ['', 'Notes', []]);
+  assert.equal((await hands.run('live', {})).app, null);
+  for (const pid of [undefined, NOTES.pid, BROWSER.pid])
+    assert.match((await hands.run('act', { kind: 'key', keys: 'a', pid })).error, /changed/);
+  const again = { ...NOTES, pid: 77 };
+  mac.running.push(again);
+  assert.equal((await hands.run('see', { patienceMs: 0 })).pid, 77);
+});
 test('an unknown step does nothing', async () =>
   assert.match((await act({ kind: 'explode' })).error, /Unknown step/));
 test('showing somebody where to click waits for their own click', async () => {

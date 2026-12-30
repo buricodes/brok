@@ -77,6 +77,7 @@ export async function showScreen(
   };
   const isPictured =
     !job.screen.offLimits &&
+    !job.screen.closed &&
     (wantsPicture || hasFewControls(job.screen)) &&
     job.mind.apiProvider === 'anthropic';
   return isPictured ? [list, ...(await pictureBlocks(job))] : [list];

@@ -61,6 +61,7 @@ export interface Screen {
   title?: string;
   place?: string;
   offLimits?: boolean;
+  closed?: string;
   menus?: string[];
   running?: string[];
   items?: ScreenItem[];

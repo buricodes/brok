@@ -124,7 +124,7 @@ export async function see(tools: Tools, patience: Patience) {
   job.noteSeen();
   const app = job.currentApp();
   const running = askNow('running').map(each => each.name);
-  if (!app) return { app: '', items: [], running };
+  if (!app) return { app: '', closed: job.closedApp, items: [], running };
   job.app = app;
   if (OFF_LIMITS.has(app.bundleId)) return { app: app.name, offLimits: true, running, items: [] };
   job.pointer.feel('read');

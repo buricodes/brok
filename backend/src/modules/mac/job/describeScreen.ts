@@ -49,6 +49,8 @@ function describePlace(items: ScreenItem[], place: string, title: string) {
 export function describeScreen(screen: Screen) {
   if (screen.offLimits)
     return `${screen.app} is in front. It holds passwords, so it is off limits. Open another app to continue.`;
+  if (screen.closed)
+    return `${screen.closed} is not running any more: it closed or crashed. Nothing else on the user's Mac is yours to work in. If the job was to close it, finish. Otherwise open it again once, or finish and say that it closed.`;
   const items = screen.items || [];
   const content = describeContent(items) || '(nothing readable in this window, use look)';
   const hidden = screen.hidden ? `\n(${screen.hidden} more controls are out of view)` : '';

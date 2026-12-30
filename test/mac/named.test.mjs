@@ -142,3 +142,13 @@ test('what is new on the screen is told first, and only when it is a small part'
   await run({ kind: 'press', n: 1 });
   assert.doesNotMatch(told(), /New since/);
 });
+
+test('an app that closed by itself is told, without a picture of something else', async () => {
+  hands.instead.act = () => {
+    hands.instead.see = () => ({ app: '', closed: 'Notes', items: [], running: ['Brave'] });
+    return { ok: true };
+  };
+  await run({ kind: 'press', n: 1 });
+  assert.match(told(), /Notes is not running any more/);
+  assert.ok(!hands.asked.some(([op]) => op === 'shot'));
+});

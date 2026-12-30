@@ -90,7 +90,7 @@ export class Job {
   }
 
   currentApp() {
-    if (this.on && this.app && this.#isOpen(this.app)) return this.app;
+    if (this.on && this.app) return this.#stillOpen(this.app);
     return this.appInFront() || this.app || this.#needs.lastOther();
   }
 
@@ -258,6 +258,15 @@ export class Job {
     this.ownPid = null;
     this.app = null;
     this.softFocus = null;
+  }
+
+  get closedApp() {
+    return this.on && this.app && !this.#stillOpen(this.app) ? this.app.name : '';
+  }
+
+  #stillOpen(app: MacApp) {
+    if (this.#isOpen(app)) return app;
+    return this.#needs.askNow('running').find(({ bundleId }) => bundleId === app.bundleId) ?? null;
   }
 
   #isOpen(app: MacApp) {

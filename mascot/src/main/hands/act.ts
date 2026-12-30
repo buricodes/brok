@@ -82,7 +82,8 @@ export async function act(tools: Tools, given: unknown): Result {
   if (!KEEPS_FOCUS.has(kind)) job.softFocus = null;
   if (!NAMES_ITS_APP.has(kind) && OFF_LIMITS.has(job.app?.bundleId))
     return { error: 'That app holds passwords and is off limits.' };
-  if (!NAMES_ITS_APP.has(kind) && job.currentApp()?.pid !== pid) return { error: CHANGED };
+  const current = job.currentApp();
+  if (!NAMES_ITS_APP.has(kind) && (!current || current.pid !== pid)) return { error: CHANGED };
   const action = Object.hasOwn(actions, kind) ? actions[kind] : undefined;
   if (!action) return { error: `Unknown step ${kind}.` };
   if (ANSWERS_LATER.has(kind) || (kind === 'key' && RETURN.test(String(step.keys)))) await noteBefore(tools);
