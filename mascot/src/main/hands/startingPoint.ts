@@ -6,7 +6,7 @@ import type { ScreenName } from './whichScreen.ts';
 
 const MAKER = /^(?:google|microsoft|adobe)\s+/i;
 const KIND = /\s+(?:browser|desktop)$/i;
-const ARTICLE = '(?:(?:my|the|this|that|a|your)\\s+)?';
+const ARTICLE = '(?:(?:my|the|this|that|a|your)\\s+)?(?:app(?:lication)?\\s+(?:called\\s+|named\\s+)?)?';
 const WORKS_IN = `\\b(?:in|into|inside|using|from)\\s+${ARTICLE}`;
 const ACTS_ON = `\\b(?:open|use|on|to|close|quit|launch|check|move|put|show|bring up|go to)\\s+${ARTICLE}`;
 const SHARES_THEIRS = /\b(?:here|(?:this|that|my|current|same) (?:tab|page|window|browser|site|video))\b/i;

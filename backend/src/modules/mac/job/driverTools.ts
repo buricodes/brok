@@ -53,6 +53,9 @@ export const DRIVER_TOOLS: ToolSpec[] = [
                   'open: an app name or web address (target); a web address opens in a tab for you in the browser you are working in, or of the browser named in app; “own window” goes back to that window. place: put the window of an app (app, or the one you work in) on a screen (screen), with fill true to fill it; it works at once, so never use menus or dragging to move a window. quit: close an app completely (app). fill: fill in several fields of a form in one step (fields: each with n and text; it never presses submit). press: a numbered control (n, count 2 to double click, right for a right click). focus: put the cursor in field n. type: text into the focused field (text, replace true to clear it first). key: keys such as return, escape, cmd+l, cmd+shift+t; with ms a plain key stays down that long (up to 5000), for walking or steering in a game; with x and y (a spot in the last picture) it goes to the panel at that spot without clicking there. menu: a menu bar item (path). scroll: down or up (dy pixels, about 600 is a screen; negative is up; n of something inside a panel or list to scroll that one). find: bring some text or a control into view wherever it is in the window, also inside panels (text). click: a spot in the last picture (x, y, label saying what is there). drag: x, y to toX, toY in the last picture. read: all text of the window. look: get a picture of the window; with x, y, w and h (top left and size in the last picture) a sharp close-up of just that part, to read or hit something small. capture: save a picture of the screen for the user or another Bot. point: show the user where n is, with a short label. draw: mark something on the screen for the user (mark, n or text, label for a short note by it); marks fade after 30 seconds. show: teach mode, ring control n with label saying what to do, then wait for the user to click it themselves. say: one short line spoken out loud (text). wait: at most ms, it ends sooner once the window has changed and is still.',
               },
               n: number('Number from the latest list'),
+              name: text(
+                'For press, focus and type, instead of n: the exact words on a control that is not on the latest list yet, because an earlier step of this same act brings it up. Brok waits for it',
+              ),
               say: text('For draw: one short line spoken out loud as the mark appears'),
               target: text('For open'),
               app: text(
@@ -79,9 +82,10 @@ export const DRIVER_TOOLS: ToolSpec[] = [
                 description: 'For fill',
                 items: {
                   type: 'object',
-                  required: ['n', 'text'],
+                  required: ['text'],
                   properties: {
                     n: number('Field number from the latest list'),
+                    name: text('Instead of n: its label, when an earlier step of this act brings it up'),
                     text: text('What goes in it'),
                   },
                 },

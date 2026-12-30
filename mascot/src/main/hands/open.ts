@@ -60,6 +60,10 @@ export async function openTarget(tools: Tools, { target, app: wanted }: Opening)
   const hadWindows = isLink || (await countWindows(tools, running)) > 0;
   if (job.ownPid) await ownWindow.leave();
   const opened = await runOpen(['-g', ...chosen.given]);
+  if (!opened.ok && running) {
+    job.app = running;
+    return { ok: true };
+  }
   if (!opened.ok) return { error: opened.text || `Could not open ${target}.` };
   for (let tried = 0; tried < TRIES; tried++) {
     await wait(TRY_EVERY_MS);

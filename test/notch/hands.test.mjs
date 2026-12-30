@@ -259,6 +259,12 @@ test('outside a browser a link opens in the usual one', async () => {
   assert.deepEqual(mac.opened, [['-g', 'https://example.com']]);
   assert.equal((await hands.run('live', {})).app.name, 'Brave');
 });
+test('an app that is already open is used, also when macOS cannot find it by name', async () => {
+  mac.openProblem = 'Unable to find application';
+  assert.deepEqual(await openIn(NOTES, { target: 'google chrome' }), { ok: true });
+  assert.equal((await hands.run('live', {})).app.name, 'Google Chrome');
+  assert.deepEqual(await openIn(NOTES, { target: 'Nowhere' }), { error: 'Unable to find application' });
+});
 test('only a browser can be named, and only for web pages', async () => {
   const refused = await openIn(NOTES, { target: 'https://example.com', app: 'Terminal' });
   assert.match(refused.error, /not a browser/);

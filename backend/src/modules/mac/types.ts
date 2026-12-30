@@ -141,6 +141,7 @@ export interface HandsAnswers {
 export interface Step {
   kind: string;
   n?: number;
+  name?: string;
   say?: string;
   target?: string;
   screen?: string;
@@ -150,7 +151,7 @@ export interface Step {
   rich?: boolean;
   fill?: boolean;
   html?: string;
-  fields?: { n: number; text: string }[];
+  fields?: { n?: number; name?: string; text: string }[];
   keys?: string;
   path?: string[];
   dy?: number;

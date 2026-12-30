@@ -72,7 +72,7 @@ export function fakeMac(program) {
     }
     mac.opened.push(given);
     mac.onOpen?.(given);
-    done(null, '', '');
+    done(mac.openProblem ? new Error('no') : null, '', mac.openProblem || '');
   };
   const answers = {
     front: () => mac.front,

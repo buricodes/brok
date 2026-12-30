@@ -46,6 +46,8 @@ test('a job starts in the app the words name, not in the one in front', async ()
     ['Check the prices in Brave', 'Brave'],
     ['open my chat and read the last message', 'Google Chat'],
     ['Move the notes from Google Chat into a list', 'Google Chat'],
+    ['In the app Brave, press New', 'Brave'],
+    ['Use the application called Google Chat', 'Google Chat'],
     ['Bravery in the news', 'Notes'],
     ['Open Passwords', 'Notes'],
     ['Play some jazz', 'Notes'],

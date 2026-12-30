@@ -60,6 +60,8 @@ export async function showScreen(
     patienceMs: patienceFor({ hasChanged, hasOpened }),
     changed: hasChanged,
   });
+  job.numbered = undefined;
+  job.unseen = undefined;
   if (job.screen.error === 'accessibility') throw new Error(NEEDS_ACCESS);
   if (job.screen.error) job.screen = { app: '', items: [], running: [] };
   const list: Block = { type: 'text', text: hideSecrets(fenced(describeScreen(job.screen))), screen: true };

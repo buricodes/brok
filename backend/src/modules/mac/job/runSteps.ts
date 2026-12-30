@@ -6,6 +6,7 @@ import { draw, sayLine, teach } from './draw.ts';
 import { holdBack, noteEarly } from './early/holdBack.ts';
 import { fillForm } from './fillForm.ts';
 import { closeUpOf, readWindow, savePicture } from './look.ts';
+import { meetNamed, noteUnseen } from './named.ts';
 import { resolveStep } from './resolveStep.ts';
 import type { Job } from './types.ts';
 import { noteWay } from './ways.ts';
@@ -54,7 +55,7 @@ async function doStep(job: Job, given: Step) {
   if (given.kind === 'read') return `all text in the window:\n${await readWindow(job)}`;
   if (given.kind === 'capture') return savePicture(job, given.label);
   if (given.kind === 'say') return sayLine(job, given.text);
-  const step = resolveStep(job, given);
+  const step = resolveStep(job, given.kind === 'fill' ? given : await meetNamed(job, given));
   if (step.kind === 'draw') return draw(job, step);
   if (step.kind === 'show') return teach(job, step);
   if (given.kind === 'fill') return fillForm(job, given);
@@ -62,6 +63,7 @@ async function doStep(job: Job, given: Step) {
   if (!job.stopped) await carryOut(job, step);
   if (job.stopped) return '';
   noteWay(job, step);
+  noteUnseen(job, step);
   if (step.kind === 'open') job.hasOpened = true;
   return DONE[step.kind]!(step);
 }

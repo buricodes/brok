@@ -9,9 +9,9 @@ const SHOWS_IN_LIST = new Set(['press', 'open', 'focus', 'menu', 'place']);
 const SHOWS_IN_PICTURE = new Set([...SHOWS_IN_LIST, 'click', 'drag', 'type', 'fill', 'key']);
 
 const roughly = (at?: number) => (at === undefined ? undefined : Math.round(at / NEARBY));
-const outline = ({ kind, n, text, keys, target, path, x, y }: Step) => [
+const outline = ({ kind, n, name, text, keys, target, path, x, y }: Step) => [
   kind,
-  n,
+  n ?? name,
   text,
   keys,
   target,
