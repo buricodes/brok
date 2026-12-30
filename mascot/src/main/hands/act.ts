@@ -1,7 +1,7 @@
 import { readAs } from '../lib/read.ts';
-import { wait } from '../lib/wait.ts';
 import { realClick, realDrag, scroll } from './click.ts';
 import { findText } from './find.ts';
+import { SOMETHING_ELSE } from './glimpse.ts';
 import { focusItem, pressItem } from './items.ts';
 import { CHANGED, OFF_LIMITS } from './limits.ts';
 import { openTarget } from './open.ts';
@@ -9,11 +9,14 @@ import { placeWindow, quitApp } from './place.ts';
 import * as Step from './schema.ts';
 import { pressKeys, typeText } from './typeText.ts';
 import type { Result, Tools } from './types.ts';
+import { waitForChange } from './waitForChange.ts';
 
 const LONGEST_WAIT_MS = 6000;
 const USUAL_WAIT_MS = 500;
 const PLACES_WINDOWS = /^(window|fenster|fenêtre|ventana|finestra|venster)$/i;
 const NAMES_ITS_APP = new Set(['open', 'place', 'quit']);
+const STAYS_IN_FRONT = new Set(['key', 'type', 'click', 'drag', 'wait']);
+const STAYS = { usesMouse: true, stays: true };
 const KEEPS_FOCUS = new Set(['type', 'focus']);
 
 type Action = (tools: Tools, given: unknown) => Result;
@@ -22,7 +25,10 @@ const actions: Record<string, Action> = {
   press: (tools, given) => pressItem(tools, readAs(Step.pressSchema, given)),
   focus: (tools, given) => focusItem(tools, readAs(Step.focusSchema, given)),
   find: (tools, given) => findText(tools, readAs(Step.findSchema, given)),
-  open: (tools, given) => openTarget(tools, readAs(Step.openSchema, given)),
+  open(tools, given) {
+    tools.job.lastGlimpse = SOMETHING_ELSE;
+    return openTarget(tools, readAs(Step.openSchema, given));
+  },
   place: (tools, given) => placeWindow(tools, readAs(Step.placeSchema, given)),
   quit: (tools, given) => quitApp(tools, readAs(Step.quitSchema, given)),
   type: (tools, given) => typeText(tools, readAs(Step.typeSchema, given)),
@@ -35,7 +41,7 @@ const actions: Record<string, Action> = {
   click(tools, given) {
     const click = readAs(Step.clickSchema, given);
     void tools.job.pointer.go(click.x, click.y, 'press', click.agreed[0]);
-    return tools.job.inFront(() => realClick(tools, click), { usesMouse: true });
+    return tools.job.inFront(() => realClick(tools, click), STAYS);
   },
   drag(tools, given) {
     const drag = readAs(Step.dragSchema, given);
@@ -44,7 +50,7 @@ const actions: Record<string, Action> = {
       void tools.job.pointer.go(drag.toX, drag.toY, 'move');
       return realDrag(tools, drag);
     };
-    return tools.job.inFront(work, { usesMouse: true });
+    return tools.job.inFront(work, STAYS);
   },
   async menu({ ask, job, ownWindow }, given) {
     const { path } = readAs(Step.menuSchema, given);
@@ -58,10 +64,9 @@ const actions: Record<string, Action> = {
     await job.pointer.go(x, y, 'explain', label);
     return { ok: true };
   },
-  async wait(_tools, given) {
+  wait(tools, given) {
     const { ms } = readAs(Step.waitSchema, given);
-    await wait(Math.min(LONGEST_WAIT_MS, Number(ms) || USUAL_WAIT_MS));
-    return { ok: true };
+    return waitForChange(tools, Math.min(LONGEST_WAIT_MS, Number(ms) || USUAL_WAIT_MS));
   },
 };
 
@@ -70,6 +75,7 @@ export async function act(tools: Tools, given: unknown): Result {
   const stopped = job.stopCheck();
   if (stopped) return stopped;
   const { kind, pid, ...step } = readAs(Step.actSchema, given);
+  if (!STAYS_IN_FRONT.has(kind)) await job.handBack();
   if (!KEEPS_FOCUS.has(kind)) job.softFocus = null;
   if (!NAMES_ITS_APP.has(kind) && OFF_LIMITS.has(job.app?.bundleId))
     return { error: 'That app holds passwords and is off limits.' };

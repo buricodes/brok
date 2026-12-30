@@ -60,15 +60,25 @@ export function tellStage(stage: BrowserWindow | null, channel: string, given: u
 export const tellNotchLater = (channel: string, given: unknown) => tellStage(notchWindow(), channel, given);
 
 let isGlowing = false;
+let workingOn: BrowserWindow | null = null;
+let glowsOn: BrowserWindow | null = null;
+
+function moveGlow() {
+  const next = isGlowing ? workingOn : null;
+  if (next === glowsOn) return;
+  tellStage(glowsOn, 'glow', false);
+  tellStage(next, 'glow', true);
+  glowsOn = next;
+}
+
 function setGlow(on: boolean) {
   isGlowing = on;
-  if (!isMac) return;
-  if (on) {
-    for (const display of screen.getAllDisplays()) tellStage(stageFor(display), 'glow', true);
-    return;
-  }
-  tellNotchLater('glow', false);
-  for (const stage of stages.values()) tellStage(stage, 'glow', false);
+  moveGlow();
+}
+
+export function noteWorkingOn(stage: BrowserWindow | null) {
+  workingOn = stage;
+  moveGlow();
 }
 
 export function listenToStages() {

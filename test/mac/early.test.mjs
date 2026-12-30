@@ -42,6 +42,7 @@ const Mac = await import('../../backend/src/modules/mac/index.ts');
 const { firstWish } = await import('../../backend/src/modules/mac/job/early/firstWish.ts');
 const { takeLine } = await import('../../backend/src/modules/mac/job/plan/spare.ts');
 const { db } = await import('../../backend/src/lib/store.ts');
+const { startStep } = await import('../../backend/src/modules/engine/steps.ts');
 const { Early } = Mac;
 const useMac = goal => Mac.TOOLS.find(tool => tool.name === 'use_mac').run('brok', { goal });
 
@@ -348,4 +349,24 @@ test('a request started too early is stopped when Brok only answers', async () =
   Early.heardWhole('brok', '[voice] Play some jazz for me, is what he said.');
   Early.whenAnswered()();
   await until(isIdle, 'it stopped');
+});
+
+test('a guess is stopped at once when Brok does it with a command instead', async () => {
+  quick.answer = 'YES';
+  hands.instead.see = () =>
+    new Promise(resolve => setTimeout(resolve, 200, { app: 'Finder', pid: 10, items: [] }));
+  answers(act({ kind: 'wait' }), act({ kind: 'wait' }), finish('Never.'));
+  Early.guess('brok', '[voice] Make a project folder for me.');
+  await until(() => !isIdle(), 'it started');
+  startStep('brok', 'brok', 'Read', { file_path: '/tmp/a' });
+  assert.ok(!Mac.progress().stopped);
+  startStep('brok', 'brok', 'Bash', { command: 'mkdir a' });
+  await until(isIdle, 'it stopped');
+  let answer;
+  quick.waits = new Promise(resolve => (answer = resolve));
+  Early.guess('brok', '[voice] Make another folder for me.');
+  startStep('brok', 'brok', 'Bash', { command: 'mkdir b' });
+  answer();
+  await pause(50);
+  assert.ok(isIdle());
 });

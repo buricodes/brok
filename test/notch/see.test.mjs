@@ -101,7 +101,41 @@ test('a browser that shows no page at all is not waited for once nothing moves',
   mac.front = BROWSER;
   await hands.run('begin', {});
   mac.trees = () => OLD;
+  const waking = await see({ changed: true, patienceMs: 5000 });
+  assert.ok(waking.ms >= 2500 && waking.ms < 3300, `${waking.ms}`);
   const { labels, ms } = await see({ changed: true, patienceMs: 5000 });
   assert.equal(labels, 'abcd');
   assert.ok(ms >= 1100 && ms < 2000, `${ms}`);
+});
+
+test('the first look at a browser waits until it shows its page', async () => {
+  const page = { url: 'https://example.com/', loaded: true };
+  ({ mac, hands } = fakeMac(PROGRAM));
+  mac.front = BROWSER;
+  mac.trees = looks => (looks < 5 ? OLD : { ...NEW, page });
+  await hands.run('begin', {});
+  const first = await see({ patienceMs: 0 });
+  assert.equal(first.labels, 'efghi');
+  assert.ok(first.ms < 1200, `${first.ms}`);
+});
+
+test('a browser is woken when the user starts speaking, and is then ready at once', async () => {
+  ({ mac, hands } = fakeMac(PROGRAM));
+  mac.front = BROWSER;
+  mac.trees = () => OLD;
+  await hands.run('wake', { lastApp: '' });
+  assert.deepEqual(mac.log, [['wake', { pid: BROWSER.pid }]]);
+  mac.log.length = 0;
+  await hands.run('wake', { lastApp: 'Notes' });
+  assert.deepEqual(mac.log, []);
+  await new Promise(resolve => setTimeout(resolve, 2700));
+  await hands.run('begin', {});
+  assert.ok((await see({ patienceMs: 0 })).ms < 200);
+});
+
+test('a browser is left awake after a job, for what comes next', async () => {
+  ({ mac, hands } = fakeMac(PROGRAM));
+  await hands.run('begin', {});
+  await hands.run('end', {});
+  assert.ok(!mac.log.some(([op]) => op === 'release'));
 });

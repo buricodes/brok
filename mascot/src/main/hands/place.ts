@@ -40,6 +40,8 @@ export async function placeWindow(tools: Tools, { app: name, screen, fill }: Pla
   const moved = await moveTo(tools, app, screen, fill);
   if (moved.error) return moved;
   tools.job.app = app;
+  tools.job.lastClick = null;
+  tools.job.wakeful.noteAgain(app);
   await tools.ownWindow.notePlaced(app);
   return { ok: true };
 }

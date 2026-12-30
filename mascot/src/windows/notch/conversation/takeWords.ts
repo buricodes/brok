@@ -2,6 +2,7 @@ import type { PendingItem } from '@shared/notch.ts';
 import { prepareSpeech } from '@/lib/sound/speech.ts';
 import { answerAsk } from '../asks/asks.ts';
 import { finishTyping } from '../dictation/finishTyping.ts';
+import { listening } from '../listening/listening.ts';
 import { notch } from '../state/NotchStore.ts';
 import { enter, rest } from '../state/phase.ts';
 import { sendToBrok } from '../state/post.ts';
@@ -16,6 +17,7 @@ import {
   waitForReply,
 } from './conversation.ts';
 import { stopInstructing } from '../macWork/instruct.ts';
+import { canBeShort, runShortCommand } from '../macWork/shortCommand.ts';
 import { dropEarly } from '../macWork/startEarly.ts';
 import { talk } from './talk.ts';
 import { noteSaid } from './talkRecord.ts';
@@ -38,8 +40,25 @@ async function answerAloud(item: PendingItem, answer: 'yes' | 'no', said: string
   });
 }
 
+function sendWords(said: string) {
+  const { isConversation, news } = notch.state;
+  void sendToBrok(news.main ?? '', `[voice] ${said}`);
+  if (isConversation) waitForReply();
+  if (news.mac) notch.flash('Told Brok');
+}
+
+async function doShortOrSend(said: string) {
+  const isDone = await runShortCommand(said);
+  if (!isDone) return sendWords(said);
+  if (notch.state.phase !== 'thinking') return;
+  enter('idle', CLICK_TO_TALK);
+  if (!notch.state.isConversation) return;
+  talk.isFollowUp = true;
+  void listening.start();
+}
+
 export function takeWords(said: string) {
-  const { isDictating, isCommand, isConversation, news } = notch.state;
+  const { isDictating, isCommand, isConversation } = notch.state;
   const { answersFor, discardsNext } = talk;
   Object.assign(talk, { answersFor: null });
   stopInstructing();
@@ -56,8 +75,7 @@ export function takeWords(said: string) {
   if (answer) dropEarly();
   if (answer) return void answerAloud(answersFor, answer, said);
   if (isConversation) noteSaid('you', said);
-  void sendToBrok(news.main ?? '', `[voice] ${said}`);
-  if (isConversation) waitForReply();
-  if (news.mac) notch.flash('Told Brok');
   enter('thinking', 'Thinking…');
+  if (canBeShort(said)) void doShortOrSend(said);
+  else sendWords(said);
 }

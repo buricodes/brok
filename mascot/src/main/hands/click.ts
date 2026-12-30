@@ -29,7 +29,10 @@ async function whyNot(tools: Tools, spot: Pick<Click, 'x' | 'y' | 'agreed'>): Pr
 
 export async function realClick(tools: Tools, click: Click): Result {
   const { x, y, count, right } = click;
-  return (await whyNot(tools, click)) || tools.ask('click', { x, y, count, right });
+  const problem = await whyNot(tools, click);
+  if (problem) return problem;
+  tools.job.lastClick = { x, y };
+  return tools.ask('click', { x, y, count, right });
 }
 
 export async function realDrag(tools: Tools, drag: Drag): Result {

@@ -1,4 +1,5 @@
 import * as Brain from '../memory/index.ts';
+import { Early } from '../mac/index.ts';
 import * as Transcript from '../../lib/transcript.ts';
 import type { Row, RowBody, StepDetail } from '../../types/data.ts';
 
@@ -101,6 +102,7 @@ export function startStep(
   input: KnownInput,
   more: Partial<RowBody> = {},
 ) {
+  Early.noteOtherWay(agentId, toolName(name));
   Brain.step(agentId, toolName(name), toolSummary(input), input?.command);
   return Transcript.append(transcript, {
     kind: 'tool-call',

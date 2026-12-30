@@ -41,16 +41,17 @@ function appNamed(words: string, apps: MacApp[]) {
   return null;
 }
 
-const isFollowUp = (words: string) => words.length <= LONGEST_FOLLOW_UP && FOLLOWS_ON.test(words);
+const followsOn = (words: string) => words.length <= LONGEST_FOLLOW_UP && FOLLOWS_ON.test(words);
 
 interface Said {
   words: string;
   lastApp: string;
+  isFollowUp?: boolean;
 }
 
 export function startingPoint(
   askNow: AskMac,
-  { words, lastApp }: Said,
+  { words, lastApp, isFollowUp = false }: Said,
   selfIds: ReadonlySet<string>,
 ): StartingPoint {
   const apps = askNow('running').filter(
@@ -59,7 +60,8 @@ export function startingPoint(
   const named = appNamed(words, apps);
   const screen = screenNamed(words);
   const isTheirWindow = SHARES_THEIRS.test(words);
-  const before = !screen && isFollowUp(words) ? apps.find(({ name }) => name === lastApp) : null;
+  const before =
+    !screen && (isFollowUp || followsOn(words)) ? apps.find(({ name }) => name === lastApp) : null;
   const start = {
     screen,
     app: named || before || null,

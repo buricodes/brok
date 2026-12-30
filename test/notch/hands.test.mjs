@@ -82,6 +82,7 @@ test('after the job nothing works any more', async () => {
 test('a click brings the app forward and gives the old one back', async () => {
   mac.front = BROWSER;
   assert.deepEqual(await act({ kind: 'click', x: 100, y: 100, agreed: ['Save'] }), { ok: true });
+  await hands.run('handBack');
   assert.deepEqual(mac.log, [
     ['activate', { pid: NOTES.pid }],
     ['click', { x: 100, y: 100, count: 1, right: false }],
@@ -136,6 +137,57 @@ test('a plain key goes to the app, a shortcut needs the front', async () => {
   await act({ kind: 'key', keys: 'cmd+s' });
   assert.deepEqual(mac.log.pop(), ['key', { keys: 'cmd+s' }]);
 });
+test('an app that draws its own fields gets plain keys where Brok clicked', async () => {
+  mac.focusedRole = 'Window';
+  mac.under = { pid: NOTES.pid, label: 'Canvas' };
+  await act({ kind: 'click', x: 100, y: 100, agreed: ['Canvas'] });
+  mac.log.length = 0;
+  await act({ kind: 'key', keys: 'g' });
+  assert.deepEqual(mac.log[0], ['hover', { x: 100, y: 100 }]);
+  assert.ok(mac.log.some(([op, given]) => op === 'key' && given.keys === 'g' && !given.pid));
+});
+test('a key with a spot goes to the panel there, without a click', async () => {
+  mac.focusedRole = 'Window';
+  mac.under = { pid: NOTES.pid, label: 'Canvas' };
+  await act({ kind: 'click', x: 100, y: 100, agreed: ['Canvas'] });
+  mac.log.length = 0;
+  await act({ kind: 'key', keys: 'g', x: 300, y: 200 });
+  await act({ kind: 'key', keys: 'x' });
+  const hovers = mac.log.filter(([op]) => op === 'hover').map(([, spot]) => spot);
+  assert.deepEqual(hovers[0], { x: 300, y: 200 });
+  assert.ok(hovers.every(({ x }) => x === 300));
+  assert.ok(!did().includes('click'));
+});
+test('an app that draws its own fields gets the mouse back where Brok clicked before a shortcut', async () => {
+  mac.focusedRole = 'Window';
+  mac.under = { pid: NOTES.pid, label: 'Save' };
+  await act({ kind: 'click', x: 100, y: 100, agreed: ['Save'] });
+  await hands.run('handBack');
+  mac.log.length = 0;
+  await act({ kind: 'key', keys: 'cmd+v' });
+  await hands.run('handBack');
+  assert.deepEqual(mac.log, [
+    ['hover', { x: 100, y: 100 }],
+    ['key', { keys: 'cmd+v' }],
+  ]);
+  assert.equal(mac.warped.length, 2);
+});
+test('the mouse stays where it is when the app says which field has the focus', async () => {
+  mac.under = { pid: NOTES.pid, label: 'Save' };
+  await act({ kind: 'click', x: 100, y: 100, agreed: ['Save'] });
+  mac.log.length = 0;
+  await act({ kind: 'key', keys: 'cmd+v' });
+  assert.deepEqual(did(), ['key']);
+});
+test('the mouse is not moved onto another window that covers the last click', async () => {
+  mac.focusedRole = 'Window';
+  mac.under = { pid: NOTES.pid, label: 'Save' };
+  await act({ kind: 'click', x: 100, y: 100, agreed: ['Save'] });
+  mac.under = { pid: BROWSER.pid, label: 'Save' };
+  mac.log.length = 0;
+  await act({ kind: 'key', keys: 'cmd+v' });
+  assert.deepEqual(did(), ['key']);
+});
 test('scrolling falls back to the front', async () => {
   await act({ kind: 'scroll', x: 10, y: 100, dy: 200 });
   assert.deepEqual(did(), ['scrollIn']);
@@ -160,6 +212,7 @@ test('an app that is slow to come forward is asked again', async () => {
   mac.front = BROWSER;
   mac.ignoresActivate = 1;
   assert.deepEqual(await act({ kind: 'click', x: 100, y: 100, agreed: ['Save'] }), { ok: true });
+  await hands.run('handBack');
   assert.deepEqual(did(), ['activate', 'activate', 'click', 'activate']);
 });
 test('an app that never comes forward is not clicked', async () => {
@@ -291,9 +344,11 @@ test('the mouse is only put back when the user left it alone', async () => {
   await act({ kind: 'menu', path: ['File', 'Save'] });
   assert.equal(warps(), 0);
   await act({ kind: 'click', x: 100, y: 100, agreed: ['Save'] });
+  await hands.run('handBack');
   assert.equal(warps(), 1);
   mac.onClick = () => (mac.touched.stillMs = 0);
   await act({ kind: 'click', x: 100, y: 100, agreed: ['Save'] });
+  await hands.run('handBack');
   assert.equal(warps(), 1);
 });
 test('a key can be held down, and is always let go', async () => {

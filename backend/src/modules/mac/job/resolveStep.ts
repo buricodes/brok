@@ -99,6 +99,11 @@ const stepOnItem = (step: Step, item: ScreenItem): Step => ({
   label: HAS_OWN_LABEL.has(step.kind) ? step.label || item.label : item.label,
 });
 
+const keyOnScreen = (job: Job, step: Step): Step =>
+  Number.isFinite(step.x) && Number.isFinite(step.y)
+    ? { ...step, ...placeOnScreen(job, step.x!, step.y!) }
+    : step;
+
 const isTinyDrag = (step: Step) =>
   step.kind === 'drag' && Math.hypot(step.toX! - step.x!, step.toY! - step.y!) < TINY_DRAG;
 
@@ -118,6 +123,7 @@ export function resolveStep(job: Job, given: Step): Step {
   if (step.kind === 'quit') prepareQuit(job, step);
   if (isTinyDrag(step)) step.kind = 'click';
   if (step.kind === 'click') return { ...step, ...placeOnScreen(job, step.x!, step.y!) };
+  if (step.kind === 'key') return keyOnScreen(job, step);
   if (step.kind === 'drag') return dragOnScreen(job, step);
   if (step.kind === 'scroll') return scrollOnScreen(job, step, item);
   return item ? stepOnItem(step, item) : step;

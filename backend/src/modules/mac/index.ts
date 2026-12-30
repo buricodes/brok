@@ -12,6 +12,7 @@ export { cardNote, cardState, putCard } from './cards/shownCard.ts';
 export { onUnheard, progress, steer, stop } from './job/current.ts';
 export { able } from './job/mind.ts';
 export { warm } from './job/warm.ts';
+export { runShort } from './job/short/index.ts';
 export * as Early from './job/early/early.ts';
 
 export async function bringForward(agentId: string) {

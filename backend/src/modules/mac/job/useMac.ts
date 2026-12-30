@@ -15,7 +15,9 @@ import { freshJob, noteLastJob } from './lastJob.ts';
 import { chooseMind, modelOf } from './mind.ts';
 import { prepareLine } from './plan/spare.ts';
 import { NEEDS_ACCESS } from './showScreen.ts';
+import { whenShortIsOver } from './short/index.ts';
 import type { Job, Mind, Report } from './types.ts';
+import { rememberWay } from './ways.ts';
 
 const CAPTURES = path.join(os.homedir(), 'Brok/captures');
 const DOWNLOADS = path.join(os.homedir(), 'Downloads');
@@ -122,6 +124,7 @@ async function endJob(job: Job, given: Report | null): Promise<Report> {
   const report = given || cutShort(job, stopped);
   if (job.rounds && !job.isDropped)
     noteLastJob({ goal: job.hearing?.said || job.goal, report: report.report, app: job.screen.app || '' });
+  if (!job.isDropped) rememberWay(job, isDone);
   report.files = [...job.files, ...newDownloads(job.beganAt)];
   const unheard = stopped ? [] : job.steers;
   setCurrentJob(null);
@@ -160,6 +163,7 @@ export async function runJob(agentId: string, goal: string, early?: EarlyStart) 
   if (mind.isOnPlan) prepareLine(modelOf(mind)!);
   let report: Report | null = null;
   try {
+    await whenShortIsOver();
     const began = await askHands('begin', {
       speed: Config.get().macSpeed || 'normal',
       goal: job.goal,

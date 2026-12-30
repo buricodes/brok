@@ -15,7 +15,13 @@ export const markSchema = z.looseObject({
 });
 export type Mark = z.output<typeof markSchema>;
 
-export const beginSchema = z.object({ speed: anything, goal: words, lastApp: words });
+export const beginSchema = z.object({
+  speed: anything,
+  goal: words,
+  lastApp: words,
+  isFollowUp: z.boolean().default(false),
+});
+export const wakeSchema = z.object({ lastApp: words });
 export const endSchema = z.object({ done: z.boolean().default(false) });
 export const waitingSchema = z.object({ on: z.boolean().default(false) });
 export const seeSchema = z.object({
@@ -24,6 +30,9 @@ export const seeSchema = z.object({
 });
 export const liveSchema = z.object({ n: maybeNumber, x: maybeNumber, y: maybeNumber });
 export const teachSchema = z.object({ ...spot, w: number, h: number, label: words });
+export const shotSchema = z.object({
+  region: z.object({ ...spot, w: number, h: number }).optional(),
+});
 export const quietSchema = z.object({ ms: maybeNumber, maxMs: maybeNumber, moves: z.boolean().optional() });
 export const drawSchema = z.object({
   marks: z.array(markSchema).default([]),
@@ -64,7 +73,7 @@ export const typeSchema = z.object({
   n: z.number().nullish(),
   html: z.string().optional(),
 });
-export const keySchema = z.object({ keys: z.string(), ms: maybeNumber });
+export const keySchema = z.object({ keys: z.string(), ms: maybeNumber, x: maybeNumber, y: maybeNumber });
 export type Pressing = z.output<typeof keySchema>;
 export const scrollSchema = z.object({ ...spot, dy: maybeNumber });
 export const menuSchema = z.object({ path: z.array(z.string()) });

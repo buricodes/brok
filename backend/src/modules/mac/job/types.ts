@@ -2,7 +2,7 @@ import type { MacStep } from '../../../../shared/macWork.ts';
 import type { Config } from '../../../types/config.ts';
 import type { Hearing } from './early/hearing.ts';
 import type { ClaudeLine } from './plan/claudeLine.ts';
-import type { Mark, Pointed, Screen, ScreenShot } from '../types.ts';
+import type { Frame, Mark, Pointed, Screen, ScreenShot } from '../types.ts';
 
 export type Mind = Config & { isOnPlan?: boolean };
 
@@ -40,6 +40,12 @@ export interface Spending {
   output: number;
 }
 
+export interface Stuck {
+  steps: string;
+  screen: string;
+  times: number;
+}
+
 export interface Job {
   id: string;
   mind: Mind;
@@ -50,6 +56,8 @@ export interface Job {
   startedAt: number;
   doing: string;
   steps: string[];
+  way?: string[];
+  followsWay?: string;
   acts: MacStep[];
   card?: string;
   isDropped?: boolean;
@@ -60,6 +68,8 @@ export interface Job {
   sayings?: Saying[];
   screen: Screen;
   shot: (ScreenShot & { pid?: number }) | null;
+  closeUp?: Frame | null;
+  stuck?: Stuck | undefined;
   pointed?: Pointed | null;
   line: string;
   linePid?: number;

@@ -1,8 +1,10 @@
+import { shortCommandIn } from '@shared/shortCommands.ts';
 import { isFinishedSentence } from '../talk/words.ts';
 
 const LEAST_LOUD = { live: 0.012, clip: 0.0625 };
 const SILENCE_MS = 2000;
 const QUICK_MS = 750;
+const SHORT_COMMAND_MS = 500;
 const LONGEST_MS = 120_000;
 const NOTHING_HEARD_MS = 8000;
 const FOLLOW_UP_MS = 7000;
@@ -42,7 +44,9 @@ export class TurnEnd {
     if (lasted > LONGEST_MS) return 'said';
     if (!this.hasHeard) return this.judgeSilence(lasted);
     const quietFor = now - this.lastSoundAt;
-    if (isLoud || quietFor <= QUICK_MS) return null;
+    if (isLoud || quietFor <= SHORT_COMMAND_MS) return null;
+    if (this.rules.canEndQuickly && shortCommandIn(words.certain)) return 'said';
+    if (quietFor <= QUICK_MS) return null;
     const isFinished = this.rules.canEndQuickly && !words.isOpen && isFinishedSentence(words.certain);
     return quietFor > SILENCE_MS || isFinished ? 'said' : null;
   }

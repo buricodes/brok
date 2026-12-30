@@ -74,6 +74,7 @@ test('a click by picture borrows the front and gives the window of the user back
   mac.under = { pid: BROWSER.pid, label: 'Save' };
   mac.log.length = 0;
   assert.deepEqual(await act({ kind: 'click', x: 100, y: 100, agreed: ['Save'] }), { ok: true });
+  await hands.run('handBack');
   assert.deepEqual(did(), ['userWindow', 'activate', 'click', 'giveWindowBack']);
   assert.ok(mac.isAside);
 });
@@ -109,12 +110,16 @@ test('a later job can go back to the window, until it is closed', async () => {
   await open();
   await hands.run('end');
   assert.equal(mac.own, null);
-  assert.deepEqual(await hands.run('begin', {}), { ok: true, ownWindow: 'Domains' });
+  assert.deepEqual(await hands.run('begin', {}), {
+    ok: true,
+    ownWindow: 'Domains',
+    ownWindowApp: 'Brave',
+  });
   assert.deepEqual(await open('own window'), { ok: true });
   assert.equal(mac.own, BROWSER.pid);
   mac.script = () => '';
   assert.match((await open('own window')).error, /not open any more/);
-  assert.deepEqual(await hands.run('begin', {}), { ok: true, ownWindow: '' });
+  assert.deepEqual(await hands.run('begin', {}), { ok: true, ownWindow: '', ownWindowApp: '' });
 });
 
 test('without the permission a page opens as before, and it is not asked again', async () => {

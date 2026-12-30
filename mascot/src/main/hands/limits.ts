@@ -14,3 +14,5 @@ export const BUSY =
   'The user clicked or typed during this step, so it may not be finished. Look again before going on.';
 export const NEVER_PAUSED =
   'The user kept working, and this step needs the app in front for a moment. Find a way that works in the background, or finish and say what is left.';
+export const MOVED =
+  'The user moved the mouse in between, so an open menu or a half finished change in this app may be gone. This step was not done. Look again before going on.';

@@ -1,6 +1,7 @@
 import { wait } from '../lib/wait.ts';
 import { lendClipboard } from './clipboard.ts';
 import { BUSY } from './limits.ts';
+import { goesByMouse, keysInFront } from './pointBack.ts';
 import type { Pressing, Typing } from './schema.ts';
 import type { Result, Tools } from './types.ts';
 
@@ -43,7 +44,7 @@ async function pointAtField({ ask, job }: Tools, n?: number | null) {
 export async function typeText(tools: Tools, typing: Typing): Result {
   const { ask, job } = tools;
   pointAtField(tools, typing.n ?? job.softFocus).catch(() => {});
-  if (typing.html) return job.inFront(() => typeInFront(tools, typing));
+  if (typing.html) return keysInFront(tools, () => typeInFront(tools, typing));
   const problem = await job.besideUser();
   if (problem) return problem;
   const into = typing.n ?? job.softFocus;
@@ -54,7 +55,7 @@ export async function typeText(tools: Tools, typing: Typing): Result {
     ...(into === null ? {} : { n: into }),
   });
   if (result.error !== 'front') return result;
-  return job.inFront(() => typeInFront(tools, { ...typing, html: undefined }));
+  return keysInFront(tools, () => typeInFront(tools, { ...typing, html: undefined }));
 }
 
 async function hold({ ask, job }: Tools, keys: string, ms: number): Result {
@@ -66,9 +67,12 @@ async function hold({ ask, job }: Tools, keys: string, ms: number): Result {
   return ask('key', { keys, pid, only: 'up' });
 }
 
-export async function pressKeys(tools: Tools, { keys, ms = 0 }: Pressing): Result {
+export async function pressKeys(tools: Tools, { keys, ms = 0, x, y }: Pressing): Result {
   const { ask, job } = tools;
-  if (MODIFIER.test(keys)) return job.inFront(async () => (await job.ready()) || ask('key', { keys }));
+  if (x !== undefined && y !== undefined) job.lastClick = { x, y };
+  const byMouse = await goesByMouse(tools);
+  if ((byMouse && ms <= 0) || MODIFIER.test(keys))
+    return keysInFront(tools, () => ask('key', { keys }), byMouse);
   if (await job.isAside()) {
     if (job.isSharingApp()) return job.inFront(async () => (await job.ready()) || ask('key', { keys }));
     await ask('takeWindow');

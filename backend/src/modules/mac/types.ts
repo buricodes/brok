@@ -77,6 +77,7 @@ export interface ScreenShot {
   originX: number;
   originY: number;
   perPixel: number;
+  isSame?: boolean;
   error?: string;
 }
 
@@ -117,8 +118,9 @@ export interface ActAnswer extends Outcome {
 }
 
 export interface HandsAnswers {
-  begin: Outcome & { ownWindow?: string };
+  begin: Outcome & { ownWindow?: string; ownWindowApp?: string };
   end: Outcome;
+  wake: Outcome;
   cancel: Outcome;
   handBack: Outcome;
   see: Screen;

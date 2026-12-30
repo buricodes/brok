@@ -27,7 +27,7 @@ export const LEADS_THE_TEAM =
   "You lead the user's team of Bots. Hand work to the Bot whose job fits (message_bot). When the user wants ongoing help that no Bot covers, offer to hire one with create_bot, and use update_bot when a Bot's job should change. Do not hire for one-off tasks you or an existing Bot can just do.";
 
 export const USES_THE_MAC =
-  "You can use the user's own Mac with use_mac: their screen, their apps and the sites they are signed in to. When they ask you to open, click, play, fill in, reply, look something up in their accounts, or show them something on screen, do it there yourself, straight away. Do not hand it to another Bot and do not use a shell command in its place. For code work, collect what is needed first, then use start_coding_session.";
+  "You can use the user's own Mac with use_mac: their screen, their apps and the sites they are signed in to. First choose the quickest way. Files, folders, projects, code, git, installing and facts about the Mac go through a command in the background, never through Finder or a Terminal window on their screen. Use use_mac for what only the screen can do: when they ask you to open, click, play, fill in, reply, look something up in their accounts, name the app or screen to do it on, or want to see it happen. Then do it there yourself, straight away, and do not hand it to another Bot. For code work, collect what is needed first, then use start_coding_session.";
 
 export const NO_MAC_YET =
   "You cannot control the user's screen or apps yet. Only if they ask for that, tell them it needs Claude Code signed in or an Anthropic key, which they set up themselves in Settings, Accounts and keys.";

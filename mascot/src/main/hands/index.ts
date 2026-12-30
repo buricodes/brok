@@ -3,6 +3,7 @@ import { readAs } from '../lib/read.ts';
 import { wait } from '../lib/wait.ts';
 import { createAsk, createAskLater } from '../native/ask.ts';
 import { act } from './act.ts';
+import { canHaveOwnWindow } from './browsers.ts';
 import { Job } from './job.ts';
 import { live, pointed } from './live.ts';
 import { OwnWindow } from './ownWindow.ts';
@@ -25,11 +26,17 @@ const jobOperations = (
 ): Record<string, Operation> => ({
   async begin(given) {
     if (!systemPreferences.isTrustedAccessibilityClient(false)) return { error: 'accessibility' };
-    const { speed, goal, lastApp } = readAs(Asked.beginSchema, given);
-    job.begin(speed, startingPoint(askNow, { words: goal, lastApp }, selfIds));
+    const { speed, goal, lastApp, isFollowUp } = readAs(Asked.beginSchema, given);
+    job.begin(speed, startingPoint(askNow, { words: goal, lastApp, isFollowUp }, selfIds));
     const title = await ownWindow.title();
     await ownWindow.startIn(job.start);
-    return { ...OK, ownWindow: title };
+    return { ...OK, ownWindow: title, ownWindowApp: title ? ownWindow.appName : '' };
+  },
+  async wake(given) {
+    const { lastApp } = readAs(Asked.wakeSchema, given);
+    const app = askNow('running').find(({ name }) => name === lastApp) || job.appInFront();
+    if (!job.on && app && canHaveOwnWindow(app.bundleId)) await job.wakeful.wake(app);
+    return OK;
   },
   async end(given) {
     await job.end(readAs(Asked.endSchema, given).done);
@@ -92,7 +99,7 @@ export function createHands({
     ...jobOperations(tools, needs.selfIds),
     ...showOperations(needs),
     see: given => see(tools, readAs(Asked.seeSchema, given)),
-    shot: () => shot(tools),
+    shot: given => shot(tools, readAs(Asked.shotSchema, given).region),
     live: given => live(tools, readAs(Asked.liveSchema, given)),
     pointed: () => pointed(tools, { pointing, recent, selfIds: needs.selfIds }),
     teach: given => teach(tools, needs.mark, readAs(Asked.teachSchema, given)),

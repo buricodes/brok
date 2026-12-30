@@ -17,6 +17,7 @@ const STAND_IN = `
   window.did = [];
   window.heard = {};
   const answers = {
+    '/brok/mac/short': () => ({ ok: !!window.canBeShort }),
     '/brok/notch': () => news,
     '/brok/alerts': () => ({ alerts: alerts.splice(0), unread: news.unread }),
     '/brok/stt-token': () => ({ live: true, able: true }),

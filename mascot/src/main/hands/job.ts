@@ -1,10 +1,12 @@
-import { screen } from 'electron';
 import { wait } from '../lib/wait.ts';
-import type { AskMac, AskMacLater, Frame, MacApp, Outcome } from '../native/types.ts';
+import type { AskMac, AskMacLater, Frame, MacApp, Outcome, Point } from '../native/types.ts';
+import type { Glimpse } from './glimpse.ts';
 import { BUSY, NEVER_PAUSED } from './limits.ts';
 import { BrokPointer } from './pointer.ts';
 import type { StartingPoint } from './startingPoint.ts';
+import { Stay } from './stay.ts';
 import type { HandsNeeds } from './types.ts';
+import { Wakeful } from './wakeful.ts';
 
 const PACES = {
   careful: { glide: 650, after: 500 },
@@ -36,6 +38,10 @@ interface JobNeeds extends Pick<HandsNeeds, 'selfIds' | 'lastOther' | 'show' | '
   askNow: AskMac;
 }
 
+interface Paused extends Outcome {
+  waitedMs?: number;
+}
+
 interface Pause {
   ms?: number;
   maxMs?: number;
@@ -48,13 +54,17 @@ export class Job {
   app: MacApp | null = null;
   window: Frame | null = null;
   softFocus: number | null = null;
+  lastClick: Point | null = null;
+  lastGlimpse: Glimpse | null = null;
+  lastPictured: Glimpse | null = null;
   lastCall = 0;
   lastSeen: string[] = [];
   pace = PACES.normal;
   start = ANYWHERE;
-  readonly woken = new Set<number>();
+  readonly wakeful: Wakeful;
   readonly pointer: BrokPointer;
   readonly #needs: JobNeeds;
+  readonly #stay: Stay;
   #giveBack: MacApp | null = null;
   #hasTakenWindow = false;
   ownPid: number | null = null;
@@ -62,6 +72,8 @@ export class Job {
   constructor(needs: JobNeeds) {
     this.#needs = needs;
     this.pointer = new BrokPointer(needs);
+    this.#stay = new Stay({ askNow: needs.askNow, giveAppBack: () => this.#giveAppBack() });
+    this.wakeful = new Wakeful(needs.ask);
   }
 
   get workingIn() {
@@ -86,9 +98,11 @@ export class Job {
     return this.#needs.askNow('touched').escapes ? 'escape' : null;
   }
 
-  async quiet({ ms = QUIET_MS, maxMs = LONGEST_WAIT_MS, moves = false }: Pause = {}) {
+  async quiet({ ms = QUIET_MS, maxMs = LONGEST_WAIT_MS, moves = false }: Pause = {}): Promise<Paused> {
     const { askNow } = this.#needs;
     const started = Date.now();
+    const touched = await this.#leaveIfTouched();
+    if (touched) return touched;
     for (;;) {
       const stopped = this.interruption();
       if (stopped) return { stopped };
@@ -113,6 +127,14 @@ export class Job {
     return clicks || keys ? { error: BUSY } : null;
   }
 
+  notePointed(spot: Point) {
+    this.#stay.notePointed(spot);
+  }
+
+  noteSeen() {
+    this.#stay.noteSeen();
+  }
+
   isSharingApp() {
     return this.appInFront()?.pid === this.app?.pid;
   }
@@ -122,24 +144,37 @@ export class Job {
     return (await this.#needs.ask('aside', { pid: this.app.pid })).aside;
   }
 
+  async #leaveIfTouched(): Promise<Outcome | null> {
+    const wasStaying = this.#stay.isOn;
+    const touched = await this.#stay.goOn();
+    if (wasStaying) this.#stay.linger();
+    return touched;
+  }
+
   async besideUser(): Promise<Outcome | null> {
-    const stopped = this.stopCheck();
-    if (stopped || !this.isSharingApp() || (await this.isAside())) return stopped;
+    const stopped = this.stopCheck() || (await this.#leaveIfTouched());
+    if (stopped || this.#stay.isOn || !this.isSharingApp() || (await this.isAside())) return stopped;
     const pause = await this.quiet();
     return pause.stopped || pause.error ? pause : null;
   }
 
-  async inFront(work: () => Promise<Outcome>, { usesMouse = false } = {}): Promise<Outcome> {
-    const pause = await this.quiet({ moves: usesMouse });
-    if (pause.stopped || pause.error) return pause;
-    const mouse = screen.getCursorScreenPoint();
-    const startedAt = Date.now();
+  async inFront(work: () => Promise<Outcome>, { usesMouse = false, stays = false } = {}): Promise<Outcome> {
+    const touched = await this.#stay.goOn();
+    if (touched) return touched;
+    if (!this.#stay.isOn) {
+      const pause = await this.quiet({ moves: usesMouse });
+      if (pause.stopped || pause.error) return pause;
+      this.#stay.begin();
+    }
+    if (usesMouse) this.#stay.noteMouse();
+    let mayStay = false;
     try {
-      return await work();
+      const result = await work();
+      mayStay = stays && !!result.ok;
+      return result;
     } finally {
-      await this.handBack();
-      const isUntouched = this.#needs.askNow('touched').stillMs > Date.now() - startedAt;
-      if (usesMouse && isUntouched) this.#needs.askNow('warp', mouse);
+      if (mayStay) this.#stay.linger();
+      else await this.#stay.leave();
     }
   }
 
@@ -175,19 +210,28 @@ export class Job {
   }
 
   async handBack() {
+    await this.#stay.leave();
+    await this.#giveAppBack();
+    return { ok: true };
+  }
+
+  async #giveAppBack() {
     const before = this.#giveBack;
     this.#giveBack = null;
     if (this.#hasTakenWindow) await this.#needs.ask('giveWindowBack');
     this.#hasTakenWindow = false;
     if (before && this.app && this.#isOpen(before) && this.appInFront()?.pid === this.app.pid)
       await this.#needs.ask('activate', { pid: before.pid });
-    return { ok: true };
   }
 
   begin(speed: unknown, start: StartingPoint) {
     this.on = true;
     this.cancelled = false;
+    this.#stay.forget();
     this.softFocus = null;
+    this.lastClick = null;
+    this.lastGlimpse = null;
+    this.lastPictured = null;
     this.lastCall = Date.now();
     this.lastSeen = [];
     this.pace = isPace(speed) ? PACES[speed] : PACES.normal;
@@ -197,6 +241,7 @@ export class Job {
     this.ownPid = null;
     this.pointer.glide = this.pace.glide;
     this.pointer.come();
+    this.wakeful.stayAwake();
     this.#needs.askNow('watch', { on: true });
   }
 
@@ -205,8 +250,7 @@ export class Job {
     await this.handBack();
     this.on = false;
     this.#needs.askNow('watch', { on: false });
-    await this.#needs.ask('release', { pids: [...this.woken] });
-    this.woken.clear();
+    this.wakeful.sleepLater();
     if (this.ownPid) await this.#needs.ask('keepWindow');
     this.ownPid = null;
     this.app = null;

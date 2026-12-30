@@ -1,3 +1,4 @@
+import { controlNamedIn, shortCommandIn } from '../../../../../shared/shortCommands.ts';
 import { db, now } from '../../../../lib/store.ts';
 import { currentJob, stop } from '../current.ts';
 import { chooseMind } from '../mind.ts';
@@ -11,9 +12,10 @@ import { knownPlaces } from './places.ts';
 const SILENT_MS = 30_000;
 const REPORT_KEPT_MS = 5 * 60_000;
 const LONGEST_SAID = 2000;
+const OTHER_WAYS = new Set(['runCommand', 'writeFile', 'editFile', 'startCodingSession', 'messageBot']);
 const VOICE = /^\[voice\]\s*/;
 const JOINS =
-  '[Brok started this on their Mac while they were still speaking, and it is running now. Call use_mac once with their whole request: it joins the running job and brings back its report. Do not say that you are about to start. If they turned out not to want anything on their Mac, just answer them.]';
+  '[Brok started this on their Mac while they were still speaking, and it is running now. Call use_mac once with their whole request: it joins the running job and brings back its report. Do not say that you are about to start. If they turned out not to want anything on their screen, or a command or file does it better in the background, do that instead: this then stops by itself.]';
 
 interface Started {
   turn: string;
@@ -27,6 +29,7 @@ interface Started {
 
 let started: Started | null = null;
 let ahead = new LookAhead('');
+let stopGuess: (() => void) | null = null;
 let lastTurn = { turn: '', name: '', heard: '', isOver: false };
 
 function follow(turn: string, agentId: string, hearing: Hearing, job: Promise<string>) {
@@ -67,6 +70,7 @@ const canStart = () => !currentJob() && chooseMind()?.apiProvider === 'anthropic
 function lookAhead(turn: string, said: string) {
   if (ahead.turn !== turn) ahead = new LookAhead(turn);
   if (process.platform !== 'darwin' || !canStart()) return;
+  if (shortCommandIn(said) || controlNamedIn(said)) return;
   ahead.hear(said, () => {
     if (lastTurn.turn === turn && !lastTurn.isOver && canStart()) begin(turn, lastTurn.heard);
   });
@@ -123,7 +127,12 @@ const canGuess = (agentId: string, given: string) =>
 
 export function whenAnswered() {
   const early = started;
-  return early?.isGuess ? () => letGo(early) : null;
+  stopGuess = early?.isGuess ? () => letGo(early) : null;
+  return stopGuess;
+}
+
+export function noteOtherWay(agentId: string, tool: string) {
+  if (agentId === db.settings.mainAgentId && OTHER_WAYS.has(tool)) stopGuess?.();
 }
 
 export function guess(agentId: string, given: string) {
@@ -137,10 +146,11 @@ export function guess(agentId: string, given: string) {
     hearing.finish(said);
     early = follow('', agentId, hearing, runJob(agentId, said));
   });
-  return () => {
+  stopGuess = () => {
     isOver = true;
     if (early) letGo(early);
   };
+  return stopGuess;
 }
 
 export function join(agentId: string, goal: string) {

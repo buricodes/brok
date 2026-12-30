@@ -6,6 +6,21 @@ export const BROWSER = { pid: 20, name: 'Brave', bundleId: 'com.brave.Browser' }
 export const PASSWORDS = { pid: 30, name: 'Passwords', bundleId: 'com.apple.Passwords' };
 const BROK = 'local.brok.mascot';
 
+function picture(shade, cuts, size = { width: 100, height: 80 }) {
+  const image = {
+    crop: area => {
+      cuts.push(area);
+      return picture(shade, cuts, area).thumbnail;
+    },
+    isEmpty: () => false,
+    resize: () => image,
+    toBitmap: () => Buffer.alloc(400, shade),
+    toJPEG: () => Buffer.from('jpeg'),
+    getSize: () => size,
+  };
+  return { id: 'window:7:0', thumbnail: image };
+}
+
 export function fakeMac(program) {
   const mac = {
     front: NOTES,
@@ -39,6 +54,10 @@ export function fakeMac(program) {
     trees: null,
     mouse: { x: 5, y: 5 },
     warped: [],
+    picture: null,
+    cuts: [],
+    answersAfter: 0,
+    focusedRole: 'TextField',
     displays: [{ id: 1, workArea: { x: 0, y: 30, width: 1500, height: 900 } }],
     screens: [],
     own: null,
@@ -71,7 +90,7 @@ export function fakeMac(program) {
     }),
     where: ({ n }) => mac.items[n] || { error: 'That item is gone.' },
     at: ({ pid }) => (pid ? { ...mac.behind, pid } : mac.under),
-    focused: () => ({ role: 'TextField', selected: '' }),
+    focused: () => ({ role: mac.focusedRole, selected: '' }),
     activate: ({ pid }) => {
       if (mac.activations++ < mac.ignoresActivate) return { ok: true };
       mac.front = mac.running.find(app => app.pid === pid);
@@ -81,7 +100,7 @@ export function fakeMac(program) {
     onScreen: () => ({
       bundles: mac.running.filter(app => app !== PASSWORDS || mac.passwordsOpen).map(app => app.bundleId),
     }),
-    windowId: () => ({}),
+    windowId: () => (mac.picture ? { id: 7 } : {}),
     screens: () => ({ screens: mac.screens }),
     warp: to => void mac.warped.push(to),
     click: () => void mac.onClick?.(),
@@ -136,7 +155,7 @@ export function fakeMac(program) {
       getDisplayNearestPoint: ({ x }) =>
         mac.displays.find(({ workArea }) => x >= workArea.x && x < workArea.x + workArea.width),
     },
-    desktopCapturer: { getSources: async () => [] },
+    desktopCapturer: { getSources: async () => (mac.picture ? [picture(mac.picture(), mac.cuts)] : []) },
     systemPreferences: {
       isTrustedAccessibilityClient: () => mac.trusted,
       getMediaAccessStatus: () => 'granted',
@@ -158,7 +177,11 @@ export function fakeMac(program) {
   const hands = createHands({
     brokkit: {
       call: (op, given) => JSON.stringify(answer(op, JSON.parse(given))),
-      callAsync: async (op, given) => JSON.stringify(answer(op, JSON.parse(given))),
+      callAsync: async (op, given) => {
+        if (op === 'focused' && mac.answersAfter)
+          await new Promise(resolve => setTimeout(resolve, mac.answersAfter));
+        return JSON.stringify(answer(op, JSON.parse(given)));
+      },
     },
     selfIds: new Set([BROK]),
     lastOther: () => null,

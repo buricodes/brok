@@ -5,9 +5,10 @@ import { carryOut } from './carryOut.ts';
 import { draw, sayLine, teach } from './draw.ts';
 import { holdBack, noteEarly } from './early/holdBack.ts';
 import { fillForm } from './fillForm.ts';
-import { readWindow, savePicture } from './look.ts';
+import { closeUpOf, readWindow, savePicture } from './look.ts';
 import { resolveStep } from './resolveStep.ts';
 import type { Job } from './types.ts';
+import { noteWay } from './ways.ts';
 
 export interface StepsDone {
   log: string[];
@@ -46,7 +47,10 @@ async function doStep(job: Job, given: Step) {
   if (!ONLY_LOOKS.has(given.kind) && !JUDGED_LATER.has(given.kind)) await holdBack(job);
   if (job.stopped) return '';
   noteKind(job, given);
-  if (given.kind === 'look') return 'picture below';
+  if (given.kind === 'look') {
+    job.closeUp = closeUpOf(job, given);
+    return job.closeUp ? 'close-up below' : 'picture below';
+  }
   if (given.kind === 'read') return `all text in the window:\n${await readWindow(job)}`;
   if (given.kind === 'capture') return savePicture(job, given.label);
   if (given.kind === 'say') return sayLine(job, given.text);
@@ -57,6 +61,7 @@ async function doStep(job: Job, given: Step) {
   if (step.kind === 'type' && step.n !== undefined) await carryOut(job, { ...step, kind: 'focus' });
   if (!job.stopped) await carryOut(job, step);
   if (job.stopped) return '';
+  noteWay(job, step);
   if (step.kind === 'open') job.hasOpened = true;
   return DONE[step.kind]!(step);
 }

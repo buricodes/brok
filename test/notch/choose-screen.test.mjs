@@ -55,4 +55,6 @@ test('screens are named as they stand', () => {
     ['the left screen', 'the middle screen', 'the right screen'],
   );
   assert.equal(placeOf([middle], middle), 'the screen');
+  const macBook = { ...left, internal: true };
+  assert.equal(placeOf([macBook, right], macBook), "the left screen, which is the MacBook's own screen");
 });

@@ -98,3 +98,31 @@ test('a click on the notch during a job listens to you, and never hangs up', { s
   await notch.until(`asked.filter(([to]) => to === '${SEND}').length === 2`);
   assert.equal((await notch.asked('/brok/mac/stop')).length, 0);
 });
+
+const SHORT = '/brok/mac/short';
+const sentTo = address => `asked.filter(([to]) => to === '${address}').length`;
+
+test('a short command is done at once, and it listens for the next one', { skip }, async () => {
+  await notch.read(`(window.canBeShort = true, window.first = hearing, hear('Scroll down.'), 1)`);
+  await notch.until(`${sentTo(SHORT)} === 1`);
+  assert.deepEqual(await notch.asked(SHORT), [{ said: 'Scroll down.' }]);
+  await notch.until(`window.hearing !== window.first`);
+  await hear('Next.');
+  await notch.until(`${sentTo(SHORT)} === 2`);
+  assert.deepEqual(await notch.asked(SEND), []);
+});
+
+test('a short command that cannot be done goes to Brok', { skip }, async () => {
+  await hear('Next.');
+  await notch.until(`${sentTo(SEND)} === 1`);
+  const [sent] = await notch.asked(SEND);
+  assert.equal(sent.text, '[voice] Next.');
+  assert.equal((await notch.asked(SHORT)).length, 1);
+});
+
+test('while Brok works, a short command is told to it as before', { skip }, async () => {
+  await notch.take({ mac: job() });
+  await hear('Next.');
+  await notch.until(`${sentTo(SEND)} === 1`);
+  assert.deepEqual(await notch.asked(SHORT), []);
+});

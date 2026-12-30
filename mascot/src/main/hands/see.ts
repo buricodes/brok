@@ -25,7 +25,7 @@ interface Patience {
 const rectangleOf = ({ x, y, w, h }: Frame) => ({ x, y, width: w, height: h });
 
 function readWindow({ ask, job }: Tools, app: MacApp) {
-  job.woken.add(app.pid);
+  job.wakeful.note(app);
   return ask('tree', { pid: app.pid });
 }
 
@@ -56,8 +56,11 @@ function isLoaded({ page, items = [] }: WindowItems, app: MacApp, changed: boole
   return page.loaded !== false || items.length >= PLENTY_OF_ITEMS;
 }
 
-async function settledWindow(tools: Tools, app: MacApp, { patienceMs, changed }: Patience) {
+async function settledWindow(tools: Tools, app: MacApp, patience: Patience) {
   const { job, ownWindow } = tools;
+  const { changed } = patience;
+  const wakesFor = job.wakeful.stillWakingFor(app);
+  const patienceMs = Math.max(wakesFor, patience.patienceMs);
   const started = Date.now();
   const passed = () => Date.now() - started;
   let seen = await readWindow(tools, app);
@@ -72,8 +75,8 @@ async function settledWindow(tools: Tools, app: MacApp, { patienceMs, changed }:
     if (!isReady || seen.page) steadySince = Date.now();
     last = now;
     if (!isReady) continue;
-    if (!isLoaded(seen, app, changed)) {
-      const isStuck = !seen.page && Date.now() - steadySince >= NO_PAGE_AFTER_MS;
+    if (!isLoaded(seen, app, changed || wakesFor > 0)) {
+      const isStuck = !seen.page && Date.now() - steadySince >= Math.max(NO_PAGE_AFTER_MS, wakesFor);
       if (isStuck && !(await ownWindow.isLoading(app))) break;
       continue;
     }
@@ -87,6 +90,7 @@ async function settledWindow(tools: Tools, app: MacApp, { patienceMs, changed }:
 export async function see(tools: Tools, patience: Patience) {
   const { askNow, job } = tools;
   job.softFocus = null;
+  job.noteSeen();
   const app = job.currentApp();
   const running = askNow('running').map(each => each.name);
   if (!app) return { app: '', items: [], running };

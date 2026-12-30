@@ -26,6 +26,10 @@ export function noteLastJob({ goal, report, app }: Omit<LastJob, 'endedAt'>) {
 
 export const freshJob = () => (last && now() - last.endedAt < FRESH_MS ? last : null);
 
+export function keepLastJobFresh() {
+  if (last) last.endedAt = now();
+}
+
 export function describeLastJob() {
   const job = freshJob();
   if (!job) return '';

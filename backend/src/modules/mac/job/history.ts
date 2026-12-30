@@ -41,6 +41,8 @@ export function forgetOldScreens(history: Message[]) {
 export const withoutMarks = (history: Message[]): Message[] =>
   JSON.parse(JSON.stringify(history, (name, value) => (name === 'screen' ? undefined : value)));
 
+const isPicture = ({ type }: Block) => type === 'image';
+
 export function resultOf(job: Job, callId: string, shown: Block[], hasFailed: boolean): Message {
   const content = hideInside(shown);
   if (job.mind.apiProvider !== 'anthropic')
@@ -52,8 +54,8 @@ export function resultOf(job: Job, callId: string, shown: Block[], hasFailed: bo
   const result: Block = {
     type: 'tool_result',
     tool_use_id: callId,
-    content: hasFailed ? content.filter(block => block.type === 'text') : content,
+    content: hasFailed ? content.filter(block => !isPicture(block)) : content,
     is_error: hasFailed,
   };
-  return { role: 'user', content: [result] };
+  return { role: 'user', content: hasFailed ? [result, ...content.filter(isPicture)] : [result] };
 }

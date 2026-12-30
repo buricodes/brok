@@ -91,6 +91,7 @@ before(async () => {
 beforeEach(() => {
   hands = fakeHands();
   api.reset();
+  delete db.macWays;
 });
 after(() => notch.stop());
 
@@ -657,4 +658,85 @@ test('a step that failed, or one that has to be checked, never ends the job by i
   hands.instead.act = () => ({ error: 'There is no such screen connected.' });
   api.script.push(endingWith({ kind: 'place', app: 'Brave', screen: 'left' }), finish('No such screen.'));
   assert.match(await useMac('Move Brave'), /No such screen/);
+});
+
+const pictured = () => (hands.screen.items = []);
+const lastPicture = () => JSON.stringify(api.asked.at(-1).messages.at(-1));
+test('a click in a close-up lands on the right spot of the screen', async () => {
+  const closeUp = { x: 10, y: 20, w: 30, h: 15 };
+  hands.instead.shot = ({ region } = {}) =>
+    region && { jpeg: 'AAAA', width: 600, height: 300, originX: region.x, originY: region.y, perPixel: 0.1 };
+  api.script.push(
+    act('Looking', { kind: 'look' }),
+    act('Closer', { kind: 'look', ...closeUp }),
+    act('Clicking', { kind: 'click', x: 300, y: 150, label: 'New note' }),
+    done,
+  );
+  await useMac('Press the tiny button');
+  const shots = hands.asked.filter(([op]) => op === 'shot').map(([, given]) => given.region);
+  assert.deepEqual(shots, [undefined, { x: 30, y: 60, w: 60, h: 30 }]);
+  const { x, y } = hands.asked.find(([op, step]) => op === 'act' && step.kind === 'click')[1];
+  assert.deepEqual([x, y], [60, 75]);
+  assert.match(JSON.stringify(api.asked.at(-1).messages), /only the close-up you asked for, 600 by 300/);
+});
+test('a close-up that is too small is refused, and one without a picture is a whole look', async () => {
+  api.script.push(
+    act('Looking', { kind: 'look' }),
+    act('Closer', { kind: 'look', x: 1, y: 1, w: 2, h: 2 }),
+    done,
+  );
+  await useMac('Look closely');
+  assert.match(failedStep(), /close-up is too small/);
+});
+test('doing the same thing again without any effect is told, and ends the job in the end', async () => {
+  pictured();
+  let shots = 0;
+  hands.instead.shot = () => ({
+    jpeg: 'AAAA',
+    width: 100,
+    height: 80,
+    originX: 0,
+    originY: 0,
+    perPixel: 1,
+    ...(shots++ ? { isSame: true } : {}),
+  });
+  for (let round = 0; round < 8; round++) api.script.push(act('Pressing', { kind: 'key', keys: 'g' }));
+  const report = await useMac('Move it');
+  assert.match(report, /^Not finished\.\n\nStopped after doing the same thing 6 times/);
+  assert.equal(doneSteps().length, 6);
+  assert.match(lastPicture(), /exactly this 5 times/);
+  assert.match(lastPicture(), /looks the same as the last picture/);
+});
+test('the same step again is fine as long as something changes, or it cannot be seen', async () => {
+  pictured();
+  for (let round = 0; round < 8; round++) api.script.push(act('Next month', { kind: 'key', keys: 'right' }));
+  api.script.push(done);
+  assert.equal(await useMac('Go eight months on'), 'Done.\n\nAll done.');
+  hands = fakeHands();
+  api.reset();
+  for (let round = 0; round < 8; round++) api.script.push(act('Nudging', { kind: 'key', keys: 'right' }));
+  api.script.push(done);
+  assert.equal(await useMac('Nudge it'), 'Done.\n\nAll done.');
+});
+test('a key can be sent to a spot in the picture, and needs a picture for it', async () => {
+  api.script.push(
+    act('Looking', { kind: 'look' }),
+    act('Moving', { kind: 'key', keys: 'g', x: 20, y: 10 }, { kind: 'key', keys: 'y' }),
+    done,
+  );
+  await useMac('Move it');
+  const keys = hands.asked
+    .filter(([op, step]) => op === 'act' && step.kind === 'key')
+    .map(([, step]) => step);
+  assert.deepEqual([keys[0].x, keys[0].y, keys[1].x], [50, 40, undefined]);
+});
+test('after a step that failed the new picture still comes along', async () => {
+  pictured();
+  hands.instead.act = () => ({ error: 'The user moved the mouse in between.' });
+  api.script.push(act('Pressing', { kind: 'key', keys: 'g' }), done);
+  await useMac('Move it');
+  const [result, picture] = api.asked.at(-1).messages.at(-1).content;
+  assert.ok(result.is_error);
+  assert.ok(result.content.every(({ type }) => type === 'text'));
+  assert.equal(picture.type, 'image');
 });

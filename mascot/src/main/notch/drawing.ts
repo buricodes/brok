@@ -6,7 +6,7 @@ import { markSchema } from '../hands/schema.ts';
 import type { Frame } from '../native/types.ts';
 import { anything } from '../lib/read.ts';
 import { followScroll } from './followScroll.ts';
-import { stageFor, tellStage } from './stages.ts';
+import { noteWorkingOn, stageFor, tellStage } from './stages.ts';
 
 const MARKS_AT_ONCE = 8;
 const USUAL_MARK_MS = 30_000;
@@ -38,10 +38,14 @@ const seenFrom = (stage: BrowserWindow, { x, y }: Pick<Pointer, 'x' | 'y'>) => {
 export function showPointer(pointer: Pointer | null) {
   const [stageBefore, before] = [drawnOn.pointer, pointerWas];
   pointerWas = pointer;
-  if (!pointer) return tellStage(stageBefore, 'pointer', null);
+  if (!pointer) {
+    noteWorkingOn(null);
+    return tellStage(stageBefore, 'pointer', null);
+  }
   const stage = stageAt(pointer.x, pointer.y);
   if (!stage) return;
   drawnOn.pointer = stage;
+  noteWorkingOn(stage);
   const isCrossing = !!before && !!stageBefore && stageBefore !== stage && !stageBefore.isDestroyed();
   if (isCrossing)
     tellStage(stageBefore, 'pointer', { ...pointer, ...seenFrom(stageBefore, pointer), isLeaving: true });

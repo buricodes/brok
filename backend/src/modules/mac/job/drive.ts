@@ -10,8 +10,10 @@ import { LiveSteps } from './liveSteps.ts';
 import { runSteps } from './runSteps.ts';
 import { showScreen } from './showScreen.ts';
 import { noteResult, secondLook } from './stronger.ts';
+import { describeStuck, isStuck, noteRepeats, stuckReport } from './stuck.ts';
 import { think } from './think.ts';
 import type { Block, DriverCall, Job, Message, Report } from './types.ts';
+import { describeWay } from './ways.ts';
 
 const MOST_ROUNDS = 40;
 const LONGEST_MS = 10 * 60_000;
@@ -78,7 +80,7 @@ async function openingMessage(job: Job): Promise<Message> {
   await openFirst(job);
   const hasOpened = !!job.opensFirst;
   const screen = await showScreen(job, { hasChanged: hasOpened, hasOpened });
-  const text = `${describeGoal(job)}\nToday is ${new Date().toString()}.${describePointing(job.pointed)}${describeAround(job.pointed)}${describeRules()}${describeOwnWindow(job)}${describeLastJob()}`;
+  const text = `${describeGoal(job)}\nToday is ${new Date().toString()}.${describePointing(job.pointed)}${describeAround(job.pointed)}${describeRules()}${describeOwnWindow(job)}${describeLastJob()}${describeWay(job)}`;
   const blocks = hideInside([{ type: 'text', text }, ...screen]);
   const isAnthropic = job.mind.apiProvider === 'anthropic';
   return { role: 'user', content: isAnthropic ? blocks : blocks.map(block => block.text).join('\n\n') };
@@ -114,13 +116,20 @@ async function carryOutCall(
   job.stepsMs += now() - startedAt;
   job.isIdle = !steps.length;
   if (job.stopped) return null;
-  noteResult(job, hasFailed);
+  noteResult(job, hasFailed || isStuck(job));
   const report = reportAtOnce(job, call, steps, hasFailed);
   if (report) return report;
   const screen = await lookAfter(job, steps, wantsPicture);
+  const picture = screen.some(({ type }) => type === 'image') ? job.shot : null;
+  if (hasFailed) job.stuck = undefined;
+  else noteRepeats(job, steps, picture);
+  const stuck = stuckReport(job);
+  if (stuck) return stuck;
   job.isToldMore = false;
   const said = job.steers.splice(0).map(words => `The user just said: ${words}`);
-  const text = [steps.length ? log.join('\n') : 'No steps given.', ...said].join('\n');
+  const text = [steps.length ? log.join('\n') : 'No steps given.', describeStuck(job), ...said]
+    .filter(Boolean)
+    .join('\n');
   history.push(resultOf(job, call.id, [{ type: 'text', text }, ...screen], hasFailed));
   return null;
 }

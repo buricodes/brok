@@ -46,3 +46,17 @@ test('it listens on for as long as more is still coming', () => {
   isComing = false;
   expect(turn.judge(QUIET, HALF)).toBe('silent');
 });
+
+test('a short command ends the turn soonest, but only when nothing else was said', () => {
+  const turn = new TurnEnd(talking);
+  turn.judge(LOUD, HALF);
+  pass(400);
+  expect(turn.judge(QUIET, { certain: 'Scroll down', isOpen: true })).toBeNull();
+  pass(150);
+  expect(turn.judge(QUIET, { certain: 'Scroll down until you see the price', isOpen: true })).toBeNull();
+  expect(turn.judge(QUIET, { certain: 'Scroll down', isOpen: true })).toBe('said');
+  const dictating = new TurnEnd({ ...talking, canEndQuickly: false });
+  dictating.judge(LOUD, HALF);
+  pass(1000);
+  expect(dictating.judge(QUIET, { certain: 'down', isOpen: false })).toBeNull();
+});

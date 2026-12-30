@@ -110,6 +110,10 @@ export class OwnWindow {
     return found?.title || '';
   }
 
+  get appName() {
+    return this.#opened?.app.name || '';
+  }
+
   async notePlaced(app: MacApp) {
     if (!canHaveOwnWindow(app.bundleId)) return;
     const found = await this.#run(app, 'front', []);

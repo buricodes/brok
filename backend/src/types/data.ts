@@ -269,6 +269,7 @@ export interface Db {
   savings?: Record<string, Saving>;
   later?: Record<string, WaitingMessage>;
   knownSites?: Record<string, number>;
+  macWays?: { id: string; goal: string; app: string; steps: string[]; usedAt: number }[];
   askAgain?: Record<string, OpenQuestion>;
   askAgainDay?: QuestionDay;
   signins?: SavedLogin[];

@@ -43,6 +43,9 @@ export const posts = {
   '/brok/mac/early': ({ input }: Posted<{ turn?: unknown; said?: unknown }>) => ({
     ok: MacControl.Early.hear(input),
   }),
+  '/brok/mac/short': async ({ input }: Posted<{ said?: unknown }>) => ({
+    ok: await MacControl.runShort(input.said),
+  }),
   '/brok/mac/early/drop': ({ input }: Posted<{ turn?: unknown }>) => ({
     ok: MacControl.Early.drop(input.turn),
   }),

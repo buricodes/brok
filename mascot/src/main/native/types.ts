@@ -182,6 +182,8 @@ export interface NativeAnswers {
   typeInto: Outcome;
   under: UnderPointer;
   userWindow: Outcome;
+  hover: Outcome;
+  wake: Outcome;
   warp: Outcome;
   watch: Outcome;
   where: NumberedItem;

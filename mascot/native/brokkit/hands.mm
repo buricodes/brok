@@ -120,6 +120,29 @@ static NSString *valueOf(NSArray *a) {
   return [a[4] isKindOfClass:[NSNumber class]] ? [a[4] stringValue] : text(a[4]);
 }
 
+static NSMutableSet<NSNumber *> *awake() {
+  static NSMutableSet *pids = [NSMutableSet set];
+  return pids;
+}
+
+static void wake(AXUIElementRef app, pid_t pid) {
+  @synchronized (awake()) {
+    if ([awake() containsObject:@(pid)]) return;
+    [awake() addObject:@(pid)];
+  }
+  AXUIElementSetAttributeValue(app, CFSTR("AXManualAccessibility"), kCFBooleanTrue);
+  AXUIElementSetAttributeValue(app, CFSTR("AXEnhancedUserInterface"), kCFBooleanTrue);
+}
+
+static id opWake(NSDictionary *a) {
+  pid_t pid = [a[@"pid"] intValue];
+  if (pid <= 0) return @{ @"error": @"No app." };
+  id app = CFBridgingRelease(AXUIElementCreateApplication(pid));
+  AXUIElementSetMessagingTimeout((__bridge AXUIElementRef)app, 1.0);
+  wake((__bridge AXUIElementRef)app, pid);
+  return @{ @"ok": @YES };
+}
+
 static NSString *labelOf(NSArray *a) {
   NSString *label = text(a[2]).length ? text(a[2]) : text(a[3]).length ? text(a[3]) : text(a[10]);
   if (!label.length && !valueOf(a).length && [a[7] isKindOfClass:[NSArray class]]) {
@@ -200,8 +223,7 @@ static id opTree(NSDictionary *a) {
   id app = CFBridgingRelease(AXUIElementCreateApplication(pid));
   AXUIElementRef ax = (__bridge AXUIElementRef)app;
   AXUIElementSetMessagingTimeout(ax, 1.0);
-  AXUIElementSetAttributeValue(ax, CFSTR("AXManualAccessibility"), kCFBooleanTrue);
-  AXUIElementSetAttributeValue(ax, CFSTR("AXEnhancedUserInterface"), kCFBooleanTrue);
+  wake(ax, pid);
   NSMutableArray *items = [NSMutableArray array], *elements = [NSMutableArray array], *spots = [NSMutableArray array];
   NSMutableDictionary *page = [NSMutableDictionary dictionary];
   Walk w = { 0, 0, CFAbsoluteTimeGetCurrent() + kTreeSeconds, elements, spots, page };
@@ -229,6 +251,7 @@ static id opTree(NSDictionary *a) {
 
 static id opRelease(NSDictionary *a) {
   for (id pid in [a[@"pids"] isKindOfClass:[NSArray class]] ? a[@"pids"] : @[]) {
+    @synchronized (awake()) { [awake() removeObject:@([pid intValue])]; }
     id app = CFBridgingRelease(AXUIElementCreateApplication([pid intValue]));
     AXUIElementSetMessagingTimeout((__bridge AXUIElementRef)app, 1.0);
     AXUIElementSetAttributeValue((__bridge AXUIElementRef)app, CFSTR("AXEnhancedUserInterface"), kCFBooleanFalse);
@@ -542,6 +565,20 @@ static id opType(NSDictionary *a) {
   return @{ @"ok": @YES, @"typed": @(at), @"cut": @(at < str.length) };
 }
 
+static void holdModifiers(CGEventSourceRef s, uint64_t flags, BOOL down) {
+  static const struct { uint64_t flag; CGKeyCode code; } keys[] = { { kCGEventFlagMaskControl, 59 }, { kCGEventFlagMaskAlternate, 58 }, { kCGEventFlagMaskShift, 56 }, { kCGEventFlagMaskCommand, 55 } };
+  uint64_t held = down ? 0 : flags;
+  for (int i = 0; i < 4; i++) {
+    const auto &key = keys[down ? i : 3 - i];
+    if (!(flags & key.flag)) continue;
+    held = down ? held | key.flag : held & ~key.flag;
+    CGEventRef e = CGEventCreateKeyboardEvent(s, key.code, down);
+    CGEventSetFlags(e, (CGEventFlags)held);
+    post(e);
+    usleep(4000);
+  }
+}
+
 static id opKey(NSDictionary *a) {
   static NSDictionary *codes = @{ @"a":@0,@"s":@1,@"d":@2,@"f":@3,@"h":@4,@"g":@5,@"z":@6,@"x":@7,@"c":@8,@"v":@9,@"b":@11,@"q":@12,@"w":@13,@"e":@14,@"r":@15,@"y":@16,@"t":@17,@"1":@18,@"2":@19,@"3":@20,@"4":@21,@"6":@22,@"5":@23,@"=":@24,@"+":@24,@"9":@25,@"7":@26,@"-":@27,@"8":@28,@"0":@29,@"]":@30,@"o":@31,@"u":@32,@"[":@33,@"i":@34,@"p":@35,@"l":@37,@"j":@38,@"'":@39,@"k":@40,@";":@41,@"\\":@42,@",":@43,@"/":@44,@"n":@45,@"m":@46,@".":@47,@"`":@50,
     @"return":@36,@"enter":@36,@"tab":@48,@"space":@49,@"backspace":@51,@"delete":@51,@"escape":@53,@"esc":@53,@"forwarddelete":@117,@"home":@115,@"end":@119,@"pageup":@116,@"pagedown":@121,@"left":@123,@"right":@124,@"down":@125,@"up":@126,@"f5":@96 };
@@ -555,7 +592,10 @@ static id opKey(NSDictionary *a) {
   pid_t pid = [a[@"pid"] intValue];
   CGEventSourceRef s = brokSource();
   NSString *only = text(a[@"only"]);
+  BOOL holds = pid <= 0 && !only.length;
+  if (holds) holdModifiers(s, flags, YES);
   for (int down = 1; down >= 0; down--) { if (only.length && [only isEqualToString:@"down"] != (down == 1)) continue; CGEventRef e = CGEventCreateKeyboardEvent(s, [code unsignedShortValue], down); CGEventSetFlags(e, (CGEventFlags)flags); if (pid > 0) postTo(pid, e); else post(e); usleep(16000); }
+  if (holds) holdModifiers(s, flags, NO);
   if (s) CFRelease(s);
   return @{ @"ok": @YES };
 }
@@ -577,18 +617,28 @@ static BOOL changedTo(AXUIElementRef el, NSString *before, NSString *str) {
   return NO;
 }
 
-static void keysTo(pid_t pid, NSString *str) {
+static const CGKeyCode kKeypadMinus = 78;
+
+static CGKeyCode codeFor(const UniChar *characters, NSUInteger length) { return length == 1 && characters[0] == '-' ? kKeypadMinus : 0; }
+
+static const NSUInteger kTypedUnseen = 180, kKeysTogether = 16;
+
+static void keysTo(pid_t pid, NSString *str, NSUInteger together) {
   CGEventSourceRef s = brokSource();
   NSUInteger at = 0;
   while (at < str.length && !gEscapes.load()) {
-    NSUInteger end = MIN(at + 16, str.length);
-    if (end < str.length) { NSRange r = [str rangeOfComposedCharacterSequenceAtIndex:end]; if (r.location < end && r.location > at) end = r.location; }
+    NSUInteger end = MIN(at + together, str.length);
+    if (end < str.length) { NSRange r = [str rangeOfComposedCharacterSequenceAtIndex:end]; if (r.location < end) end = r.location > at ? r.location : MIN(NSMaxRange(r), at + 16); }
     UniChar buf[16]; NSRange part = NSMakeRange(at, end - at);
     [str getCharacters:buf range:part];
-    for (int down = 1; down >= 0; down--) { CGEventRef e = CGEventCreateKeyboardEvent(s, 0, down); CGEventSetFlags(e, (CGEventFlags)0); CGEventKeyboardSetUnicodeString(e, part.length, buf); postTo(pid, e); }
+    for (int down = 1; down >= 0; down--) { CGEventRef e = CGEventCreateKeyboardEvent(s, codeFor(buf, part.length), down); CGEventSetFlags(e, (CGEventFlags)0); CGEventKeyboardSetUnicodeString(e, part.length, buf); postTo(pid, e); }
     at = end; usleep(6000);
   }
   if (s) CFRelease(s);
+}
+
+static BOOL isLongOrHasBreaks(NSString *str) {
+  return str.length > kTypedUnseen || [str rangeOfCharacterFromSet:[NSCharacterSet characterSetWithCharactersInString:@"\n\t"]].location != NSNotFound;
 }
 
 static id opTypeInto(NSDictionary *a) {
@@ -607,7 +657,8 @@ static id opTypeInto(NSDictionary *a) {
   if (before && !replace && AXUIElementSetAttributeValue(el, kAXSelectedTextAttribute, (__bridge CFStringRef)str) == kAXErrorSuccess && changedTo(el, before, str)) return @{ @"ok": @YES, @"how": @"insert" };
   if (isFocused) {
     if (replace && before.length) { CFRange all = CFRangeMake(0, before.length); id v = CFBridgingRelease(AXValueCreate(kAXValueTypeCFRange, &all)); AXUIElementSetAttributeValue(el, kAXSelectedTextRangeAttribute, (__bridge CFTypeRef)v); }
-    keysTo(pid, str);
+    if (!before && isLongOrHasBreaks(str)) return @{ @"error": @"front" };
+    keysTo(pid, str, before ? kKeysTogether : 1);
     if (!before || changedTo(el, before, str) || [stringValue(el) isEqualToString:str]) return @{ @"ok": @YES, @"how": @"keys" };
   }
   if (before) {
@@ -641,7 +692,11 @@ static BOOL scrollPanel(AXUIElementRef panel, double dy) {
   NSArray *rows = attribute(panel, @"AXChildren");
   if (rows.count < 2 || rows.count > 2000 || !frameOf(panel, &area) || area.size.height < 60) return NO;
   NSInteger first = -1, last = -1;
-  for (NSInteger i = 0; i < (NSInteger)rows.count; i++) if (!isOutside((__bridge AXUIElementRef)rows[i], area)) { if (first < 0) first = i; last = i; }
+  for (NSInteger i = 0, from = -1; i < (NSInteger)rows.count; i++) {
+    if (isOutside((__bridge AXUIElementRef)rows[i], area)) { from = -1; continue; }
+    if (from < 0) from = i;
+    if (first < 0 || i - from > last - first) { first = from; last = i; }
+  }
   if (first < 0) return NO;
   double perPoint = (last - first + 1) / area.size.height, distance = MIN(fabs(dy), area.size.height * 0.85) - area.size.height / 2;
   NSInteger further = MAX(1, (NSInteger)lround(distance * perPoint));
@@ -757,6 +812,13 @@ static id opReveal(NSDictionary *a) {
   CGRect area = areaAround(el, &scroller);
   if (!isOutside(el, area) || (hasAction(el, @"AXScrollToVisible") && comesIntoView(el, area)) || slideTo(el, scroller)) return @{ @"ok": @YES };
   return @{ @"error": @"stuck" };
+}
+
+static id opHover(NSDictionary *a) {
+  CGEventSourceRef s = brokSource();
+  mouseTo(s, CGPointMake([a[@"x"] doubleValue], [a[@"y"] doubleValue]));
+  if (s) CFRelease(s);
+  return @{ @"ok": @YES };
 }
 
 static id opWarp(NSDictionary *a) {
@@ -996,7 +1058,7 @@ static id opUnder(NSDictionary *a) {
   id app = CFBridgingRelease(AXUIElementCreateApplication(owner));
   AXUIElementRef ax = (__bridge AXUIElementRef)app, hit = NULL;
   AXUIElementSetMessagingTimeout(ax, 0.5);
-  if ([a[@"wake"] boolValue]) { AXUIElementSetAttributeValue(ax, CFSTR("AXManualAccessibility"), kCFBooleanTrue); AXUIElementSetAttributeValue(ax, CFSTR("AXEnhancedUserInterface"), kCFBooleanTrue); }
+  if ([a[@"wake"] boolValue]) wake(ax, owner);
   AXUIElementCopyElementAtPosition(ax, p.x, p.y, &hit);
   NSMutableDictionary *out = [@{ @"pid": @(owner) } mutableCopy];
   id at = hit ? CFBridgingRelease(hit) : nil;
@@ -1099,7 +1161,7 @@ id handsOp(NSString *op, NSDictionary *args) {
     @"tree": [NSValue valueWithPointer:(void *)opTree], @"running": [NSValue valueWithPointer:(void *)opRunning], @"barItems": [NSValue valueWithPointer:(void *)opBarItems], @"press": [NSValue valueWithPointer:(void *)opPress],
     @"focusField": [NSValue valueWithPointer:(void *)opFocusField], @"where": [NSValue valueWithPointer:(void *)opWhere], @"focused": [NSValue valueWithPointer:(void *)opFocused],
     @"at": [NSValue valueWithPointer:(void *)opAt], @"click": [NSValue valueWithPointer:(void *)opClick], @"barClick": [NSValue valueWithPointer:(void *)opBarClick], @"drag": [NSValue valueWithPointer:(void *)opDrag],
-    @"scroll": [NSValue valueWithPointer:(void *)opScroll], @"type": [NSValue valueWithPointer:(void *)opType], @"key": [NSValue valueWithPointer:(void *)opKey], @"typeInto": [NSValue valueWithPointer:(void *)opTypeInto], @"scrollIn": [NSValue valueWithPointer:(void *)opScrollIn], @"reveal": [NSValue valueWithPointer:(void *)opReveal], @"warp": [NSValue valueWithPointer:(void *)opWarp], @"handler": [NSValue valueWithPointer:(void *)opHandler], @"windowId": [NSValue valueWithPointer:(void *)opWindowId],
+    @"scroll": [NSValue valueWithPointer:(void *)opScroll], @"type": [NSValue valueWithPointer:(void *)opType], @"key": [NSValue valueWithPointer:(void *)opKey], @"typeInto": [NSValue valueWithPointer:(void *)opTypeInto], @"scrollIn": [NSValue valueWithPointer:(void *)opScrollIn], @"reveal": [NSValue valueWithPointer:(void *)opReveal], @"wake": [NSValue valueWithPointer:(void *)opWake], @"hover": [NSValue valueWithPointer:(void *)opHover], @"warp": [NSValue valueWithPointer:(void *)opWarp], @"handler": [NSValue valueWithPointer:(void *)opHandler], @"windowId": [NSValue valueWithPointer:(void *)opWindowId],
     @"keepWindow": [NSValue valueWithPointer:(void *)opKeepWindow], @"aside": [NSValue valueWithPointer:(void *)opAside], @"userWindow": [NSValue valueWithPointer:(void *)opUserWindow], @"takeWindow": [NSValue valueWithPointer:(void *)opTakeWindow], @"giveWindowBack": [NSValue valueWithPointer:(void *)opGiveWindowBack],
     @"windows": [NSValue valueWithPointer:(void *)opWindows], @"place": [NSValue valueWithPointer:(void *)opPlace], @"quit": [NSValue valueWithPointer:(void *)opQuit],
     @"menu": [NSValue valueWithPointer:(void *)opMenu], @"activate": [NSValue valueWithPointer:(void *)opActivate], @"watch": [NSValue valueWithPointer:(void *)opWatch], @"touched": [NSValue valueWithPointer:(void *)opTouched], @"scrolled": [NSValue valueWithPointer:(void *)opScrolled],

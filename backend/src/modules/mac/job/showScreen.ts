@@ -28,13 +28,22 @@ const pictureBlock = (shot: ScreenShot): Block => ({
   source: { type: 'base64', media_type: 'image/jpeg', data: shot.jpeg },
 });
 
+const SAME_PICTURE =
+  ' It looks the same as the last picture, so the steps since then may have done nothing. Check that before you go on.';
+
+function describePicture({ width, height, isSame }: ScreenShot, isCloseUp: boolean) {
+  const size = `${width} by ${height} pixels`;
+  if (isCloseUp)
+    return `This is only the close-up you asked for, ${size}. A click now takes x and y in this picture. For the whole window use look again without x and y.`;
+  return `The picture is ${size}.${isSame ? SAME_PICTURE : ''}`;
+}
+
 async function pictureBlocks(job: Job): Promise<Block[]> {
+  const { closeUp } = job;
+  job.closeUp = null;
   try {
-    const shot = await takePicture(job);
-    return [
-      pictureBlock(shot),
-      { type: 'text', text: `The picture is ${shot.width} by ${shot.height} pixels.` },
-    ];
+    const shot = await takePicture(job, closeUp);
+    return [pictureBlock(shot), { type: 'text', text: describePicture(shot, !!closeUp) }];
   } catch (error) {
     return [{ type: 'text', text: (error as Error).message }];
   }

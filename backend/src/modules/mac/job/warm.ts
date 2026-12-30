@@ -1,7 +1,9 @@
 import { now } from '../../../lib/store.ts';
 import * as Models from '../../models/index.ts';
+import { askHands } from '../hands.ts';
 import { currentJob } from './current.ts';
 import { DRIVER_TOOLS } from './driverTools.ts';
+import { freshJob } from './lastJob.ts';
 import { chooseMind, modelOf } from './mind.ts';
 import { prepareLine } from './plan/spare.ts';
 import { cachedInstructions } from './think.ts';
@@ -11,7 +13,13 @@ const ANSWER_MS = 20_000;
 
 let warmedAt = 0;
 
+function wakeBrowser() {
+  if (process.platform !== 'darwin' || currentJob()) return;
+  askHands('wake', { lastApp: freshJob()?.app || '' }).catch(() => {});
+}
+
 export function warm() {
+  wakeBrowser();
   const mind = chooseMind();
   if (mind?.isOnPlan && !currentJob()) {
     prepareLine(modelOf(mind)!);

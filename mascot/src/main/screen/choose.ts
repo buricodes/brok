@@ -33,12 +33,17 @@ const displayAt = (displays: Display[], at: Point) => displays.find(display => h
 export const inRow = (displays: Display[]) =>
   [...displays].sort((one, other) => one.bounds.x - other.bounds.x || one.bounds.y - other.bounds.y);
 
-export function placeOf(displays: Display[], display: Display) {
+function sideOf(displays: Display[], display: Display) {
   const row = inRow(displays);
   const at = row.findIndex(({ id }) => id === display.id);
-  if (row.length < 2) return 'the screen';
   if (at === 0) return 'the left screen';
   return at === row.length - 1 ? 'the right screen' : 'the middle screen';
+}
+
+export function placeOf(displays: Display[], display: Display) {
+  if (displays.length < 2) return 'the screen';
+  const side = sideOf(displays, display);
+  return display.internal ? `${side}, which is the MacBook's own screen` : side;
 }
 
 function displayNamed(displays: Display[], place: string) {
