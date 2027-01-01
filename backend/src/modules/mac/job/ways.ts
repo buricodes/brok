@@ -21,6 +21,7 @@ const NAMED_CONTROLS = new Set([
   'RadioButton',
   'MenuButton',
   'MenuItem',
+  'Option',
   'PopUpButton',
   'Switch',
   'TextField',

@@ -10,6 +10,7 @@ const PRESSES_WELL: ReadonlySet<string | undefined> = new Set([
   'CheckBox',
   'RadioButton',
   'MenuItem',
+  'Option',
   'PopUpButton',
   'MenuButton',
   'DisclosureTriangle',

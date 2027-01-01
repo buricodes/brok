@@ -173,6 +173,8 @@ static BOOL hasNamedCells(NSArray *a) {
   return NO;
 }
 
+static BOOL isOption(AXUIElementRef el, NSArray *a) { return [text(a[0]) isEqualToString:@"AXStaticText"] && [a[11] isKindOfClass:[NSNumber class]] && pressable(el); }
+
 typedef struct { NSUInteger nodes; NSUInteger hidden; CFAbsoluteTime until; __unsafe_unretained NSMutableArray *elements; __unsafe_unretained NSMutableArray *spots; __unsafe_unretained NSMutableDictionary *page; NSUInteger emptyCells; } Walk;
 
 static void walk(AXUIElementRef el, CGRect clip, BOOL named, int depth, Walk *w, NSMutableArray *items) {
@@ -184,7 +186,8 @@ static void walk(AXUIElementRef el, CGRect clip, BOOL named, int depth, Walk *w,
   BOOL framed = frameFrom(a[5], a[6], &r);
   BOOL seen = framed && r.size.width > 1 && r.size.height > 1 && CGRectIntersectsRect(r, clip);
   BOOL cell = isNamedCell(a);
-  BOOL control = cell || [controlRoles() containsObject:role];
+  BOOL option = seen && isOption(el, a);
+  BOOL control = cell || option || [controlRoles() containsObject:role];
   if (seen && [role isEqualToString:@"AXRow"] && hasNamedCells(a)) control = NO;
   if (cell && seen && !valueOf(a).length && ++w->emptyCells > kMaxEmptyCells) return;
   if (!control && seen && ([role isEqualToString:@"AXGroup"] || [role isEqualToString:@"AXImage"])) control = pressable(el) && r.size.height < 400;
@@ -193,10 +196,10 @@ static void walk(AXUIElementRef el, CGRect clip, BOOL named, int depth, Walk *w,
   if (seen && (control || (isText && !named))) {
     BOOL secure = [subrole isEqualToString:@"AXSecureTextField"];
     NSString *label = labelOf(a), *value = isText ? @"" : valueOf(a);
-    if (isText && text(a[4]).length) label = clipped(text(a[4]), 600);
+    if (isText && text(a[4]).length) label = clipped(text(a[4]), option ? 160 : 600);
     if (label.length || value.length || (control && ![role isEqualToString:@"AXGroup"] && ![role isEqualToString:@"AXImage"])) {
       CGRect v = CGRectIntersection(r, clip);
-      NSMutableDictionary *item = [@{ @"role": [role hasPrefix:@"AX"] ? [role substringFromIndex:2] : role, @"label": label, @"x": @(round(CGRectGetMidX(v))), @"y": @(round(CGRectGetMidY(v))), @"w": @(round(v.size.width)), @"h": @(round(v.size.height)) } mutableCopy];
+      NSMutableDictionary *item = [@{ @"role": option ? @"Option" : [role hasPrefix:@"AX"] ? [role substringFromIndex:2] : role, @"label": label, @"x": @(round(CGRectGetMidX(v))), @"y": @(round(CGRectGetMidY(v))), @"w": @(round(v.size.width)), @"h": @(round(v.size.height)) } mutableCopy];
       if (value.length) item[@"value"] = clipped(value, 400);
       if (secure) item[@"secure"] = @YES;
       if (control) { item[@"n"] = @(w->elements.count); [w->elements addObject:(__bridge id)el]; [w->spots addObject:@[ [NSValue valueWithRect:NSRectFromCGRect(r)], [NSValue valueWithRect:NSRectFromCGRect(v)] ]]; }
@@ -569,9 +572,10 @@ static id opFocusField(NSDictionary *a) {
 static id describe(AXUIElementRef el) {
   NSArray *v = el ? readAll(el) : nil;
   if (!v) return @{};
-  NSString *label = labelOf(v);
+  BOOL option = isOption(el, v);
+  NSString *label = option && text(v[4]).length ? @"" : labelOf(v);
   if (!label.length && [text(v[0]) isEqualToString:@"AXStaticText"]) label = clipped(text(v[4]), 160);
-  return @{ @"role": [text(v[0]) hasPrefix:@"AX"] ? [text(v[0]) substringFromIndex:2] : @"", @"label": label, @"secure": @([text(v[1]) isEqualToString:@"AXSecureTextField"]) };
+  return @{ @"role": option ? @"Option" : [text(v[0]) hasPrefix:@"AX"] ? [text(v[0]) substringFromIndex:2] : @"", @"label": label, @"secure": @([text(v[1]) isEqualToString:@"AXSecureTextField"]) };
 }
 
 static id opWhere(NSDictionary *a) {

@@ -128,3 +128,12 @@ test('a field that is empty on a web page is no question, emptying the bin is', 
   assert.notEqual(press('Empty Trash', BRAVE), 'ok');
   assert.notEqual(press('Empty', { name: 'Finder', bundleId: 'com.apple.finder' }), 'ok');
 });
+
+test('choosing an option only asks when it does something for good', () => {
+  const app = { name: 'Brave Browser', bundleId: 'com.brave.Browser' };
+  const choose = (kind, label) => verdictOf({ kind, role: 'Option', label }, { app, typed: true });
+  assert.equal(choose('press', 'Done'), 'ok');
+  assert.equal(choose('press', 'Not started'), 'ok');
+  for (const label of ['Move to Trash', 'Delete', 'Send to everyone'])
+    for (const kind of ['press', 'click']) assert.notEqual(choose(kind, label), 'ok', `${kind} ${label}`);
+});

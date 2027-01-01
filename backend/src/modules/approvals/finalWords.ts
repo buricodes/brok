@@ -33,5 +33,6 @@ export function isFinal(
   if (!isShort) return false;
   if (FINAL_ELSEWHERE.test(name)) return true;
   if (CONTENT_ROLES.has(role)) return FINAL_START.test(name);
-  return FINAL_START.test(name) || FINAL_VERB.test(name) || (typed && FINAL_AFTER_WRITING.test(name));
+  if (FINAL_START.test(name) || FINAL_VERB.test(name)) return true;
+  return typed && role !== 'Option' && FINAL_AFTER_WRITING.test(name);
 }
