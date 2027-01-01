@@ -31,7 +31,7 @@ export async function lookAgain(job: Job, patience = NOW) {
   job.screen = screen.error ? { app: '', items: [], running: [] } : screen;
 }
 
-async function lookQuickly(job: Job) {
+export async function lookQuickly(job: Job) {
   await lookAgain(job, patienceNow(job));
   job.unseen = undefined;
 }

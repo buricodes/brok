@@ -4,10 +4,12 @@ import { showWork } from './card.ts';
 import { carryOut } from './carryOut.ts';
 import { draw, sayLine, teach } from './draw.ts';
 import { holdBack, noteEarly } from './early/holdBack.ts';
+import { copyPage } from './copyPage.ts';
 import { fillForm } from './fillForm.ts';
 import { closeUpOf, readWindow, savePicture } from './look.ts';
 import { meetNamed, noteUnseen } from './named.ts';
 import { resolveStep } from './resolveStep.ts';
+import { saveFile } from './saveFile.ts';
 import type { Job } from './types.ts';
 import { noteWay } from './ways.ts';
 
@@ -17,7 +19,7 @@ export interface StepsDone {
   hasFailed: boolean;
 }
 
-const ONLY_LOOKS = new Set(['look', 'read']);
+const ONLY_LOOKS = new Set(['look', 'read', 'copy']);
 const JUDGED_LATER = new Set(['open', 'find', 'scroll', 'wait', 'press', 'focus', 'type', 'key', 'fill']);
 const DONE: Record<string, (step: Step) => string> = {
   open: step => `opened ${step.target}`,
@@ -53,6 +55,8 @@ async function doStep(job: Job, given: Step) {
     return job.closeUp ? 'close-up below' : 'picture below';
   }
   if (given.kind === 'read') return `all text in the window:\n${await readWindow(job)}`;
+  if (given.kind === 'copy') return copyPage(job);
+  if (given.kind === 'save') return saveFile(job, given);
   if (given.kind === 'capture') return savePicture(job, given.label);
   if (given.kind === 'say') return sayLine(job, given.text);
   const step = resolveStep(job, given.kind === 'fill' ? given : await meetNamed(job, given));

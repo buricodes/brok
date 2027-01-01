@@ -21,7 +21,12 @@ const job = more => ({
 let chrome;
 let notch;
 const listens = () => notch.until(`!!window.hearing`);
-const hear = words => notch.read(`(hear(${JSON.stringify(words)}), 1)`);
+let linesBefore = 0;
+const listensAgain = () => notch.until(`lines > ${linesBefore}`);
+async function hear(words) {
+  linesBefore = await notch.read(`lines`);
+  await notch.read(`(hear(${JSON.stringify(words)}), 1)`);
+}
 
 before(async () => {
   if (!skip) chrome = await startChrome(CHROME_PORT);
@@ -51,16 +56,14 @@ test('the words go to the hands while they are spoken, and the job shows under t
 test('while Brok works it keeps listening, small, and takes what you add', { skip }, async () => {
   await hear('Open Linear and find the login bug.');
   await notch.until(`asked.filter(([to]) => to === '${SEND}').length === 1`);
-  await notch.read(`(window.hearing = null, 1)`);
   await notch.take({ mac: job() });
-  await listens();
+  await listensAgain();
   await notch.sees('closed');
   await hear('Mark it as urgent please.');
   await notch.until(`asked.filter(([to]) => to === '${SEND}').length === 2`);
   const sent = await notch.asked(SEND);
   assert.equal(sent[1].text, '[voice] Mark it as urgent please.');
-  await notch.read(`(window.hearing = null, 1)`);
-  await listens();
+  await listensAgain();
 });
 
 test('a goodbye takes back what was started', { skip }, async () => {
@@ -72,24 +75,22 @@ test('a goodbye takes back what was started', { skip }, async () => {
 test('a noise just after the job does not end the talk before the reply', { skip }, async () => {
   await hear('Open Linear and find the login bug.');
   await notch.until(`asked.filter(([to]) => to === '${SEND}').length === 1`);
-  await notch.read(`(window.hearing = null, 1)`);
   await notch.take({ mac: job() });
-  await listens();
+  await listensAgain();
   await notch.take({ mac: null });
   await hear(' ');
   await notch.read(`new Promise(done => setTimeout(() => done(1), 3500))`);
-  await notch.read(`(window.hearing = null, 1)`);
+  linesBefore = await notch.read(`lines`);
   const reply = { id: 'r1', seq: 50, kind: 'message', role: 'assistant', content: 'It is there.' };
   await notch.read(`(rows.push(${JSON.stringify(reply)}), 1)`);
-  await listens();
+  await listensAgain();
 });
 
 test('a click on the notch during a job listens to you, and never hangs up', { skip }, async () => {
   await hear('Open Linear and find the login bug.');
   await notch.until(`asked.filter(([to]) => to === '${SEND}').length === 1`);
-  await notch.read(`(window.hearing = null, 1)`);
   await notch.take({ mac: job() });
-  await listens();
+  await listensAgain();
   await notch.sees('closed');
   await notch.read(`(document.getElementById('notch').click(), 1)`);
   await notch.sees('talk');

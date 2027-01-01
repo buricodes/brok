@@ -27,6 +27,17 @@ test('a button is pressed in the background', async () => {
   assert.deepEqual(did(), ['press']);
   assert.equal(mac.front, BROWSER);
 });
+test('a whole page is read in the background, never one of a password app', async () => {
+  mac.front = BROWSER;
+  const page = await hands.run('page');
+  assert.deepEqual([page.ok, page.app, mac.front], [true, NOTES.name, BROWSER]);
+  assert.deepEqual(mac.log, [['page', { pid: NOTES.pid }]]);
+  const other = fakeMac(PROGRAM);
+  other.mac.front = PASSWORDS;
+  await other.hands.run('begin');
+  assert.match((await other.hands.run('page')).error, /off limits/);
+  assert.ok(!other.mac.log.some(([name]) => name === 'page'));
+});
 test('a button that changed its name is not pressed', async () => {
   const result = await act({ kind: 'press', n: 1, role: 'Button', label: 'Cancel' });
   assert.match(result.error, /screen changed/);

@@ -64,6 +64,15 @@ export interface WindowItems {
   error?: string;
 }
 
+export interface WholePage {
+  title?: string;
+  url?: string;
+  loaded?: boolean;
+  cut?: boolean;
+  root?: object;
+  error?: string;
+}
+
 export interface FocusedWindow {
   title?: string;
   document?: string;
@@ -158,6 +167,7 @@ export interface NativeAnswers {
   micApps: { apps?: { pid: number; bundleId: string }[] };
   ocr: { lines?: TextLine[]; error?: string };
   onScreen: { bundles: string[] };
+  page: WholePage;
   place: Outcome;
   press: Outcome;
   quit: Outcome;

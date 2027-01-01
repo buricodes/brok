@@ -12,6 +12,7 @@ import { see } from './see.ts';
 import { shot } from './shot.ts';
 import { startingPoint } from './startingPoint.ts';
 import { teach } from './teach.ts';
+import { wholePage } from './wholePage.ts';
 import type { HandsNeeds, Showing, Tools } from './types.ts';
 
 const JOB_IDLE_MS = 5 * 60_000;
@@ -99,6 +100,7 @@ export function createHands({
     ...jobOperations(tools, needs.selfIds),
     ...showOperations(needs),
     see: given => see(tools, readAs(Asked.seeSchema, given)),
+    page: () => wholePage(tools),
     shot: given => shot(tools, readAs(Asked.shotSchema, given).region),
     live: given => live(tools, readAs(Asked.liveSchema, given)),
     pointed: () => pointed(tools, { pointing, recent, selfIds: needs.selfIds }),

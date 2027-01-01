@@ -1,0 +1,369 @@
+{
+  "loaded": true,
+  "root": {
+    "title": "Garden notes",
+    "kids": [
+      {
+        "box": [264, 181, 984, 40],
+        "kind": "LandmarkBanner",
+        "kids": [
+          {
+            "box": [264, 181, 984, 19],
+            "kind": "LandmarkNavigation",
+            "kids": [
+              {
+                "box": [264, 181, 40, 19],
+                "kids": [{ "box": [264, 181, 40, 19], "role": "StaticText", "text": "Home" }],
+                "url": "http://plan.example/home",
+                "about": "Home",
+                "role": "Link"
+              },
+              { "box": [303, 181, 5, 19], "role": "StaticText", "text": " " },
+              {
+                "box": [307, 181, 61, 19],
+                "kids": [{ "box": [307, 181, 61, 19], "role": "StaticText", "text": "New chat" }],
+                "url": "http://plan.example/new",
+                "about": "New chat",
+                "role": "Link"
+              }
+            ],
+            "role": "Group"
+          },
+          { "title": "Share", "role": "Button" }
+        ],
+        "role": "Group"
+      },
+      {
+        "box": [264, 221, 984, 558],
+        "kind": "LandmarkMain",
+        "kids": [
+          {
+            "box": [266, 223, 900, 550],
+            "role": "Group",
+            "kids": [
+              {
+                "title": "Plan",
+                "kids": [
+                  {
+                    "box": [274, 244, 884, 529],
+                    "kind": "DocumentArticle",
+                    "kids": [
+                      {
+                        "title": "Garden notes",
+                        "level": 1,
+                        "kids": [
+                          { "box": [274, 244, 174, 38], "role": "StaticText", "text": "Garden notes" }
+                        ],
+                        "role": "Heading"
+                      },
+                      {
+                        "box": [274, 303, 884, 19],
+                        "role": "Group",
+                        "kids": [
+                          { "box": [274, 303, 54, 19], "role": "StaticText", "text": "A small " },
+                          {
+                            "box": [327, 303, 37, 19],
+                            "kind": "StrongStyleGroup",
+                            "kids": [{ "box": [327, 303, 37, 19], "role": "StaticText", "text": "sunny" }],
+                            "role": "Group"
+                          },
+                          { "box": [364, 303, 92, 19], "role": "StaticText", "text": " corner with " },
+                          {
+                            "box": [456, 303, 42, 19],
+                            "kind": "EmphasisStyleGroup",
+                            "kids": [{ "box": [456, 303, 42, 19], "role": "StaticText", "text": "shade" }],
+                            "role": "Group"
+                          },
+                          { "box": [498, 303, 68, 19], "role": "StaticText", "text": ". Read the " },
+                          {
+                            "box": [566, 303, 62, 19],
+                            "kids": [
+                              { "box": [566, 303, 62, 19], "role": "StaticText", "text": "full guide" }
+                            ],
+                            "url": "https://example.com/guide?a=1",
+                            "about": "full guide",
+                            "role": "Link"
+                          },
+                          { "box": [628, 303, 94, 19], "role": "StaticText", "text": " first, then run " },
+                          {
+                            "box": [721, 305, 71, 16],
+                            "kind": "CodeStyleGroup",
+                            "kids": [
+                              { "box": [721, 305, 71, 16], "role": "StaticText", "text": "npm start" }
+                            ],
+                            "role": "Group"
+                          },
+                          { "box": [792, 303, 4, 19], "role": "StaticText", "text": "." }
+                        ]
+                      },
+                      {
+                        "title": "What to plant",
+                        "level": 2,
+                        "kids": [
+                          { "box": [274, 341, 134, 28], "role": "StaticText", "text": "What to plant" }
+                        ],
+                        "role": "Heading"
+                      },
+                      {
+                        "kind": "ContentList",
+                        "role": "List",
+                        "kids": [
+                          {
+                            "box": [314, 389, 844, 19],
+                            "role": "Group",
+                            "kids": [
+                              { "role": "ListMarker", "text": "\u2022 " },
+                              { "box": [314, 389, 86, 19], "role": "StaticText", "text": "Beans first" }
+                            ]
+                          },
+                          {
+                            "box": [314, 407, 844, 56],
+                            "role": "Group",
+                            "kids": [
+                              { "role": "ListMarker", "text": "\u2022 " },
+                              { "box": [314, 407, 44, 19], "role": "StaticText", "text": "Needs " },
+                              {
+                                "box": [358, 407, 19, 19],
+                                "kids": [{ "box": [358, 407, 19, 19], "role": "StaticText", "text": "mint" }],
+                                "url": "https://example.com/mint",
+                                "about": "mint",
+                                "role": "Link"
+                              },
+                              {
+                                "kind": "ContentList",
+                                "role": "List",
+                                "kids": [
+                                  {
+                                    "box": [354, 426, 804, 19],
+                                    "role": "Group",
+                                    "kids": [
+                                      { "role": "ListMarker", "text": "\u25e6 " },
+                                      { "box": [354, 426, 40, 19], "role": "StaticText", "text": "Green" }
+                                    ]
+                                  },
+                                  {
+                                    "box": [354, 444, 804, 19],
+                                    "role": "Group",
+                                    "kids": [
+                                      { "role": "ListMarker", "text": "\u25e6 " },
+                                      { "box": [354, 444, 38, 19], "role": "StaticText", "text": "Black" }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "ContentList",
+                        "role": "List",
+                        "kids": [
+                          {
+                            "box": [314, 479, 844, 19],
+                            "role": "Group",
+                            "kids": [
+                              { "role": "ListMarker", "text": "1. " },
+                              { "box": [314, 479, 86, 19], "role": "StaticText", "text": "Open the gate" }
+                            ]
+                          },
+                          {
+                            "box": [314, 497, 844, 19],
+                            "role": "Group",
+                            "kids": [
+                              { "role": "ListMarker", "text": "2. " },
+                              { "box": [314, 497, 68, 19], "role": "StaticText", "text": "Dig once" }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "title": "Scores",
+                        "level": 3,
+                        "kids": [{ "box": [274, 534, 52, 22], "role": "StaticText", "text": "Scores" }],
+                        "role": "Heading"
+                      },
+                      {
+                        "role": "Table",
+                        "kids": [
+                          {
+                            "role": "Row",
+                            "kids": [
+                              {
+                                "role": "Cell",
+                                "kids": [{ "box": [316, 578, 31, 19], "role": "StaticText", "text": "Idea" }]
+                              },
+                              {
+                                "role": "Cell",
+                                "kids": [{ "box": [389, 578, 39, 19], "role": "StaticText", "text": "Score" }]
+                              }
+                            ]
+                          },
+                          {
+                            "role": "Row",
+                            "kids": [
+                              {
+                                "role": "Cell",
+                                "kids": [
+                                  {
+                                    "box": [277, 600, 100, 19],
+                                    "role": "StaticText",
+                                    "text": "Raised beds"
+                                  }
+                                ]
+                              },
+                              {
+                                "role": "Cell",
+                                "kids": [{ "box": [389, 600, 17, 19], "role": "StaticText", "text": "12" }]
+                              }
+                            ]
+                          },
+                          {
+                            "role": "Row",
+                            "kids": [
+                              {
+                                "role": "Cell",
+                                "kids": [
+                                  {
+                                    "box": [277, 623, 109, 19],
+                                    "role": "StaticText",
+                                    "text": "Herb wall | extra"
+                                  }
+                                ]
+                              },
+                              {
+                                "role": "Cell",
+                                "kids": [{ "box": [389, 623, 9, 19], "role": "StaticText", "text": "4" }]
+                              }
+                            ]
+                          },
+                          {
+                            "box": [266, 223, 1, 1],
+                            "role": "Group",
+                            "kids": [
+                              {
+                                "role": "Cell",
+                                "kids": [{ "box": [316, 578, 31, 19], "role": "StaticText", "text": "Idea" }]
+                              },
+                              {
+                                "role": "Cell",
+                                "kids": [{ "box": [389, 578, 39, 19], "role": "StaticText", "text": "Score" }]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "box": [314, 660, 804, 19],
+                        "role": "Group",
+                        "kids": [
+                          {
+                            "box": [314, 660, 804, 19],
+                            "role": "Group",
+                            "kids": [
+                              { "box": [314, 660, 72, 19], "role": "StaticText", "text": "Water it well." }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "box": [274, 695, 884, 60],
+                        "role": "Group",
+                        "kids": [
+                          {
+                            "box": [274, 695, 94, 60],
+                            "kind": "CodeStyleGroup",
+                            "kids": [
+                              {
+                                "box": [274, 695, 94, 60],
+                                "role": "StaticText",
+                                "text": "const a = 1;\nif (a) {\n  go();\n}"
+                              }
+                            ],
+                            "role": "Group"
+                          }
+                        ]
+                      },
+                      { "role": "Splitter" },
+                      { "box": [274, 773, 48, 0], "role": "StaticText", "text": "Day 23" },
+                      {
+                        "box": [274, 773, 442, 0],
+                        "role": "Group",
+                        "kids": [{ "box": [274, 773, 46, 0], "role": "StaticText", "text": "windy" }]
+                      },
+                      { "box": [716, 773, 48, 0], "role": "StaticText", "text": "Day 24" },
+                      {
+                        "box": [716, 773, 442, 0],
+                        "role": "Group",
+                        "kids": [{ "box": [716, 773, 24, 0], "role": "StaticText", "text": "calm" }]
+                      },
+                      {
+                        "box": [274, 773, 884, 0],
+                        "role": "Group",
+                        "kids": [
+                          {
+                            "title": "See the sizes for each bed",
+                            "kids": [
+                              {
+                                "box": [288, 773, 204, 0],
+                                "role": "StaticText",
+                                "text": "See the sizes for each bed"
+                              }
+                            ],
+                            "open": false,
+                            "role": "Button"
+                          }
+                        ]
+                      },
+                      { "title": "More links", "role": "Button", "open": false },
+                      {
+                        "box": [355, 773, 40, 0],
+                        "url": "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
+                        "about": "Garden drawing",
+                        "role": "Image"
+                      },
+                      {
+                        "box": [274, 773, 884, 0],
+                        "role": "Group",
+                        "kids": [
+                          { "box": [274, 773, 57, 0], "role": "StaticText", "text": "Line one" },
+                          {
+                            "box": [274, 773, 204, 0],
+                            "role": "StaticText",
+                            "text": "line two *stars* and 1. not a list"
+                          }
+                        ]
+                      },
+                      {
+                        "box": [274, 773, 884, 0],
+                        "role": "Group",
+                        "kids": [
+                          { "box": [274, 773, 116, 0], "role": "StaticText", "text": "The very last line." }
+                        ]
+                      }
+                    ],
+                    "role": "Group"
+                  }
+                ],
+                "url": "http://plan.example/frame",
+                "role": "WebArea"
+              }
+            ]
+          }
+        ],
+        "role": "Group"
+      },
+      {
+        "box": [264, 779, 984, 19],
+        "kind": "LandmarkContentInfo",
+        "kids": [{ "box": [264, 779, 76, 19], "role": "StaticText", "text": "Shell footer" }],
+        "role": "Group"
+      }
+    ],
+    "url": "http://plan.example/shell.html",
+    "role": "WebArea"
+  },
+  "title": "Garden notes",
+  "cut": false,
+  "url": "http://plan.example/shell"
+}

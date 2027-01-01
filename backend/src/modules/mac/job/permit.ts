@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import os from 'node:os';
 import * as Approvals from '../../approvals/index.ts';
 import * as MacGuard from '../guard.ts';
 import { askHands } from '../hands.ts';
@@ -5,6 +7,7 @@ import type { HandsAnswers, LiveState, Step, Verdict } from '../types.ts';
 import { showWork } from './card.ts';
 import { stop } from './current.ts';
 import { placeToDelete } from './deleting.ts';
+import type { FileTarget } from './fileTarget.ts';
 import type { Job } from './types.ts';
 
 type AskedFirst = Parameters<typeof Approvals.askFirst>[1];
@@ -92,4 +95,21 @@ export async function permit(job: Job, step: Step, live: LiveState) {
   if (checked.verdict === 'shell') await askForCommand(job, checked, app);
   else await askForStep(job, checked, app, step, live);
   return true;
+}
+
+export async function askBeforeSaving(job: Job, { file, isThere, isForAgents }: FileTarget) {
+  const where = file.replace(fs.realpathSync(os.homedir()), '~');
+  const note = isForAgents ? ', which other AI tools read as instructions' : '';
+  const what = `${isThere ? 'replace' : 'save'} ${where}${note}`;
+  const isAllowed = await waitForUser(job, () =>
+    Approvals.askFirst(job.agentId, {
+      command: what,
+      summary: `I want to ${what}.`,
+      key: `mac:save:${file}`,
+      what,
+    } as AskedFirst),
+  );
+  if (isAllowed) return;
+  job.saidNo = true;
+  throw new Error('The user said no to this. Do not try it another way.');
 }

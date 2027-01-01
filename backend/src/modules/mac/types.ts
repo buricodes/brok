@@ -1,3 +1,5 @@
+import type { WholePage } from './page/types.ts';
+
 export interface Point {
   x: number;
   y: number;
@@ -126,6 +128,7 @@ export interface HandsAnswers {
   handBack: Outcome;
   see: Screen;
   live: LiveState;
+  page: WholePage;
   shot: ScreenShot;
   pointed: Pointed;
   act: ActAnswer;
@@ -150,6 +153,8 @@ export interface Step {
   text?: string;
   replace?: boolean;
   rich?: boolean;
+  copied?: boolean;
+  to?: string;
   fill?: boolean;
   html?: string;
   fields?: { n?: number; name?: string; text: string }[];

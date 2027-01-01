@@ -32,7 +32,11 @@ function findTextOnScreen(job: Job, text?: string) {
   return found;
 }
 
-function prepareText(step: Step) {
+function prepareText(job: Job, step: Step) {
+  if (step.copied) {
+    if (!job.copied) throw new Error('Nothing is copied yet. Use copy on the page first.');
+    Object.assign(step, { text: job.copied, rich: true });
+  }
   const text = String(step.text ?? '')
     .replace(/\r\n?/g, '\n')
     .replace(UNTYPABLE, '');
@@ -116,7 +120,7 @@ export function resolveStep(job: Job, given: Step): Step {
     const mark = MARKS.includes(step.mark!) ? step.mark : 'box';
     return { ...step, mark, at: item || findTextOnScreen(job, step.text) };
   }
-  if (step.kind === 'type') prepareText(step);
+  if (step.kind === 'type') prepareText(job, step);
   if (step.kind === 'find') prepareFind(step);
   if (step.kind === 'menu') prepareMenu(step);
   if (step.kind === 'open') prepareTarget(step);

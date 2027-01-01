@@ -78,6 +78,8 @@ const OUTLINES: Record<string, (step: Step, goal: string) => string> = {
   focus: step => `focus ${describeControl(step)}`,
   type: ({ text }, goal) => `type ${describeText(goal, text)}`,
   key: ({ keys }) => `key ${keys}`,
+  copy: () => 'copy the page',
+  save: ({ text }) => `save ${text ? 'own words' : 'the page'} as a file`,
   menu: ({ path = [] }) => `menu ${path.join(' > ')}`,
   click: () => 'click by picture',
   drag: () => 'drag by picture',

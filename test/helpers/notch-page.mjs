@@ -16,6 +16,7 @@ const STAND_IN = `
   window.asked = [];
   window.did = [];
   window.heard = {};
+  window.lines = 0;
   const answers = {
     '/brok/mac/short': () => ({ ok: !!window.canBeShort }),
     '/brok/notch': () => news,
@@ -36,7 +37,7 @@ const STAND_IN = `
     static OPEN = 1;
     readyState = 1;
     constructor(address) {
-      if (address.includes('stt-live')) window.hearing = this;
+      if (address.includes('stt-live')) (window.hearing = this), window.lines++;
       setTimeout(() => this.onopen?.());
     }
     send(message) {

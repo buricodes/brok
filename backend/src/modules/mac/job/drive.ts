@@ -134,7 +134,7 @@ async function carryOutCall(
   return null;
 }
 
-const ENDS_SURELY = new Set(['open', 'place', 'quit', 'find', 'scroll', 'point', 'draw', 'say']);
+const ENDS_SURELY = new Set(['open', 'place', 'quit', 'find', 'scroll', 'point', 'draw', 'say', 'save']);
 
 function reportAtOnce(job: Job, { args }: DriverCall, steps: Step[], hasFailed: boolean): Report | null {
   const report = String(args.endsWith || '').trim();

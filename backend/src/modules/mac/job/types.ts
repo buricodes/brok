@@ -66,6 +66,8 @@ export interface Job {
   agreedSends?: Set<string>;
   agreedDeletes?: Set<string>;
   files: string[];
+  wrote?: Set<string>;
+  copied?: string;
   sayings?: Saying[];
   screen: Screen;
   numbered?: ScreenItem[] | undefined;

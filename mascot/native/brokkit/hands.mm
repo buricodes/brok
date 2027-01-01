@@ -272,6 +272,88 @@ static id opTree(NSDictionary *a) {
   return out;
 }
 
+static const int kMostPageNodes = 60000, kDeepestPage = 120;
+static const double kPageSeconds = 12;
+
+typedef struct { int nodes; CFAbsoluteTime until; BOOL cut; } PageWalk;
+
+static id openState(AXUIElementRef el) {
+  CFArrayRef names = NULL;
+  if (AXUIElementCopyAttributeNames(el, &names) != kAXErrorSuccess || !names) return nil;
+  return [(NSArray *)CFBridgingRelease(names) containsObject:@"AXExpanded"] ? attribute(el, @"AXExpanded") : nil;
+}
+
+static id pageNode(AXUIElementRef el, int depth, PageWalk *w) {
+  static NSArray *wanted = @[ @"AXRole", @"AXSubrole", @"AXTitle", @"AXDescription", @"AXValue", @"AXURL", @"AXChildren", @"AXPosition", @"AXSize" ];
+  static NSSet *placed = [NSSet setWithArray:@[ @"AXStaticText", @"AXLink", @"AXGroup", @"AXImage" ]];
+  static NSSet *opens = [NSSet setWithArray:@[ @"AXButton", @"AXDisclosureTriangle" ]];
+  static NSSet *skipped = [NSSet setWithArray:@[ @"AXColumn", @"AXScrollBar", @"AXMenuBar", @"AXMenu", @"AXToolbar", @"AXTabGroup" ]];
+  if (depth > kDeepestPage || ++w->nodes > kMostPageNodes || CFAbsoluteTimeGetCurrent() > w->until) { w->cut = YES; return nil; }
+  CFArrayRef read = NULL;
+  if (AXUIElementCopyMultipleAttributeValues(el, (__bridge CFArrayRef)wanted, (AXCopyMultipleAttributeOptions)0, &read) != kAXErrorSuccess || !read) return nil;
+  NSArray *a = CFBridgingRelease(read);
+  NSString *role = text(a[0]), *subrole = text(a[1]);
+  if (!role.length || [skipped containsObject:role] || [subrole isEqualToString:@"AXSecureTextField"]) return nil;
+  NSMutableDictionary *node = [NSMutableDictionary dictionaryWithObject:[role hasPrefix:@"AX"] ? [role substringFromIndex:2] : role forKey:@"role"];
+  if (subrole.length) node[@"kind"] = [subrole hasPrefix:@"AX"] ? [subrole substringFromIndex:2] : subrole;
+  if (text(a[2]).length) node[@"title"] = a[2];
+  if (text(a[3]).length) node[@"about"] = a[3];
+  if (text(a[4]).length) node[@"text"] = a[4];
+  else if ([a[4] isKindOfClass:[NSNumber class]]) node[@"level"] = a[4];
+  if ([a[5] isKindOfClass:[NSURL class]]) node[@"url"] = [(NSURL *)a[5] absoluteString];
+  CGRect r;
+  if ([placed containsObject:role] && frameFrom(a[7], a[8], &r)) node[@"box"] = @[ @(round(r.origin.x)), @(round(r.origin.y)), @(round(r.size.width)), @(round(r.size.height)) ];
+  if ([opens containsObject:role]) {
+    id open = openState(el);
+    if (open) node[@"open"] = open;
+  }
+  if ([role isEqualToString:@"AXStaticText"] || ![a[6] isKindOfClass:[NSArray class]]) return node;
+  NSMutableArray *kids = [NSMutableArray array];
+  for (id kid in a[6]) {
+    id made = pageNode((__bridge AXUIElementRef)kid, depth + 1, w);
+    if (made) [kids addObject:made];
+  }
+  if (kids.count) node[@"kids"] = kids;
+  return node;
+}
+
+static id webAreaIn(AXUIElementRef el, int depth, int *budget) {
+  if (depth > 40 || --*budget < 0) return nil;
+  NSArray *a = readAll(el);
+  if (!a) return nil;
+  if ([text(a[0]) isEqualToString:@"AXWebArea"]) return (__bridge id)el;
+  if ([a[7] isKindOfClass:[NSArray class]]) for (id kid in a[7]) {
+    id found = webAreaIn((__bridge AXUIElementRef)kid, depth + 1, budget);
+    if (found) return found;
+  }
+  return nil;
+}
+
+static id opPage(NSDictionary *a) {
+  pid_t pid = [a[@"pid"] intValue];
+  if (pid <= 0) return @{ @"error": @"No app." };
+  id app = CFBridgingRelease(AXUIElementCreateApplication(pid));
+  AXUIElementRef ax = (__bridge AXUIElementRef)app;
+  AXUIElementSetMessagingTimeout(ax, 2.0);
+  wake(ax, pid);
+  id win = windowOf(ax, pid);
+  if (!win) return @{ @"error": @"That app has no window open." };
+  int budget = 4000;
+  id area = webAreaIn((__bridge AXUIElementRef)win, 0, &budget);
+  PageWalk w = { 0, CFAbsoluteTimeGetCurrent() + kPageSeconds, NO };
+  id root = pageNode((__bridge AXUIElementRef)(area ?: win), 0, &w);
+  NSMutableDictionary *out = [NSMutableDictionary dictionaryWithDictionary:@{ @"title": text(attribute((__bridge AXUIElementRef)win, @"AXTitle")), @"cut": @(w.cut), @"nodes": @(w.nodes) }];
+  if (area) {
+    id url = attribute((__bridge AXUIElementRef)area, @"AXURL"), loaded = attribute((__bridge AXUIElementRef)area, @"AXLoaded");
+    if ([url isKindOfClass:[NSURL class]]) out[@"url"] = [(NSURL *)url absoluteString];
+    if ([loaded isKindOfClass:[NSNumber class]]) out[@"loaded"] = loaded;
+    NSString *name = text(attribute((__bridge AXUIElementRef)area, @"AXTitle"));
+    if (name.length) out[@"title"] = name;
+  }
+  if (root) out[@"root"] = root;
+  return out;
+}
+
 static id opRelease(NSDictionary *a) {
   for (id pid in [a[@"pids"] isKindOfClass:[NSArray class]] ? a[@"pids"] : @[]) {
     @synchronized (awake()) { [awake() removeObject:@([pid intValue])]; }
@@ -1219,7 +1301,7 @@ id handsOp(NSString *op, NSDictionary *args) {
     @"rightTap": [NSValue valueWithPointer:(void *)opRightTap], @"rightHit": [NSValue valueWithPointer:(void *)opRightHit], @"selection": [NSValue valueWithPointer:(void *)opSelection],
     @"under": [NSValue valueWithPointer:(void *)opUnder], @"chosenFiles": [NSValue valueWithPointer:(void *)opChosenFiles], @"dragState": [NSValue valueWithPointer:(void *)opDragState],
     @"release": [NSValue valueWithPointer:(void *)opRelease], @"onScreen": [NSValue valueWithPointer:(void *)opOnScreen],
-    @"tree": [NSValue valueWithPointer:(void *)opTree], @"running": [NSValue valueWithPointer:(void *)opRunning], @"barItems": [NSValue valueWithPointer:(void *)opBarItems], @"press": [NSValue valueWithPointer:(void *)opPress],
+    @"tree": [NSValue valueWithPointer:(void *)opTree], @"page": [NSValue valueWithPointer:(void *)opPage], @"running": [NSValue valueWithPointer:(void *)opRunning], @"barItems": [NSValue valueWithPointer:(void *)opBarItems], @"press": [NSValue valueWithPointer:(void *)opPress],
     @"focusField": [NSValue valueWithPointer:(void *)opFocusField], @"where": [NSValue valueWithPointer:(void *)opWhere], @"focused": [NSValue valueWithPointer:(void *)opFocused],
     @"at": [NSValue valueWithPointer:(void *)opAt], @"click": [NSValue valueWithPointer:(void *)opClick], @"barClick": [NSValue valueWithPointer:(void *)opBarClick], @"drag": [NSValue valueWithPointer:(void *)opDrag],
     @"scroll": [NSValue valueWithPointer:(void *)opScroll], @"type": [NSValue valueWithPointer:(void *)opType], @"key": [NSValue valueWithPointer:(void *)opKey], @"typeInto": [NSValue valueWithPointer:(void *)opTypeInto], @"scrollIn": [NSValue valueWithPointer:(void *)opScrollIn], @"reveal": [NSValue valueWithPointer:(void *)opReveal], @"wake": [NSValue valueWithPointer:(void *)opWake], @"hover": [NSValue valueWithPointer:(void *)opHover], @"warp": [NSValue valueWithPointer:(void *)opWarp], @"handler": [NSValue valueWithPointer:(void *)opHandler], @"windowId": [NSValue valueWithPointer:(void *)opWindowId],
