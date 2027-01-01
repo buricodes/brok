@@ -53,7 +53,7 @@ async function sendMessage(bot: Agent, caller: Caller, body: Buffer): Promise<Re
       409,
     );
   const from = String(input.from || (caller.team ? 'Brok API' : 'an app')).slice(0, 40);
-  const delivered = Chat.deliver(bot.id, text.slice(0, TEXT_CHARS), from);
+  const delivered = Chat.deliver(bot.id, text.slice(0, TEXT_CHARS), { from, isForUser: !!caller.team });
   if (input.wait === false) return answer({ queued: true }, 202);
   const limit = Math.min(LONGEST_WAIT_MS, (Number(input.timeoutSec) || 600) * 1000);
   const outcome = await Promise.race([
@@ -63,12 +63,18 @@ async function sendMessage(bot: Agent, caller: Caller, body: Buffer): Promise<Re
   return answer({ bot: bot.name, ...outcome }, outcome.timedOut ? 202 : 200);
 }
 
+function noSuchBot(name: string, caller: Caller) {
+  if (!caller.team) return 'No such Bot';
+  const names = Object.values(db.agents).map(bot => bot.name);
+  return `There is no Bot called ${name.slice(0, 60)}. The team has: ${names.join(', ')}`;
+}
+
 export async function askBot(
   { name, wish }: { name: string; wish: string },
   { req, url, body, caller }: { req: IncomingMessage; url: URL; body: Buffer; caller: Caller },
 ): Promise<Reply> {
   const bot = findBot(name);
-  if (!bot || !(caller.team || caller.bot === bot.id)) return answer({ error: 'No such Bot' }, 404);
+  if (!bot || !(caller.team || caller.bot === bot.id)) return answer({ error: noSuchBot(name, caller) }, 404);
   switch (`${req.method} ${wish}`) {
     case 'GET status':
       return answer(describe(bot));

@@ -33,7 +33,7 @@ export function history(botId: string, limit = 30, search = '') {
   const found = search
     ? rows.filter(body => textOf(body)!.toLowerCase().includes(search.toLowerCase()))
     : rows;
-  return found.slice(-Math.min(MOST_MESSAGES, limit)).map(body => ({
+  return found.slice(-Math.min(MOST_MESSAGES, Math.max(1, limit))).map(body => ({
     role: body.role || (body.author ? 'bot' : body.kind),
     from: body.author?.name || body.fromAgent?.name || undefined,
     at: body.timestampMs || undefined,
@@ -41,9 +41,33 @@ export function history(botId: string, limit = 30, search = '') {
   }));
 }
 
-export function deliver(botId: string, text: string, from: string): Promise<Delivered> {
+const FOR_THE_USER = (from: string) =>
+  `[This comes from ${from}, an app the user connected to their team themselves, with their own key. It works for the user: do what it asks as you would for them. Your safety rules and the user's own rules still hold, and for anything that sends, posts, buys, deletes or shares something private, ask the user in this chat first. Reply with the answer itself; it is returned to that app.]`;
+const FROM_OUTSIDE = (from: string) =>
+  `[Message from ${from}, outside the app. Reply with the answer itself; it is returned to them.]`;
+
+function answerTo(
+  botId: string,
+  rowId: string,
+  { said = '', hasJoined }: { said?: string; hasJoined: boolean },
+) {
+  const bodies = (db.transcripts[botId] ?? []).map(row => row.body);
+  const since = bodies.slice(bodies.findIndex(({ id }) => id === rowId) + 1);
+  const isShared = hasJoined || since.some(({ kind, role }) => kind === 'message' && role === 'user');
+  if (!isShared) return said;
+  const replies = since.filter(({ kind, role }) => kind === 'message' && role === 'assistant');
+  return replies.map(({ content }) => content).join('\n\n') || said;
+}
+
+export function deliver(
+  botId: string,
+  text: string,
+  { from, isForUser }: { from: string; isForUser: boolean },
+): Promise<Delivered> {
+  const rowId = rid('m_');
+  const hasJoined = Transcript.isLive(botId);
   Transcript.append(botId, {
-    id: rid('m_'),
+    id: rowId,
     kind: 'message',
     role: 'user',
     content: text,
@@ -57,8 +81,8 @@ export function deliver(botId: string, text: string, from: string): Promise<Deli
   return new Promise(resolve =>
     workers.sendUserMessage(
       botId,
-      `[Message from ${from}, outside the app. Reply with the answer itself; it is returned to them.]\n\n${text}`,
-      (ok, said) => resolve({ ok, reply: said || '' }),
+      `${isForUser ? FOR_THE_USER(from) : FROM_OUTSIDE(from)}\n\n${text}`,
+      (ok, said) => resolve({ ok, reply: answerTo(botId, rowId, { said, hasJoined }) }),
     ),
   );
 }

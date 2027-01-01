@@ -117,6 +117,14 @@ const SCENES = {
   forever() {
     startTool('Bash', { command: 'sleep 600' });
   },
+  stubborn() {
+    startTool('Bash', { command: 'sleep 600' });
+    process.removeAllListeners('SIGINT');
+    process.on('SIGINT', () => {
+      input.removeAllListeners('line');
+      setTimeout(() => process.exit(130), 400);
+    });
+  },
   crash() {
     startTool('Bash', { command: 'boom' });
     process.stderr.write('first line\nout of memory\n');

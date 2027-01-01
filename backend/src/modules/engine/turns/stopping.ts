@@ -14,7 +14,7 @@ export function interrupt(agentId: string) {
   const job = running.get(agentId);
   if (!job?.waking) Jobs.stopping(agentId);
   MacControl.stop(agentId);
-  if (job) job.isStopped = true;
+  if (job) Object.assign(job, { isStopped: true, steer: null, note: null });
   job?.child?.kill('SIGINT');
 }
 

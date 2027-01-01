@@ -118,6 +118,18 @@ test('stopping a job ends it without an error', async () => {
   assert.ok(!notices(rows).some(text => /exited|error/.test(text)));
 });
 
+test('a message sent right after Stop is answered in a new job', async () => {
+  const rows = await talk.newRows('nova', async () => {
+    await talk.send('nova', 'scene:stubborn');
+    await until(() => heard().length, 'the job started');
+    await talk.stop('nova');
+    await talk.send('nova', 'are you free scene:hello');
+  });
+  assert.equal(starts().length, 2);
+  assert.deepEqual(answers(rows), ['Hello from Nova']);
+  assert.ok(rows.every(row => !row.waiting));
+});
+
 test('a crash is told with the last line and ends the open step', async () => {
   const rows = await talk.newRows('nova', () => talk.send('nova', 'scene:crash'));
   assert.deepEqual(notices(rows), ['Claude Code exited: out of memory']);

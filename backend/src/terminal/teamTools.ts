@@ -15,7 +15,7 @@ interface ToolInput {
 interface TeamTool {
   name: string;
   description: string;
-  inputSchema: object;
+  inputSchema: { type: string; required?: string[]; properties: object };
   run: (input: ToolInput) => Promise<string>;
 }
 
@@ -32,7 +32,7 @@ const describe = (bot: TeamBot) =>
 function replyText(answer: Reply) {
   if (answer.queued) return 'Sent; the Bot is working on it.';
   if (answer.timedOut) return 'Still working. Check later with read_bot_chat.';
-  return answer.reply || '(no reply)';
+  return answer.reply || answer.note || '(no reply)';
 }
 
 export const TEAM_TOOLS: TeamTool[] = [

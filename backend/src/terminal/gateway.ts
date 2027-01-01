@@ -30,6 +30,7 @@ export interface Reply {
   queued?: boolean;
   timedOut?: boolean;
   reply?: string;
+  note?: string;
 }
 export interface Question {
   text: string;

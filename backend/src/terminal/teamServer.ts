@@ -28,17 +28,25 @@ function explain(error: unknown) {
 }
 const asText = (text: string) => ({ content: [{ type: 'text', text }] });
 
+const HOW_TO_USE =
+  "The user's own team of Bots in their Brok app. Start with list_bots, then give work to a Bot with send_to_bot. Jobs can take minutes: for long ones pass wait false and look later with read_bot_chat.";
 const start = ({ params }: Message) => ({
   protocolVersion: params?.protocolVersion || USUAL_VERSION,
   capabilities: { tools: {} },
   serverInfo: { name: 'brok-team', version: '1.0.0' },
+  instructions: HOW_TO_USE,
 });
 const listTools = () => ({
   tools: TEAM_TOOLS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })),
 });
+const missingIn = ({ required = [] }: { required?: string[] }, given: object = {}) =>
+  required.find(name => !String((given as Record<string, unknown>)[name] ?? '').trim());
+
 async function callTool({ params }: Message): Promise<Answer> {
   const tool = TEAM_TOOLS.find(({ name }) => name === params?.name);
   if (!tool) return { error: UNKNOWN_TOOL };
+  const missing = missingIn(tool.inputSchema, params!.arguments);
+  if (missing) return { result: { ...asText(`Error: ${missing} is missing.`), isError: true } };
   try {
     return { result: asText(await tool.run((params!.arguments || {}) as Parameters<typeof tool.run>[0])) };
   } catch (error) {

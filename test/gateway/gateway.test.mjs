@@ -1,9 +1,11 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startBrok, TEAM } from '../helpers/brok.mjs';
+import { until } from '../helpers/talk.mjs';
 
 const FAKE = path.join(path.dirname(fileURLToPath(import.meta.url)), '../helpers/fake-claude.mjs');
 const PORT = 9774;
@@ -69,7 +71,10 @@ test('the team key sees every Bot, the key of a Bot only that one', async () => 
   assert.deepEqual(await ask('/bots', { key: NOVA_KEY }), [200, { bots: [nova] }]);
   assert.deepEqual(await ask(`/bots/NOVA?key=${encodeURIComponent(NOVA_KEY)}`), [200, nova]);
   assert.deepEqual(await ask('/bots/brok', { key: NOVA_KEY }), [404, { error: 'No such Bot' }]);
-  assert.deepEqual(await ask('/bots/nobody', { key: TEAM_KEY }), [404, { error: 'No such Bot' }]);
+  assert.deepEqual(await ask('/bots/nobody', { key: TEAM_KEY }), [
+    404,
+    { error: 'There is no Bot called nobody. The team has: Brok, Nova, Launch, Rest' },
+  ]);
 });
 
 test('messages can be read and searched', async () => {
@@ -95,6 +100,28 @@ test('a message gets the answer of the Bot back', async () => {
   assert.equal(chat.messages[0].from, 'an app');
   const quick = { ...asked, body: { text: 'scene:hello', wait: false } };
   assert.deepEqual(await ask('/bots/nova/messages', quick), [202, { queued: true }]);
+});
+
+test('two messages at once share the whole answer', async () => {
+  const post = text => ask('/bots/nova/messages', { key: TEAM_KEY, method: 'POST', body: { text } });
+  const log = () => fs.readFileSync(process.env.FAKE_CLAUDE_LOG, 'utf8');
+  const slow = post('scene:slow');
+  await until(() => /"heard":.*scene:slow/.test(log()), 'the first message was heard');
+  const [[, first], [, second]] = await Promise.all([slow, post('scene:hello')]);
+  assert.match(first.reply, /The slow job is over/);
+  assert.match(first.reply, /Hello from Nova/);
+  assert.match(second.reply, /Hello from Nova/);
+});
+
+test('the team key speaks for the user, the key of a Bot does not', async () => {
+  const heard = () => fs.readFileSync(process.env.FAKE_CLAUDE_LOG, 'utf8').trim().split('\n').at(-1);
+  const post = key => ask('/bots/nova/messages', { key, method: 'POST', body: { text: 'scene:hello' } });
+  await post(TEAM_KEY);
+  assert.match(heard(), /the user connected to their team themselves/);
+  assert.match(heard(), /ask the user in this chat first/);
+  await post(NOVA_KEY);
+  assert.match(heard(), /outside the app/);
+  assert.doesNotMatch(heard(), /the user connected/);
 });
 
 test('messages that cannot be sent say why', async () => {
