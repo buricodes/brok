@@ -1,3 +1,4 @@
+import os from 'node:os';
 import type { Frame, ScreenItem, Step } from '../types.ts';
 import { MARKS } from './draw.ts';
 import { placeOnScreen } from './look.ts';
@@ -57,7 +58,9 @@ function prepareMenu(step: Step) {
 }
 
 function prepareTarget(step: Step) {
-  const target = String(step.target || '').trim();
+  const target = String(step.target || '')
+    .trim()
+    .replace(/^~(?=\/)/, os.homedir());
   step.target = WEB_ADDRESS.test(target) ? `https://${target}` : target;
 }
 

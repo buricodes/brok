@@ -10,9 +10,31 @@ const LONGEST_HOLD_MS = 5000;
 const HOLD_CHECK_MS = 40;
 const FIELD_REACH = 160;
 const TYPED_AT_MOST = 180;
+const TABLE_ROLES = new Set<string | undefined>(['Table', 'Cell', 'Grid']);
 const SELECTED_AFTER_MS = 40;
+const NEXT_CELL_MS = 40;
 
-async function typeInFront({ ask, job }: Tools, { text, replace, html }: Typing): Result {
+const ONE_ROW = /^[^\n\t]*(\t[^\n\t]*)+\n?$/;
+
+async function fillRow({ ask, job }: Tools, text: string): Result {
+  const cells = text.replace(/\n$/, '').split('\t');
+  for (const [place, cell] of cells.entries()) {
+    const late = job.check();
+    if (late) return late;
+    if (cell) {
+      const typed = await ask('type', { text: cell, pid: job.workingIn.pid });
+      if (typed.error) return typed;
+      if (typed.cut) return { error: `${BUSY} Only part of “${cell}” went in.`, cut: true };
+    }
+    const moved = await ask('key', { keys: place < cells.length - 1 ? 'tab' : 'return' });
+    if (moved.error) return moved;
+    await wait(NEXT_CELL_MS);
+  }
+  return { ok: true };
+}
+
+async function typeInFront(tools: Tools, { text, replace, html }: Typing): Result {
+  const { ask, job } = tools;
   const problem = await job.ready();
   if (problem) return problem;
   const field = await ask('focused', { pid: job.workingIn.pid, mine: true });
@@ -23,6 +45,7 @@ async function typeInFront({ ask, job }: Tools, { text, replace, html }: Typing)
   }
   const late = job.check();
   if (late) return late;
+  if (!html && TABLE_ROLES.has(field.role) && ONE_ROW.test(text)) return fillRow(tools, text);
   if (html || text.length > TYPED_AT_MOST || /[\n\t]/.test(text))
     return lendClipboard({ text, html }, () => ask('key', { keys: 'cmd+v' }));
   const result = await ask('type', { text, pid: job.workingIn.pid });

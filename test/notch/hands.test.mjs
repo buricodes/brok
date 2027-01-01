@@ -294,6 +294,23 @@ test('only a browser can be named, and only for web pages', async () => {
   await openIn(NOTES, { target: '/tmp/a.sh', app: 'Terminal' });
   assert.deepEqual(mac.opened, [['-g', '/tmp/a.sh']]);
 });
+test('a file opens in the app that was named', async () => {
+  assert.deepEqual(await openIn(NOTES, { target: '/tmp/costs.csv', app: 'chrome' }), { ok: true });
+  assert.deepEqual(mac.opened, [['-g', '-a', 'chrome', '/tmp/costs.csv']]);
+  assert.equal((await hands.run('live', {})).app.name, 'Google Chrome');
+});
+test('an app that could not open the file is not called open', async () => {
+  mac.openProblem = 'Unable to find application';
+  const result = await openIn(NOTES, { target: '/tmp/costs.csv', app: 'chrome' });
+  assert.deepEqual(result, { error: 'Unable to find application' });
+});
+test('moving a window waits until the app shows one', async () => {
+  let looks = 0;
+  mac.windowCounts = () => (++looks > 3 ? 1 : 0);
+  await act({ kind: 'place', app: 'Notes', screen: 'free' });
+  assert.ok(looks > 3);
+  assert.ok(did().includes('place'));
+});
 test('when the app Brok works in closes, it does not carry on in the one the user has in front', async () => {
   await hands.run('see', { patienceMs: 0 });
   mac.front = BROWSER;
@@ -450,5 +467,34 @@ test('a cell of a table is pressed from behind, and only clicked when that did n
   mac.log.length = 0;
   mac.refuses.add('press');
   await act(cell);
-  assert.deepEqual(did(), ['press', 'activate', 'click']);
+  assert.deepEqual(did(), ['press', 'activate', 'click', 'taken']);
+});
+
+test('a cell is clicked again when the first click only woke the table', async () => {
+  mac.refuses.add('press');
+  const cell = { kind: 'press', n: 1, role: 'Cell', label: 'Save' };
+  let asked = 0;
+  mac.taken = () => ({ ok: ++asked > 1, tells: true });
+  assert.deepEqual(await act(cell), { ok: true });
+  assert.equal(did().filter(op => op === 'click').length, 2);
+  mac.taken = () => ({ ok: false, tells: true });
+  assert.match((await act(cell)).error, /did not get selected/);
+  mac.log.length = 0;
+  mac.taken = () => ({ ok: false, tells: false });
+  assert.deepEqual(await act(cell), { ok: true });
+  assert.equal(did().filter(op => op === 'click').length, 1);
+});
+
+test('one row for a table goes in cell by cell, elsewhere it is pasted', async () => {
+  mac.refuses.add('typeInto');
+  const rowIn = async role => {
+    mac.log.length = 0;
+    mac.focusedRole = role;
+    await act({ kind: 'type', text: 'Total\t=SUM(B2:B4)\n' });
+    return mac.log
+      .filter(([op]) => op === 'type' || op === 'key')
+      .map(([, given]) => given.text || given.keys);
+  };
+  assert.deepEqual(await rowIn('Table'), ['Total', 'tab', '=SUM(B2:B4)', 'return']);
+  assert.deepEqual(await rowIn('TextArea'), ['cmd+v']);
 });

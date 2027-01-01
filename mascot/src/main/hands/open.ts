@@ -12,6 +12,7 @@ const OPEN_MS = 15_000;
 const TRIES = 30;
 const TRY_EVERY_MS = 120;
 const LINK_TRIES = 3;
+const RUNS_FILES = /\b(terminal|iterm2?|ghostty|warp|wezterm|kitty|alacritty)\b/i;
 
 const runOpen = (given: string[]) =>
   new Promise<{ ok: boolean; text: string }>(resolve =>
@@ -33,19 +34,23 @@ function findNamed(apps: MacApp[], target: string, known: Set<number>) {
   );
 }
 
+const isFile = (target: string) => target.startsWith('/');
+
 function chooseApp({ askNow, job }: Tools, target: string, wanted: string) {
+  if (isFile(target) && wanted && !RUNS_FILES.test(wanted))
+    return { bundleId: '', given: ['-a', wanted, target] };
   if (isWebPage(target)) {
     const browser = wanted ? browserNamed(wanted) : browserOf(job.app);
     if (browser) return { bundleId: browser.bundleId, given: ['-b', browser.bundleId, target] };
   }
-  const url = target.startsWith('/') ? `file://${encodeURI(target)}` : target;
+  const url = isFile(target) ? `file://${encodeURI(target)}` : target;
   return { bundleId: askNow('handler', { url }).bundleId, given: [target] };
 }
 
 export async function openTarget(tools: Tools, { target, app: wanted }: Opening): Result {
   const { askNow, job, ownWindow } = tools;
   if (target.trim().toLowerCase() === OWN_WINDOW) return ownWindow.goBack();
-  const isLink = /^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith('/');
+  const isLink = /^[a-z][a-z0-9+.-]*:/i.test(target) || isFile(target);
   if (isWebPage(target) && wanted && !browserNamed(wanted))
     return { error: `“${wanted}” is not a browser Brok knows. Leave app out to use the current one.` };
   const before = askNow('running');
@@ -56,19 +61,24 @@ export async function openTarget(tools: Tools, { target, app: wanted }: Opening)
     canHaveOwnWindow(chosen.bundleId) &&
     findOpener(askNow('running'), chosen.bundleId, job.app);
   if (browser && (await ownWindow.open(browser, target))) return { ok: true };
-  const running = isLink ? undefined : before.find(({ name }) => name.toLowerCase() === target.toLowerCase());
-  const hadWindows = isLink || (await countWindows(tools, running)) > 0;
+  const name = isLink ? wanted : target;
+  const findIt = (apps: MacApp[]) =>
+    chosen.bundleId ? findOpener(apps, chosen.bundleId, job.app) : findNamed(apps, name, known);
+  const running = isLink
+    ? findIt(before)
+    : before.find(app => app.name.toLowerCase() === target.toLowerCase());
+  const keepsPlace = isLink && !isFile(target);
+  const hadWindows = keepsPlace || (await countWindows(tools, running)) > 0;
   if (job.ownPid) await ownWindow.leave();
   const opened = await runOpen(['-g', ...chosen.given]);
-  if (!opened.ok && running) {
+  if (!opened.ok && running && !isLink) {
     job.app = running;
     return { ok: true };
   }
   if (!opened.ok) return { error: opened.text || `Could not open ${target}.` };
   for (let tried = 0; tried < TRIES; tried++) {
     await wait(TRY_EVERY_MS);
-    const apps = askNow('running');
-    const app = isLink ? findOpener(apps, chosen.bundleId, job.app) : findNamed(apps, target, known);
+    const app = findIt(askNow('running'));
     if (app && (!isLink || tried > LINK_TRIES)) {
       job.app = app;
       if (!hadWindows && !OFF_LIMITS.has(app.bundleId)) await moveOutOfTheWay(tools, app);

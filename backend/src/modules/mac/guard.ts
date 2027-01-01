@@ -35,6 +35,8 @@ const SEND_SHORTCUTS: Record<string, string> = { 'com.apple.mail': 'cmd+shift+d'
 
 const RUNS_CODE =
   /\.(app|command|sh|zsh|tool|terminal|workflow|action|pkg|mpkg|dmg|scpt|applescript|jar|py|rb|js|mobileconfig)\/?$/i;
+const RUNS_FILES =
+  /\b(terminal|iterm2?|ghostty|warp|wezterm|kitty|alacritty|script editor|automator|shortcuts|installer|python|archive utility)\b/i;
 const BROK_PORTS = /:(8798|8799|8800)\b/;
 const TERMINAL_KEYS = new Set([
   'tab',
@@ -124,7 +126,7 @@ function runsWhenOpened(file: string) {
     return false;
   }
 }
-function forOpen(target: unknown): Verdict {
+function forOpen({ target, app }: Pick<Step, 'target' | 'app'>): Verdict {
   const address = String(target || '').trim();
   if (!address) return refuse('Say what to open.');
   if (isBrokPage(address)) return refuse("Brok's own pages are off limits.");
@@ -135,6 +137,8 @@ function forOpen(target: unknown): Verdict {
     return ask(`open ${address.slice(0, 120)}`, `open:${address.slice(0, 200)}`);
   if (!scheme && !address.startsWith('/') && address.includes('/'))
     return refuse('Give the full path, starting with /, or a full web address.');
+  if (address.startsWith('/') && RUNS_FILES.test(app || ''))
+    return ask(`open ${address} in ${app}, which can run it`, `run:${address}`);
   return address.startsWith('/') && runsWhenOpened(address) ? ask(`run ${address}`, `run:${address}`) : ok;
 }
 
@@ -229,7 +233,7 @@ function forQuit({ app: name }: Step): Verdict {
 
 export function check(step: Step, raw?: LiveState | null): Verdict {
   const live: Live = { ...raw, app: raw?.app || {}, focused: raw?.focused || {} };
-  if (step.kind === 'open') return forOpen(step.target);
+  if (step.kind === 'open') return forOpen(step);
   if (step.kind === 'quit') return forQuit(step);
   if (step.kind === 'press' || step.kind === 'click') return forPress(live, step);
   if (step.kind === 'type') return forType(live, step.text!);

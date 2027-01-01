@@ -123,6 +123,7 @@ export function fakeMac(program) {
       return { ok: true };
     },
     reveal: ({ text }) => mac.reveal?.(text) || { ok: true },
+    taken: () => mac.taken?.() || { ok: true },
     handler: () => ({ bundleId: BROWSER.bundleId }),
   };
   const QUIET = new Set([

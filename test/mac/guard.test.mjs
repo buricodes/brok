@@ -113,3 +113,10 @@ test('a draft of several lines is only a draft, but a line break in a chat sends
   assert.equal(verdict('Reply'), 'ask');
   assert.equal(verdict('Message body', { app: { name: 'WhatsApp' } }), 'ask');
 });
+
+test('opening a file in a program that could run it asks first', () => {
+  const open = (target, app) => verdictOf({ kind: 'open', target, app });
+  assert.equal(open('/tmp/costs.csv', 'Numbers'), 'ok');
+  for (const app of ['Terminal', 'iTerm', 'Script Editor', 'Automator'])
+    assert.equal(open('/tmp/costs.csv', app), 'ask', app);
+});

@@ -478,12 +478,57 @@ static BOOL isTaken(AXUIElementRef el) {
   return NO;
 }
 
+static BOOL isCell(AXUIElementRef el) { return [text(attribute(el, @"AXRole")) isEqualToString:@"AXCell"]; }
+
+static id ancestor(AXUIElementRef el, NSSet *roles) {
+  id at = (__bridge id)el;
+  for (int i = 0; i < 40 && at; i++) {
+    at = attribute((__bridge AXUIElementRef)at, @"AXParent");
+    if (at && [roles containsObject:text(attribute((__bridge AXUIElementRef)at, @"AXRole")) ?: @""]) return at;
+  }
+  return nil;
+}
+
+static BOOL isInPage(AXUIElementRef el) { return ancestor(el, [NSSet setWithObject:@"AXWebArea"]) != nil; }
+
+static BOOL hasKeyboard(AXUIElementRef table) {
+  pid_t pid = 0;
+  if (AXUIElementGetPid(table, &pid) != kAXErrorSuccess) return NO;
+  AXUIElementRef app = AXUIElementCreateApplication(pid);
+  id at = attribute(app, @"AXFocusedUIElement");
+  CFRelease(app);
+  for (int i = 0; i < 12 && at; i++) {
+    if (CFEqual((__bridge CFTypeRef)at, table)) return YES;
+    at = attribute((__bridge AXUIElementRef)at, @"AXParent");
+  }
+  return NO;
+}
+
+static BOOL selectCell(AXUIElementRef el) {
+  id table = ancestor(el, [NSSet setWithArray:@[ @"AXTable", @"AXGrid", @"AXOutline" ]]);
+  if (!table) return NO;
+  AXUIElementSetAttributeValue((__bridge AXUIElementRef)table, kAXFocusedAttribute, kCFBooleanTrue);
+  usleep(30000);
+  if (!hasKeyboard((__bridge AXUIElementRef)table)) return NO;
+  AXUIElementSetAttributeValue(el, CFSTR("AXSelected"), kCFBooleanTrue);
+  if (isTaken(el)) return YES;
+  AXUIElementSetAttributeValue((__bridge AXUIElementRef)table, CFSTR("AXSelectedCells"), (__bridge CFArrayRef)@[ (__bridge id)el ]);
+  return isTaken(el);
+}
+
+static id opTaken(NSDictionary *a) {
+  AXUIElementRef el = elementNumbered(a);
+  if (!el) return @{ @"error": @"That number is not on the screen any more." };
+  return @{ @"ok": @(isTaken(el)), @"tells": @(!isInPage(el) && [attribute(el, @"AXSelected") isKindOfClass:[NSNumber class]]) };
+}
+
 static id opPress(NSDictionary *a) {
   AXUIElementRef el = elementNumbered(a);
   if (!el) return @{ @"error": @"That number is not on the screen any more." };
+  if (isCell(el) && !isInPage(el)) return @{ @"ok": @(selectCell(el)) };
   AXError e = AXUIElementPerformAction(el, kAXPressAction);
   if (e != kAXErrorSuccess) return @{ @"ok": @NO, @"code": @(e) };
-  return @{ @"ok": @(![text(attribute(el, @"AXRole")) isEqualToString:@"AXCell"] || isTaken(el)) };
+  return @{ @"ok": @(!isCell(el) || isTaken(el)) };
 }
 
 static id opFocusField(NSDictionary *a) {
@@ -1301,7 +1346,7 @@ id handsOp(NSString *op, NSDictionary *args) {
     @"rightTap": [NSValue valueWithPointer:(void *)opRightTap], @"rightHit": [NSValue valueWithPointer:(void *)opRightHit], @"selection": [NSValue valueWithPointer:(void *)opSelection],
     @"under": [NSValue valueWithPointer:(void *)opUnder], @"chosenFiles": [NSValue valueWithPointer:(void *)opChosenFiles], @"dragState": [NSValue valueWithPointer:(void *)opDragState],
     @"release": [NSValue valueWithPointer:(void *)opRelease], @"onScreen": [NSValue valueWithPointer:(void *)opOnScreen],
-    @"tree": [NSValue valueWithPointer:(void *)opTree], @"page": [NSValue valueWithPointer:(void *)opPage], @"running": [NSValue valueWithPointer:(void *)opRunning], @"barItems": [NSValue valueWithPointer:(void *)opBarItems], @"press": [NSValue valueWithPointer:(void *)opPress],
+    @"tree": [NSValue valueWithPointer:(void *)opTree], @"page": [NSValue valueWithPointer:(void *)opPage], @"running": [NSValue valueWithPointer:(void *)opRunning], @"barItems": [NSValue valueWithPointer:(void *)opBarItems], @"press": [NSValue valueWithPointer:(void *)opPress], @"taken": [NSValue valueWithPointer:(void *)opTaken],
     @"focusField": [NSValue valueWithPointer:(void *)opFocusField], @"where": [NSValue valueWithPointer:(void *)opWhere], @"focused": [NSValue valueWithPointer:(void *)opFocused],
     @"at": [NSValue valueWithPointer:(void *)opAt], @"click": [NSValue valueWithPointer:(void *)opClick], @"barClick": [NSValue valueWithPointer:(void *)opBarClick], @"drag": [NSValue valueWithPointer:(void *)opDrag],
     @"scroll": [NSValue valueWithPointer:(void *)opScroll], @"type": [NSValue valueWithPointer:(void *)opType], @"key": [NSValue valueWithPointer:(void *)opKey], @"typeInto": [NSValue valueWithPointer:(void *)opTypeInto], @"scrollIn": [NSValue valueWithPointer:(void *)opScrollIn], @"reveal": [NSValue valueWithPointer:(void *)opReveal], @"wake": [NSValue valueWithPointer:(void *)opWake], @"hover": [NSValue valueWithPointer:(void *)opHover], @"warp": [NSValue valueWithPointer:(void *)opWarp], @"handler": [NSValue valueWithPointer:(void *)opHandler], @"windowId": [NSValue valueWithPointer:(void *)opWindowId],

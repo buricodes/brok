@@ -19,6 +19,7 @@ const PRESSES_WELL: ReadonlySet<string | undefined> = new Set([
   'Image',
   'Cell',
 ]);
+const CELL_CLICKS = 2;
 const TEXT_ROLES = new Set(['TextField', 'TextArea', 'SearchField', 'ComboBox']);
 
 async function pressBehind({ ask, job }: Tools, n: number): Promise<Outcome | null> {
@@ -26,6 +27,22 @@ async function pressBehind({ ask, job }: Tools, n: number): Promise<Outcome | nu
   if (stopped) return stopped;
   const pressed = await ask('press', { n });
   return pressed.ok ? pressed : null;
+}
+
+interface CellClick {
+  n: number;
+  label: string;
+  click: () => Result;
+}
+
+async function clickUntilTaken({ ask }: Tools, { n, label, click }: CellClick): Result {
+  for (let tried = 0; tried < CELL_CLICKS; tried++) {
+    const clicked = await click();
+    if (!clicked.ok) return clicked;
+    const cell = await ask('taken', { n });
+    if (cell.ok || !cell.tells) return { ok: true };
+  }
+  return { error: `The cell “${label}” did not get selected.` };
 }
 
 export async function pressItem(tools: Tools, press: Press): Result {
@@ -45,7 +62,9 @@ export async function pressItem(tools: Tools, press: Press): Result {
   if (place) return { error: `“${label}” in the ${place} could not be pressed.` };
   const { x, y } = now;
   const click = () => realClick(tools, { x, y, count, right, agreed: [label, ...agreed] });
-  return job.inFront(click, role === 'Cell' ? { usesMouse: true, stays: true } : {});
+  if (role !== 'Cell') return job.inFront(click);
+  const choose = () => (count === 1 && !right ? clickUntilTaken(tools, { n, label, click }) : click());
+  return job.inFront(choose, { usesMouse: true, stays: true });
 }
 
 export async function focusItem(tools: Tools, { n, label, agreed }: Focus): Result {

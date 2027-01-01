@@ -170,6 +170,7 @@ export interface NativeAnswers {
   page: WholePage;
   place: Outcome;
   press: Outcome;
+  taken: Outcome & { tells?: boolean };
   quit: Outcome;
   release: Outcome;
   reveal: Outcome;
