@@ -44,6 +44,7 @@ export interface FocusedField {
   secure?: boolean;
   secureInput?: boolean;
   selected?: string;
+  tail?: string;
   frame?: Frame;
 }
 
@@ -75,6 +76,7 @@ export interface WholePage {
 
 export interface FocusedWindow {
   title?: string;
+  url?: string;
   document?: string;
   selection?: string;
   text?: string;
@@ -155,7 +157,7 @@ export interface NativeAnswers {
   drag: Outcome;
   dragState: DragState;
   focus: FocusedWindow;
-  focusField: Outcome;
+  focusField: Outcome & { line?: { x: number; y: number; text: string } };
   focused: FocusedField;
   front: Partial<MacApp>;
   giveWindowBack: Outcome;
@@ -190,7 +192,7 @@ export interface NativeAnswers {
   touched: Touched;
   tree: WindowItems;
   type: Outcome;
-  typeInto: Outcome;
+  typeInto: Outcome & { isLine?: boolean; isUnsure?: boolean };
   under: UnderPointer;
   userWindow: Outcome;
   hover: Outcome;

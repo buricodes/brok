@@ -31,7 +31,7 @@ export function looksDifferent(one: Glimpse, other: Glimpse) {
 export const SOMETHING_ELSE: Glimpse = { pid: 0, pixels: Buffer.alloc(0) };
 
 function windowIdOf({ askNow, job }: Tools, { pid }: MacApp) {
-  const { id } = askNow('windowId', { pid, ...job.window });
+  const { id } = askNow('windowId', { pid, ...job.window, mine: true });
   if (id) return id;
   const windows = (askNow('screens').screens || []).flatMap(screen => screen.windows || []);
   const frame = windows.find(window => window.pid === pid)?.frame;

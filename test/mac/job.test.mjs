@@ -369,6 +369,12 @@ test('teach mode waits for the user and says when they click elsewhere', async (
   assert.match(await record('teach'), /pressed Escape twice/);
 });
 
+test('reading is asked of the window Brok works in', async () => {
+  api.script.push(act('Reading', { kind: 'read' }), done);
+  await useMac('Read it');
+  assert.match(notch.asked.findLast(({ route }) => route.startsWith('/focus')).route, /&mine=1$/);
+});
+
 test('an app with passwords is never read or pictured', async () => {
   hands.screen = { offLimits: true, items: [] };
   hands.app = { name: 'Passwords', bundleId: 'com.apple.Passwords', pid: 30 };

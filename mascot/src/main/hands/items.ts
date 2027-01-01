@@ -67,6 +67,23 @@ export async function pressItem(tools: Tools, press: Press): Result {
   return job.inFront(choose, { usesMouse: true, stays: true });
 }
 
+interface Line {
+  x: number;
+  y: number;
+  text: string;
+}
+
+const clickLine = (tools: Tools, { x, y, text }: Line, agreed: string[]) =>
+  tools.job.inFront(() => realClick(tools, { x, y, count: 1, right: false, agreed: [text, ...agreed] }), {
+    usesMouse: true,
+    stays: true,
+  });
+
+export async function putCursorIn(tools: Tools, n: number): Result {
+  const { line, error } = await tools.ask('focusField', { n });
+  return line ? clickLine(tools, line, ['']) : { error: error || CHANGED };
+}
+
 export async function focusItem(tools: Tools, { n, label, agreed }: Focus): Result {
   const { ask, job } = tools;
   const at = await ask('where', { n });
@@ -78,6 +95,7 @@ export async function focusItem(tools: Tools, { n, label, agreed }: Focus): Resu
   if (problem) return problem;
   const focused = await ask('focusField', { n });
   if (focused.ok || focused.error) return focused;
+  if (focused.line) return clickLine(tools, focused.line, [label, ...agreed]);
   if (TEXT_ROLES.has(at.role)) {
     job.softFocus = n;
     return { ok: true };

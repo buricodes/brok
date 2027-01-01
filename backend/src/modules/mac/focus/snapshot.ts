@@ -9,8 +9,9 @@ export async function snapshot({
   max = 60000,
   timeoutMs = 8000,
   pid = 0,
+  mine = false,
 } = {}): Promise<Snapshot> {
-  const ofApp = pid ? `&pid=${pid}` : '';
+  const ofApp = `${pid ? `&pid=${pid}` : ''}${mine ? '&mine=1' : ''}`;
   const response = await mascotGet(`/focus?text=${text ? 1 : 0}&max=${max}${ofApp}`, { timeoutMs });
   return response.json();
 }

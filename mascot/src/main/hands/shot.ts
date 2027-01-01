@@ -31,7 +31,7 @@ function framed(image: NativeImage, shown: Frame, region?: Frame) {
 const sharpnessFor = (region?: Frame) => (region ? SHARPEST_EDGE : LONGEST_EDGE);
 
 async function windowShot({ askNow, job }: Tools, { x, y, w, h }: Frame, region?: Frame) {
-  const { id } = askNow('windowId', { pid: job.workingIn.pid, x, y, w, h });
+  const { id } = askNow('windowId', { pid: job.workingIn.pid, x, y, w, h, mine: true });
   if (!id) return null;
   const scale = Math.min(2, sharpnessFor(region) / Math.max(w, h));
   const thumbnailSize = { width: Math.round(w * scale), height: Math.round(h * scale) };

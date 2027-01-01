@@ -46,7 +46,7 @@ export async function savePicture(job: Job, label?: string) {
 
 export async function readWindow(job: Job) {
   await refusePasswordApp();
-  const seen = await snapshot({ text: true, max: LONGEST_TEXT, pid: job.screen.pid || 0 });
+  const seen = await snapshot({ text: true, max: LONGEST_TEXT, pid: job.screen.pid || 0, mine: true });
   if (seen.offLimits) throw new Error(PASSWORD_APP);
   if (seen.none) throw new Error('That app is not open any more. Look again.');
   return fenced([seen.url && `Web page: ${seen.url}`, seen.text || '(no text)'].filter(Boolean).join('\n'));

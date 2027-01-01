@@ -23,6 +23,7 @@ interface Asked {
   text: boolean;
   maxChars: number;
   pid: number;
+  mine: boolean;
 }
 
 const askApp = (bundleId: string, question: string) =>
@@ -51,9 +52,9 @@ async function detailsOf(bundleId: string) {
   return line ? { tty: await askApp(bundleId, line) } : {};
 }
 
-function readWindow(pid: number, { text, maxChars }: Asked): FocusedWindow {
+function readWindow(pid: number, { text, maxChars, mine }: Asked): FocusedWindow {
   try {
-    return askMac('focus', { pid, text, maxChars });
+    return askMac('focus', { pid, text, maxChars, mine });
   } catch {
     return {};
   }
@@ -67,7 +68,7 @@ async function focusSnapshot(asked: Asked) {
   if (OFF_LIMITS.has(bundleId)) return { app, bundleId, offLimits: true };
   const { error, ...window } = readWindow(pid, asked);
   const problem = error === 'accessibility' ? { needsAccessibility: true } : error ? { error } : {};
-  const details = await detailsOf(bundleId);
+  const details = asked.mine ? {} : await detailsOf(bundleId);
   return { app, bundleId, pid, inFront: !!front, seenAt, ...window, ...details, ...problem };
 }
 
@@ -76,6 +77,7 @@ export async function serveFocus({ searchParams }: URL, _request: unknown, respo
     text: searchParams.get('text') === '1',
     maxChars: Math.min(MOST_CHARACTERS, Number(searchParams.get('max')) || USUAL_CHARACTERS),
     pid: Number(searchParams.get('pid')) || 0,
+    mine: searchParams.get('mine') === '1',
   }).catch(error => ({ error: messageOf(error) }));
   answerJson(response, snapshot);
 }

@@ -90,7 +90,7 @@ export function fakeMac(program) {
     }),
     where: ({ n }) => mac.items[n] || { error: 'That item is gone.' },
     at: ({ pid }) => (pid ? { ...mac.behind, pid } : mac.under),
-    focused: () => ({ role: mac.focusedRole, selected: '' }),
+    focused: () => ({ role: mac.focusedRole, selected: '', tail: mac.tail }),
     activate: ({ pid }) => {
       if (mac.activations++ < mac.ignoresActivate) return { ok: true };
       mac.front = mac.running.find(app => app.pid === pid);
@@ -123,6 +123,8 @@ export function fakeMac(program) {
       return { ok: true };
     },
     reveal: ({ text }) => mac.reveal?.(text) || { ok: true },
+    focusField: () => mac.line || { ok: true },
+    typeInto: () => mac.intoField || (mac.line ? { error: 'front', isLine: true } : { ok: true }),
     taken: () => mac.taken?.() || { ok: true },
     handler: () => ({ bundleId: BROWSER.bundleId }),
   };

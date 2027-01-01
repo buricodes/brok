@@ -362,10 +362,12 @@ static id opFocus(NSDictionary *a) {
   AXUIElementSetMessagingTimeout(app, 1.5);
   AXUIElementSetAttributeValue(app, CFSTR("AXManualAccessibility"), kCFBooleanTrue);
   NSMutableDictionary *out = [NSMutableDictionary dictionary];
-  AXUIElementRef win = axElement(app, kAXFocusedWindowAttribute) ?: axElement(app, kAXMainWindowAttribute);
+  BOOL mine = [a[@"mine"] boolValue];
+  AXUIElementRef win = mine ? (AXUIElementRef)CFBridgingRetain(workingWindow(pid)) : (axElement(app, kAXFocusedWindowAttribute) ?: axElement(app, kAXMainWindowAttribute));
+  if (mine && win) { NSString *address = addressIn((__bridge id)win); if (address.length) out[@"url"] = address; }
   if (win) out[@"title"] = axString(win, kAXTitleAttribute) ?: @"";
   if (win) { NSString *doc = axString(win, kAXDocumentAttribute); if (doc.length) out[@"document"] = doc; }
-  AXUIElementRef foc = axElement(app, kAXFocusedUIElementAttribute);
+  AXUIElementRef foc = mine ? NULL : axElement(app, kAXFocusedUIElementAttribute);
   if (foc) { NSString *sel = axString(foc, kAXSelectedTextAttribute); if (sel.length) out[@"selection"] = clip(sel, 20000); CFRelease(foc); }
   if ([a[@"text"] boolValue] && win) {
     NSMutableArray *parts = [NSMutableArray array]; NSUInteger total = 0, nodes = 0;

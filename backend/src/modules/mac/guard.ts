@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { isBrowserApp } from './browserApps.ts';
 import { CONTENT_ROLES, isFinal, MESSAGE_BOX, TEXT_ROLES, touchesSecret } from '../approvals/index.ts';
 import type { FocusedField, LiveState, MacApp, Step, Verdict } from './types.ts';
 
@@ -35,6 +36,7 @@ const SEND_SHORTCUTS: Record<string, string> = { 'com.apple.mail': 'cmd+shift+d'
 
 const RUNS_CODE =
   /\.(app|command|sh|zsh|tool|terminal|workflow|action|pkg|mpkg|dmg|scpt|applescript|jar|py|rb|js|mobileconfig)\/?$/i;
+const EMPTY_FIELD = /^empty$/i;
 const RUNS_FILES =
   /\b(terminal|iterm2?|ghostty|warp|wezterm|kitty|alacritty|script editor|automator|shortcuts|installer|python|archive utility)\b/i;
 const BROK_PORTS = /:(8798|8799|8800)\b/;
@@ -105,6 +107,7 @@ function forPress(
   if (app.bundleId === SETTINGS_APP && !CONTENT_ROLES.has(role))
     return ask(`change “${name || 'a setting'}” in System Settings`, `settings:${name}`);
   if (right && isTerminal(app)) return ask(`right click in ${app.name}, which can paste`, 'terminal:right');
+  if (EMPTY_FIELD.test(name) && isBrowserApp(app.name)) return ok;
   return isFinal(name, { role, typed })
     ? final(`press “${name}” in ${app.name}`, `press:${name.toLowerCase()}:${app.name}`)
     : ok;

@@ -48,6 +48,9 @@ function onlyOne(found: ScreenItem[], name: string) {
   throw new Error(`There are ${found.length} called “${name}” now. Use a number from the new list.`);
 }
 
+const nameOf = ({ role, label, value }: ScreenItem) =>
+  label || (role === 'TextArea' ? String(value ?? '') : '');
+
 function findByName({ screen }: Job, { kind, name }: Step) {
   const wanted = plain(String(name));
   if (!wanted) throw new Error('name needs the words on the control.');
@@ -57,8 +60,8 @@ function findByName({ screen }: Job, { kind, name }: Step) {
       !item.off &&
       (kind === 'press' || TEXT_ROLES.has(item.role) || isDropdown(screen, item)),
   );
-  const exact = usable.filter(({ label }) => plain(label) === wanted);
-  const starting = usable.filter(({ label }) => plain(label).startsWith(`${wanted} `));
+  const exact = usable.filter(item => plain(nameOf(item)) === wanted);
+  const starting = usable.filter(item => plain(nameOf(item)).startsWith(`${wanted} `));
   return onlyOne(exact.length ? exact : starting, String(name));
 }
 

@@ -72,6 +72,15 @@ test('one act goes on into a dialog that was not there yet', async () => {
   assert.equal(api.asked.length, 2);
 });
 
+test('a line of text without a name is found by its own words', async () => {
+  afterPress([
+    at(1, 'TextArea', '', { value: 'Projects' }),
+    at(2, 'TextArea', '', { value: 'Plan tomorrow' }),
+  ]);
+  await run({ kind: 'press', n: 1 }, { kind: 'focus', name: 'Plan tomorrow' });
+  assert.equal(did().at(-1)[1], 2);
+});
+
 test('a number from the old list still means the same control', async () => {
   afterPress([at(1, 'Button', 'Extra'), at(2, 'Button', 'New note'), at(3, 'TextArea', 'Body')]);
   await run({ kind: 'press', n: 1 }, { kind: 'press', name: 'Extra' }, { kind: 'press', n: 1 });

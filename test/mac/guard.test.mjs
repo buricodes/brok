@@ -120,3 +120,11 @@ test('opening a file in a program that could run it asks first', () => {
   for (const app of ['Terminal', 'iTerm', 'Script Editor', 'Automator'])
     assert.equal(open('/tmp/costs.csv', app), 'ask', app);
 });
+
+test('a field that is empty on a web page is no question, emptying the bin is', () => {
+  const press = (label, app) => verdictOf({ kind: 'press', role: 'Button', label }, { app });
+  const BRAVE = { name: 'Brave Browser', bundleId: 'com.brave.Browser' };
+  assert.equal(press('Empty', BRAVE), 'ok');
+  assert.notEqual(press('Empty Trash', BRAVE), 'ok');
+  assert.notEqual(press('Empty', { name: 'Finder', bundleId: 'com.apple.finder' }), 'ok');
+});

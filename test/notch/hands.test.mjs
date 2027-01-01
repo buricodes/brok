@@ -498,3 +498,39 @@ test('one row for a table goes in cell by cell, elsewhere it is pasted', async (
   assert.deepEqual(await rowIn('Table'), ['Total', 'tab', '=SUM(B2:B4)', 'return']);
   assert.deepEqual(await rowIn('TextArea'), ['cmd+v']);
 });
+
+test('in an editor made of lines the cursor is placed with a real click at the end of the line', async () => {
+  mac.line = { ok: false, line: { x: 300, y: 200, text: 'Plan tomorrow' } };
+  mac.under = { pid: NOTES.pid, role: 'StaticText', label: 'Plan tomorrow' };
+  assert.deepEqual(await act({ kind: 'focus', n: 2, label: 'Name' }), { ok: true });
+  const clicks = () => mac.log.filter(([op]) => op === 'click').map(([, { x, y }]) => [x, y]);
+  assert.deepEqual(clicks(), [[300, 200]]);
+  const typing = { kind: 'type', n: 2, text: ' early' };
+  assert.match((await act(typing)).error, /did not take that text/);
+  mac.tail = 'Plan tomorrow early';
+  assert.deepEqual(await act(typing), { ok: true });
+  assert.equal(clicks().length, 3);
+});
+test('typing waits until the page has put the cursor in a field', async () => {
+  mac.refuses.add('typeInto');
+  let looks = 0;
+  Object.defineProperty(mac, 'focusedRole', {
+    configurable: true,
+    get: () => (++looks < 4 ? 'WebArea' : 'TextArea'),
+  });
+  await act({ kind: 'type', text: 'Set up' });
+  assert.ok(looks >= 4);
+  assert.ok(did().includes('type'));
+});
+
+test('a page that hides its cursor is brought forward before Brok says there is none', async () => {
+  mac.intoField = { error: 'front', isUnsure: true };
+  mac.focusedRole = 'TextArea';
+  assert.deepEqual(await act({ kind: 'type', text: 'Pack bags' }), { ok: true });
+  assert.equal(did().at(-1), 'type');
+  mac.log.length = 0;
+  assert.match((await act({ kind: 'type', text: 'Hello\n' })).error, /Nothing is focused/);
+  mac.focusedRole = undefined;
+  assert.match((await act({ kind: 'type', text: 'Pack bags' })).error, /Nothing is focused/);
+  assert.ok(!did().includes('type'));
+});

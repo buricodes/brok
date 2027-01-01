@@ -329,6 +329,18 @@ static id webAreaIn(AXUIElementRef el, int depth, int *budget) {
   return nil;
 }
 
+id workingWindow(pid_t pid) {
+  id app = CFBridgingRelease(AXUIElementCreateApplication(pid));
+  return windowOf((__bridge AXUIElementRef)app, pid);
+}
+
+NSString *addressIn(id window) {
+  int budget = 4000;
+  id area = webAreaIn((__bridge AXUIElementRef)window, 0, &budget);
+  id url = area ? attribute((__bridge AXUIElementRef)area, @"AXURL") : nil;
+  return [url isKindOfClass:[NSURL class]] ? [(NSURL *)url absoluteString] : @"";
+}
+
 static id opPage(NSDictionary *a) {
   pid_t pid = [a[@"pid"] intValue];
   if (pid <= 0) return @{ @"error": @"No app." };
@@ -531,10 +543,22 @@ static id opPress(NSDictionary *a) {
   return @{ @"ok": @(!isCell(el) || isTaken(el)) };
 }
 
+static BOOL isLineOfEditor(AXUIElementRef el) {
+  if (!el || ![text(attribute(el, @"AXRole")) isEqualToString:@"AXTextArea"]) return NO;
+  return ancestor(el, [NSSet setWithObject:@"AXTextArea"]) != nil && isInPage(el);
+}
+
+static id endOfLine(AXUIElementRef el) {
+  CGRect r;
+  if (!frameFrom(attribute(el, @"AXPosition"), attribute(el, @"AXSize"), &r)) return @{ @"error": @"That number is not on the screen any more." };
+  return @{ @"ok": @NO, @"line": @{ @"x": @(CGRectGetMaxX(r) - MIN(6, r.size.width / 2)), @"y": @(CGRectGetMaxY(r) - MIN(12, r.size.height / 2)), @"text": clipped(text(attribute(el, @"AXValue")), 160) ?: @"" } };
+}
+
 static id opFocusField(NSDictionary *a) {
   AXUIElementRef el = elementNumbered(a);
   if (!el) return @{ @"error": @"That number is not on the screen any more." };
   if (isSecure(el)) return @{ @"error": @"secure" };
+  if (isLineOfEditor(el)) return endOfLine(el);
   AXUIElementSetAttributeValue(el, kAXFocusedAttribute, kCFBooleanTrue);
   usleep(60000);
   gOwnField = (__bridge id)el;
@@ -838,8 +862,9 @@ static id opTypeInto(NSDictionary *a) {
   BOOL aside = isAside((__bridge AXUIElementRef)app, pid);
   id focused = aside ? gOwnField : attribute((__bridge AXUIElementRef)app, @"AXFocusedUIElement");
   AXUIElementRef el = a[@"n"] ? elementNumbered(a) : (__bridge AXUIElementRef)focused;
-  if (!el) return @{ @"error": @"Nothing is focused to type into. Use a focus step or give n." };
+  if (!el) return @{ @"error": a[@"n"] ? @"That number is not on the screen any more." : @"front", @"isUnsure": @(!a[@"n"]) };
   if (isSecure(el)) return @{ @"error": @"secure" };
+  if (isLineOfEditor(el)) return @{ @"error": @"front", @"isLine": @YES };
   BOOL isFocused = !aside && focused && CFEqual((__bridge CFTypeRef)focused, el);
   NSString *before = isTextBox(el) ? stringValue(el) : nil;
   if (before && !replace && AXUIElementSetAttributeValue(el, kAXSelectedTextAttribute, (__bridge CFStringRef)str) == kAXErrorSuccess && changedTo(el, before, str)) return @{ @"ok": @YES, @"how": @"insert" };
@@ -1015,13 +1040,24 @@ static id opWarp(NSDictionary *a) {
   return @{ @"ok": @YES };
 }
 
+extern "C" AXError _AXUIElementGetWindow(AXUIElementRef, CGWindowID *);
+
+static double apart(CGRect one, CGRect other) {
+  return fabs(one.origin.x - other.origin.x) + fabs(one.origin.y - other.origin.y) + fabs(one.size.width - other.size.width) + fabs(one.size.height - other.size.height);
+}
+
 static id opWindowId(NSDictionary *a) {
   CGRect want = CGRectMake([a[@"x"] doubleValue], [a[@"y"] doubleValue], [a[@"w"] doubleValue], [a[@"h"] doubleValue]);
+  if ([a[@"mine"] boolValue]) {
+    id mine = workingWindow([a[@"pid"] intValue]);
+    CGRect r; CGWindowID number = 0;
+    if (mine && frameOf((__bridge AXUIElementRef)mine, &r) && apart(r, want) < 40 && _AXUIElementGetWindow((__bridge AXUIElementRef)mine, &number) == kAXErrorSuccess && number) return @{ @"id": @(number) };
+  }
   double best = INFINITY; NSNumber *found = nil;
   for (NSDictionary *w in (NSArray *)CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionAll | kCGWindowListExcludeDesktopElements, kCGNullWindowID))) {
     CGRect r;
     if ([w[(id)kCGWindowOwnerPID] intValue] != [a[@"pid"] intValue] || [w[(id)kCGWindowLayer] intValue] != 0 || !CGRectMakeWithDictionaryRepresentation((CFDictionaryRef)w[(id)kCGWindowBounds], &r)) continue;
-    double d = fabs(r.origin.x - want.origin.x) + fabs(r.origin.y - want.origin.y) + fabs(r.size.width - want.size.width) + fabs(r.size.height - want.size.height);
+    double d = apart(r, want);
     if (d < best) { best = d; found = w[(id)kCGWindowNumber]; }
   }
   return found && best < 40 ? @{ @"id": found } : @{ @"error": @"none" };

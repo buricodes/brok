@@ -114,6 +114,16 @@ test('what is in front is not read from a password app', async () => {
   assert.ok(!named(log, 'mac').some(([name]) => name === 'focus'));
   mac.front = { pid: 10, name: 'Notes', bundleId: 'com.apple.Notes' };
 });
+test('a job reads its own window and never asks which page the user has open', async () => {
+  const brave = { pid: 40, name: 'Brave Browser', bundleId: 'com.brave.Browser' };
+  const was = mac.running;
+  mac.running = [...(was || []), brave];
+  const log = await since(() => mac.request('GET', '/focus?text=1&pid=40&mine=1'));
+  const [, asked] = named(log, 'mac').find(([name]) => name === 'focus');
+  assert.equal(asked.mine, true);
+  assert.ok(!JSON.stringify(log).includes('active tab'));
+  mac.running = was;
+});
 test('preferences from the window keep what they do not know', async () => {
   await mac.request('POST', '/prefs', { sounds: false, polish: 'maybe', styles: { email: 'casual' } });
   const saved = JSON.parse(fs.readFileSync(path.join(folder, 'prefs.json'), 'utf8'));
