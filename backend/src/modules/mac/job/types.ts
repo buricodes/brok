@@ -46,6 +46,12 @@ export interface Stuck {
   times: number;
 }
 
+export interface Dropdown {
+  item: ScreenItem;
+  isChosen?: boolean;
+  isTried?: boolean;
+}
+
 export interface Job {
   id: string;
   mind: Mind;
@@ -74,6 +80,7 @@ export interface Job {
   unseen?: 'opened' | 'changed' | undefined;
   shot: (ScreenShot & { pid?: number }) | null;
   closeUp?: Frame | null;
+  dropdown?: Dropdown | undefined;
   stuck?: Stuck | undefined;
   pointed?: Pointed | null;
   line: string;

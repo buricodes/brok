@@ -5,6 +5,7 @@ import { carryOut } from './carryOut.ts';
 import { draw, sayLine, teach } from './draw.ts';
 import { holdBack, noteEarly } from './early/holdBack.ts';
 import { copyPage } from './copyPage.ts';
+import { throughDropdown } from './dropdown.ts';
 import { fillForm } from './fillForm.ts';
 import { closeUpOf, readWindow, savePicture } from './look.ts';
 import { meetNamed, noteUnseen } from './named.ts';
@@ -50,6 +51,8 @@ async function doStep(job: Job, given: Step) {
   if (!ONLY_LOOKS.has(given.kind) && !JUDGED_LATER.has(given.kind)) await holdBack(job);
   if (job.stopped) return '';
   noteKind(job, given);
+  const chosen = await throughDropdown(job, given);
+  if (chosen !== null) return chosen;
   if (given.kind === 'look') {
     job.closeUp = closeUpOf(job, given);
     return job.closeUp ? 'close-up below' : 'picture below';

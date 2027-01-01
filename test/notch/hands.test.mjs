@@ -206,6 +206,17 @@ test('scrolling falls back to the front', async () => {
   await act({ kind: 'scroll', x: 10, y: 100, dy: 200 });
   assert.deepEqual(did(), ['scrollIn', 'scrollIn', 'scroll']);
 });
+test('a drag brings its own app forward before it looks at what covers the two ends', async () => {
+  const inNotes = mac.under;
+  mac.front = BROWSER;
+  Object.defineProperty(mac, 'under', {
+    get: () => (mac.front === NOTES ? inNotes : { pid: BROWSER.pid, label: 'A video' }),
+  });
+  assert.equal(
+    (await act({ kind: 'drag', x: 10, y: 100, toX: 50, toY: 100, agreed: [inNotes.label] })).ok,
+    true,
+  );
+});
 test('a drag needs both ends in the app', async () => {
   assert.match(
     (await act({ kind: 'drag', x: 10, y: 100, toX: 350, toY: 10, agreed: ['Save'] })).error,

@@ -1,5 +1,6 @@
 import type { Step } from '../types.ts';
 import { carryOut } from './carryOut.ts';
+import { fillDropdown } from './dropdown.ts';
 import { meetNamed } from './named.ts';
 import { resolveStep } from './resolveStep.ts';
 import type { Job } from './types.ts';
@@ -21,7 +22,13 @@ export async function fillForm(job: Job, given: Step) {
     if (job.stopped) break;
     const target = field.n === undefined ? { name: field.name! } : { n: Number(field.n) };
     const wanted = { kind: 'type', ...target, text: String(field.text), replace: true };
-    const step = resolveStep(job, await meetNamed(job, wanted));
+    const met = await meetNamed(job, wanted);
+    const chosen = await fillDropdown(job, met, wanted.text);
+    if (chosen !== null) {
+      filled.push(chosen);
+      continue;
+    }
+    const step = resolveStep(job, met);
     await carryOut(job, { ...step, kind: 'focus' });
     if (job.stopped) break;
     await carryOut(job, step);

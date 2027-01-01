@@ -38,6 +38,8 @@ export async function realClick(tools: Tools, click: Click): Result {
 export async function realDrag(tools: Tools, drag: Drag): Result {
   const { x, y, toX, toY } = drag;
   if (isUnderPanel(tools, toX, toY)) return { error: "Brok's own notch covers that spot." };
+  const unready = await tools.job.ready();
+  if (unready) return unready;
   const end = await tools.ask('at', { x: toX, y: toY });
   if (end.own || end.pid !== tools.job.workingIn.pid)
     return { error: 'Another window covers the place to drop it.' };

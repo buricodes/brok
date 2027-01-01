@@ -2,6 +2,7 @@ import { plain } from '../../../../shared/shortCommands.ts';
 import { isFinal, TEXT_ROLES } from '../../approvals/index.ts';
 import { askHands } from '../hands.ts';
 import type { ScreenItem, Step } from '../types.ts';
+import { isDropdown } from './isDropdown.ts';
 import type { Job } from './types.ts';
 
 const COMES_WITHIN_MS = 5000;
@@ -51,7 +52,10 @@ function findByName({ screen }: Job, { kind, name }: Step) {
   const wanted = plain(String(name));
   if (!wanted) throw new Error('name needs the words on the control.');
   const usable = (screen.items || []).filter(
-    ({ n, role, off }) => n !== undefined && !off && (kind === 'press' || TEXT_ROLES.has(role)),
+    item =>
+      item.n !== undefined &&
+      !item.off &&
+      (kind === 'press' || TEXT_ROLES.has(item.role) || isDropdown(screen, item)),
   );
   const exact = usable.filter(({ label }) => plain(label) === wanted);
   const starting = usable.filter(({ label }) => plain(label).startsWith(`${wanted} `));
@@ -70,13 +74,21 @@ async function waitForNamed(job: Job, step: Step): Promise<ScreenItem> {
   }
 }
 
+function wordsBefore(items: ScreenItem[], item: ScreenItem) {
+  const earlier = items.slice(0, items.indexOf(item));
+  return earlier.findLast(({ label }) => label && label !== item.label)?.label;
+}
+
 function numberNow({ numbered, screen }: Job, given: number) {
   const before = numbered?.find(({ n }) => n === given);
   if (!before) throw new Error(`There is no [${given}] on this screen.`);
-  const same = (screen.items || []).filter(
+  const items = screen.items || [];
+  const alike = items.filter(
     ({ n, role, label }) => n !== undefined && role === before.role && label === before.label,
   );
-  if (same.length !== 1)
+  const wasAfter = wordsBefore(numbered!, before);
+  const same = alike.length > 1 ? alike.filter(item => wordsBefore(items, item) === wasAfter) : alike;
+  if (same.length !== 1 || (alike.length > 1 && !wasAfter))
     throw new Error(`[${given}] is from the list before the screen changed. Use a number from the new list.`);
   return same[0]!.n;
 }
