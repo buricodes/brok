@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { refuseMcp, serveMcp, type McpTools } from '../../lib/mcpServer.ts';
 import { Vision } from '../computers/index.ts';
 import { botWith } from './addresses.ts';
+import { keepAtHand } from './atHand.ts';
 import { answerOf } from './callTool.ts';
 import { findTool, offered } from './offered.ts';
 
@@ -16,7 +17,11 @@ function contentOf(answer: string) {
 
 const toolsFor = (agentId: string): McpTools => ({
   name: 'brok',
-  list: () => offered().map(({ run, ...tool }) => tool),
+  list: () =>
+    keepAtHand(
+      agentId,
+      offered().map(({ run, ...tool }) => tool),
+    ),
   async call(name, given) {
     const tool = findTool(name);
     return tool ? { content: contentOf(await answerOf(tool, agentId, given)) } : null;

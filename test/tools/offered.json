@@ -116,7 +116,8 @@
       "follow_pull_request",
       "about_user",
       "show_work",
-      "check_result"
+      "check_result",
+      "read_link"
     ],
     "darwin key worker": [
       "approve",
@@ -234,7 +235,8 @@
       "follow_pull_request",
       "about_user",
       "show_work",
-      "check_result"
+      "check_result",
+      "read_link"
     ],
     "darwin key api": [
       "ask_user",
@@ -466,7 +468,8 @@
       "follow_pull_request",
       "about_user",
       "show_work",
-      "check_result"
+      "check_result",
+      "read_link"
     ],
     "darwin worker": [
       "approve",
@@ -582,7 +585,8 @@
       "follow_pull_request",
       "about_user",
       "show_work",
-      "check_result"
+      "check_result",
+      "read_link"
     ],
     "darwin api": [
       "ask_user",
@@ -793,7 +797,8 @@
       "follow_pull_request",
       "about_user",
       "show_work",
-      "check_result"
+      "check_result",
+      "read_link"
     ],
     "linux key worker": [
       "approve",
@@ -890,7 +895,8 @@
       "follow_pull_request",
       "about_user",
       "show_work",
-      "check_result"
+      "check_result",
+      "read_link"
     ],
     "linux key api": [
       "ask_user",
@@ -1082,7 +1088,8 @@
       "follow_pull_request",
       "about_user",
       "show_work",
-      "check_result"
+      "check_result",
+      "read_link"
     ],
     "linux worker": [
       "approve",
@@ -1179,7 +1186,8 @@
       "follow_pull_request",
       "about_user",
       "show_work",
-      "check_result"
+      "check_result",
+      "read_link"
     ],
     "linux api": [
       "ask_user",
@@ -4577,6 +4585,20 @@
           "saw": {
             "type": "string",
             "description": "One short plain sentence about what you saw"
+          }
+        }
+      }
+    },
+    "read_link": {
+      "name": "read_link",
+      "description": "Read the text of a public web page or link, in about a second. Use this whenever you have a link and want to know what is on it, and never start another agent just to read a page. It does not sign in, press anything or run scripts.",
+      "inputSchema": {
+        "type": "object",
+        "required": ["url"],
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The full address, starting with https://"
           }
         }
       }

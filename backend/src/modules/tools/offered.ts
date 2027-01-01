@@ -9,6 +9,7 @@ import { TOOLS as FILMS } from '../film/index.ts';
 import { TOOLS as FOLDERS } from '../folders/index.ts';
 import * as GoogleFiles from '../google/index.ts';
 import { TOOLS as HANDY } from '../handy/index.ts';
+import { TOOLS as LINKS } from '../links/index.ts';
 import * as Signins from '../logins/index.ts';
 import * as MacControl from '../mac/index.ts';
 import { AppleApps, Coding, Focus } from '../mac/index.ts';
@@ -26,7 +27,7 @@ import { FOR_SMALL_MODELS } from './few.ts';
 import type { BotTool } from './types.ts';
 
 const NEEDS_MODEL = new Set(['use_mac', 'ask_for_mac_step']);
-const ONLY_IN_CLAUDE_CODE = new Set(['approve', 'sign_in']);
+const ONLY_IN_CLAUDE_CODE = new Set(['approve', 'sign_in', 'read_link']);
 const ONLY_ON_MAC = new Set([
   'draft_imessage',
   'read_imessages',
@@ -66,6 +67,7 @@ const EVERY_TOOL: BotTool[] = [
   ...ABOUT_YOU,
   ...FOLDERS,
   ...CHECKS,
+  ...LINKS,
 ];
 const TOOLS = Platform.MAC ? EVERY_TOOL : EVERY_TOOL.filter(tool => !ONLY_ON_MAC.has(tool.name));
 

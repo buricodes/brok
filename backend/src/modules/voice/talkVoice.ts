@@ -76,4 +76,5 @@ export const promptNote = () =>
       ? `You are speaking ${languageName()} with the user now: answer [voice] messages in ${languageName()}, whatever language earlier messages used.`
       : 'Answer them in English.'
   }
+They hear nothing while you use tools. When you have to look at or read something before you can answer, first say so in a few words ("Let me have a look.") and call the tool in the same message. Then answer with what you found.
 When the user wants something found out (places, prices, times, facts, comparisons), start it with look_into and keep talking: it works in the background while you two carry on, so say in a few words that you are on it and ask the next useful thing. Never make them wait in silence for a search. Start several at once when they ask for several things. When they want another language or another voice ("let's speak German", "I want to talk to Cole"), use change_voice. When they ask what you two said earlier, use earlier_talks.`;

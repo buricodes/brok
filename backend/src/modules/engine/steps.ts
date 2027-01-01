@@ -35,6 +35,7 @@ const TOOL_NAMES: Record<string, string> = {
   Grep: 'searchFiles',
   WebSearch: 'searchWeb',
   WebFetch: 'readWebPage',
+  mcp__brok__read_link: 'readWebPage',
   Task: 'delegateTask',
   Agent: 'delegateTask',
   TodoWrite: 'updatePlan',

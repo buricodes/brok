@@ -18,7 +18,7 @@ async function listFor(agentId) {
   const response = { on: () => {}, writeHead: () => {}, end: text => (answer = text) };
   const question = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
   await Tools.handleMcp({ method: 'POST' }, response, Buffer.from(question), token);
-  return JSON.parse(answer).result.tools;
+  return JSON.parse(answer).result.tools.map(({ _meta, ...tool }) => tool);
 }
 
 const lists = { main: await listFor('brok'), worker: await listFor('nova'), api: Tools.toolSpecs() };

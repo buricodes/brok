@@ -25,6 +25,7 @@ const OUTSIDE = new Set([
   'use_mac',
   'ask_for_mac_step',
   'look_here',
+  'read_link',
   'save_fetch_script',
 ]);
 
