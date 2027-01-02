@@ -9,6 +9,7 @@ const RULE = /^\s*(-{3,}|\*{3,})\s*$/;
 const TABLE_LINE = /^\s*\|.*\|\s*$/;
 const TABLE_RULE = /^\s*\|(\s*:?-{3,}:?\s*\|)+\s*$/;
 const FENCE = /^\s*(`{3,})/;
+const TASK = /^\[([ xX])\]\s+/;
 
 function inlineToHtml(text: string) {
   const held: string[] = [];
@@ -24,6 +25,13 @@ function inlineToHtml(text: string) {
     .replace(/(^|[^*\w])\*([^*\s][^*]*)\*(?!\w)/g, '$1<i>$2</i>')
     .replace(HELD, (_, position) => held[Number(position)]!)
     .replace(HELD, (_, position) => held[Number(position)]!);
+}
+
+function itemToHtml(text: string, hasCheckboxes: boolean) {
+  const mark = hasCheckboxes && TASK.exec(text)?.[1];
+  if (!mark) return { html: `<li>${inlineToHtml(text)}`, isTask: false };
+  const box = `<input type="checkbox"${mark === ' ' ? '' : ' checked'}>`;
+  return { html: `<li class="task-list-item">${box} ${inlineToHtml(text.replace(TASK, ''))}`, isTask: true };
 }
 
 function readListItem(line: string): { kind: ListKind; text: string; depth: number } | null {
@@ -60,6 +68,11 @@ function tableToHtml([head = '', , ...rows]: string[]) {
 
 class Lists {
   #open: { kind: ListKind; depth: number }[] = [];
+  readonly #hasCheckboxes: boolean;
+
+  constructor(hasCheckboxes: boolean) {
+    this.#hasCheckboxes = hasCheckboxes;
+  }
 
   close(above = -1) {
     let html = '';
@@ -68,12 +81,13 @@ class Lists {
   }
 
   add({ kind, text, depth }: NonNullable<ReturnType<typeof readListItem>>) {
+    const item = itemToHtml(text, this.#hasCheckboxes);
     let html = this.close(depth);
     const last = this.#open.at(-1);
-    if (last?.depth === depth && last.kind === kind) return `${html}</li><li>${inlineToHtml(text)}`;
+    if (last?.depth === depth && last.kind === kind) return `${html}</li>${item.html}`;
     if (last?.depth === depth) html += this.close(depth - 1);
     this.#open.push({ kind, depth });
-    return `${html}<${kind}><li>${inlineToHtml(text)}`;
+    return `${html}<${kind}${item.isTask ? ' class="contains-task-list"' : ''}>${item.html}`;
   }
 }
 
@@ -94,9 +108,9 @@ function blockToHtml(block: string[]) {
   return `<pre><code>${escapeHtml(block.slice(1, isClosed ? -1 : undefined).join('\n'))}</code></pre>`;
 }
 
-export function markdownToHtml(markdown: string) {
+export function markdownToHtml(markdown: string, { hasCheckboxes = false } = {}) {
   const lines = markdown.split('\n');
-  const lists = new Lists();
+  const lists = new Lists(hasCheckboxes);
   let html = '';
   for (let at = 0; at < lines.length; at++) {
     const line = lines[at]!;

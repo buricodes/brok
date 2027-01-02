@@ -139,6 +139,23 @@ test('a job reads the window, does its steps and reports', async () => {
   assert.equal(await record('steps'), 'Done.\n\nWrote it down.');
 });
 
+test('formatted text for a web page keeps its Markdown beside it, for editors that read that', async () => {
+  const text = '# Trip\n- [ ] Pack\n\n| Day | Plan |\n| --- | --- |\n| Monday | Beach |';
+  const typedIn = async app => {
+    hands.app.name = app;
+    api.script.push(act('Writing', { kind: 'type', text, rich: true }), done);
+    hands.asked.length = 0;
+    await useMac('Write it');
+    return hands.asked.find(([op, step]) => op === 'act' && step.kind === 'type')[1];
+  };
+  const onWebPage = await typedIn('Brave Browser');
+  assert.equal(onWebPage.text, text);
+  assert.match(onWebPage.html, /<input type="checkbox"> Pack.*<table>/);
+  const inNotes = await typedIn('Notes');
+  assert.doesNotMatch(inNotes.text, /# Trip|---/);
+  assert.match(inNotes.html, /\[ \] Pack.*<table>/);
+});
+
 test('pictures, reading and showing', async () => {
   api.script.push(
     act(

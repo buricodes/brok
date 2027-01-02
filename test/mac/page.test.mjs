@@ -120,6 +120,15 @@ test('formatted text keeps tables, code, nested lists and pictures, and never le
   );
 });
 
+test('to do lists become real checkboxes only where they are kept', () => {
+  const list = '- [ ] Milk\n- [x] **Bread**\n- [link](https://a.example)';
+  assert.equal(
+    markdownToHtml(list, { hasCheckboxes: true }),
+    '<ul class="contains-task-list"><li class="task-list-item"><input type="checkbox"> Milk</li><li class="task-list-item"><input type="checkbox" checked> <b>Bread</b></li><li><a href="https://a.example">link</a></li></ul>',
+  );
+  assert.match(markdownToHtml(list), /<li>\[ \] Milk<\/li><li>\[x\] <b>Bread<\/b><\/li>/);
+});
+
 test('long and broken text does not freeze it', () => {
   const started = Date.now();
   for (const hard of ['[', '*a ', '`', '![', '|', '\\', '(', '- ', '   ', '[a](https:', '**', '| - '])

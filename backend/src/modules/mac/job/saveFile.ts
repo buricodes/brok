@@ -12,7 +12,7 @@ import { noteWay } from './ways.ts';
 
 const escapeTitle = (title: string) => title.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const asWebPage = (title: string, markdown: string) =>
-  `<!doctype html>\n<html>\n<head>\n<meta charset="utf-8">\n<title>${escapeTitle(title)}</title>\n</head>\n<body>\n${markdownToHtml(markdown)}\n</body>\n</html>`;
+  `<!doctype html>\n<html>\n<head>\n<meta charset="utf-8">\n<title>${escapeTitle(title)}</title>\n</head>\n<body>\n${markdownToHtml(markdown, { hasCheckboxes: true })}\n</body>\n</html>`;
 
 function contentFor(kind: string, markdown: string, title: string) {
   if (kind === '.html') return asWebPage(title, markdown);

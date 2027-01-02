@@ -1,5 +1,6 @@
 import os from 'node:os';
 import type { Frame, ScreenItem, Step } from '../types.ts';
+import { isBrowserApp } from '../browserApps.ts';
 import { MARKS } from './draw.ts';
 import { placeOnScreen } from './look.ts';
 import { markdownToHtml, markdownToText } from './markdown.ts';
@@ -42,8 +43,9 @@ function prepareText(job: Job, step: Step) {
     .replace(/\r\n?/g, '\n')
     .replace(UNTYPABLE, '');
   if (!text) throw new Error('type needs text.');
-  step.text = step.rich ? markdownToText(text) : text;
-  if (step.rich) step.html = markdownToHtml(text);
+  const isOnWebPage = isBrowserApp(job.screen.app);
+  step.text = step.rich && !isOnWebPage ? markdownToText(text) : text;
+  if (step.rich) step.html = markdownToHtml(text, { hasCheckboxes: isOnWebPage });
   else delete step.html;
 }
 

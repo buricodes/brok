@@ -77,7 +77,7 @@ export const DRIVER_TOOLS: ToolSpec[] = [
               rich: {
                 type: 'boolean',
                 description:
-                  'For type: text is Markdown and goes in as formatted text (headings, bold, lists, links), for editors like Google Docs, Notion, Pages or Mail',
+                  'For type: text is Markdown and goes in as formatted text (headings, bold, lists, to do lists as - [ ], tables, links), for editors like Google Docs, Notion, Pages or Mail. Write a whole page in one step this way, never block by block',
               },
               copied: {
                 type: 'boolean',
