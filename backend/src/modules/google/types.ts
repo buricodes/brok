@@ -88,7 +88,7 @@ export interface SheetPicture {
   count: number;
   more: number;
 }
-export interface TextPicture {
+interface TextPicture {
   spots: TextSpot[];
   count: number;
 }

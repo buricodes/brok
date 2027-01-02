@@ -22,7 +22,7 @@ function insertText(given: unknown) {
   else typeFlowing(text);
 }
 
-export function sameStart(one: string, other: string) {
+function sameStart(one: string, other: string) {
   let length = 0;
   const longest = Math.min(one.length, other.length);
   while (length < longest && one[length] === other[length]) length++;

@@ -7,7 +7,7 @@ interface TipButton {
   label: string;
   isMain?: boolean;
 }
-export interface TipContent {
+interface TipContent {
   title: string;
   text?: string;
   isBad?: boolean;

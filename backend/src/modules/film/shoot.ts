@@ -13,9 +13,10 @@ import { checkAnswer, openPlace } from './place.ts';
 import { Player } from './player.ts';
 import { Pointer } from './pointer.ts';
 import { openWindow, prepare, SIZE } from './window.ts';
-import { FilmStopped, sleep } from './words.ts';
+import { FilmStopped } from './words.ts';
 import type { FrameEvent } from './camera.ts';
 import type { Computer, FilmFailure, FilmRequest, Job, Plan, PlannedPart } from './types.ts';
+import { wait } from '../../lib/wait.ts';
 
 interface PageEvent extends FrameEvent {
   exceptionDetails: { exception?: { description?: string }; text: string };
@@ -82,7 +83,7 @@ async function playParts({ agentId, entryId, parts, player, camera }: Playing) {
       }
     }
   }
-  await sleep(1600);
+  await wait(1600);
   return starts;
 }
 
@@ -127,10 +128,10 @@ async function record(agentId: string, entryId: string, plan: Plan, request: Fil
     await prepare(tab);
     checkAnswer((await tab.send('Page.navigate', { url: place.url })) as { errorText?: string }, place);
     await player.waitUntilLoaded();
-    await sleep(700);
+    await wait(700);
     await camera.start(SIZE);
     await pointer.show();
-    await sleep(500);
+    await wait(500);
     const starts = await playParts({ agentId, entryId, parts: plan.parts, player, camera });
     await camera.stop();
     const made = await develop({ computer, camera, folder, title: plan.title, starts });

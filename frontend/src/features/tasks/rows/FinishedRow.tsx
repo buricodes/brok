@@ -2,9 +2,10 @@ import type { Task } from '@shared/tasks.ts';
 import { Icon } from '@/components/Icon.tsx';
 import { botOf } from '../team.ts';
 import { useTasks } from '../TasksContext.ts';
-import { firstLineOf, hourOf } from '../words.ts';
+import { firstLineOf } from '../words.ts';
 import { TaskFace } from './TaskFace.tsx';
 import { RowNote, RowSide, TaskRow, TaskTitle, TILTS } from './TaskRow.tsx';
+import { clockOf } from '@/lib/times.ts';
 
 const LONGEST_NOTE = 180;
 
@@ -26,7 +27,7 @@ export function FinishedRow({ task }: { task: Task }) {
         <TaskTitle task={task} />
         <RowNote>{result.slice(0, LONGEST_NOTE)}</RowNote>
       </div>
-      <RowSide>{hourOf(task.doneAt ?? 0)}</RowSide>
+      <RowSide>{clockOf(task.doneAt ?? 0)}</RowSide>
       <TaskFace bot={botOf(team, task.agentId)} size={28} place={`done${task.id}`} className={TILTS} />
     </TaskRow>
   );

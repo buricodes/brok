@@ -2,9 +2,9 @@ import type { SocketClient } from 'ws';
 import type { WriteStream } from 'node:fs';
 
 export type MeetingKind = 'meeting' | 'one' | 'interview';
-export type MeetingHost = 'notch' | 'window' | 'visit';
+type MeetingHost = 'notch' | 'window' | 'visit';
 export type MeetingState = 'live' | 'writing' | 'done' | 'failed';
-export type Gap = [from: number, to: number];
+type Gap = [from: number, to: number];
 
 export interface NoteRow {
   mine: number | null;

@@ -1,6 +1,6 @@
-import { text, yesOrNo } from '../schema.ts';
 import { askApple } from './ask.ts';
 import { clockOf, dayOf, isDateOnly, readDate } from './dates.ts';
+import { text, yesOrNo } from '../../../lib/toolInput.ts';
 
 interface Reminder {
   id: string;

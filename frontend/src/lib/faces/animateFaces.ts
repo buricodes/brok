@@ -3,7 +3,7 @@ import { FaceMotion } from './FaceMotion.ts';
 interface FaceBox extends HTMLElement {
   gaze?: [x: number, y: number];
 }
-export interface FaceRules {
+interface FaceRules {
   isAsleep: () => boolean;
   keyOf: (box: HTMLElement) => string;
   isWorking: (box: HTMLElement) => boolean;

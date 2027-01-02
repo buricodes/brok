@@ -27,13 +27,13 @@ export interface Seen {
 
 export type Look = [at: number, result: number];
 
-export interface WatchEvent {
+interface WatchEvent {
   at: number;
   line: string;
   told: boolean;
 }
 
-export interface WatchFault {
+interface WatchFault {
   kind: string;
   text: string;
   at: number;

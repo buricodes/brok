@@ -1,13 +1,13 @@
 import { isMac } from '@/lib/commandKey.ts';
 
-export type HowPressed = 'hold' | 'twice';
+type HowPressed = 'hold' | 'twice';
 
 export interface Shortcut {
   does: string;
   keys: string;
   how?: HowPressed;
 }
-export interface ShortcutPart {
+interface ShortcutPart {
   title: string;
   shortcuts: Shortcut[];
 }
@@ -75,7 +75,7 @@ export function findShortcuts(parts: ShortcutPart[], typed: string) {
 }
 
 type Modifier = 'ctrlKey' | 'altKey' | 'shiftKey' | 'metaKey';
-export type KeyPress = Pick<KeyboardEvent, Modifier | 'key'>;
+type KeyPress = Pick<KeyboardEvent, Modifier | 'key'>;
 
 const ON_MAC: [Modifier, string][] = [
   ['ctrlKey', '⌃'],

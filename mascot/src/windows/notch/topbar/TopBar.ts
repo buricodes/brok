@@ -19,7 +19,7 @@ const AFTER_BAR_MS = 550;
 const LOOK_EVERY_MS = 1500;
 const TINT_HALF = 150;
 
-export interface DropParts {
+interface DropParts {
   path: SVGPathElement;
   inside: HTMLElement;
   tint: HTMLElement;

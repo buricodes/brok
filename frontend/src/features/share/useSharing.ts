@@ -10,9 +10,9 @@ import {
 import { callBrok } from '@/lib/api.ts';
 import { doneSchema, wordsOf } from '@/lib/saving.ts';
 
-export type SharingStep = 'choose' | 'saved' | 'read' | 'friend';
+type SharingStep = 'choose' | 'saved' | 'read' | 'friend';
 
-export interface SharingBot {
+interface SharingBot {
   id: string;
   shape: string;
   color: string;

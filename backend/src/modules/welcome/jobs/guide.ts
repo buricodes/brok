@@ -1,7 +1,7 @@
-import { rest } from '../here.ts';
 import type { Guide, Hint, Job } from '../types.ts';
 import { Stopped } from './stopped.ts';
 import { waitForUser } from './waitForUser.ts';
+import { wait } from '../../../lib/wait.ts';
 
 interface Asking {
   index: number;
@@ -52,7 +52,7 @@ export function guideFor(job: Job, signal: AbortSignal, onStop: Guide['onStop'])
       Object.assign(job, { done, total });
     },
     rest: async ms => {
-      await rest(ms);
+      await wait(ms);
       checkStopped();
     },
     you: wait => waitForUser(job, wait),

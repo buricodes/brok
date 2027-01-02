@@ -6,7 +6,7 @@ const TEXT = 8;
 const WHOLE_NUMBER = 4;
 const LONGEST_TEMPLATE = 1024 * 1024;
 
-export interface Header {
+interface Header {
   template: string;
   room: number;
 }

@@ -1,7 +1,7 @@
 import { hasDay } from '../day/dayTimes.ts';
 import type { NotchState } from '../state/types.ts';
 
-export type OpenLayout = 'busy' | 'day' | 'quiet' | 'reading';
+type OpenLayout = 'busy' | 'day' | 'quiet' | 'reading';
 
 const WIDTHS: Record<OpenLayout, number> = { busy: 800, day: 860, reading: 760, quiet: 540 };
 

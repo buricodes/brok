@@ -1,10 +1,10 @@
 import { drawPointer } from './inPage.ts';
-import { sleep } from './words.ts';
 import { db } from '../../lib/store.ts';
 import { drawFace, FACE_COLORS, lookOf } from '../../../shared/faces/index.ts';
 import type { Agent } from '../../types/data.ts';
 import type { Tab } from '../logins/index.ts';
 import type { Spot } from './types.ts';
+import { wait } from '../../lib/wait.ts';
 
 const START = { x: 1000, y: 700 };
 const SLOWEST = 800;
@@ -51,13 +51,13 @@ export class Pointer {
     const ms = distance < 4 ? 0 : Math.min(SLOWEST, QUICKEST + distance * 0.7);
     this.at = { x, y };
     await this.draw(from, this.at, ms);
-    await sleep(ms);
+    await wait(ms);
     await this.mouse('mouseMoved');
   }
   async press() {
     await this.draw(this.at, this.at, 0, this.picture.colour);
     await this.mouse('mousePressed', { button: 'left', clickCount: 1 });
-    await sleep(60);
+    await wait(60);
     await this.mouse('mouseReleased', { button: 'left', clickCount: 1 });
   }
 }

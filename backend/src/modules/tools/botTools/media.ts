@@ -1,8 +1,8 @@
 import * as Media from '../../media/index.ts';
 import type { MediaRequest } from '../../media/types.ts';
 import { sendFile } from '../sendFile.ts';
-import { text } from './schema.ts';
 import type { BotTool } from '../types.ts';
+import { text } from '../../../lib/toolInput.ts';
 
 export const generateImage: BotTool = {
   name: 'generate_image',

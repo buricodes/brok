@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const meetingKindSchema = z.enum(['meeting', 'one', 'interview']);
+const meetingKindSchema = z.enum(['meeting', 'one', 'interview']);
 export type MeetingKind = z.infer<typeof meetingKindSchema>;
 
 export const seatSchema = z.enum(['me', 'listen', 'away']);
@@ -128,7 +128,7 @@ export type NoteRow = z.infer<typeof noteRowSchema>;
 const noteSectionSchema = z.object({ key: z.string(), title: z.string(), rows: z.array(noteRowSchema) });
 export type NoteSection = z.infer<typeof noteSectionSchema>;
 
-export const followUpSchema = z.object({ to: z.string(), subject: z.string(), body: z.string() });
+const followUpSchema = z.object({ to: z.string(), subject: z.string(), body: z.string() });
 export type FollowUp = z.infer<typeof followUpSchema>;
 export const draftedFollowUpSchema = z.object({ mail: followUpSchema });
 

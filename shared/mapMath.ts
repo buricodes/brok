@@ -1,6 +1,6 @@
 import type { Spot } from './handyCards.ts';
 
-export const PIECE_SIZE = 256;
+const PIECE_SIZE = 256;
 const DEEPEST = 16;
 const FURTHEST = 2;
 
@@ -15,7 +15,7 @@ export interface Size {
   width: number;
   height: number;
 }
-export interface MapPiece extends Point {
+interface MapPiece extends Point {
   key: string;
   name: string;
 }

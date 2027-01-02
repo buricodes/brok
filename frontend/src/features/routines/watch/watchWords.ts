@@ -16,7 +16,7 @@ const USUAL: Record<number, string> = {
   1440: 'Every day',
 };
 
-export interface WatchStatus {
+interface WatchStatus {
   text: string;
   tone?: 'changed' | 'wrong';
 }

@@ -8,7 +8,7 @@ export interface Comment extends Picked {
   key: number;
   words: string;
 }
-export interface PickedPart extends Picked {
+interface PickedPart extends Picked {
   key: number;
 }
 

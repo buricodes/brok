@@ -2,6 +2,7 @@ import type { CallOptions } from '../types.ts';
 import { hostAddress } from './address.ts';
 import { FileGone, SignedOut } from './errors.ts';
 import { accessTo } from './tokens.ts';
+import { wait } from '../../../lib/wait.ts';
 
 const ANSWER_WITHIN_MS = 30_000;
 const TRIES_WITHOUT_ANSWER = 2;
@@ -9,7 +10,6 @@ const WAIT_WITHOUT_ANSWER_MS = 800;
 const TRIES_WHEN_BUSY = 3;
 const WAIT_WHEN_BUSY_MS = 700;
 
-const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 const isBusy = (status: number) => status === 429 || status >= 500;
 
 const send = async (address: string, key: string, { method = 'GET', body }: CallOptions) =>

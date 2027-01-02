@@ -15,7 +15,7 @@ const samples: Sample[] = [];
 let sentAt = Date.now();
 let isBusy = false;
 
-export function withoutSecrets({ front = {}, screens, locked }: SeenScreens): SeenScreens {
+function withoutSecrets({ front = {}, screens, locked }: SeenScreens): SeenScreens {
   const secret = !!front.secret || OFF_LIMITS.has(front.bundleId);
   if (!secret) return { front: { ...front, secret }, screens, locked };
   return {

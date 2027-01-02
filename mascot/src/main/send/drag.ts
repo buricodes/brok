@@ -6,7 +6,7 @@ const LINGER_MS = 700;
 const OPENS = { across: 260, down: 90 };
 const STAYS = { across: 380, down: 230 };
 
-export interface DragNeeds {
+interface DragNeeds {
   kit: AskMac;
   screen: { getCursorScreenPoint(): Point };
   display: () => Pick<Display, 'bounds'>;

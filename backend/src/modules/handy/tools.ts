@@ -1,9 +1,8 @@
 import { showPlaces } from './places.ts';
 import { showPlan } from './plan.ts';
 import { showWeather } from './weather.ts';
+import { text, number } from '../../lib/toolInput.ts';
 
-const text = (description: string) => ({ type: 'string', description });
-const number = (description: string) => ({ type: 'number', description });
 const REMIND = {
   type: 'object',
   description:

@@ -6,7 +6,7 @@ const GATEWAY = process.env.BROK_GATEWAY || 'http://127.0.0.1:8800';
 const KEY_FILE = process.env.BROK_KEY_FILE || path.join(Platform.DATA, 'team.key');
 const ACCEPTED = 202;
 
-export type FailureKind = 'noKey' | 'notRunning' | 'refused';
+type FailureKind = 'noKey' | 'notRunning' | 'refused';
 export class GatewayFailure extends Error {
   declare kind: FailureKind;
   declare status: number;

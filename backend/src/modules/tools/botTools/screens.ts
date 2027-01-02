@@ -2,8 +2,8 @@ import { HandOff } from '../../approvals/index.ts';
 import * as Computers from '../../computers/index.ts';
 import { Vision } from '../../computers/index.ts';
 import { WHICH_SCREEN, type WantedScreen } from '../../computers/vision.ts';
-import { text } from './schema.ts';
 import type { BotTool } from '../types.ts';
+import { text } from '../../../lib/toolInput.ts';
 
 const LONGEST_INSTRUCTION = 300;
 const ENDINGS: Record<string, string> = {

@@ -7,7 +7,7 @@ const OPENS =
 const ADDRESS = /^((?:[a-z0-9-]+\.)+(?:com|org|net|io|app|dev|ai|co|ch|de|uk|fr|it|eu))(?=$|[\s,.!?])/i;
 const AFTER_NAME = /^(?:$|[\s,.!?])/;
 
-export interface FirstWish extends Place {
+interface FirstWish extends Place {
   isFollowed: boolean;
 }
 

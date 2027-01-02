@@ -7,6 +7,7 @@ import { list, type watchOut } from './shown.ts';
 import { fenced, short } from './texts.ts';
 import { LEAST_MINUTES } from './timing.ts';
 import type { WatchChange, WatchDraft, WatchRequest } from './types.ts';
+import { text } from '../../lib/toolInput.ts';
 
 interface ToolAsked extends WatchRequest {
   tell_when?: string;
@@ -20,7 +21,6 @@ interface ToolChange extends WatchChange {
 }
 
 const MOST_PARTS = 25;
-const text = (description: string) => ({ type: 'string', description });
 
 function ownWatch(agentId: string, id: string) {
   const watch = watches()[id];

@@ -3,7 +3,7 @@ const LEAST_DEPTH = 0.2;
 
 const px = (number: number) => number.toFixed(2);
 
-export interface DropPlace {
+interface DropPlace {
   center: number;
   width: number;
   depth: number;

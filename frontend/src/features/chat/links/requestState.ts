@@ -2,7 +2,7 @@ import type { PullRequest } from '@shared/links.ts';
 import { counted } from '@/lib/counted.ts';
 
 export type Tone = 'plain' | 'good' | 'bad' | 'merged' | 'warning';
-export interface RequestState {
+interface RequestState {
   tone: Tone;
   title: string;
   note?: string;

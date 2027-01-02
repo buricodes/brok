@@ -4,12 +4,11 @@ import { CONTROLS, FIELDS, isOver, isWaiting, refusalIn } from './callWords.ts';
 import { addressOf } from './computer.ts';
 import { CannotJoin, type Visit } from './types.ts';
 import { changeVisit } from './visitNow.ts';
+import { wait } from '../../../lib/wait.ts';
 
 const LOOK_MS = 900;
 const LOST_MS = 90_000;
 const LONGEST_WAIT_MS = 15 * 60_000;
-
-export const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 async function walkIn(tab: CallTab, name: string) {
   if (await tab.press(CONTROLS.clear)) return;

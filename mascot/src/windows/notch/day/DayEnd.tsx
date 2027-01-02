@@ -10,14 +10,13 @@ import { closeDayEnd, openReport, talkAboutDay } from './dayActions.ts';
 import { DayStrip } from './DayStrip.tsx';
 import { clockAt, lengthOf } from './dayTimes.ts';
 import { FocusRing } from './FocusRing.tsx';
+import { clockOf } from '@/lib/times.ts';
 
 const STRIP_WIDTH = 440;
 const IDEAS_SHOWN = 2;
 
 const dateWords = (time: number) =>
   new Date(time).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-const clockWords = (at: number) =>
-  new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
 function winOf({ longest }: NotchDay, summary: DaySummary | null) {
   const [win] = summary?.wins ?? [];
@@ -61,7 +60,7 @@ export function DayEnd() {
           <MainButton onPress={() => openReport()}>Open full report</MainButton>
           <Button onPress={talkAboutDay}>Talk it through</Button>
           {daySummary?.at && (
-            <span className="hint ml-auto">Written at {clockWords(daySummary.at)} from today's totals</span>
+            <span className="hint ml-auto">Written at {clockOf(daySummary.at)} from today's totals</span>
           )}
         </div>
       </div>

@@ -87,7 +87,7 @@ async function readPieces(days: MapDay[]) {
   return pieces;
 }
 
-export interface FoundMaps {
+interface FoundMaps {
   maps: PageMaps;
   pieces: Map<string, Buffer>;
 }

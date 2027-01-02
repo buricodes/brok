@@ -1,6 +1,6 @@
 import type { Plan } from '@shared/handyCards.ts';
 
-export type PlanPart = string | { words: string; place: number };
+type PlanPart = string | { words: string; place: number };
 
 export function partsOf({ text, list }: Plan): PlanPart[] {
   const parts: PlanPart[] = [];

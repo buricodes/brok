@@ -1,6 +1,6 @@
-import { number, text, yesOrNo } from '../schema.ts';
 import { askApple } from './ask.ts';
 import { clockOf, dayOf, isDateOnly, readDate, startOfToday } from './dates.ts';
+import { number, text, yesOrNo } from '../../../lib/toolInput.ts';
 
 interface CalendarEvent {
   title?: string;

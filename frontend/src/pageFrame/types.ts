@@ -24,5 +24,5 @@ export type FromBrok =
   | { type: 'top'; y: number }
   | { type: 'light'; on: boolean };
 
-export type ReadData = (name: string) => unknown;
+type ReadData = (name: string) => unknown;
 export type DataListener = (read: ReadData) => void;

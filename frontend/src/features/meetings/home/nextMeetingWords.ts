@@ -1,12 +1,12 @@
 import type { NextMeeting } from '@shared/meetings.ts';
-import { hourOf } from '../words.ts';
+import { clockOf } from '@/lib/times.ts';
 
 const MOST_NAMES = 4;
 
 export function whenInWords(start: number, now: number) {
   const minutes = Math.round((start - now) / 60_000);
   if (minutes <= 0) return 'Now';
-  if (minutes >= 60) return `Next, at ${hourOf(start)}`;
+  if (minutes >= 60) return `Next, at ${clockOf(start)}`;
   return `Next, in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
 }
 
@@ -24,7 +24,7 @@ function namesInWords(names: string[]) {
 }
 
 export const detailsInWords = ({ start, end, where, who }: NextMeeting) =>
-  `${hourOf(start)} to ${hourOf(end)}${placeInWords(where)}${namesInWords(who)}`;
+  `${clockOf(start)} to ${clockOf(end)}${placeInWords(where)}${namesInWords(who)}`;
 
 export function briefLines({ brief }: NextMeeting) {
   if (!brief) return [];

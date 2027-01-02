@@ -20,7 +20,7 @@ interface GivenPlace {
   picture?: unknown;
   times?: unknown;
 }
-export interface PlacesRequest {
+interface PlacesRequest {
   places?: GivenPlace[];
   from?: unknown;
   people?: unknown;

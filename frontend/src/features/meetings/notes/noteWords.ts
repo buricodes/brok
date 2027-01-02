@@ -1,12 +1,13 @@
 import type { Meeting } from '@shared/meetings.ts';
-import { dayOf, hourOf, lengthInWords } from '../words.ts';
+import { dayOf, lengthInWords } from '../words.ts';
+import { clockOf } from '@/lib/times.ts';
 
 export const nothingWasHeard = ({ fault }: Meeting) => /heard/.test(fault);
 
 export function detailsInWords({ at, secs, people }: Meeting) {
   const names = Object.values(people);
   const company = names.length ? `, with ${names.join(' and ')}` : '';
-  return `${dayOf(at)}, ${hourOf(at)}, ${lengthInWords(secs)}${company}`;
+  return `${dayOf(at)}, ${clockOf(at)}, ${lengthInWords(secs)}${company}`;
 }
 
 export function legendFor({ missing, state, fault, mine, audio, lines }: Meeting) {

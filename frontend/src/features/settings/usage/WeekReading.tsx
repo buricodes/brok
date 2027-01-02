@@ -1,7 +1,8 @@
 import { yOf } from './chartScale.ts';
-import { clock, weekday } from './format.ts';
+import { weekday } from './format.ts';
 import { Tip } from './Tip.tsx';
 import { usedAt, WEEK, type Curve, type StartedWeek } from './weekCurve.ts';
+import { clockOf } from '@/lib/times.ts';
 
 const TIP_ABOVE = 66;
 
@@ -27,7 +28,7 @@ export function WeekReading({ week, curve, rate, at }: WeekReadingProps) {
       <Tip left={at * 100} top={Math.max(-4, Math.round(yOf(used) - TIP_ABOVE))}>
         <b className="font-semibold">{`${Math.round(used)}%`}</b> {isPast ? 'used' : 'expected'}
         <br />
-        <span className="text-dim">{`${weekday(when)}, ${clock(when)}`}</span>
+        <span className="text-dim">{`${weekday(when)}, ${clockOf(when)}`}</span>
       </Tip>
     </div>
   );

@@ -1,5 +1,5 @@
-import { text } from '../schema.ts';
 import { askApple } from './ask.ts';
+import { text } from '../../../lib/toolInput.ts';
 
 interface Labelled {
   label?: string;

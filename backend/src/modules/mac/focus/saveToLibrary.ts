@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Vision } from '../../computers/index.ts';
 import { LIBRARY, addToList } from './library.ts';
+import { twoDigits } from '../../../lib/twoDigits.ts';
 
 export interface Saving {
   title?: string;
@@ -24,7 +25,6 @@ const nameFor = (title: unknown) =>
     .replace(/^-|-$/g, '')
     .slice(0, LONGEST_NAME) || 'saved';
 
-const twoDigits = (number: number) => String(number).padStart(2, '0');
 function today() {
   const date = new Date();
   return `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`;

@@ -10,8 +10,6 @@ export const LEAST_MINUTES = Number(process.env.BROK_WATCH_LEAST || 5);
 export const AGAIN_MS = Number(process.env.BROK_WATCH_AGAIN || 12_000);
 export const TICK_MS = Number(process.env.BROK_WATCH_TICK || 10_000);
 
-export const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-
 export const minutes = (wish: unknown) =>
   Math.round(Math.min(SLOWEST, Math.max(LEAST_MINUTES, Number(wish) || USUAL)) * 100) / 100;
 

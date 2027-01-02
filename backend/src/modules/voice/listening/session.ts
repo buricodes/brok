@@ -2,6 +2,7 @@ import * as Deepgram from '../deepgram.ts';
 import { transcribePcm } from './transcribe.ts';
 import { USUAL_RATE } from './whisper.ts';
 import type { SessionMessage, SessionNews } from '../types.ts';
+import { wait } from '../../../lib/wait.ts';
 
 const ONLINE_EVERY_MS = 2000;
 const LOCAL_EVERY_MS = 1500;
@@ -11,8 +12,6 @@ const WAIT_MS = 50;
 const PARTIAL_KIND = 1;
 const FINAL_KIND = 3;
 const CANCEL_TYPE = 2;
-
-const pause = (duration: number) => new Promise(resolve => setTimeout(resolve, duration));
 
 function loudest(sound: Buffer) {
   let most = 0;
@@ -76,7 +75,7 @@ class ListeningSession {
       this.done = true;
       return;
     }
-    while (this.busy) await pause(WAIT_MS);
+    while (this.busy) await wait(WAIT_MS);
     this.done = true;
     const text = await transcribePcm(this.sound, this.language, this.rate);
     this.send({ text: text || this.lastText, isFinal: true, kind: FINAL_KIND });

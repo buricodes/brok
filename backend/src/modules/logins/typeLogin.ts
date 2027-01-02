@@ -3,6 +3,7 @@ import { clearPassword, describeFields, focusField, hasLength, pressButton } fro
 import { listPages } from './signInPage.ts';
 import { siteOf } from './sites.ts';
 import type { Credentials, PageFields, TypingResult } from './types.ts';
+import { wait } from '../../lib/wait.ts';
 
 type Field = 'user' | 'pass';
 interface Typing {
@@ -18,8 +19,6 @@ const NEXT_STEP_MS = 12_000;
 const SIGNED_IN_MS = 9000;
 const LAST_LOOK_MS = 4000;
 const ENTER_WORKED_MS = 2500;
-
-const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 async function waitFor<Value>(ms: number, look: () => Promise<Value | null>): Promise<Value | null> {
   const end = Date.now() + ms;

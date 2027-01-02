@@ -2,7 +2,8 @@ import { Fragment } from 'react';
 import type { WeekOfDays } from '@shared/day.ts';
 import { Section } from '../parts/Section.tsx';
 import { TipTimes, TipTitle, useTip } from '../parts/Tips.tsx';
-import { dayName, shortDay, twoDigits } from '../words.ts';
+import { dayName, shortDay } from '../words.ts';
+import { twoDigits } from '@/lib/twoDigits.ts';
 
 const FIRST_HOUR = 7;
 const HOURS = Array.from({ length: 14 }, (_, place) => FIRST_HOUR + place);

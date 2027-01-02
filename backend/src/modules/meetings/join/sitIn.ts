@@ -5,9 +5,9 @@ import { answerTo } from './answer.ts';
 import type { CallTab } from './callTab.ts';
 import { CONTROLS, isOver, refusalIn } from './callWords.ts';
 import { openChat, type Chat } from './chat.ts';
-import { wait } from './goIn.ts';
 import type { Visit } from './types.ts';
 import { changeVisit, visitNow } from './visitNow.ts';
+import { wait } from '../../../lib/wait.ts';
 
 const LOOK_MS = Number(process.env.BROK_JOIN_LOOK) || 1500;
 const GREET_ANYWAY_MS = 2 * 60_000;

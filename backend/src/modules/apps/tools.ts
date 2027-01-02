@@ -2,8 +2,7 @@ import { askUser } from './askUser.ts';
 import { catalogNames } from './catalog.ts';
 import { describeTools } from './describeTools.ts';
 import { useTool } from './useTool.ts';
-
-const text = (description: string) => ({ type: 'string', description });
+import { text } from '../../lib/toolInput.ts';
 
 export const TOOLS = [
   {

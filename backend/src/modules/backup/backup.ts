@@ -5,6 +5,7 @@ import * as KeyStore from '../../lib/keystore.ts';
 import { db, now, save } from '../../lib/store.ts';
 import { HOME } from './contents.ts';
 import { lock } from './sealedFile.ts';
+import { twoDigits } from '../../lib/twoDigits.ts';
 
 export const FOLDER = path.join(HOME, 'Brok/Backups');
 const ENDING = '.brokbackup';
@@ -23,8 +24,6 @@ export function automaticKey() {
   KeyStore.write(KEYCHAIN, 'auto', key);
   return key;
 }
-
-const twoDigits = (number: number) => String(number).padStart(2, '0');
 
 function timeForName() {
   const time = new Date();

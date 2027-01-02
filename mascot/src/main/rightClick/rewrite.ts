@@ -62,7 +62,7 @@ let last: { from: string; to: string; pid?: number; at: number } | null = null;
 export const canPutBack = (app: FrontApp, text: string) =>
   !!last && last.pid === app.pid && Date.now() - last.at < PUT_BACK_MS && text.trim() === last.to.trim();
 
-export const withOldEdges = (before: string, text: string) =>
+const withOldEdges = (before: string, text: string) =>
   `${/^\s*/.exec(before)?.[0] ?? ''}${text.trim()}${/\s*$/.exec(before)?.[0] ?? ''}`;
 
 async function paste(text: string) {

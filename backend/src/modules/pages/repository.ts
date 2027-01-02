@@ -90,7 +90,7 @@ export function putLook(id: string, picture: Buffer) {
   return file;
 }
 
-export const pictureFolder = (id: string) => path.join(folderOf(id), 'images');
+const pictureFolder = (id: string) => path.join(folderOf(id), 'images');
 export const pictureFile = (id: string, name: string) => path.join(pictureFolder(id), name);
 export function putPicture(id: string, name: string, picture: Buffer) {
   fs.mkdirSync(pictureFolder(id), { recursive: true });

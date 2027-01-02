@@ -8,7 +8,7 @@ const isBrokBusy = ({ phase, isTyping, isRecording }: Seen) =>
 const isWaitingForWords = ({ phase, heard, isConversation, isInstructing, isHeld }: Seen) =>
   phase === 'listening' && isConversation && !isInstructing && !isHeld && !heard?.words.length;
 const isMacWorking = (state: Seen) => !!state.news.mac && (isBrokBusy(state) || isWaitingForWords(state));
-export const isMacWaiting = ({ news, pending, isAskedLater }: Seen) =>
+const isMacWaiting = ({ news, pending, isAskedLater }: Seen) =>
   !!news.mac?.waiting && pending.length > 0 && !isAskedLater;
 
 function macView(state: Seen): ViewName {

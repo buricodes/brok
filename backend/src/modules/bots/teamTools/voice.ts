@@ -1,7 +1,8 @@
 import * as Config from '../../../config/config.ts';
 import type { BotTool } from '../../tools/index.ts';
 import * as DictationLanguage from '../../voice/dictationLanguage.ts';
-import { onlyLead, words } from './shared.ts';
+import { onlyLead } from './shared.ts';
+import { text } from '../../../lib/toolInput.ts';
 
 interface SpeedWish {
   change?: string;
@@ -49,7 +50,7 @@ export const setDictationLanguage: BotTool = {
   inputSchema: {
     type: 'object',
     required: ['language'],
-    properties: { language: words('Language name in English, for example Chinese; English turns it off') },
+    properties: { language: text('Language name in English, for example Chinese; English turns it off') },
   },
   run: onlyLead(chooseLanguage),
 };

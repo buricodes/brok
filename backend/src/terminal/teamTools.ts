@@ -1,5 +1,6 @@
 import * as Gateway from './gateway.ts';
 import type { Reply, TeamBot } from './gateway.ts';
+import { text } from '../lib/toolInput.ts';
 
 const LONGEST_WAIT_SECONDS = 600;
 const USUAL_MESSAGES = 20;
@@ -19,7 +20,6 @@ interface TeamTool {
   run: (input: ToolInput) => Promise<string>;
 }
 
-const words = (description: string) => ({ type: 'string', description });
 const describe = (bot: TeamBot) =>
   [
     bot.name,
@@ -51,8 +51,8 @@ export const TEAM_TOOLS: TeamTool[] = [
       type: 'object',
       required: ['bot', 'message'],
       properties: {
-        bot: words('Bot name or id'),
-        message: words('What to ask or do'),
+        bot: text('Bot name or id'),
+        message: text('What to ask or do'),
         wait: { type: 'boolean', description: 'Wait for the reply (default true)' },
         timeout_sec: { type: 'number', description: 'How long to wait, at most 600' },
       },
@@ -74,9 +74,9 @@ export const TEAM_TOOLS: TeamTool[] = [
       type: 'object',
       required: ['bot'],
       properties: {
-        bot: words('Bot name or id'),
+        bot: text('Bot name or id'),
         limit: { type: 'number', description: 'How many messages, default 20' },
-        query: words('Optional words to search for'),
+        query: text('Optional words to search for'),
       },
     },
     run: async ({ bot, limit, query }) =>
@@ -86,7 +86,7 @@ export const TEAM_TOOLS: TeamTool[] = [
   {
     name: 'interrupt_bot',
     description: 'Stop what a Bot is doing right now.',
-    inputSchema: { type: 'object', required: ['bot'], properties: { bot: words('Bot name or id') } },
+    inputSchema: { type: 'object', required: ['bot'], properties: { bot: text('Bot name or id') } },
     run: async ({ bot }) => {
       await Gateway.stop(bot);
       return 'Stopped.';

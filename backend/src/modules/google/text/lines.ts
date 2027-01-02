@@ -10,7 +10,7 @@ import type {
   SlideText,
 } from '../types.ts';
 
-export interface TextOfFile {
+interface TextOfFile {
   rev?: string;
   lines: string[];
 }

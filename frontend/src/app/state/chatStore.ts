@@ -8,7 +8,7 @@ import { joinRows, type LoadedRows } from './joinRows.ts';
 
 const ROWS_AT_ONCE = 150;
 
-export interface ChatState {
+interface ChatState {
   botId: string;
   shownBotId: string;
   rows: ChatRow[];

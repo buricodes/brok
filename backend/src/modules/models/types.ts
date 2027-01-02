@@ -1,6 +1,6 @@
 export type Place = 'plan' | 'key' | 'local' | 'server';
 export type PlanOut = 'wait' | 'key' | 'local';
-export type ClaudeFamily = 'opus' | 'sonnet' | 'haiku';
+type ClaudeFamily = 'opus' | 'sonnet' | 'haiku';
 export type ByFamily = Record<string, string> & Record<ClaudeFamily, string>;
 
 export interface Choice {
@@ -59,7 +59,7 @@ export interface LimitNote {
 }
 
 export type ToolInput = Record<string, unknown>;
-export interface TextBlock {
+interface TextBlock {
   type: 'text';
   text: string;
 }
@@ -85,7 +85,7 @@ export interface PictureBlock {
   type: 'image';
   source: { type: string; media_type: string; data: string };
 }
-export interface PictureLinkBlock {
+interface PictureLinkBlock {
   type: 'image_url';
   image_url: { url: string };
 }
@@ -97,11 +97,11 @@ export interface AskedTool {
   type: string;
   function: { name: string; arguments: string };
 }
-export interface UserMessage {
+interface UserMessage {
   role: 'user';
   content: string | Block[];
 }
-export interface AssistantMessage {
+interface AssistantMessage {
   role: 'assistant';
   content: string | Block[] | null;
   tool_calls?: AskedTool[];
@@ -130,7 +130,7 @@ export interface OwnTool extends ToolSpec {
   brok?: undefined;
   run: (input: never, about: Talk) => unknown;
 }
-export interface BrokTool extends ToolSpec {
+interface BrokTool extends ToolSpec {
   brok: true;
 }
 export type Tool = OwnTool | BrokTool;

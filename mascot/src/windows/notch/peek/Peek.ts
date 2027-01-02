@@ -12,7 +12,7 @@ const JUST_OPENED_MS = 450;
 const TINT_HALF = 150;
 const USUAL_WIDTH = 300;
 
-export interface DipParts {
+interface DipParts {
   path: SVGPathElement;
   inside: HTMLElement;
   tint: HTMLElement;

@@ -1,6 +1,5 @@
 import type { Account, PlanMeter } from '@shared/accounts.ts';
-
-const capitalised = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
+import { startOfSentence } from '@/lib/fewInWords.ts';
 
 export function nameOf({ label, status, kind, last4 }: Account) {
   if (label) return label;
@@ -11,7 +10,7 @@ export function nameOf({ label, status, kind, last4 }: Account) {
 
 function payment({ kind, status }: Account) {
   if (kind === 'key') return 'You pay for what is used';
-  return status.plan ? `${capitalised(status.plan)} plan` : status.org;
+  return status.plan ? `${startOfSentence(status.plan)} plan` : status.org;
 }
 
 function situation({ kind, limit, current }: Account) {
@@ -21,7 +20,7 @@ function situation({ kind, limit, current }: Account) {
 
 export function noteOf(account: Account) {
   if (!account.status.loggedIn) return 'Not signed in';
-  return capitalised([payment(account), situation(account)].filter(Boolean).join(', '));
+  return startOfSentence([payment(account), situation(account)].filter(Boolean).join(', '));
 }
 
 export const weekOf = (meters: PlanMeter[] = []) =>

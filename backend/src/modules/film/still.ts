@@ -5,8 +5,8 @@ import { readActions } from './plan.ts';
 import { Player } from './player.ts';
 import { Pointer } from './pointer.ts';
 import { openWindow, prepare } from './window.ts';
-import { sleep } from './words.ts';
 import type { FilmRequest } from './types.ts';
+import { wait } from '../../lib/wait.ts';
 
 interface StillRequest extends Pick<FilmRequest, 'url' | 'file' | 'also_ports'> {
   steps?: unknown[];
@@ -48,7 +48,7 @@ export async function takeStill(agentId: string, request: StillRequest): Promise
     });
     await player.waitUntilLoaded();
     for (const action of readActions(request.steps ?? [])) await player.play(action);
-    await sleep(SETTLES_MS);
+    await wait(SETTLES_MS);
     const { data } = await tab.send<{ data: string }>('Page.captureScreenshot', {
       format: 'jpeg',
       quality: 82,

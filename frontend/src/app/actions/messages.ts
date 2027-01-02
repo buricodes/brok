@@ -6,7 +6,7 @@ import { openedBot } from './chat.ts';
 
 const REPLY_LENGTH = 280;
 
-export const wordsOfRow = ({ b }: ChatRow) =>
+const wordsOfRow = ({ b }: ChatRow) =>
   String((b.kind === 'send-message' ? b.message?.content : b.content) ?? '').trim();
 
 export function wordsIn(rowId: string) {

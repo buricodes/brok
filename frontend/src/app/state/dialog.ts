@@ -3,7 +3,7 @@ import { Store } from '@/lib/Store.ts';
 
 const FADING_MS = 200;
 
-export interface DialogState {
+interface DialogState {
   name: string;
   content: ReactNode;
   opening: number;

@@ -34,7 +34,7 @@ export class StandInSocket {
   }
 }
 
-export class StandInTrack {
+class StandInTrack {
   readyState = 'live';
   isStopped = false;
   label: string;
@@ -52,7 +52,7 @@ export class StandInTrack {
     this.onEnded.forEach(listener => listener());
   }
 }
-export class StandInStream {
+class StandInStream {
   readonly tracks: StandInTrack[];
   constructor(tracks: StandInTrack[]) {
     this.tracks = tracks;

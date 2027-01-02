@@ -5,8 +5,8 @@ import type { InboxItem } from '../../inbox/types.ts';
 import { pushAlert } from '../alerts.ts';
 import { botById } from '../repository.ts';
 import { routineRuns } from '../wiring.ts';
-import { text } from './schema.ts';
 import type { BotTool, Notice } from '../types.ts';
+import { text } from '../../../lib/toolInput.ts';
 
 const MOST_ITEMS = 60;
 const LONGEST_MESSAGE = 300;

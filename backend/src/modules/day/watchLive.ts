@@ -3,8 +3,9 @@ import { LONGEST_BREAK_MINUTES, LONGEST_GAP_MINUTES } from './focus.ts';
 import { nudge, SNOOZE_MINUTES } from './nudges.ts';
 import { memory } from './repository.ts';
 import { momentOf } from './segments.ts';
-import { durationText, MINUTE_MS, twoDigits } from './time.ts';
+import { durationText, MINUTE_MS } from './time.ts';
 import type { Live, Moment, StoredRow } from './types.ts';
+import { twoDigits } from '../../lib/twoDigits.ts';
 
 const PRAISED_FOCUS_MINUTES = 90;
 const SWITCH_WINDOW_MS = 15 * MINUTE_MS;

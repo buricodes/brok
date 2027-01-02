@@ -1,4 +1,4 @@
-const twoDigits = (value: number) => String(value).padStart(2, '0');
+import { twoDigits } from './twoDigits.ts';
 
 export function durationWords(ms: number) {
   const seconds = Math.max(0, Math.round(ms / 1000));

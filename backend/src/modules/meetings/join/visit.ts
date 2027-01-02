@@ -6,11 +6,12 @@ import { leadBot, ownerName } from '../repository.ts';
 import { computerForCalls } from './computer.ts';
 import { openCallTab } from './callTab.ts';
 import { CONTROLS } from './callWords.ts';
-import { goIn, wait } from './goIn.ts';
+import { goIn } from './goIn.ts';
 import { saveSeat } from './seats.ts';
 import { sitIn } from './sitIn.ts';
 import { CannotJoin, type Call, type Visit } from './types.ts';
 import { changeVisit, setVisit, visitNow } from './visitNow.ts';
+import { wait } from '../../../lib/wait.ts';
 
 const LAST_CLICK_MS = 400;
 

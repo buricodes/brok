@@ -6,7 +6,7 @@ import { team } from './team.ts';
 
 const CLOSING_MS = 260;
 
-export interface SideState {
+interface SideState {
   shown:
     | { kind: 'bot'; botId: string; tab: SideTab }
     | { kind: 'page'; pageId: string }

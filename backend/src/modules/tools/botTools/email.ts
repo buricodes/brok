@@ -2,8 +2,9 @@ import * as Email from '../../email/index.ts';
 import type { BillsRequest, SpamRequest } from '../../email/index.ts';
 import type { CardRequest, ReadRequest } from '../../email/types.ts';
 import { routineRuns } from '../wiring.ts';
-import { NO_INPUT, text } from './schema.ts';
+import { NO_INPUT } from './schema.ts';
 import type { BotTool } from '../types.ts';
+import { text } from '../../../lib/toolInput.ts';
 
 export const connectEmail: BotTool = {
   name: 'connect_email',

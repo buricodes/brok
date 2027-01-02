@@ -4,7 +4,7 @@ interface Helper {
 }
 const running = new Map<string, Map<string, Helper>>();
 
-export function isChildOf(parentId: string, childId: string) {
+function isChildOf(parentId: string, childId: string) {
   return !!running.get(parentId)?.has(childId);
 }
 export function add(parentId: string, childId: string, title?: string) {

@@ -44,7 +44,7 @@ export function withChange(when: Condition | null, change: Condition): Condition
 
 export const nameOfSender = (from: string) =>
   from.replace(/\s*<[^>]*>\s*$/, '').replace(/^"|"$/g, '') || from;
-export const addressOfSender = (from: string) => /<([^<>]+)>\s*$/.exec(from)?.[1] ?? from;
+const addressOfSender = (from: string) => /<([^<>]+)>\s*$/.exec(from)?.[1] ?? from;
 
 export interface Sender {
   name: string;

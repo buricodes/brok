@@ -5,9 +5,10 @@ import { read } from './reading/index.ts';
 import { saveWatches, watches } from './repository.ts';
 import { announce, lookingAt, watchOut } from './shown.ts';
 import { tellChange, wasToldEnough, wordsFor } from './telling.ts';
-import { AGAIN_MS, DAY_MS, MINUTE_MS, wait } from './timing.ts';
+import { AGAIN_MS, DAY_MS, MINUTE_MS } from './timing.ts';
 import { noteTrouble } from './trouble.ts';
 import type { Reading, Verdict, Watch } from './types.ts';
+import { wait } from '../../lib/wait.ts';
 
 const MOST_EVENTS = 20;
 const MOST_LOOKS = 400;

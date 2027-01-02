@@ -14,12 +14,12 @@ export interface Source {
   brok?: OwnSubject;
 }
 
-export interface PageVersion {
+interface PageVersion {
   v: number;
   at: number;
   what: string;
 }
-export interface PageError {
+interface PageError {
   v: number;
   text: string;
 }

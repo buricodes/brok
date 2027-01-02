@@ -6,7 +6,7 @@ import * as BotComputer from '../computers/index.ts';
 import { Deepgram } from '../voice/index.ts';
 import { localPick, readyBrain, signedInAccount, sizeOf, THINKERS } from './brains.ts';
 import { ITEMS } from './guides/index.ts';
-import { HERE, rest } from './here.ts';
+import { HERE } from './here.ts';
 import { itemState } from './itemState.ts';
 import { out } from './notes/notes.ts';
 import { vaults } from './notes/vaults.ts';
@@ -20,6 +20,7 @@ import {
   isWelcomed,
   rememberDockerReady,
 } from './repository.ts';
+import { wait } from '../../lib/wait.ts';
 
 const LONGEST_WAIT = 6000;
 const MOST_VAULTS = 4;
@@ -28,7 +29,7 @@ const STARTERS = ['welcome', 'ready'];
 type Computer = Awaited<ReturnType<typeof BotComputer.info>>;
 
 export const settled = <Value, Otherwise>(asked: Promise<Value>, otherwise: Otherwise) =>
-  Promise.race([asked.catch(() => otherwise), rest(LONGEST_WAIT).then(() => otherwise)]);
+  Promise.race([asked.catch(() => otherwise), wait(LONGEST_WAIT).then(() => otherwise)]);
 
 function isFresh() {
   if (isWelcomed()) return false;

@@ -5,7 +5,7 @@ import * as Platform from '../../../lib/platform.ts';
 import type { KeptFolder } from '../types.ts';
 import { NO_SCRIPTS } from './downloading.ts';
 
-export interface Freedom {
+interface Freedom {
   mayDownload: boolean;
   mayCommit: boolean;
   keeps?: string[] | null;

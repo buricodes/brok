@@ -1,5 +1,6 @@
 import type { AppAccess, TokenSet } from '../types.ts';
 import { reach, SignedOut } from './net.ts';
+import { wait } from '../../../lib/wait.ts';
 
 interface TokenAnswer {
   access_token?: string;
@@ -10,8 +11,6 @@ interface TokenAnswer {
 
 const TRY_AGAIN_MS = 1500;
 const ENDED = ['invalid_grant', 'invalid_client', 'unauthorized_client'];
-
-const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 function buildRequest({ client, resource }: AppAccess, given: Record<string, string>) {
   const headers: Record<string, string> = {

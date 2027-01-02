@@ -57,7 +57,7 @@ async function openPage(request: FilmAddress) {
   return { ok: true };
 }
 
-export function chooseHow(agentId: string, how: string) {
+function chooseHow(agentId: string, how: string) {
   const agent = db.agents[agentId];
   if (!agent || !HOW.includes(how)) throw new Error('Unknown setting');
   agent.films = how === 'auto' ? undefined : how;

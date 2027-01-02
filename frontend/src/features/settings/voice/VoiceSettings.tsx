@@ -13,7 +13,7 @@ import { isFastVoice, USUAL_SPEED, useChangeSpeed, useVoiceStatus, voiceInUse } 
 import { WaitingVoice } from './WaitingVoice.tsx';
 import { VoiceList } from './VoiceList.tsx';
 
-export interface VoiceSettingsProps {
+interface VoiceSettingsProps {
   face: FaceLook;
   onGoTo: (page: string) => void;
   onProblem: (message: string) => void;

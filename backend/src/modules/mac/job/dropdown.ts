@@ -5,6 +5,7 @@ import { isDropdown } from './isDropdown.ts';
 import { lookAgain, lookQuickly, meetNamed } from './named.ts';
 import { resolveStep } from './resolveStep.ts';
 import type { Job } from './types.ts';
+import { wait } from '../../../lib/wait.ts';
 
 const SHOWS_WITHIN_MS = 1200;
 const LOOK_EVERY_MS = 150;
@@ -13,7 +14,6 @@ const OPENS_IT = new Set(['press', 'focus', 'type']);
 const KEEPS_IT = new Set(['look', 'read', 'wait']);
 const RETURN = /^(return|enter)$/i;
 
-const pause = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 const isNear = (one: ScreenItem, other: ScreenItem) =>
   Math.abs(one.x - other.x) <= one.w && Math.abs(one.y - other.y) <= one.h;
 
@@ -41,7 +41,7 @@ async function pick(job: Job, before: ScreenItem, option: string) {
     await lookAgain(job);
     if (shows(sameOne(job, before), option)) return true;
     if (Date.now() >= until) return false;
-    await pause(LOOK_EVERY_MS);
+    await wait(LOOK_EVERY_MS);
   }
   return false;
 }
@@ -54,7 +54,7 @@ async function choose(job: Job, item: ScreenItem, option: string) {
     return `chose “${sameOne(job, item)?.value || option}” in “${item.label}”`;
   }
   if (!shows(sameOne(job, item), String(item.value))) {
-    await pause(FORGETS_LETTERS_MS);
+    await wait(FORGETS_LETTERS_MS);
     await pick(job, item, String(item.value));
   }
   job.dropdown = { item, isTried: true };

@@ -1,6 +1,6 @@
-import { number, text } from '../schema.ts';
 import type { ToolSpec } from '../../models/types.ts';
 import { MARKS } from './draw.ts';
+import { number, text } from '../../../lib/toolInput.ts';
 
 export const DRIVER_TOOLS: ToolSpec[] = [
   {

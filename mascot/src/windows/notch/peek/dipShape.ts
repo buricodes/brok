@@ -7,7 +7,7 @@ const LEAST_DEPTH = 0.2;
 
 const px = (number: number) => number.toFixed(2);
 
-export interface DipPlace {
+interface DipPlace {
   middle: number;
   width: number;
   center: number;

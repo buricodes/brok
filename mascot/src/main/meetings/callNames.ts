@@ -28,7 +28,7 @@ export interface Call {
   isSite?: boolean;
 }
 
-export function meetingName(windowTitle: string) {
+function meetingName(windowTitle: string) {
   const name = MEET_TITLE.exec(windowTitle)?.[1]?.trim() || '';
   return MEET_CODE.test(name) ? '' : name.slice(0, LONGEST_NAME);
 }

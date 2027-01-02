@@ -3,7 +3,7 @@ import type { ApiRun, ClaudeRun, Resolved } from '../models/types.ts';
 
 export type WhenDone = (worked: boolean, said?: string) => void;
 
-export interface PendingStep {
+interface PendingStep {
   name?: string;
   summary?: string;
   since: number;

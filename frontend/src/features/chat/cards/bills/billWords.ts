@@ -20,7 +20,7 @@ export function sumsOf(bills: Bill[]) {
 }
 
 const noonOf = (time: number) => new Date(time).setHours(12, 0, 0, 0);
-export const daysUntil = (due: string, now: number) =>
+const daysUntil = (due: string, now: number) =>
   Math.round((new Date(`${due}T12:00:00`).getTime() - noonOf(now)) / DAY_MS);
 
 function dayInWords(due: string, now: number) {

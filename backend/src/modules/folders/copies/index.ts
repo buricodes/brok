@@ -131,7 +131,7 @@ export async function countChanges(folder: KeptFolder, from: string, to: string)
 }
 export const filesIn = async (folder: KeptFolder, tree: string, name: string) =>
   listed(await git(folder, ['ls-tree', '-r', '-z', '--name-only', tree, '--', name]));
-export const isLeftOut = (folder: KeptFolder, name: string) =>
+const isLeftOut = (folder: KeptFolder, name: string) =>
   git(folder, ['check-ignore', '-q', '--no-index', '--', name]).then(
     () => true,
     () => false,

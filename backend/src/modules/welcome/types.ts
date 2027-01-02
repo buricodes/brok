@@ -7,7 +7,7 @@ export interface NotesFolder {
   countedAt?: number;
 }
 
-export interface HandStep {
+interface HandStep {
   you: string;
   btn: string;
   key?: string;

@@ -4,6 +4,7 @@ import { jobOf } from './jobs/current.ts';
 import { addFolder, folderAt, saveFolders } from './repository.ts';
 import type { PlaceToSee } from './types.ts';
 import { projectAround } from './where.ts';
+import { text } from '../../lib/toolInput.ts';
 
 interface ShownWork extends PlaceToSee {
   folder?: unknown;
@@ -11,7 +12,6 @@ interface ShownWork extends PlaceToSee {
 }
 
 const LONGEST_TITLE = 90;
-const text = (description: string) => ({ type: 'string', description });
 
 function showWork(agentId: string, { folder: given, title, url, file, also_ports, steps }: ShownWork) {
   const place = projectAround(String(given || file || ''));

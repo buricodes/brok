@@ -6,7 +6,7 @@ import type { Row } from '../../types/data.ts';
 const TYPE = 'pull-watch';
 const ENDED = ['merged', 'closed'];
 
-export const watchIn = (row: Row | null | undefined) =>
+const watchIn = (row: Row | null | undefined) =>
   row?.body.message?.type === TYPE ? (row.body.message.pull as PullWatch) : null;
 export const isOver = ({ stage }: PullWatch) => ENDED.includes(stage);
 

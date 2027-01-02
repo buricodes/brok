@@ -1,5 +1,5 @@
 export type Step = '=' | '-' | '+';
-export type Aligned = [step: Step, text: string];
+type Aligned = [step: Step, text: string];
 
 const LARGEST_TABLE = 9e6;
 

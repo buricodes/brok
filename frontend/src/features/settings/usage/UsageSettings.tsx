@@ -7,7 +7,7 @@ import { WeekUsage } from './WeekUsage.tsx';
 import { WhatYouPay } from './WhatYouPay.tsx';
 import { WhoUsedIt } from './WhoUsedIt.tsx';
 
-export interface UsageSettingsProps {
+interface UsageSettingsProps {
   onGoTo: (page: string) => void;
   onSaid: (message: string) => void;
 }

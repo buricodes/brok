@@ -6,7 +6,7 @@ import type { Call } from './types.ts';
 import { visitNow } from './visitNow.ts';
 
 export const NEEDS_KEY = 'Add a Deepgram key in Settings, Accounts and keys, so Brok can listen';
-export const NEEDS_DOCKER = 'Brok goes in from its own computer, and that needs Docker';
+const NEEDS_DOCKER = 'Brok goes in from its own computer, and that needs Docker';
 
 const dayOf = (at: number) => new Date(at).toLocaleDateString('sv-SE');
 

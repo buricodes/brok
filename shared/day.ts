@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 const minutesSchema = z.record(z.string(), z.number());
 
-export const segmentSchema = z.object({
+const segmentSchema = z.object({
   start: z.number(),
   end: z.number(),
   app: z.string().nullish(),

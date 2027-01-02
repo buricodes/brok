@@ -1,4 +1,4 @@
-export const MASCOTS = {
+const MASCOTS = {
   circle: { model: 'orb', name: 'Round with a screen' },
   star: { model: 'star', name: 'Star' },
   clover: { model: 'robot', name: 'Robot' },

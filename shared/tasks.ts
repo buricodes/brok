@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const taskStateSchema = z.enum(['next', 'work', 'need', 'held', 'open', 'done']);
+const taskStateSchema = z.enum(['next', 'work', 'need', 'held', 'open', 'done']);
 export type TaskState = z.infer<typeof taskStateSchema>;
 
 const wordsSchema = z
@@ -31,7 +31,7 @@ const trailStepSchema = z.object({
 });
 const saidSchema = z.object({ t: z.string(), at: z.number(), me: z.boolean().optional() });
 
-export const taskSchema = z.object({
+const taskSchema = z.object({
   id: z.string(),
   agentId: z.string(),
   name: wordsSchema,

@@ -1,7 +1,7 @@
 import { Store } from '@/lib/Store.ts';
 import { keepEndInView } from '../../chatPlace.ts';
 
-export class KeptState<State extends object> extends Store<State> {
+class KeptState<State extends object> extends Store<State> {
   change(changes: Partial<State>) {
     this.set({ ...this.state, ...changes });
   }

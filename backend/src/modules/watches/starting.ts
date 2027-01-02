@@ -9,9 +9,10 @@ import { read, readQuickly } from './reading/index.ts';
 import { saveWatches, watches } from './repository.ts';
 import { announce, watchOut } from './shown.ts';
 import { lowerFirst, where } from './texts.ts';
-import { AGAIN_MS, MINUTE_MS, sayEvery, wait } from './timing.ts';
+import { AGAIN_MS, MINUTE_MS, sayEvery } from './timing.ts';
 import { leaveNote } from './wiring.ts';
 import type { Seen, Watch, WatchDraft } from './types.ts';
+import { wait } from '../../lib/wait.ts';
 
 const MOST_WAIT_MS = 4000;
 const KEPT = [

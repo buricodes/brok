@@ -3,7 +3,7 @@ import { cn } from '@/lib/cn.ts';
 import { Section } from '../parts/Section.tsx';
 import { TipTimes, TipTitle, useTip } from '../parts/Tips.tsx';
 import type { Span } from '../runs.ts';
-import { twoDigits } from '../words.ts';
+import { twoDigits } from '@/lib/twoDigits.ts';
 
 const BUSY_HOUR = 15;
 const TALLEST = 92;

@@ -1,9 +1,10 @@
 import * as InPage from './inPage.ts';
-import { FilmStopped, sleep } from './words.ts';
+import { FilmStopped } from './words.ts';
 import type { Tab } from '../logins/index.ts';
 import type { Camera } from './camera.ts';
 import type { Pointer } from './pointer.ts';
 import type { Action, AimedAction, FieldAction, Key, PressAction, Spot, WaitAction } from './types.ts';
+import { wait } from '../../lib/wait.ts';
 
 interface Tools {
   tab: Tab;
@@ -47,7 +48,7 @@ export class Player {
       this.requireGoing();
       last = await check().catch(() => null);
       if (last) return last;
-      await sleep(200);
+      await wait(200);
     } while (Date.now() < end);
     return null;
   }
@@ -87,15 +88,15 @@ export class Player {
   async click(action: TargetAction) {
     await this.pointer.moveTo(await this.reach(action));
     await this.pointer.press();
-    await sleep(450);
+    await wait(450);
   }
   async hover(action: TargetAction) {
     await this.pointer.moveTo(await this.reach(action));
-    await sleep(600);
+    await wait(600);
   }
   async scroll(action: TargetAction) {
     await this.reach(action);
-    await sleep(500);
+    await wait(500);
   }
   async type(action: FieldAction) {
     const spot = await this.reach(action);
@@ -108,9 +109,9 @@ export class Player {
     for (const letter of action.text) {
       this.requireGoing();
       await this.tab.send('Input.insertText', { text: letter });
-      await sleep(pace);
+      await wait(pace);
     }
-    await sleep(350);
+    await wait(350);
   }
   async press({ key }: PressAction) {
     const text = ({ Enter: '\r', Space: ' ' } as Partial<Record<Key, string>>)[key];
@@ -121,16 +122,16 @@ export class Player {
     };
     await this.tab.send('Input.dispatchKeyEvent', { type: 'keyDown', ...event, text });
     await this.tab.send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
-    await sleep(450);
+    await wait(450);
   }
   async choose(action: FieldAction) {
     await this.pointer.moveTo(await this.reach(action));
     if (!(await this.ask(InPage.chooseOption, action.text)))
       throw new FilmStopped(`“${action.text}” is not in the list`);
-    await sleep(500);
+    await wait(500);
   }
   wait({ seconds }: WaitAction) {
-    return sleep(seconds * 1000);
+    return wait(seconds * 1000);
   }
   async see({ target }: AimedAction) {
     const seen = await this.until(APPEARS_MS, () => this.ask(InPage.sees, target));
@@ -140,7 +141,7 @@ export class Player {
         `The page never showed “${target}”, so that part does not work yet or the text is different.`,
       );
     await this.ask(InPage.showSeen, target).catch(() => {});
-    await sleep(900);
+    await wait(900);
   }
   async play(action: Action) {
     this.requireGoing();

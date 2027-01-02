@@ -22,7 +22,7 @@ export interface TaskFile {
   at: number;
 }
 
-export interface TaskNote {
+interface TaskNote {
   at: number;
   t: string;
   me?: boolean;

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const levelSchema = z.enum(['free', 'ask', 'never']);
+const levelSchema = z.enum(['free', 'ask', 'never']);
 export type RuleLevel = z.infer<typeof levelSchema>;
 
 const ruleSchema = z.object({

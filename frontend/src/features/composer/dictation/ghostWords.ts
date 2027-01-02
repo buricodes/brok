@@ -1,4 +1,4 @@
-export interface GhostWord {
+interface GhostWord {
   id: number;
   text: string;
   isSoft: boolean;

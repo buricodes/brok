@@ -1,4 +1,4 @@
-import { loadPicture } from '../markup/loadPicture.ts';
+import { loadPicture } from '@/lib/loadPicture.ts';
 
 const LONGEST_SIDE = 1400;
 const USUAL_SIDE = 1024;

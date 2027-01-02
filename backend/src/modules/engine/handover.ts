@@ -5,7 +5,7 @@ import type { TokenUse } from './types.ts';
 
 type RecentMessage = Handover['recent'][number];
 
-export const LIMIT_TOKENS = Number(process.env.BROK_FRESH_TOKENS || 150_000);
+const LIMIT_TOKENS = Number(process.env.BROK_FRESH_TOKENS || 150_000);
 const RETRY_MS = 60 * 60_000;
 const ASKED_RETRY_MS = 10 * 60_000;
 const RECENT_MESSAGES = 20;

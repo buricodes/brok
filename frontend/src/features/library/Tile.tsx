@@ -7,7 +7,7 @@ import { delayOf } from './delay.ts';
 import { dayInWords, endingOf, lengthInWords, pictureOf } from './look.ts';
 import { MovingPreview, usePreview } from './MovingPreview.tsx';
 
-export interface TileActions {
+interface TileActions {
   onOpen: (item: LibraryItem) => void;
   onPin: (item: LibraryItem, on: boolean) => void;
   onBroken: (id: string) => void;

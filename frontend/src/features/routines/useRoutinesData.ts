@@ -3,7 +3,7 @@ import { overviewSchema, type Routine } from '@shared/routines.ts';
 import { watchesSchema, type Watch } from '@shared/watches.ts';
 import { callBrok } from '@/lib/api.ts';
 
-export interface RoutinesData {
+interface RoutinesData {
   watches: Watch[];
   routines: Routine[];
 }

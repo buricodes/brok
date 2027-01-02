@@ -7,7 +7,7 @@ export interface HangingLine<About> {
   about: About;
   isLeaving: boolean;
 }
-export interface HangingState<About> {
+interface HangingState<About> {
   lines: HangingLine<About>[];
   isShown: boolean;
 }

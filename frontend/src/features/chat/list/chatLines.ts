@@ -19,7 +19,7 @@ const PAUSE_MS = 45 * 60_000;
 const saidByBot = (row: ChatRow) =>
   !row.b.isStreaming && row.b.role !== 'user' && isWritten(row) ? wordsOf(row) : '';
 
-export const waitingApprovals = (rows: ChatRow[]) =>
+const waitingApprovals = (rows: ChatRow[]) =>
   rows.flatMap(({ b: { message } }) =>
     message?.type === 'auto-review-approval' && message.approval?.status === 'pending'
       ? [message.approval.requestId]

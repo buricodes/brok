@@ -1,8 +1,8 @@
+import { wait } from '../../lib/wait.ts';
+
 const PROBLEM_MAX = 300;
 const USUAL_PAUSE = 4000;
 const LONGEST_WAIT = 12 * 60_000;
-
-const pause = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
 function problemIn(text: string) {
   try {
@@ -43,7 +43,7 @@ export async function untilReady<Found>(
     const found = await look();
     if (found) return found;
     if (Date.now() > end) throw new Error(`${who} took too long. Try again later.`);
-    await pause(every);
+    await wait(every);
   }
 }
 

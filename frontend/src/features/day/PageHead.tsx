@@ -4,7 +4,7 @@ import { cn } from '@/lib/cn.ts';
 import type { Report, ReportTools, View } from './useReport.ts';
 import { daysLater, longDate, shortDate, timeOf, today } from './words.ts';
 
-export interface HeadProps {
+interface HeadProps {
   report?: Report;
   view: View;
   tools: ReportTools;

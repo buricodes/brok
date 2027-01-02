@@ -15,7 +15,7 @@ export type Arrangement = z.infer<typeof arrangementSchema>;
 
 const groupNameSchema = z.string().trim().min(1).max(GROUP_NAME_LENGTH);
 
-export const botPlaceSchema = z.discriminatedUnion('kind', [
+const botPlaceSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('top'), before: z.string().optional() }),
   z.object({ kind: z.literal('list') }),
   z.object({ kind: z.literal('group'), groupId: z.string() }),

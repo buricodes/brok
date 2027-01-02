@@ -4,7 +4,7 @@ export interface Seat {
   x: number;
   y: number;
 }
-export interface Seating {
+interface Seating {
   chosen: string;
   seats: Record<string, Seat>;
 }

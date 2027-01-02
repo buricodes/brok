@@ -5,7 +5,7 @@ export const HIDDEN = '[hidden by Brok]';
 const KEY_BLOCK_LINE =
   /(^|\s|[:"'>-])(?=[A-Za-z0-9+/]*[A-Z])(?=[A-Za-z0-9+/]*[g-z])(?=[A-Za-z0-9+/]*\d)(?:[A-Za-z0-9+/]{64}|[A-Za-z0-9+/]{70}|[A-Za-z0-9+/]{76})(?=\s*$)/gm;
 
-export const TOKENS = new RegExp(
+const TOKENS = new RegExp(
   [
     String.raw`sk-(?=[\w-]{0,200}\d)[\w-]{20,}`,
     String.raw`gh[pousr]_[A-Za-z0-9]{20,}`,

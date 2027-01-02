@@ -5,7 +5,7 @@ const wordsSchema = z
   .nullish()
   .transform(words => words ?? '');
 
-export const inboxItemSchema = z.object({
+const inboxItemSchema = z.object({
   id: z.string(),
   at: z.number(),
   botId: wordsSchema,

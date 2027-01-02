@@ -1,4 +1,4 @@
-export type IconMotion =
+type IconMotion =
   | 'beat'
   | 'draw'
   | 'fly'

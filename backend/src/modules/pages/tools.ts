@@ -1,7 +1,8 @@
 import { LOOKS } from './decks/looks.ts';
 import { editDeck, editPage, makeDeck, makePage } from './editing.ts';
 import { listPagesForBot, readPageForBot } from './readForBot.ts';
-import { MAPS_INPUT, PICTURES_INPUT, SLIDE_INPUT, SOURCES_INPUT, text } from './toolInputs.ts';
+import { MAPS_INPUT, PICTURES_INPUT, SLIDE_INPUT, SOURCES_INPUT } from './toolInputs.ts';
+import { text } from '../../lib/toolInput.ts';
 
 export const TOOLS = [
   {

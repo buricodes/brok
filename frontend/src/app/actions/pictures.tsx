@@ -11,17 +11,9 @@ import { markUpSignal } from '../state/signals.ts';
 import { team } from '../state/team.ts';
 import { openedBot } from './chat.ts';
 import { openSettings } from './settings.ts';
+import { loadPicture } from '@/lib/loadPicture.ts';
 
 const USUAL_SIDE = 1024;
-
-function loadPicture(address: string) {
-  return new Promise<HTMLImageElement>((resolve, reject) => {
-    const picture = new Image();
-    picture.onload = () => resolve(picture);
-    picture.onerror = () => reject(new Error('That picture could not be opened.'));
-    picture.src = address;
-  });
-}
 
 async function openMarkUp(address: string, name: string) {
   const { botId } = chatStore.state;

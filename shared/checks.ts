@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export type WishState = 'open' | 'ok' | 'missing' | 'unsure' | 'left';
+type WishState = 'open' | 'ok' | 'missing' | 'unsure' | 'left';
 export interface Wish {
   words: string;
   look: string;

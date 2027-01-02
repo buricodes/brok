@@ -7,7 +7,7 @@ interface MenuItem {
   risky?: boolean;
   run: () => unknown;
 }
-export interface ItemMenu {
+interface ItemMenu {
   title: string;
   items: MenuItem[];
 }

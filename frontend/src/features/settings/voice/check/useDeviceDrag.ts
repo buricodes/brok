@@ -12,7 +12,7 @@ interface DragOptions {
   drags: Drags;
   onChoose: (side: Side, name: string) => void;
 }
-export interface DraggedOver {
+interface DraggedOver {
   side: Side;
   row: number;
 }

@@ -1,4 +1,5 @@
 import { MOODS, REST, type MascotMood, type Pose, type PosePart } from './moods.ts';
+import { randomBetween } from '../randomBetween.ts';
 
 export interface MascotSeen {
   mood: MascotMood;
@@ -29,8 +30,6 @@ const STILL = 0.002;
 const STILL_SPEED = 0.02;
 const USUAL_PACE = 0.6;
 const SETTLING_SECONDS = 1.6;
-
-const randomBetween = (least: number, most: number) => least + Math.random() * (most - least);
 
 export class MascotMotion {
   isMoving = true;

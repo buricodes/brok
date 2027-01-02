@@ -69,4 +69,3 @@ export function useInboxChanges() {
     },
   };
 }
-export type InboxChanges = ReturnType<typeof useInboxChanges>;

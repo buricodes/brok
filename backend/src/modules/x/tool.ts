@@ -2,6 +2,7 @@ import { db } from '../../lib/store.ts';
 import * as Cards from './cards.ts';
 import { MESSAGE_TOOL } from './messages/tool.ts';
 import type { Clip, Draft, DraftRequest } from './types.ts';
+import { text } from '../../lib/toolInput.ts';
 
 const MOST_ITEMS = 8;
 
@@ -29,7 +30,7 @@ async function rewrite(agentId: string, number: unknown, draft: Draft) {
   return 'Changed in the card in this chat. Do not repeat the words in your reply.';
 }
 
-export async function draftPost(agentId: string, { title, items, change }: DraftRequest) {
+async function draftPost(agentId: string, { title, items, change }: DraftRequest) {
   const drafts = ([] as Draft[]).concat(items || []).slice(0, MOST_ITEMS);
   if (!drafts.length) throw new Error('Pass at least one post in items.');
   if (change) return rewrite(agentId, change, drafts[0]!);
@@ -41,7 +42,6 @@ export async function draftPost(agentId: string, { title, items, change }: Draft
   return `${subject} in this chat as a card. The user can edit, post, schedule or skip. Nothing is posted until they press Post, and Brok does the posting, so never post it yourself and do not say it was posted. Do not repeat the words in your reply. To change one, call draft_x_post with change set to its number in the card.`;
 }
 
-const text = (description: string) => ({ type: 'string', description });
 const draftSchema = {
   type: 'object',
   properties: {

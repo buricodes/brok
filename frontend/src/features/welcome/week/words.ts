@@ -48,7 +48,7 @@ export function chosenTopics({ week, topics }: Pick<WelcomeState, 'week' | 'topi
   return topics.filter(topic => here.has(topic.id) && !week.off.includes(topic.id));
 }
 
-export interface QuotePiece {
+interface QuotePiece {
   text: string;
   bot?: SuggestedBot;
 }

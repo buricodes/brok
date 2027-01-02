@@ -5,10 +5,11 @@ import { TaskFace } from '../rows/TaskFace.tsx';
 import { lidOf } from '../rows/WaitingRow.tsx';
 import { botOf } from '../team.ts';
 import { useTasks } from '../TasksContext.ts';
-import { dayOf, hourOf } from '../words.ts';
+import { dayOf } from '../words.ts';
 import { TaskMoves } from './TaskMoves.tsx';
 import { TaskStory } from './TaskStory.tsx';
 import { TellBot } from './TellBot.tsx';
+import { clockOf } from '@/lib/times.ts';
 
 export function TaskPanel({ task }: { task: Task }) {
   const { team, actions } = useTasks();
@@ -62,5 +63,5 @@ function progressInWords({ state, startedAt, doneAt }: Task) {
   if (state === 'next') return 'Waiting its turn';
   if (state === 'held') return 'Stopped';
   if (state === 'open') return startedAt ? 'Still open' : 'Not started';
-  return doneAt ? `Finished ${dayOf(doneAt).toLowerCase()} at ${hourOf(doneAt)}` : 'Finished';
+  return doneAt ? `Finished ${dayOf(doneAt).toLowerCase()} at ${clockOf(doneAt)}` : 'Finished';
 }

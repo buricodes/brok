@@ -62,7 +62,7 @@ export async function loadedWindow() {
     await new Promise<void>(resolve => webContents.once('did-finish-load', resolve));
 }
 
-export function placeFor(at: Point) {
+function placeFor(at: Point) {
   const { bounds } = screen.getDisplayNearestPoint({ x: Math.round(at.x), y: Math.round(at.y) });
   const right = bounds.x + bounds.width;
   const bottom = bounds.y + bounds.height;

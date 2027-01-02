@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { imageMarker } from '../vision.ts';
 import { adb, findPhone, listPhones, quote, shell } from './adb.ts';
+import { text, number } from '../../../lib/toolInput.ts';
 
 interface OnPhone {
   serial?: string;
@@ -39,8 +40,6 @@ const BUTTONS: Record<string, number> = {
   volume_down: 25,
 };
 
-const text = (description: string) => ({ type: 'string', description });
-const number = (description: string) => ({ type: 'number', description });
 const whichPhone = { serial: text('Optional phone id when more than one is connected') };
 
 async function describePhones() {

@@ -31,7 +31,7 @@ export interface Spot {
   frame?: [number, number, number, number];
 }
 
-export interface NumberedItem extends Point {
+interface NumberedItem extends Point {
   role: string;
   label: string;
   secure?: boolean;
@@ -48,7 +48,7 @@ export interface FocusedField {
   frame?: Frame;
 }
 
-export interface Touched {
+interface Touched {
   clicks: number;
   keys: number;
   escapes: number;
@@ -102,7 +102,7 @@ export interface UnderPointer {
   picture?: { url: string; name: string; frame?: Frame };
 }
 
-export interface DragState {
+interface DragState {
   down: boolean;
   count?: number;
   useful?: boolean;
@@ -127,13 +127,13 @@ export interface SeenScreens {
   locked?: boolean;
 }
 
-export interface SoundSide {
+interface SoundSide {
   level: number | null;
   muted: boolean;
   usual: boolean;
 }
 
-export interface SoundDevice {
+interface SoundDevice {
   name: string;
   kind: string;
   mic?: SoundSide;
@@ -145,7 +145,7 @@ export interface BarIcon {
   w: number;
 }
 
-export interface NativeAnswers {
+interface NativeAnswers {
   access: { status: string };
   activate: Outcome;
   aside: { own: boolean; aside: boolean };

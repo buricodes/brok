@@ -6,7 +6,7 @@ import { SlotMenu } from './SlotMenu.tsx';
 import { fileInWords, senderInWords, subjectInWords } from './startWords.ts';
 import type { Start } from './useStart.ts';
 
-export const SENTENCE =
+const SENTENCE =
   'm-0 mt-26 max-w-sentence text-sentence-small font-medium tracking-folder text-pretty wrap-anywhere roomy:text-sentence';
 
 export function CallSentence({ start, name }: { start: Start; name: string }) {

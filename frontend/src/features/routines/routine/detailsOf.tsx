@@ -20,7 +20,7 @@ export interface Details {
   actions?: Action[];
 }
 
-export interface DetailsTools {
+interface DetailsTools {
   routine: Routine;
   name: string;
   isStarting: boolean;

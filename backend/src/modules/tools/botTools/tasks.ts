@@ -1,7 +1,8 @@
 import * as Tasks from '../../tasks/index.ts';
 import type { TaskChange } from '../../tasks/types.ts';
-import { NO_INPUT, text } from './schema.ts';
+import { NO_INPUT } from './schema.ts';
 import type { BotTool } from '../types.ts';
+import { text } from '../../../lib/toolInput.ts';
 
 export const changeTask: BotTool = {
   name: 'task',

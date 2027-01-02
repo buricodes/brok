@@ -1,7 +1,7 @@
 import type { Lighter } from '../routines/types.ts';
 import type { ApiUsage } from '../models/types.ts';
 
-export interface DailyChange {
+interface DailyChange {
   was: string;
   set: string;
   at: number;

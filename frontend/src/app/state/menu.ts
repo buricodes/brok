@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { MenuSide } from '@/lib/windowActions.ts';
 import { Store } from '@/lib/Store.ts';
 
-export interface MenuState {
+interface MenuState {
   anchor: Element | null;
   content: ReactNode;
   side: MenuSide;

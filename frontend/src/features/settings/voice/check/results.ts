@@ -28,7 +28,7 @@ export interface Result {
   words?: number;
 }
 
-export type CheckAction =
+type CheckAction =
   | 'again'
   | 'done'
   | 'unheard'

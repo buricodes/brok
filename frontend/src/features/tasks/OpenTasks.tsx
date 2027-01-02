@@ -10,7 +10,8 @@ import { WorkingRow } from './rows/WorkingRow.tsx';
 import { groupsOf } from './sorting.ts';
 import { botOf } from './team.ts';
 import { useTasks } from './TasksContext.ts';
-import { dayOf, hourOf } from './words.ts';
+import { dayOf } from './words.ts';
+import { clockOf } from '@/lib/times.ts';
 
 export function OpenTasks({ board }: { board: Board }) {
   const { asking, working, waiting } = groupsOf(board);
@@ -52,7 +53,7 @@ export function OpenTasks({ board }: { board: Board }) {
 
 function ComingUpRow({ routine }: { routine: ComingUp }) {
   const bot = botOf(useTasks().team, routine.agentId);
-  const time = routine.at ? `${dayOf(routine.at)}, ${hourOf(routine.at)}` : 'Each morning';
+  const time = routine.at ? `${dayOf(routine.at)}, ${clockOf(routine.at)}` : 'Each morning';
   return (
     <div data-rises data-glide={`soon${routine.id}`} className={cn(ROW, ROW_SLIM)}>
       <span className="relative w-124 flex-none text-muted tabular-nums">{time}</span>

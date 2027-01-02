@@ -14,7 +14,7 @@ export interface PostState {
   isShortening: boolean;
 }
 
-export interface ListState {
+interface ListState {
   open: string;
   closing: string;
 }

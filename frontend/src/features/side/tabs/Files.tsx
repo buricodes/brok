@@ -6,7 +6,7 @@ import type { SideActions, SideBot } from '../sidePanel.ts';
 import { SideIcon } from '../SideIcon.tsx';
 import { dayWords, sizeWords } from '../words.ts';
 
-export const FilesNote = ({ children }: { children: ReactNode }) => (
+const FilesNote = ({ children }: { children: ReactNode }) => (
   <div className="py-6 text-center text-label text-text-quiet">{children}</div>
 );
 

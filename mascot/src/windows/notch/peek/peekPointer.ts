@@ -10,7 +10,7 @@ const LEAVE_MS = 170;
 const MIDDLE_MS = { usual: 110, withEars: 180, whilePeeking: 320 };
 const EAR_ROOM = 6;
 
-export interface PointerPlace {
+interface PointerPlace {
   x: number;
   y: number;
   panel: DOMRect;
@@ -30,7 +30,7 @@ function plan(name: string, ms = 0, job?: () => void) {
     job();
   }, ms);
 }
-export function stopPeeking() {
+function stopPeeking() {
   plan('');
   peek.close();
 }

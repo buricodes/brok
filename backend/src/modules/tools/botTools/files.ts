@@ -1,6 +1,6 @@
 import { sendFile as send } from '../sendFile.ts';
-import { text } from './schema.ts';
 import type { BotTool, FileToSend } from '../types.ts';
+import { text } from '../../../lib/toolInput.ts';
 
 export const sendFile: BotTool = {
   name: 'send_file',

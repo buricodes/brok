@@ -12,7 +12,7 @@ export interface Spot {
   y: number;
 }
 
-export type FilmStatus = 'filming' | 'stopped' | 'ready';
+type FilmStatus = 'filming' | 'stopped' | 'ready';
 export interface OpenedPage {
   url?: string;
   path?: string;

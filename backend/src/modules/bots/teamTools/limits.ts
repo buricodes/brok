@@ -2,7 +2,8 @@ import type { BotTool } from '../../tools/index.ts';
 import * as Control from '../control/index.ts';
 import { botOf, findBot, isLead } from '../repository.ts';
 import type { Cap, CapChange } from '../types.ts';
-import { ONLY_LEAD, words } from './shared.ts';
+import { ONLY_LEAD } from './shared.ts';
+import { text } from '../../../lib/toolInput.ts';
 
 type Asked = CapChange & { bot?: string };
 
@@ -42,7 +43,7 @@ export const usageLimits: BotTool = {
   inputSchema: {
     type: 'object',
     properties: {
-      bot: words('Optional Bot name or id'),
+      bot: text('Optional Bot name or id'),
       day: { type: 'number', description: 'Daily limit in USD, 0 for none' },
       month: { type: 'number', description: 'Monthly limit in USD, 0 for none' },
     },

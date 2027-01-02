@@ -1,4 +1,5 @@
 import type { PostCard, PostItem, PostStatus } from '@shared/postCard.ts';
+import { clockOf } from '@/lib/times.ts';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -22,9 +23,6 @@ export function ageOf(at: number) {
   if (minutes < 1440) return counted(Math.round(minutes / 60), 'hour');
   return counted(Math.round(minutes / 1440), 'day');
 }
-
-export const clockOf = (at: number) =>
-  new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
 const midnight = (at: number) => new Date(at).setHours(0, 0, 0, 0);
 

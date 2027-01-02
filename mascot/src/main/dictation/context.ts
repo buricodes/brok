@@ -4,7 +4,7 @@ import type { TypingContext } from '../native/types.ts';
 
 const LIST_APPS = '/usr/bin/lsappinfo';
 
-export interface DictationContext extends TypingContext {
+interface DictationContext extends TypingContext {
   app: string;
 }
 

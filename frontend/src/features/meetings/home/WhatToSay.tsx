@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import type { TodayMeeting } from '@shared/meetings.ts';
 import { Input } from '@/components/Input.tsx';
-import { hourOf } from '../words.ts';
+import { clockOf } from '@/lib/times.ts';
 
 const LONGEST = 400;
 
@@ -21,7 +21,7 @@ export function WhatToSay({ meeting: { start, say }, onSave }: WhatToSayProps) {
   }
   return (
     <form onSubmit={submit} className="ms-62 mt-12 max-w-520 animate-lift-quick max-paired:ms-0">
-      <label htmlFor={id}>What should I say for you at {hourOf(start)}?</label>
+      <label htmlFor={id}>What should I say for you at {clockOf(start)}?</label>
       <Input
         id={id}
         value={words}

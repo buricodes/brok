@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
-export const libraryKindSchema = z.enum(['picture', 'video', 'table', 'doc', 'page']);
+const libraryKindSchema = z.enum(['picture', 'video', 'table', 'doc', 'page']);
 
-export const libraryItemSchema = z.object({
+const libraryItemSchema = z.object({
   id: z.string(),
   file: z.string().optional(),
   page: z.string().optional(),

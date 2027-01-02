@@ -36,7 +36,7 @@ const USUAL: Prefs = {
   styles: { messages: 'very casual', email: 'formal', other: 'very casual' },
 };
 
-export function withSaved(saved: unknown): Prefs {
+function withSaved(saved: unknown): Prefs {
   const { data } = savedSchema.safeParse(saved);
   const known = Object.entries(data ?? {}).filter(([, value]) => value !== undefined);
   return { ...USUAL, styles: { ...USUAL.styles }, ...Object.fromEntries(known) };

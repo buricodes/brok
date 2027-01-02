@@ -1,9 +1,9 @@
+import { twoDigits } from '@/lib/twoDigits.ts';
+
 const DAY = 864e5;
 const COUNTS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
 
 export const countInWords = (count: number) => COUNTS[count] ?? String(count);
-
-const twoDigits = (value: number) => String(value).padStart(2, '0');
 
 export function timeSince(start: number) {
   const seconds = Math.max(0, Math.floor((Date.now() - start) / 1000));
@@ -11,9 +11,6 @@ export function timeSince(start: number) {
   if (minutes < 60) return `${minutes}:${twoDigits(seconds % 60)}`;
   return `${Math.floor(minutes / 60)} h ${twoDigits(minutes % 60)} min`;
 }
-
-export const hourOf = (time: number) =>
-  new Date(time).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
 const startOfDay = (date: Date) => new Date(date).setHours(0, 0, 0, 0);
 

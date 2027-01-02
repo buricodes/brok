@@ -3,7 +3,7 @@ import { botLookSchema } from './usage.ts';
 
 const amountsSchema = z.object({ day: z.number(), month: z.number() });
 
-export const botSettingsSchema = botLookSchema.extend({
+const botSettingsSchema = botLookSchema.extend({
   access: z.enum(['', 'ask', 'auto', 'full']),
   notify: z.enum(['all', 'important', 'mute']),
   again: z.enum(['once', 'daily', 'never']),

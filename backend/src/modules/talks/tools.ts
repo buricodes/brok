@@ -1,8 +1,9 @@
-import { onlyLead, words } from '../bots/teamTools/shared.ts';
+import { onlyLead } from '../bots/teamTools/shared.ts';
 import type { BotTool } from '../tools/index.ts';
 import { TalkVoice } from '../voice/index.ts';
 import { lookInto } from './lookups.ts';
 import { earlier } from './talks.ts';
+import { text } from '../../lib/toolInput.ts';
 
 const look: BotTool = {
   name: 'look_into',
@@ -12,8 +13,8 @@ const look: BotTool = {
     type: 'object',
     required: ['title', 'task'],
     properties: {
-      title: words('What the user sees while it runs, 2 to 6 words, for example “A table for fourteen”'),
-      task: words(
+      title: text('What the user sees while it runs, 2 to 6 words, for example “A table for fourteen”'),
+      task: text(
         'The full question with everything needed to answer it (place, date, number of people, limits). Leave out private details it does not need. Write it in the language you are speaking with the user.',
       ),
     },
@@ -28,8 +29,8 @@ const changeVoice: BotTool = {
   inputSchema: {
     type: 'object',
     properties: {
-      language: words('Language name in English, for example German'),
-      name: words('Name of the voice, for example Cole'),
+      language: text('Language name in English, for example German'),
+      name: text('Name of the voice, for example Cole'),
     },
   },
   run: onlyLead(({ language, name }: { language?: string; name?: string }) => {
@@ -46,7 +47,7 @@ const recall: BotTool = {
     type: 'object',
     required: ['question'],
     properties: {
-      question: words('What the user wants to know, in plain words, with the day if they named one'),
+      question: text('What the user wants to know, in plain words, with the day if they named one'),
     },
   },
   run: onlyLead(({ question }: { question: unknown }, agentId) => earlier(agentId, String(question ?? ''))),

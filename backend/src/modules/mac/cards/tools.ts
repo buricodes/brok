@@ -1,8 +1,8 @@
 import { db } from '../../../lib/store.ts';
-import { number, text } from '../schema.ts';
 import { cleanCard } from './cleanCard.ts';
 import { editCard, hasCard, putCard } from './shownCard.ts';
 import type { CardChange, CardInput } from './types.ts';
+import { number, text } from '../../../lib/toolInput.ts';
 
 async function showCard(agentId: string, input: CardInput) {
   if (agentId !== db.settings.mainAgentId) return 'Only Brok can show cards on the screen.';

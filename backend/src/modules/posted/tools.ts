@@ -1,9 +1,8 @@
 import { showNews } from './news.ts';
 import { showSpace } from './space.ts';
 import { showTeamWork, updateTeamWork } from './teamWork.ts';
+import { text, number } from '../../lib/toolInput.ts';
 
-const text = (description: string) => ({ type: 'string', description });
-const number = (description: string) => ({ type: 'number', description });
 const list = (description: string) => ({ type: 'array', items: { type: 'string' }, description });
 
 const PART = {

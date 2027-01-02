@@ -1,7 +1,7 @@
 import { mascotGet } from '../../../lib/notchLink.ts';
 import * as Drafts from '../../messages/index.ts';
-import { text } from './schema.ts';
 import type { BotTool, TextConversation } from '../types.ts';
+import { text } from '../../../lib/toolInput.ts';
 
 const DEFAULT_HOURS = 14;
 const LONGEST_ANSWER = 40000;

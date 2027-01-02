@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const botSkillSchema = z.object({
+const botSkillSchema = z.object({
   id: z.string(),
   name: z.string(),
   description: z.string(),
@@ -11,7 +11,7 @@ export const botSkillsSchema = z.object({ skills: z.array(botSkillSchema) });
 export type BotSkill = z.infer<typeof botSkillSchema>;
 
 const keptSchema = z.object({ id: z.string(), title: z.string(), at: z.number(), missing: z.boolean() });
-export const backgroundItemSchema = z.discriminatedUnion('kind', [
+const backgroundItemSchema = z.discriminatedUnion('kind', [
   keptSchema.extend({ kind: z.literal('text'), text: z.string() }),
   keptSchema.extend({ kind: z.literal('link'), url: z.string() }),
   keptSchema.extend({ kind: z.literal('file'), path: z.string() }),

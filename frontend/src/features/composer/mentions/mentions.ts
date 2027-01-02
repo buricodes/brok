@@ -18,7 +18,7 @@ export interface AppMention {
   isWaiting: boolean;
   bots: string[];
 }
-export interface BotMention {
+interface BotMention {
   type: 'bot';
   id: string;
   name: string;

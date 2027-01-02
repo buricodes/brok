@@ -3,7 +3,7 @@ import { Looks } from '../../bots/index.ts';
 import { botById } from '../repository.ts';
 import type { BotTool } from '../types.ts';
 import { hooks, routineRuns } from '../wiring.ts';
-import { text } from './schema.ts';
+import { text } from '../../../lib/toolInput.ts';
 
 const LONGEST_TITLE = 120;
 

@@ -23,14 +23,14 @@ interface Forecast {
     weather_code: number[];
   };
 }
-export interface WeatherRequest {
+interface WeatherRequest {
   place?: unknown;
   hour?: unknown;
   fahrenheit?: unknown;
   remind?: unknown;
 }
 
-export function skyOf(code = 0): Sky {
+function skyOf(code = 0): Sky {
   if (code >= 95) return 'storm';
   if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'snow';
   if (code >= 51) return 'rain';

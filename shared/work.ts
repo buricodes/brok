@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export interface EditDetail {
+interface EditDetail {
   old?: string;
   new?: string;
   more?: number;

@@ -12,7 +12,7 @@ import { serveGrab, servePick } from '../pointing/index.ts';
 import { serveScreen } from '../screen/index.ts';
 import { servePrefs, serveSound, serveTour } from './small.ts';
 
-export type Serve = (url: URL, request: IncomingMessage, response: ServerResponse) => unknown;
+type Serve = (url: URL, request: IncomingMessage, response: ServerResponse) => unknown;
 
 const ANY_METHOD = new Map<string, Serve>([
   ['/messages', serveMessages],

@@ -2,7 +2,8 @@ import * as Platform from '../../../lib/platform.ts';
 import type { BotTool } from '../../tools/index.ts';
 import * as Teams from '../teams/index.ts';
 import type { PlannedBot, TeamPlan } from '../types.ts';
-import { onlyLead, words } from './shared.ts';
+import { onlyLead } from './shared.ts';
+import { text } from '../../../lib/toolInput.ts';
 
 const listed = (before: string, names: string[], after = '') =>
   names.length ? before + names.join(', ') + after : '';
@@ -55,7 +56,7 @@ export const exportTeam: BotTool = {
   inputSchema: {
     type: 'object',
     properties: {
-      name: words('Team name'),
+      name: text('Team name'),
       bots: {
         type: 'array',
         items: { type: 'string' },
@@ -74,7 +75,7 @@ export const importTeam: BotTool = {
     type: 'object',
     required: ['source'],
     properties: {
-      source: words('Link, folder path or Markdown'),
+      source: text('Link, folder path or Markdown'),
       confirm: { type: 'boolean', description: 'true to actually add it' },
     },
   },

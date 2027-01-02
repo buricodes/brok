@@ -14,7 +14,7 @@ export interface ThreadParts {
   far: SVGPathElement;
   glow: SVGPathElement;
 }
-export interface ThreadFrame extends Frame {
+interface ThreadFrame extends Frame {
   look: ThreadLook;
   face: FacePlace;
   deviceTop: number | null;

@@ -5,7 +5,7 @@ import path from 'node:path';
 export const LIBRARY = path.join(os.homedir(), 'Brok/library');
 const LIST = path.join(LIBRARY, 'index.json');
 
-export interface LibraryEntry {
+interface LibraryEntry {
   file: string;
   type: string;
   title: string;

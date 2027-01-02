@@ -1,6 +1,6 @@
 import { OWN_SUBJECTS } from './sources.ts';
+import { text } from '../../lib/toolInput.ts';
 
-export const text = (description: string) => ({ type: 'string', description });
 export const SOURCES_INPUT = {
   type: 'array',
   description: `Live data. Each has a name and ONE of: app + tool + input (a tool of a connected app that only reads, see app_tools), link (JSON, a feed or a page), or brok (${OWN_SUBJECTS.join(', ')}: about you, or about every Bot when you are the main Bot; spending is for the main Bot only). Brok reads them when the page opens and every few minutes, without using any AI`,

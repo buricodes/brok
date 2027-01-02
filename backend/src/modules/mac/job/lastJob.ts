@@ -6,7 +6,7 @@ const FRESH_MS = 5 * 60_000;
 const LONGEST_GOAL = 300;
 const LONGEST_REPORT = 500;
 
-export interface LastJob {
+interface LastJob {
   goal: string;
   report: string;
   app: string;

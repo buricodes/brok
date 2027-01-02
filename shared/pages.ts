@@ -3,7 +3,7 @@ import { deckLookSchema, slideSchema } from './decks.ts';
 
 const versionSchema = z.object({ v: z.number(), at: z.number(), what: z.string() });
 
-export const pageSchema = z.object({
+const pageSchema = z.object({
   id: z.string(),
   agentId: z.string(),
   title: z.string(),

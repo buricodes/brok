@@ -1,7 +1,8 @@
 import * as Plugins from '../../plugins/index.ts';
 import type { BotTool } from '../../tools/index.ts';
 import { findBot } from '../repository.ts';
-import { onlyLead, words } from './shared.ts';
+import { onlyLead } from './shared.ts';
+import { text } from '../../../lib/toolInput.ts';
 
 async function askForKeys(agentId: string, server: string | undefined, names: string[]) {
   const { Forms } = await import('../../approvals/index.ts');
@@ -53,7 +54,7 @@ export const addMcpServer: BotTool = {
     type: 'object',
     required: ['server'],
     properties: {
-      server: words('The pasted link, command or JSON'),
+      server: text('The pasted link, command or JSON'),
       bots: {
         type: 'array',
         items: { type: 'string' },

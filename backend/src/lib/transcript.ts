@@ -3,7 +3,7 @@ import { db, save, now, rid } from './store.ts';
 import type { Row, RowBody } from '../types/data.ts';
 
 type Listener<Given extends unknown[]> = (...given: Given) => void;
-export type NewBody = Omit<RowBody, 'id' | 'timestampMs'> & { id?: string; kind: string };
+type NewBody = Omit<RowBody, 'id' | 'timestampMs'> & { id?: string; kind: string };
 
 export const GENERATION = 1;
 const USUAL_ROWS = 50;

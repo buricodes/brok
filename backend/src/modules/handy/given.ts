@@ -1,4 +1,5 @@
 import type { Reminder } from '../../../../shared/handyCards.ts';
+import { twoDigits } from '../../lib/twoDigits.ts';
 
 const MOMENT = /^(\d{4}-\d\d-\d\dT\d\d:\d\d)(?::\d\d(?:\.\d+)?)?\s*(z|[+-]\d\d(?::?\d\d)?)?$/i;
 const EXTENSION = /\s*(ext\.?|x)\s*\d+$/i;
@@ -14,7 +15,6 @@ export const short = (text: unknown, longest: number) =>
     .trim()
     .slice(0, longest);
 
-const twoDigits = (number: number) => String(number).padStart(2, '0');
 const localMoment = (time: Date) =>
   `${time.getFullYear()}-${twoDigits(time.getMonth() + 1)}-${twoDigits(time.getDate())}T${twoDigits(time.getHours())}:${twoDigits(time.getMinutes())}`;
 

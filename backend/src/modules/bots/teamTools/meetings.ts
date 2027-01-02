@@ -1,5 +1,6 @@
 import type { BotTool } from '../../tools/index.ts';
-import { onlyLead, words } from './shared.ts';
+import { onlyLead } from './shared.ts';
+import { text } from '../../../lib/toolInput.ts';
 
 async function lookThrough({ question }: { question: string }) {
   const { ask } = await import('../../meetings/index.ts');
@@ -14,7 +15,7 @@ export const myMeetings: BotTool = {
   inputSchema: {
     type: 'object',
     required: ['question'],
-    properties: { question: words('The question in plain words') },
+    properties: { question: text('The question in plain words') },
   },
   run: onlyLead(lookThrough),
 };
@@ -49,9 +50,9 @@ export const meetingSeat: BotTool = {
   inputSchema: {
     type: 'object',
     properties: {
-      meeting: words('The time, such as 13:30, or the name of the meeting'),
+      meeting: text('The time, such as 13:30, or the name of the meeting'),
       seat: { type: 'string', enum: ['me', 'listen', 'away'] },
-      say: words('Only for away: exactly what the user wants said, in their words'),
+      say: text('Only for away: exactly what the user wants said, in their words'),
     },
   },
   run: onlyLead(takeMeetingSeat),

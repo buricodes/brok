@@ -2,8 +2,8 @@ import { listFor } from './access.ts';
 import { change } from './changes/change.ts';
 import { make } from './make.ts';
 import { read } from './read.ts';
+import { text } from '../../lib/toolInput.ts';
 
-const text = (description: string) => ({ type: 'string', description });
 export const TOOLS = [
   {
     name: 'google_files',

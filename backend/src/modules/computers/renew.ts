@@ -1,11 +1,12 @@
 import type { Agent } from '../../types/data.ts';
 import { available, isSwitchedOff } from './available.ts';
 import { isRunning, portsOf, removeBox, syncLogins } from './boxes.ts';
-import { boxName, docker, isDockerUp, wait } from './docker.ts';
+import { boxName, docker, isDockerUp } from './docker.ts';
 import { ensure } from './ensure.ts';
 import { forgetUse, letGo, noteUse, renewing } from './inUse.ts';
 import { findBot, saveRenewal, sharesLogins } from './repository.ts';
 import * as SharedLogins from './sharedLogins/index.ts';
+import { wait } from '../../lib/wait.ts';
 
 interface RenewOptions {
   alone?: boolean;

@@ -5,8 +5,9 @@ import { Mishaps } from '../../routines/index.ts';
 import * as Routines from '../../routines/index.ts';
 import type { Mishap } from '../../routines/types.ts';
 import { routineRuns } from '../wiring.ts';
-import { NO_INPUT, text } from './schema.ts';
+import { NO_INPUT } from './schema.ts';
 import type { BotTool, RoutineEdit, RoutineWish } from '../types.ts';
+import { text } from '../../../lib/toolInput.ts';
 
 const CONDITION = {
   type: 'object',

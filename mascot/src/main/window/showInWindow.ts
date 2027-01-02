@@ -8,7 +8,7 @@ type Target = z.output<typeof targetSchema>;
 
 const quoted = (value: string) => JSON.stringify(value).replace(/\u2028|\u2029/g, ' ');
 
-export function runInWindow({ webContents }: BrowserWindow, call: string) {
+function runInWindow({ webContents }: BrowserWindow, call: string) {
   const code = `(async () => { for (let i = 0; i < 80 && !window.brokReady; i++) await new Promise(r => setTimeout(r, 100)); await ${call}; })()`;
   const run = () => {
     webContents.executeJavaScript(code).catch(() => {});

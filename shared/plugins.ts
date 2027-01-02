@@ -25,7 +25,6 @@ export const addedServerSchema = z.union([
   z.object({ needs: z.array(z.string()), name: z.string() }),
   z.object({ added: z.array(z.string()) }),
 ]);
-export type AddedServer = z.infer<typeof addedServerSchema>;
 
 export const newKeySchema = z.object({ key: z.string() });
 

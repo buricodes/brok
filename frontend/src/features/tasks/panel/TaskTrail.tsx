@@ -1,6 +1,7 @@
 import type { Task } from '@shared/tasks.ts';
 import { cn } from '@/lib/cn.ts';
-import { hourOf, startsWithCapital } from '../words.ts';
+import { startsWithCapital } from '../words.ts';
+import { clockOf } from '@/lib/times.ts';
 
 interface Step {
   look: 'done' | 'now' | 'next';
@@ -50,7 +51,7 @@ function TrailStep({ step: { look, words, note, at } }: { step: Step }) {
         {words}
         {note && <p className="m-0 truncate text-detail text-dim">{note}</p>}
       </div>
-      <small className="text-trail-time text-dim tabular-nums">{at ? hourOf(at) : ''}</small>
+      <small className="text-trail-time text-dim tabular-nums">{at ? clockOf(at) : ''}</small>
     </li>
   );
 }

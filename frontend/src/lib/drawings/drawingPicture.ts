@@ -4,7 +4,7 @@ const GAP = 24;
 const SHARPNESS = 3;
 const LONGEST_SIDE = 6000;
 
-export interface DrawingFile {
+interface DrawingFile {
   address: string;
   width: number;
   height: number;

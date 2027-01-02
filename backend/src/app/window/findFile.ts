@@ -20,7 +20,7 @@ interface BotFile {
   image: boolean;
 }
 
-export const folderOfBot = (botId: unknown) =>
+const folderOfBot = (botId: unknown) =>
   path.join(Platform.DATA, 'bots', String(botId || '').replace(/[^\w-]/g, ''));
 
 function itemsIn(folder: string) {

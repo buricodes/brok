@@ -1,7 +1,7 @@
 import { shortcutName } from '@/lib/commandKey.ts';
 import { MenuIcon, MenuLine, MenuRow } from './Menu.tsx';
 
-export interface AccountNews {
+interface AccountNews {
   name: string;
   percent: number;
   left: number;

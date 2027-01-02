@@ -5,13 +5,13 @@ import type { Call } from './callNames.ts';
 const EVERY_MS = 4000;
 const LOOKS_TO_BE_SURE = 2;
 
-export interface CallNews {
+interface CallNews {
   app: string;
   title?: string;
   on: boolean;
 }
 
-export function createCallWatch(ask: AskMacLater, tell: (news: CallNews) => void) {
+function createCallWatch(ask: AskMacLater, tell: (news: CallNews) => void) {
   let current: Call | null = null;
   let looks = 0;
   let isBusy = false;

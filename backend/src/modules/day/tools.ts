@@ -1,4 +1,4 @@
-import { onlyLead, words } from '../bots/teamTools/shared.ts';
+import { onlyLead } from '../bots/teamTools/shared.ts';
 import { reportOf } from './report.ts';
 import { findSeen } from './seen.ts';
 import type { SeenQuestion } from './seen.ts';
@@ -8,6 +8,7 @@ import { clockText, durationText, today } from './time.ts';
 import type { Summary } from './ideaTypes.ts';
 import type { Day, Minutes } from './types.ts';
 import { week } from './week.ts';
+import { text } from '../../lib/toolInput.ts';
 
 const MOST_APPS = 10;
 const MOST_ON_OTHER_SCREENS = 6;
@@ -72,10 +73,10 @@ export const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        words: words('Words likely to be in the title, for example “bees sleep”'),
-        site: words('Only this site or app, for example Wikipedia or Preview'),
-        from: words('First day, YYYY-MM-DD'),
-        to: words('Last day, YYYY-MM-DD. The same as from for a single day'),
+        words: text('Words likely to be in the title, for example “bees sleep”'),
+        site: text('Only this site or app, for example Wikipedia or Preview'),
+        from: text('First day, YYYY-MM-DD'),
+        to: text('Last day, YYYY-MM-DD. The same as from for a single day'),
       },
     },
     run: onlyLead(async (asked: SeenQuestion) => JSON.stringify(await findSeen(asked), null, 1)),

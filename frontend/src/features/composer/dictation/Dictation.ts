@@ -16,7 +16,7 @@ const NOTICE_S = 3;
 const LIMITS = { silenceMs: 30_000, emptyMs: 12_000, maxMs: 180_000 };
 
 export type Phase = 'idle' | 'listening' | 'polishing' | 'landing';
-export interface DictationState {
+interface DictationState {
   phase: Phase;
   ghost: GhostText;
 }

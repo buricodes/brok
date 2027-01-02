@@ -13,14 +13,14 @@ const nameOf = (language: string) => NAMES.of(language) ?? language;
 const plain = (word: string) => word.trim().toLowerCase();
 
 export const language = () => Config.get().talkLanguage || '';
-export const languageName = () => nameOf(language() || 'en');
+const languageName = () => nameOf(language() || 'en');
 export const justChanged = () => (now() - changed.id < SHOWN_MS ? changed : null);
 
 function announce(text: string) {
   changed = { id: now(), text };
 }
 
-export function languageNamed(wanted: string) {
+function languageNamed(wanted: string) {
   const name = plain(wanted);
   return LANGUAGES.find(code => code === name || plain(nameOf(code)) === name);
 }

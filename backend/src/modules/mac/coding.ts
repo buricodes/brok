@@ -6,7 +6,7 @@ import { execFile } from 'node:child_process';
 import { db } from '../../lib/store.ts';
 import * as Approvals from '../approvals/index.ts';
 import * as Plugins from '../plugins/index.ts';
-import { text } from './schema.ts';
+import { text } from '../../lib/toolInput.ts';
 
 interface GivenSession {
   folder?: unknown;

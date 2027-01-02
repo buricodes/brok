@@ -11,7 +11,7 @@ const KINDS: Record<string, string> = {
   bot: 'Bot',
 };
 
-export interface StarCard {
+interface StarCard {
   kind: 'star';
   id: string;
   isMemory: boolean;

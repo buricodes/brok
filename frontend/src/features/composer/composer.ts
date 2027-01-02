@@ -16,7 +16,7 @@ export interface QuoteThing {
   id: number;
   quote: { who: string; text: string };
 }
-export interface SpotThing {
+interface SpotThing {
   id: number;
   spot: Spot;
 }

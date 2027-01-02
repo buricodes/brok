@@ -18,14 +18,14 @@ export function showCard(card: object) {
   tellNotch('card', card);
 }
 
-export const safeFileName = (name: string) =>
+const safeFileName = (name: string) =>
   (name || NO_NAME)
     .replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, LONGEST_NAME) || NO_NAME;
 
-export function freeFile(folder: string, name: string, extension: string) {
+function freeFile(folder: string, name: string, extension: string) {
   let file = path.join(folder, `${name}.${extension}`);
   for (let i = 2; fs.existsSync(file); i++) file = path.join(folder, `${name} ${i}.${extension}`);
   return file;

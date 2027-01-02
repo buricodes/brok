@@ -4,7 +4,7 @@ import { canDrawMascots, type MascotMood } from '@/lib/mascots/index.ts';
 import { drawFace, lookOf, type FaceOwner } from '@shared/faces/index.ts';
 import { Mascot } from './Mascot.tsx';
 
-export interface FaceProps {
+interface FaceProps {
   bot: FaceOwner & { id: string; name?: string };
   mainBot: string;
   size?: number;

@@ -1,7 +1,8 @@
 import { memory } from './repository.ts';
-import { clockText, twoDigits } from './time.ts';
+import { clockText } from './time.ts';
 import type { Candidate } from './ideaTypes.ts';
 import type { Day, FocusBlock, Pair, Span, Stretch } from './types.ts';
+import { twoDigits } from '../../lib/twoDigits.ts';
 
 const LEAST_VISITS = 2;
 const LEAST_WATCHED_MINUTES = 40;

@@ -20,7 +20,7 @@ const NEEDS: Record<string, string> = {
 const seen = new Set<string>();
 let spokenFor: string | null = null;
 
-export function assistantLine({ botId, botName, kind, summary }: PendingItem, mainBot?: string | null) {
+function assistantLine({ botId, botName, kind, summary }: PendingItem, mainBot?: string | null) {
   const about = summary && !FIRST_PERSON.test(summary) ? ` ${summary}` : '';
   const isApproval = kind === 'approval';
   if (botId && botId === mainBot)

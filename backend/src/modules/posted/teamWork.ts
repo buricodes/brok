@@ -16,14 +16,14 @@ interface GivenPart {
   kind?: unknown;
   job?: unknown;
 }
-export interface GivenWork {
+interface GivenWork {
   title?: unknown;
   parts?: GivenPart[];
   limit?: unknown;
   currency?: unknown;
   button?: { label?: unknown; words?: unknown };
 }
-export interface PartNews {
+interface PartNews {
   part?: unknown;
   doing?: unknown;
   done?: unknown;

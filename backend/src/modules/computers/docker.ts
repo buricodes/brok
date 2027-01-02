@@ -16,7 +16,6 @@ const LONGEST_NAME = 24;
 
 export const HEARING_ROOM = 'meetings';
 export const IMAGE = process.env.BROK_BOX_IMAGE || 'brok-box:1';
-export const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 export const dockerPath = () => PLACES.find(file => fs.existsSync(file)) || 'docker';
 export const installed = () => dockerPath() !== 'docker';

@@ -1,5 +1,6 @@
 import { linkIn } from '../../handy/index.ts';
 import { addMessage, changeMessage, openFor } from './card.ts';
+import { text } from '../../../lib/toolInput.ts';
 
 interface MessageRequest {
   to?: unknown;
@@ -14,7 +15,6 @@ const MOST_SHOWN = 4;
 const LONGEST_SHOWN = 600;
 const LONGEST = 10_000;
 const HANDLE = /^\w{1,20}$/;
-const words = (description: string) => ({ type: 'string', description });
 const readHandle = (to: unknown) =>
   String(to ?? '')
     .trim()
@@ -59,15 +59,15 @@ export const MESSAGE_TOOL = {
     type: 'object',
     required: ['to', 'text'],
     properties: {
-      to: words('Handle of the person, like @name'),
-      name: words('The name they use on X'),
-      picture: words('Link to their profile picture, if you saw one'),
+      to: text('Handle of the person, like @name'),
+      name: text('The name they use on X'),
+      picture: text('Link to their profile picture, if you saw one'),
       their_messages: {
         type: 'array',
         items: { type: 'string' },
         description: `Their last messages, oldest first, at most ${MOST_SHOWN}`,
       },
-      text: words("The message, in the user's own voice"),
+      text: text("The message, in the user's own voice"),
       change: { type: 'boolean', description: 'True to rewrite the open draft to this person' },
     },
   },

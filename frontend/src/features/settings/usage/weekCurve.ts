@@ -1,5 +1,6 @@
 import type { Week } from '@shared/usage.ts';
-import { clock, weekday } from './format.ts';
+import { weekday } from './format.ts';
+import { clockOf } from '@/lib/times.ts';
 
 export const DAY = 86_400_000;
 export const WEEK = 7 * DAY;
@@ -62,11 +63,12 @@ export function forecastOf(week: StartedWeek, { used, gone }: Curve) {
 }
 
 function forecastWords({ start, resetAt }: StartedWeek, used: number, rate: number, runsOut: boolean) {
-  if (Math.round(used) >= 100) return `Your Bots are back ${weekday(resetAt, 'long')} at ${clock(resetAt)}.`;
+  if (Math.round(used) >= 100)
+    return `Your Bots are back ${weekday(resetAt, 'long')} at ${clockOf(resetAt)}.`;
   if (!runsOut) return `The week would end at ${Math.round(rate)}%, with room to spare.`;
   const emptyAt = start + (WEEK * 100) / rate;
   const hours = Math.round((resetAt - emptyAt) / HOUR);
-  return `At this pace it runs out ${weekday(emptyAt, 'long')} around ${clock(emptyAt)}, about ${hours} ${hours === 1 ? 'hour' : 'hours'} before the week starts again.`;
+  return `At this pace it runs out ${weekday(emptyAt, 'long')} around ${clockOf(emptyAt)}, about ${hours} ${hours === 1 ? 'hour' : 'hours'} before the week starts again.`;
 }
 
 export function dayMarks({ start, resetAt }: StartedWeek) {

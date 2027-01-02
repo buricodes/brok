@@ -66,7 +66,7 @@ function rememberAllowed(isAllowed: boolean) {
 
 const asNumber = (text = '') => Number(text.replace(',', '.')) || 0;
 
-export function trackIn(text: string, isSpotify: boolean) {
+function trackIn(text: string, isSpotify: boolean) {
   const [state = '', title, artist, length, at, art = ''] = text.split('\n');
   if (state !== 'playing' && state !== 'paused') return { state: 'stopped' };
   return {

@@ -1,10 +1,10 @@
 import { z } from 'zod';
 
-export const toneSchema = z.enum(['shorter', 'warmer', 'formal']);
+const toneSchema = z.enum(['shorter', 'warmer', 'formal']);
 export type Tone = z.infer<typeof toneSchema>;
 
 const oneMail = { agentId: z.string(), id: z.string(), rev: z.number().optional() };
-export const mailWordsSchema = z.object({
+const mailWordsSchema = z.object({
   to: z.string(),
   cc: z.string(),
   bcc: z.string(),
@@ -24,7 +24,7 @@ export interface MailFile {
   size: number;
 }
 
-export type MailStatus = 'edit' | 'wait' | 'sending' | 'keeping' | 'sent' | 'kept' | 'unsure';
+type MailStatus = 'edit' | 'wait' | 'sending' | 'keeping' | 'sent' | 'kept' | 'unsure';
 
 export interface Mail extends Omit<MailWords, 'bcc' | 'signature'> {
   id: string;

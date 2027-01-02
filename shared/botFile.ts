@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const readyBotSchema = z.object({
+const readyBotSchema = z.object({
   id: z.string(),
   name: z.string(),
   shape: z.string(),

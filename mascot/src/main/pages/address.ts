@@ -31,7 +31,7 @@ const privateRanges = new net.BlockList();
 for (const [address, bits] of PRIVATE_V4) privateRanges.addSubnet(address, bits, 'ipv4');
 for (const [address, bits] of PRIVATE_V6) privateRanges.addSubnet(address, bits, 'ipv6');
 
-export type HostFinder = Pick<Session, 'resolveHost'>;
+type HostFinder = Pick<Session, 'resolveHost'>;
 
 export function isPrivate(address: string) {
   const wrapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address)?.[1];

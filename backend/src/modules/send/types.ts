@@ -1,4 +1,4 @@
-export type PlainKind = 'link' | 'picture' | 'files' | 'pictures' | 'screen';
+type PlainKind = 'link' | 'picture' | 'files' | 'pictures' | 'screen';
 export type Kind = 'text' | PlainKind;
 
 export interface Source {

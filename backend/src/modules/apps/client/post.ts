@@ -1,4 +1,5 @@
 import type { FetchOptions } from '../types.ts';
+import { wait } from '../../../lib/wait.ts';
 
 type NetFault = Error & { cause?: { code?: string; errors?: { code?: string }[] } };
 
@@ -16,8 +17,6 @@ const NEVER_SENT = [
 ];
 const UNSURE =
   'The connection dropped before it answered, so this may or may not have gone through. Look before doing it again.';
-
-const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 export const dropped = (isSafe: boolean) =>
   new Error(isSafe ? 'The connection dropped before it answered. Try again.' : UNSURE);

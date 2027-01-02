@@ -1,10 +1,11 @@
 import { numberFrom } from '@shared/faces/index.ts';
+import { randomBetween } from '../randomBetween.ts';
 
 export interface Point {
   x: number;
   y: number;
 }
-export interface FaceSeen {
+interface FaceSeen {
   center: Point;
   mouse: Point & { at: number };
   gaze?: [x: number, y: number];
@@ -42,7 +43,6 @@ function towards(from: Point, to: Point, reach: number, most: Point): Point {
   const share = Math.min(1, distance / reach);
   return { x: (dx / distance) * most.x * share, y: (dy / distance) * most.y * share };
 }
-const randomBetween = (least: number, most: number) => least + Math.random() * (most - least);
 
 export class FaceMotion {
   isMoving = false;

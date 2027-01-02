@@ -6,10 +6,10 @@ import { callBrok } from '@/lib/api.ts';
 import { doneSchema } from '@/lib/saving.ts';
 import { useTodayChange } from '../meetingData.ts';
 import { useJob } from '../useJob.ts';
-import { hourOf } from '../words.ts';
 import { SeatFaces } from './SeatFaces.tsx';
 import { isInside, seatInWords } from './seatWords.ts';
 import { WhatToSay } from './WhatToSay.tsx';
+import { clockOf } from '@/lib/times.ts';
 
 const SEATS: { value: Seat; label: string }[] = [
   { value: 'me', label: 'Only me' },
@@ -50,7 +50,7 @@ function TodayRow({ meeting, now }: { meeting: TodayMeeting; now: number }) {
   return (
     <li className="list-none border-b border-rule py-12 last:border-b-0">
       <div className="flex flex-wrap items-center gap-x-18 gap-y-10">
-        <time className="w-44 flex-none self-start pt-2 tabular-nums">{hourOf(start)}</time>
+        <time className="w-44 flex-none self-start pt-2 tabular-nums">{clockOf(start)}</time>
         <div className="min-w-220 flex-1">
           <b className="block text-found font-semibold">{title}</b>
           <div className="mt-6 flex items-center gap-10">

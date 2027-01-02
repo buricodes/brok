@@ -5,7 +5,7 @@ import type { BrowserTool, Given, Seen, Step } from './types.ts';
 
 const MOST_STEPS = 12;
 const REF = /^(f\d+)?e\d+$/;
-export const IN_STEPS = [
+const IN_STEPS = [
   'browser_click',
   'browser_type',
   'browser_fill_form',

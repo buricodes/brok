@@ -6,6 +6,7 @@ import { lookQuickly } from './named.ts';
 import { describeText } from './textFacts.ts';
 import type { Job } from './types.ts';
 import { noteWay } from './ways.ts';
+import { wait } from '../../../lib/wait.ts';
 
 const SETTLES_WITHIN_MS = 6000;
 const EMPTY_AFTER_MS = 2500;
@@ -14,9 +15,7 @@ const PAGE_MS = 20_000;
 const MOST_CLOSED = 12;
 const LONGEST_NAME = 80;
 
-const pause = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-
-export interface GatheredPage {
+interface GatheredPage {
   title: string;
   url: string;
   markdown: string;
@@ -35,7 +34,7 @@ async function readWhenStill(job: Job) {
   const until = startedAt + SETTLES_WITHIN_MS;
   let seen = await readOnce();
   while (!job.stopped && Date.now() < until) {
-    await pause(LOOK_EVERY_MS);
+    await wait(LOOK_EVERY_MS);
     const next = await readOnce();
     const isStill = next.markdown === seen.markdown && next.page.loaded !== false;
     seen = next;

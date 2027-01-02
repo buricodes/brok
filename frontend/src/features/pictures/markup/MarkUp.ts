@@ -1,6 +1,5 @@
 import { wordsOf } from '@/lib/saving.ts';
 import { Store } from '@/lib/Store.ts';
-import { loadPicture } from './loadPicture.ts';
 import { NOT_SENT, sendMarks } from './sendMarks.ts';
 import {
   addLine,
@@ -16,6 +15,7 @@ import {
   type Point,
   type Sheet,
 } from './sheet.ts';
+import { loadPicture } from '@/lib/loadPicture.ts';
 
 export interface Picture {
   address: string;
@@ -23,7 +23,7 @@ export interface Picture {
   width: number;
   height: number;
 }
-export interface NewPicture {
+interface NewPicture {
   address: string;
   name: string;
   at: number;

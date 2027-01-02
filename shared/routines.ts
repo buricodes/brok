@@ -30,7 +30,7 @@ const holdSchema = z.object({
   ahead: z.array(z.number()),
 });
 
-export const routineSchema = z.object({
+const routineSchema = z.object({
   automationId: z.string(),
   agentId: z.string(),
   name: z.string().catch(''),

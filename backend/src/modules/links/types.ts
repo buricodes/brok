@@ -13,7 +13,7 @@ export interface CheckCount {
   busy: number;
   failed: string;
 }
-export interface ChangedFile {
+interface ChangedFile {
   path: string;
   add: number;
   del: number;

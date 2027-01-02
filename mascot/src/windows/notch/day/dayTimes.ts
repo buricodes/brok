@@ -1,4 +1,5 @@
 import type { NotchDay } from '@shared/notch.ts';
+import { twoDigits } from '@/lib/twoDigits.ts';
 
 const HOUR = 60;
 const DAY = 24 * HOUR;
@@ -11,8 +12,6 @@ export interface Shown {
   from: number;
   to: number;
 }
-
-const twoDigits = (number: number) => String(number).padStart(2, '0');
 
 export function clockAt(minute: number) {
   const whole = Math.round(minute);

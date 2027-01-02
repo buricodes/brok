@@ -3,7 +3,7 @@ import { lengthOf } from './dayTimes.ts';
 
 const LEAST_ACTIVE = 15;
 
-export type DayEarKind = 'focus' | 'paused' | 'ready';
+type DayEarKind = 'focus' | 'paused' | 'ready';
 
 export function dayEar(day?: NotchDay | null): { kind: DayEarKind; width: number } | null {
   if (!day?.on) return null;

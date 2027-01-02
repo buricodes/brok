@@ -13,7 +13,7 @@ export const isRunning = (routine: Routine) => lastRunOf(routine)?.s === 'runnin
 export const tomorrowOr = (time: number) =>
   isSameDay(time, Date.now() + DAY) ? 'tomorrow' : momentInWords(time);
 
-export function needsALook(routine: Routine) {
+function needsALook(routine: Routine) {
   if (!routine.enabled || isRunning(routine)) return false;
   const { hold } = routine.look;
   return hold ? !hold.skip : lastRunOf(routine)?.s === 'failed';

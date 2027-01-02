@@ -9,7 +9,7 @@ export interface AudioDevice {
   name: string;
   hint: string;
 }
-export interface AudioSide {
+interface AudioSide {
   real: AudioDevice[];
   usual: AudioDevice | null;
 }
@@ -66,7 +66,7 @@ function sideOf(all: MediaDeviceInfo[], kind: MediaDeviceKind): AudioSide {
   return { real, usual };
 }
 
-export async function listDevices() {
+async function listDevices() {
   const all = await navigator.mediaDevices.enumerateDevices();
   return { mic: sideOf(all, 'audioinput'), speaker: sideOf(all, 'audiooutput') };
 }

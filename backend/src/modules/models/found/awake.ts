@@ -1,8 +1,9 @@
 import { onDisk } from './disk.ts';
-import { end, launch, pause, type Launched } from './launch.ts';
+import { end, launch, type Launched } from './launch.ts';
 import { runnable } from './programs.ts';
 import { serverAt } from './servers.ts';
 import { ON_DISK, type Awake, type Wanted } from './types.ts';
+import { wait } from '../../../lib/wait.ts';
 
 const REST_AFTER = Number(process.env.BROK_MODEL_REST_MS) || 10 * 60_000;
 const LOOK_EVERY = 300;
@@ -16,7 +17,7 @@ const isUp = (id: string) => current?.id === id && !current.hasEnded;
 
 async function hasEndedWithin(launched: Launched, ms: number) {
   const giveUpAt = Date.now() + ms;
-  while (!launched.hasEnded && Date.now() < giveUpAt) await pause(LOOK_EVERY);
+  while (!launched.hasEnded && Date.now() < giveUpAt) await wait(LOOK_EVERY);
   return launched.hasEnded;
 }
 
@@ -35,7 +36,7 @@ async function start(id: string, signal: AbortSignal) {
     throw new Error(`${id} is no longer ready on this computer. Choose another model in Settings, Models.`);
   while (current?.answering && !current.hasEnded) {
     signal.throwIfAborted();
-    await pause(LOOK_EVERY);
+    await wait(LOOK_EVERY);
   }
   await putToRest();
   current = await launch(chosen, signal);

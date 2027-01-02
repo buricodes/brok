@@ -5,7 +5,7 @@ const TIGHT_FROM = 0.7;
 const FITS_FROM = 0.42;
 const BYTES_IN_GB = 1e9;
 
-export type Fit = 'too-big' | 'tight' | 'fits' | 'roomy';
+type Fit = 'too-big' | 'tight' | 'fits' | 'roomy';
 
 export function fitOf(need: number, memory: number): Fit {
   if (need > memory) return 'too-big';

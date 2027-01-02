@@ -1,9 +1,9 @@
 import { db } from '../../../lib/store.ts';
 import * as Approvals from '../../approvals/index.ts';
-import { text } from '../schema.ts';
 import { currentJob } from './current.ts';
 import * as Early from './early/early.ts';
 import { runJob } from './useMac.ts';
+import { text } from '../../../lib/toolInput.ts';
 
 type AskedFirst = Parameters<typeof Approvals.askFirst>[1];
 

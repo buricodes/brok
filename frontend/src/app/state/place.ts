@@ -3,7 +3,7 @@ import type { Deck } from '@shared/decks.ts';
 import type { OpenedBot } from '@shared/botFile.ts';
 import type { PlaceOptions } from '@/lib/windowActions.ts';
 
-export const PLACE_NAMES = [
+const PLACE_NAMES = [
   'chat',
   'inbox',
   'day',

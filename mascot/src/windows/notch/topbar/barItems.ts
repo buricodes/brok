@@ -7,7 +7,7 @@ const CLEAR = 60;
 const HIDDEN_MARKS = /[\u200e\u200f\u202a-\u202e]/g;
 
 export const plainWords = (words?: string) => (words ?? '').replace(HIDDEN_MARKS, '').trim();
-export function afterComma(words?: string) {
+function afterComma(words?: string) {
   const plain = plainWords(words);
   const comma = plain.indexOf(',');
   if (comma < 0) return '';

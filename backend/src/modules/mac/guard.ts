@@ -148,7 +148,7 @@ function forOpen({ target, app }: Pick<Step, 'target' | 'app'>): Verdict {
 const isEmailBody = ({ role, label }: FocusedField) =>
   role === 'TextArea' && EMAIL_BODY.test(String(label || '').trim());
 
-export const sendsOnReturn = (app: MacApp, focused: FocusedField) =>
+const sendsOnReturn = (app: MacApp, focused: FocusedField) =>
   TEXT_ROLES.has(focused.role) &&
   (CHAT_APPS.test(app.name || '') || (MESSAGE_BOX.test(focused.label || '') && !isEmailBody(focused)));
 

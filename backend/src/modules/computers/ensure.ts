@@ -7,9 +7,10 @@ import { available, ensureDocker } from './available.ts';
 import { isRunning, listLive, portsOf, putToSleep, removeBox, syncLogins } from './boxes.ts';
 import { browserKey, headersFor, screenKey } from './boxKeys.ts';
 import { budget } from './budget.ts';
-import { HEARING_ROOM, IMAGE, boxName, docker, wait } from './docker.ts';
+import { HEARING_ROOM, IMAGE, boxName, docker } from './docker.ts';
 import { busyBoxes, lastUseOf, letGo, noteUse, renewing } from './inUse.ts';
 import { sharesLogins } from './repository.ts';
+import { wait } from '../../lib/wait.ts';
 
 interface BoxStatus {
   state: string;

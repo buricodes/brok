@@ -7,8 +7,8 @@ import { comeIn, comeInTogether, play, SPRING } from '../motion/play.ts';
 import { Answers } from '../rows/Answers.tsx';
 import { ROW, ROW_SLIM } from '../rows/TaskRow.tsx';
 import { useTasks } from '../TasksContext.ts';
-import { hourOf } from '../words.ts';
 import { TaskTrail } from './TaskTrail.tsx';
+import { clockOf } from '@/lib/times.ts';
 
 const MOST_SAID = 8;
 const MOST_STEPS = 20;
@@ -90,7 +90,7 @@ function Said({ task, botName }: { task: Task; botName: string }) {
         {task.log.slice(-MOST_SAID).map(({ me, at, t }, place) => (
           <p key={`${at}|${place}`} className="m-0 text-pretty text-muted">
             <b className="font-semibold text-text">{me ? 'You' : botName}</b>{' '}
-            <span className="text-dim tabular-nums">{hourOf(at)}</span>
+            <span className="text-dim tabular-nums">{clockOf(at)}</span>
             <br />
             {t}
           </p>

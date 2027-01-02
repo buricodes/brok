@@ -1,7 +1,7 @@
 export const ON_DISK = 'disk';
 export const isSource = (value: unknown): value is string => /^(disk|\d{2,5})$/.test(String(value ?? ''));
 
-export type Weights = 'gguf' | 'safetensors' | 'other';
+type Weights = 'gguf' | 'safetensors' | 'other';
 
 export interface OnDisk {
   id: string;

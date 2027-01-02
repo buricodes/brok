@@ -45,7 +45,7 @@ export function useChangeSpeed(onProblem: (message: string) => void) {
   };
 }
 
-export interface DictationChange {
+interface DictationChange {
   polish?: boolean;
   sounds?: boolean;
   styles?: { messages?: WritingStyle; email?: WritingStyle; other?: WritingStyle };

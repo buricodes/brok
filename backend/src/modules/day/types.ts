@@ -38,7 +38,7 @@ export interface SeenRow {
   f: [app: string, title: string] | null;
   s: StoredScreen[];
 }
-export interface PausedRow {
+interface PausedRow {
   t: number;
   p: 1;
   i?: undefined;
@@ -66,7 +66,7 @@ export interface Segment {
   paused?: boolean;
   onscreen?: boolean;
 }
-export interface LaneSegment extends Segment {
+interface LaneSegment extends Segment {
   app: string;
 }
 export type Lanes = Record<string, LaneSegment[]>;
@@ -170,7 +170,7 @@ export interface FullDay extends Day {
   usual: Usual | null;
 }
 
-export interface NudgeAction {
+interface NudgeAction {
   label: string;
   do: 'ok' | 'focus' | 'quiet_today' | 'snooze';
   min?: number;

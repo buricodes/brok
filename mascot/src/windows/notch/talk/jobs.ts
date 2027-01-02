@@ -2,7 +2,7 @@ import type { NotchBot, NotchNews } from '@shared/notch.ts';
 import { startedAt } from '../conversation/talkRecord.ts';
 import { brokIn } from '../state/bots.ts';
 
-export interface TalkJobLine {
+interface TalkJobLine {
   id: string;
   bot: NotchBot;
   title: string;

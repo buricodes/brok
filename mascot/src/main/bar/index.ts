@@ -83,7 +83,7 @@ export function openBar(given?: About) {
   else show();
 }
 
-export function withAbout(text: string, given: About | null) {
+function withAbout(text: string, given: About | null) {
   if (!given) return text;
   const { app, here, text: selected = '' } = given;
   if (here) return `${text}\n\n(This is about what is in front of me in ${app}. Use look_here.)`;

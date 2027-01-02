@@ -1,7 +1,7 @@
 import { align } from './align.ts';
 import { changedWords, likeness, type WordRun } from './changedWords.ts';
 
-export type LineChange = 'same' | 'added' | 'gone' | 'edited';
+type LineChange = 'same' | 'added' | 'gone' | 'edited';
 export interface ComparedLine {
   change: LineChange;
   text: string;

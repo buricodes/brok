@@ -1,7 +1,7 @@
 import * as Skills from '../../skills/index.ts';
 import type { NewSkill } from '../../skills/types.ts';
-import { text } from './schema.ts';
 import type { BotTool } from '../types.ts';
+import { text } from '../../../lib/toolInput.ts';
 
 export const saveSkill: BotTool = {
   name: 'save_skill',

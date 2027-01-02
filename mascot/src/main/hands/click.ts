@@ -3,7 +3,7 @@ import { BUSY } from './limits.ts';
 import type { Click, Drag, Scroll } from './schema.ts';
 import type { Result, Tools } from './types.ts';
 
-export function isUnderPanel({ panelRect }: Tools, x: number, y: number) {
+function isUnderPanel({ panelRect }: Tools, x: number, y: number) {
   const panel = panelRect();
   if (!panel) return false;
   return x >= panel.x && x <= panel.x + panel.width && y >= panel.y && y <= panel.y + panel.height;

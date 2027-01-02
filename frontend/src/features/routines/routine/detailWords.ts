@@ -1,7 +1,8 @@
 import type { Routine, RoutineHold } from '@shared/routines.ts';
 import { isToday, isTomorrow, clockOf, lengthInWords, momentInWords } from '@/lib/times.ts';
-import { capital, numberInWords } from '../words.ts';
+import { numberInWords } from '../words.ts';
 import { goodRunsInARow, lastRunOf } from './status.ts';
+import { startOfSentence } from '@/lib/fewInWords.ts';
 
 const LATEST_TRIES = 3;
 
@@ -58,7 +59,7 @@ export function startWords({ look }: Routine) {
 function timeOfStop(time: number, isUsual: boolean) {
   if (isToday(time)) return clockOf(time);
   if (isTomorrow(time)) return isUsual ? 'Tomorrow' : clockOf(time);
-  return capital(momentInWords(time));
+  return startOfSentence(momentInWords(time));
 }
 
 export function stopsOf(routine: Routine, hold: RoutineHold): Stop[] {

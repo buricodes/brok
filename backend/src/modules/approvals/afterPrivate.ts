@@ -50,7 +50,7 @@ function isPrivateFile(file: string) {
   return PRIVATE_FOLDERS.some(name => isIn(path.join(os.homedir(), name), file));
 }
 
-export function notePrivate(agentId: string) {
+function notePrivate(agentId: string) {
   const agent = db.agents[agentId];
   if (!agent || now() - (agent.privateAt ?? 0) < SAVE_AGAIN_AFTER) return;
   agent.privateAt = now();

@@ -1,5 +1,5 @@
-import { loadPicture } from './loadPicture.ts';
 import type { Mark, Point } from './sheet.ts';
+import { loadPicture } from '@/lib/loadPicture.ts';
 
 const LONGEST_SIDE = 2000;
 const FULL_TURN = 7;

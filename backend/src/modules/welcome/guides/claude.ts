@@ -1,10 +1,11 @@
 import * as Config from '../../../config/config.ts';
 import { Accounts } from '../../accounts/index.ts';
 import { signedInAccount } from '../brains.ts';
-import { HERE, rest } from '../here.ts';
+import { HERE } from '../here.ts';
 import { runProgram } from '../programs.ts';
 import { rememberBrain } from '../repository.ts';
 import type { Guide, Plan } from '../types.ts';
+import { wait } from '../../../lib/wait.ts';
 
 const INSTALL = 'curl -fsSL https://claude.ai/install.sh | bash';
 const INSTALL_TIME = 10 * 60_000;
@@ -24,7 +25,7 @@ async function signIn(guide: Guide) {
   guide.onStop(() => Accounts.cancelSignIn(id));
   for (;;) {
     await guide.you({ until: async () => !(await isSigningIn(id)) });
-    for (let second = 0; second < SECONDS_TO_CONFIRM && (await isSigningIn(id)); second++) await rest(1000);
+    for (let second = 0; second < SECONDS_TO_CONFIRM && (await isSigningIn(id)); second++) await wait(1000);
     const account = await signedInAccount();
     if (account) return account;
     if (!(await isSigningIn(id)))

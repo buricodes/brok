@@ -1,6 +1,6 @@
 import type { RowBody } from '@shared/chat.ts';
 
-export type StepKind =
+type StepKind =
   | 'test'
   | 'down'
   | 'install'

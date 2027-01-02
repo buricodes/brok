@@ -10,6 +10,7 @@ import { FIX_STARTS, leftOutPrompt, missingPrompt } from './prompt.ts';
 import { changeCheck, checkOf, isLead, nameOf, rowAskedIn, wantsChecks, wordsOf } from './repository.ts';
 import type { FinishedWork, OpenCheck, RowPlace } from './types.ts';
 import { wishesIn } from './wishes.ts';
+import { wait } from '../../lib/wait.ts';
 
 const MOST_ROUNDS = 3;
 const TRY_AGAIN_MS = 5000;
@@ -20,7 +21,6 @@ const NOT_OPENED = 'It could not be opened for the check.';
 
 const fixing = new Map<string, OpenCheck>();
 
-const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 const isStill = (place: RowPlace, state: Check['state']) => checkOf(place)?.state === state;
 const openOf = ({ url, file }: OpenCheck['seen']) =>
   file ? { path: String(file) } : { url: String(url ?? '') };

@@ -1,6 +1,6 @@
 import { isMac } from '@/lib/commandKey.ts';
 
-export interface KeyCap {
+interface KeyCap {
   id: string;
   name: string;
   width: number;

@@ -1,6 +1,6 @@
 import type { Activity, Span } from './types.ts';
 
-export type IdeaKind = 'batch' | 'checkin' | 'protect';
+type IdeaKind = 'batch' | 'checkin' | 'protect';
 export interface Candidate {
   id: string;
   kind: IdeaKind;

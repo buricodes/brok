@@ -1,8 +1,8 @@
 import { WHICH_SCREEN, type WantedScreen } from '../../computers/vision.ts';
-import { text } from '../schema.ts';
 import { download, type Download } from './download.ts';
 import { lookHere } from './lookHere.ts';
 import { saveToLibrary, type Saving } from './saveToLibrary.ts';
+import { text } from '../../../lib/toolInput.ts';
 
 export const TOOLS = [
   {

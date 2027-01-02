@@ -16,7 +16,7 @@ const CUES = {
   start: [tone(67, 0, 0.1), tone(74, 0.1, 0.16)],
   card: [tone(93, 0, 0.08)],
 };
-export type Cue = keyof typeof CUES;
+type Cue = keyof typeof CUES;
 
 const VOICES = [
   { type: 'sine', times: 1, level: 1 },

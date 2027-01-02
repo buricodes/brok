@@ -2,8 +2,8 @@ import * as Approvals from '../../approvals/index.ts';
 import { Forms, Questions as Asks, Secrets } from '../../approvals/index.ts';
 import { dateFor, valueFor } from '../../aboutYou/index.ts';
 import { linkIn } from '../../handy/index.ts';
-import { text } from './schema.ts';
 import type { BotTool, PermissionCheck } from '../types.ts';
+import { text } from '../../../lib/toolInput.ts';
 
 type Question = Parameters<typeof Asks.ask>[1];
 type FormRequest = Parameters<typeof Forms.ask>[1];

@@ -4,6 +4,7 @@ import { askHands } from '../hands.ts';
 import type { ScreenItem, Step } from '../types.ts';
 import { isDropdown } from './isDropdown.ts';
 import type { Job } from './types.ts';
+import { wait } from '../../../lib/wait.ts';
 
 const COMES_WITHIN_MS = 5000;
 const LOOK_EVERY_MS = 200;
@@ -13,8 +14,6 @@ const NOW = { patienceMs: 0, changed: false };
 const AT_REST = { patienceMs: 500, changed: false };
 const TAKES_NAME = new Set(['press', 'focus', 'type']);
 const CHANGES_SCREEN = new Set(['press', 'click', 'key', 'menu', 'place', 'quit']);
-
-const pause = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 export function noteUnseen(job: Job, { kind }: Step) {
   if (kind === 'open') job.unseen = 'opened';
@@ -72,7 +71,7 @@ async function waitForNamed(job: Job, step: Step): Promise<ScreenItem> {
     const item = findByName(job, step);
     if (item) return item;
     if (job.stopped || Date.now() >= until) throw new Error(`“${step.name}” did not come up.`);
-    await pause(LOOK_EVERY_MS);
+    await wait(LOOK_EVERY_MS);
     await lookQuickly(job);
   }
 }

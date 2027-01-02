@@ -8,7 +8,7 @@ import { pictureOfNote } from './notePicture.ts';
 
 const percent = (share: number) => `${Math.round(share * 100)}%`;
 
-export function messageAbout(film: ReadyFilm, notes: FilmNote[]) {
+function messageAbout(film: ReadyFilm, notes: FilmNote[]) {
   const lines = notes.map(
     (note, place) => `${place + 1}. ${film.parts[partAt(film, note.at)]?.title}: ${note.text.trim()}`,
   );

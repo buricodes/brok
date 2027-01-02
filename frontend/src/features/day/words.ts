@@ -1,7 +1,7 @@
+import { twoDigits } from '@/lib/twoDigits.ts';
+
 const HOUR_MS = 3600_000;
 const DAY_STARTS_AT = 4;
-
-export const twoDigits = (number: number) => String(number).padStart(2, '0');
 
 export function clock(minute: number) {
   const whole = Math.round(minute);

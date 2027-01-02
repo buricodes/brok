@@ -2,7 +2,7 @@ import { createContext, use } from 'react';
 import type { PicturedBot } from '@/components/BotFace.tsx';
 import { wordsOf } from '@/lib/saving.ts';
 
-export interface RoutineBot extends PicturedBot {
+interface RoutineBot extends PicturedBot {
   room?: unknown;
 }
 

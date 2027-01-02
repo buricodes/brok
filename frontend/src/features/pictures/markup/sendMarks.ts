@@ -8,7 +8,7 @@ import type { Sheet } from './sheet.ts';
 const LONGEST_NAME = 40;
 export const NOT_SENT = 'It could not be sent. Try again.';
 
-export interface MarkedPicture {
+interface MarkedPicture {
   agentId: string;
   address: string;
   name: string;

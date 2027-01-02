@@ -10,7 +10,7 @@ interface Suggested<Item> {
   isSure: boolean;
 }
 
-export interface SuggestionRules<Item> {
+interface SuggestionRules<Item> {
   sign: string;
   asked: (before: string) => string | null;
   find: (asked: string) => Item[];

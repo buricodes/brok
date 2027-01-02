@@ -25,7 +25,7 @@ interface Draft {
 const LETTERS_AT_ONCE = 2;
 const TYPING_PAUSE = 18;
 
-export class NewTaskDraft extends Store<Draft> {
+class NewTaskDraft extends Store<Draft> {
   #typing = 0;
 
   constructor() {

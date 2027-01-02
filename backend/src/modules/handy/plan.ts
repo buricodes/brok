@@ -9,7 +9,7 @@ const LONGEST_TEXT = 1200;
 const LONGEST = { words: 80, title: 80, detail: 140, address: 160, follow: 200 };
 
 type GivenItem = Partial<Record<keyof PlanItem | 'remind' | 'zone', unknown>>;
-export interface PlanRequest {
+interface PlanRequest {
   text?: unknown;
   items?: GivenItem[];
 }

@@ -3,7 +3,8 @@ import type { ChatBot } from '../../chat.ts';
 import { excessOf } from './postLength.ts';
 import type { PostState } from './postStates.ts';
 import type { PressName } from './usePost.ts';
-import { ageOf, clockOf, isOldPost, kindOf, shortNumber, timePhrase } from './postWords.ts';
+import { ageOf, isOldPost, kindOf, shortNumber, timePhrase } from './postWords.ts';
+import { clockOf } from '@/lib/times.ts';
 
 export interface NoteButton {
   press: PressName | 'box';

@@ -19,7 +19,7 @@ interface Actor {
   isStale: boolean;
 }
 
-export const BLEED = 1.4;
+const BLEED = 1.4;
 const FRAME_MS = 32;
 const REST_MS = 1000;
 const LEAST_REST_MS = 16;

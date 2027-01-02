@@ -46,7 +46,7 @@ export interface UsualRun {
   runs: number;
 }
 
-export interface TrialRun {
+interface TrialRun {
   costUsd: number;
   ms: number;
   fetched?: number;
@@ -120,7 +120,7 @@ export interface Mail {
   account?: string;
 }
 
-export type OnDone = (went: boolean, said?: string) => void;
+type OnDone = (went: boolean, said?: string) => void;
 export type StartTurn = (agentId: string, text: string, onDone?: OnDone, transcriptId?: string) => void;
 export type RunNow = (id: string, why?: RunReason, extra?: string) => string | undefined;
 export type Report = (agentId: string, name: string, said?: string) => void;

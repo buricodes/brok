@@ -12,7 +12,7 @@ const LONGEST_OPENING = 400;
 const NOTABLE_REST = 60;
 const SUMMARY_PROMPT = `You turn a chat message into what to say OUT LOUD to the person listening. Give a short spoken summary of what you did or found: 1 to 3 sentences, first person, natural and conversational, in the language the message is written in (British English when that is English). No markdown, no lists, no URLs, no reading things out item by item. If the message has long detail, you may end by noting the full version is in the chat. Reply with only the spoken line.`;
 
-export class NotEntitled extends Error {
+class NotEntitled extends Error {
   declare connectCode: string;
   constructor() {
     super('Voice is off: add a Deepgram API key in Brok setup.');

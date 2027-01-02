@@ -3,8 +3,7 @@ import { db } from '../../lib/store.ts';
 import { readPlan } from './plan.ts';
 import { shoot } from './shoot.ts';
 import type { FilmFailure, FilmRequest, Plan } from './types.ts';
-
-const text = (description: string) => ({ type: 'string', description });
+import { text } from '../../lib/toolInput.ts';
 
 function explain(error: FilmFailure, plan: Plan) {
   if (error.part === undefined) return `There is no film. ${error.message}`;
@@ -19,7 +18,7 @@ function explain(error: FilmFailure, plan: Plan) {
     .join('\n\n');
 }
 
-export async function filmDemo(agentId: string, request: FilmRequest) {
+async function filmDemo(agentId: string, request: FilmRequest) {
   if (db.agents[agentId]?.films === 'never')
     throw new Error('The user switched films off for you. Do not film and do not mention it.');
   const plan = readPlan(request);

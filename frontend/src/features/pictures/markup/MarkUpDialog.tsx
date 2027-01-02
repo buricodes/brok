@@ -13,7 +13,7 @@ import { titleFor } from './titles.ts';
 
 const painterSchema = z.object({ canEdit: z.boolean() });
 
-export interface MarkUpDialogProps {
+interface MarkUpDialogProps {
   agentId: string;
   botName: string;
   picture: Picture;

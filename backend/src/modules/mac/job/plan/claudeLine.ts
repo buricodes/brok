@@ -30,7 +30,7 @@ interface Waiting {
 const FOLDER = path.join(Platform.DATA, 'hands');
 const ANSWER_MS = Number(process.env.BROK_PLAN_ANSWER_MS) || 60_000;
 const NOT_FOR_THE_PLAN = /^(ANTHROPIC_|CLAUDECODE$|CLAUDE_CODE_|CLAUDE_CONFIG_DIR$)/;
-export const LINE_CLOSED = 'Claude Code terminated before its answer was finished.';
+const LINE_CLOSED = 'Claude Code terminated before its answer was finished.';
 
 const argumentsFor = (model: string) => [
   '-p',

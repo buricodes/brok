@@ -1,7 +1,7 @@
 import type { PendingItem } from '@shared/notch.ts';
 import type { Speech } from '@/lib/sound/speech.ts';
 
-export interface SpokenPart {
+interface SpokenPart {
   words: string;
   speech: Speech;
 }

@@ -46,7 +46,7 @@ export interface Stuck {
   times: number;
 }
 
-export interface Dropdown {
+interface Dropdown {
   item: ScreenItem;
   isChosen?: boolean;
   isTried?: boolean;

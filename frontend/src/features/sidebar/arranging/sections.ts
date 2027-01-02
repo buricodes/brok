@@ -7,7 +7,7 @@ export interface GroupOfBots {
   isClosed: boolean;
   bots: SidebarBot[];
 }
-export interface Sections {
+interface Sections {
   top: SidebarBot[];
   list: SidebarBot[];
   groups: GroupOfBots[];

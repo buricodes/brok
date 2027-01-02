@@ -1,9 +1,10 @@
+import { twoDigits } from '../../lib/twoDigits.ts';
+
 export const MINUTE_MS = 60_000;
 export const HOUR_MS = 60 * MINUTE_MS;
 export const DAY_MS = 24 * HOUR_MS;
 export const DAY_STARTS_HOUR = 4;
 
-export const twoDigits = (value: number) => String(value).padStart(2, '0');
 const dateText = (date: Date) =>
   `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`;
 

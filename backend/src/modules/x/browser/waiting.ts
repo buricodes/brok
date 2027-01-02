@@ -1,7 +1,7 @@
 import { IS_TEST } from '../links.ts';
+import { wait } from '../../../lib/wait.ts';
 
-const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
-export const pause = (ms: number) => sleep(IS_TEST ? ms * 0.08 : ms);
+export const pause = (ms: number) => wait(IS_TEST ? ms * 0.08 : ms);
 
 export async function waitFor<Found>(
   check: () => Found | Promise<Found>,
@@ -11,7 +11,7 @@ export async function waitFor<Found>(
   do {
     const value = await check();
     if (value) return value;
-    await sleep(every);
+    await wait(every);
   } while (Date.now() < end);
   return null;
 }

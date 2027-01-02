@@ -1,5 +1,5 @@
 import type { Week } from '@shared/usage.ts';
-import { clock } from './format.ts';
+import { clockOf } from '@/lib/times.ts';
 
 interface WeekHeadlineProps {
   used: number;
@@ -48,7 +48,7 @@ function SessionMeter({ percent, resetAt }: { percent: number; resetAt: number }
           style={{ transform: `scaleX(${percent / 100})` }}
         />
       </div>
-      {resetAt > 0 && <div className="mt-6 text-dim">{`Starts again at ${clock(resetAt)}`}</div>}
+      {resetAt > 0 && <div className="mt-6 text-dim">{`Starts again at ${clockOf(resetAt)}`}</div>}
     </div>
   );
 }

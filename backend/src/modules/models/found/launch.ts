@@ -5,6 +5,7 @@ import path from 'node:path';
 import * as Config from '../../../config/config.ts';
 import { memoryNeeded } from '../ollama/catalogue.ts';
 import type { OnDisk, Runnable } from './types.ts';
+import { wait } from '../../../lib/wait.ts';
 
 const KEY = crypto.randomBytes(24).toString('hex');
 const ROOMY = 65_536;
@@ -35,8 +36,6 @@ export interface Launched {
   answering: number;
   hasEnded: boolean;
 }
-
-export const pause = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 export function roomFor({ gb, room }: OnDisk) {
   const isTight = memoryNeeded(gb) > Config.machine().memGB * COMFORTABLE_SHARE;
@@ -115,7 +114,7 @@ export async function launch(chosen: Runnable, signal: AbortSignal) {
       end(launched);
       throw new Error(`${id} took too long to start. Close some heavy apps, then try again.`);
     }
-    await pause(LOOK_EVERY);
+    await wait(LOOK_EVERY);
   }
   return launched;
 }

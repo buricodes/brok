@@ -120,7 +120,6 @@ export function createHands({
   };
 }
 
-export type Hands = ReturnType<typeof createHands>;
 export { keepClipboard } from './clipboard.ts';
 export { OFF_LIMITS } from './limits.ts';
 export type { Marking, PointedItem, Pointer } from './types.ts';

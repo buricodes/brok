@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const messageToneSchema = z.enum(['shorter', 'mine', 'friendlier']);
+const messageToneSchema = z.enum(['shorter', 'mine', 'friendlier']);
 export type MessageTone = z.infer<typeof messageToneSchema>;
 
 export const messageCardSchema = z.object({
@@ -13,7 +13,7 @@ export type MessageCardRequest = z.infer<typeof messageCardSchema>;
 export const messageRewriteSchema = messageCardSchema.extend({ tone: messageToneSchema.nullable() });
 export type MessageRewrite = z.infer<typeof messageRewriteSchema>;
 
-export type XMessageStatus = 'edit' | 'wait' | 'sending' | 'sent' | 'unsure';
+type XMessageStatus = 'edit' | 'wait' | 'sending' | 'sent' | 'unsure';
 export interface XMessage {
   id: string;
   handle: string;

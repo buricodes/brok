@@ -8,7 +8,7 @@ import { AskBar } from './AskBar.tsx';
 import { Photo } from './Photo.tsx';
 import { usePhotoTalk } from './usePhotoTalk.ts';
 
-export interface PhotoViewerProps {
+interface PhotoViewerProps {
   src: string;
   name: string;
   bot: PicturedBot;

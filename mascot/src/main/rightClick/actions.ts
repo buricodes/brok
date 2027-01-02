@@ -15,7 +15,7 @@ const LONGEST_SHOWN = 400;
 
 export type Action = (data: unknown) => unknown;
 
-export interface JobKeeper {
+interface JobKeeper {
   current: () => RightClickJob;
   next: () => () => boolean;
 }

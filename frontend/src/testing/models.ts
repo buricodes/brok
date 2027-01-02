@@ -1,6 +1,6 @@
 import type { Brain, Models } from '@shared/models.ts';
 
-export const OPUS: Brain = {
+const OPUS: Brain = {
   via: 'plan',
   model: 'opus',
   provider: '',

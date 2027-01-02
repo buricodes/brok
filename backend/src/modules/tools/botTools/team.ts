@@ -1,8 +1,9 @@
 import * as Brain from '../../memory/index.ts';
 import { botNamed, findBot, isMainBot, otherBots } from '../repository.ts';
 import { hooks } from '../wiring.ts';
-import { NO_INPUT, text } from './schema.ts';
+import { NO_INPUT } from './schema.ts';
 import type { BotChange, BotTool, NewBotWish } from '../types.ts';
+import { text } from '../../../lib/toolInput.ts';
 
 const LONGEST_NAME = 40;
 const LONGEST_PURPOSE = 120;

@@ -1,7 +1,8 @@
 import { execFile } from 'node:child_process';
 import * as Config from '../../config/config.ts';
 import * as Platform from '../../lib/platform.ts';
-import { hasImage, installed, isDockerUp, wait } from './docker.ts';
+import { hasImage, installed, isDockerUp } from './docker.ts';
+import { wait } from '../../lib/wait.ts';
 
 const STAYS_FRESH_MS = 30_000;
 const TRY_AGAIN_MS = 10 * 60_000;

@@ -13,7 +13,7 @@ export function isHostedElsewhere() {
   return !!program && fs.existsSync(program) && !program.startsWith(path.dirname(process.execPath));
 }
 
-export function agentFile(folder: string, logs: string) {
+function agentFile(folder: string, logs: string) {
   const settings = {
     ELECTRON_RUN_AS_NODE: '1',
     BROK_LOG: path.join(logs, 'brok-calls.log'),
