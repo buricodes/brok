@@ -60,6 +60,7 @@ export class Job {
   lastCall = 0;
   lastSeen: string[] = [];
   hasActed = false;
+  hasClicked = false;
   pace = PACES.normal;
   start = ANYWHERE;
   readonly drawsItself = new Set<number>();
@@ -137,6 +138,10 @@ export class Job {
     this.#stay.noteSeen();
   }
 
+  get isHovering() {
+    return this.hasClicked && this.#stay.isOn;
+  }
+
   isSharingApp() {
     return this.appInFront()?.pid === this.app?.pid;
   }
@@ -172,7 +177,7 @@ export class Job {
     let mayStay = false;
     try {
       const result = await work();
-      mayStay = stays && !!result.ok;
+      mayStay = stays && !!(result.ok || result.covered);
       return result;
     } finally {
       if (mayStay) this.#stay.linger();
@@ -237,6 +242,7 @@ export class Job {
     this.lastCall = Date.now();
     this.lastSeen = [];
     this.hasActed = false;
+    this.hasClicked = false;
     this.pace = isPace(speed) ? PACES[speed] : PACES.normal;
     this.app = null;
     this.start = start;

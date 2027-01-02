@@ -78,7 +78,8 @@ export async function act(tools: Tools, given: unknown): Result {
   const stopped = job.stopCheck();
   if (stopped) return stopped;
   const { kind, pid, ...step } = readAs(Step.actSchema, given);
-  if (!STAYS_IN_FRONT.has(kind) && step.role !== 'Cell') await job.handBack();
+  const needsMouseThere = kind === 'press' && job.isHovering;
+  if (!STAYS_IN_FRONT.has(kind) && step.role !== 'Cell' && !needsMouseThere) await job.handBack();
   if (!KEEPS_FOCUS.has(kind)) job.softFocus = null;
   if (!NAMES_ITS_APP.has(kind) && OFF_LIMITS.has(job.app?.bundleId))
     return { error: 'That app holds passwords and is off limits.' };
@@ -87,5 +88,7 @@ export async function act(tools: Tools, given: unknown): Result {
   const action = Object.hasOwn(actions, kind) ? actions[kind] : undefined;
   if (!action) return { error: `Unknown step ${kind}.` };
   if (ANSWERS_LATER.has(kind) || (kind === 'key' && RETURN.test(String(step.keys)))) await noteBefore(tools);
-  return action(tools, step);
+  const result = await action(tools, step);
+  if (kind !== 'press' && kind !== 'wait') job.hasClicked = kind === 'click' && !!result.ok;
+  return result;
 }

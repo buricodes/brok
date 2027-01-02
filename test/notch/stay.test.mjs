@@ -50,6 +50,24 @@ test('a step that works in the background gives the front back first', async () 
   await act({ kind: 'press', n: 1, role: 'Button', label: 'Save' });
   assert.equal(mac.front, BROWSER);
 });
+test('a control that only shows under the mouse can be pressed right after a click', async () => {
+  const saveIt = { kind: 'press', n: 1, role: 'Button', label: 'Save' };
+  await act(saveIt);
+  assert.equal(mac.front, NOTES);
+  assert.equal(mac.warped.length, 0);
+  await pause(800);
+  assert.equal(mac.front, BROWSER);
+  await act(saveIt);
+  assert.equal(mac.front, BROWSER);
+});
+test('the mouse stays when something new came up under a click', async () => {
+  await act({ kind: 'click', ...SPOT, agreed: ['Canvas'] });
+  mac.under = { pid: NOTES.pid, label: 'Add block' };
+  assert.equal((await act({ kind: 'click', ...SPOT, agreed: ['Canvas'] })).covered.label, 'Add block');
+  assert.equal(mac.warped.length, 0);
+  assert.deepEqual(await act({ kind: 'click', ...SPOT, agreed: ['Add block'] }), { ok: true });
+  assert.equal(count('activate'), 1);
+});
 test('moving the mouse gives the front back at once, and the mouse is left where they put it', async () => {
   await press('g');
   mac.touched.stillMs = 0;
